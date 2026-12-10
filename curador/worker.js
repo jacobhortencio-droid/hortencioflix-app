@@ -27,7 +27,7 @@ export default {
       return cors(await route(request, ctx, env));
     } catch (e) {
       // nunca devolver erro ao leitor: lista vazia (a app volta a pedir diretamente aos add-ons)
-      return cors(json({ streams: [], error: String((e && e.message) || e) }));
+      return cors(json({ streams: [], error: "erro interno" }));
     }
   },
 };
@@ -362,8 +362,7 @@ async function play(cfg, hash, idx, name, request, ctx) {
     const c = await tbJson("/torrents/createtorrent", key, { method: "POST", body: fd });
     const tid = c && c.data && (c.data.torrent_id || c.data.id);
     if (!tid) {
-      const msg = (c && (c.detail || c.error)) || "o TorBox recusou";
-      return new Response("TorBox: " + msg, { status: 502 });
+      return new Response("TorBox: pedido recusado.", { status: 502 });
     }
     const one = await tbJson(`/torrents/mylist?bypass_cache=true&id=${tid}`, key);
     t = one && one.data && !Array.isArray(one.data) ? one.data : null;
@@ -402,6 +401,8 @@ function cors(r) {
   const h = new Headers(r.headers);
   h.set("Access-Control-Allow-Origin", "*");
   h.set("Access-Control-Allow-Headers", "*");
+  h.set("Referrer-Policy", "no-referrer");
+  if (r.status >= 300 && r.status < 400) h.set("Cache-Control", "no-store");
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
 
