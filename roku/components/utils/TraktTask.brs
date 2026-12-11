@@ -1,7 +1,7 @@
 ' Trakt: ligação por código (device flow), renovação do token, scrobble e recomendações
 
 sub init_x()
-    m.top.functionName = "run"
+    m.top.functionName = "executeTask"
 end sub
 sub init()
     try
@@ -37,7 +37,7 @@ sub run_x()
     res.kind = kind
     m.top.result = res
 end sub
-sub run()
+sub executeTask()
     try
         run_x()
     catch e
