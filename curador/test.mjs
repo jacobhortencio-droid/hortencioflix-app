@@ -78,6 +78,7 @@ let r = await worker.fetch(new Request(`https://cur.test/${raw}/stream/movie/tt1
 let d = await r.json();
 assert.equal(r.status, 200);
 assert.equal(r.headers.get("Access-Control-Allow-Origin"), "*");
+assert.equal(r.headers.get("Cache-Control"), "private, no-store");
 assert.equal(r.headers.get("Referrer-Policy"), "no-referrer");
 const names = d.streams.map((s) => s.name);
 assert.equal(d.streams.length, 3, JSON.stringify(names));            // H1 repetido entre add-ons → um só; «sem nada» fora
@@ -91,6 +92,37 @@ assert.ok(!("infoHash" in h3));
 assert.equal(d.streams[0].addon, "Um");
 assert.equal(d.hf.checked, 3);
 assert.ok(!JSON.stringify(d.hf).includes("SEGREDO"));
+
+// A cache interna usa uma chave opaca por configuração; a resposta pública não é cacheável.
+{
+  const entries = new Map();
+  const writes = [];
+  globalThis.caches = { default: {
+    async match(req) { return entries.get(req.url)?.clone(); },
+    async put(req, response) { entries.set(req.url, response.clone()); }
+  }};
+  const cacheCtx = { waitUntil(p) { writes.push(p); } };
+  try {
+    const url = `https://cur.test/${raw}/stream/movie/tt1.json`;
+    const first = await worker.fetch(new Request(url), {}, cacheCtx);
+    await Promise.all(writes);
+    assert.equal(first.headers.get("Cache-Control"), "private, no-store");
+    assert.equal(entries.size, 1);
+    const cacheUrl = [...entries.keys()][0];
+    assert.ok(cacheUrl.includes("/_internal/cache/v2/"));
+    assert.ok(!cacheUrl.includes(raw));
+    assert.ok(!cacheUrl.includes("SEGREDO"));
+    const before = calls.length;
+    const hit = await worker.fetch(new Request(url), {}, cacheCtx);
+    assert.equal(calls.length, before);
+    assert.equal(hit.headers.get("Cache-Control"), "private, no-store");
+    assert.deepEqual(await hit.json(), await first.json());
+    const other = encodeCfg({ a: ["https://one.test"], k: "" });
+    await worker.fetch(new Request(`https://cur.test/${other}/stream/movie/tt1.json`), {}, cacheCtx);
+    await Promise.all(writes);
+    assert.equal(entries.size, 2);
+  } finally { delete globalThis.caches; }
+}
 
 // add-on lento não bloqueia (limite de tempo) — teste rápido com limite simulado
 const raw2 = encodeCfg({ a: ["https://one.test", "https://slow.test"], k: "" });
@@ -119,6 +151,8 @@ assert.equal(r.headers.get("Cache-Control"), "no-store");
 assert.equal(r.headers.get("Location"), "https://cdn.torbox.test/file.mkv");
 const dl = calls.find((c) => c.url.includes("requestdl"));
 assert.ok(dl.url.includes("file_id=0") && dl.url.includes("torrent_id=7"));
+assert.equal(dl.init.redirect, "error");
+assert.ok(calls.filter(c => c.url.includes("/torrents/checkcached")).every(c => c.init.redirect === "error"));
 
 // manifesto e configuração inválida
 r = await worker.fetch(new Request(`https://cur.test/${raw}/manifest.json`), {}, ctx);
