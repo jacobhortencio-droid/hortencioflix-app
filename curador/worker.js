@@ -620,16 +620,32 @@ function syncView(st, device) {
 async function cloudSync(request, id, env) {
   if (!env || !env.SYNC) return json({ ok: false, error: "sincronização na nuvem ainda não ativada no servidor" }, 503);
   if (!SYNC_ID.test(id)) return json({ ok: false, error: "código inválido" }, 400);
+  if (request.method !== "GET" && request.method !== "POST") {
+    const response = json({ ok: false, error: "método não permitido" }, 405);
+    response.headers.set("Allow", "GET, POST, OPTIONS");
+    return response;
+  }
   const key = "s:" + id;
   const url = new URL(request.url);
   const device = url.searchParams.get("d") === "roku" ? "roku" : "android";
   let st = {};
-  try { st = JSON.parse((await env.SYNC.get(key)) || "{}"); } catch (e) { st = {}; }
+  try {
+    st = JSON.parse((await env.SYNC.get(key)) || "{}");
+    if (!st || typeof st !== "object" || Array.isArray(st)) throw new Error("estado inválido");
+  } catch {
+    // Never overwrite existing progress after a storage read failure.
+    return json({ ok: false, error: "sincronização temporariamente indisponível" }, 503);
+  }
   if (request.method === "POST") {
     let inc = {};
     try { inc = JSON.parse(await readBoundedText(request, MAX_SYNC_BYTES)); } catch (e) { return json({ ok: false, error: "dados inválidos" }, 400); }
-    st = syncMerge(st, inc || {}, Math.floor(Date.now() / 1000));
-    await env.SYNC.put(key, JSON.stringify(st));
+    if (!inc || typeof inc !== "object" || Array.isArray(inc)) return json({ ok: false, error: "dados inválidos" }, 400);
+    st = syncMerge(st, inc, Math.floor(Date.now() / 1000));
+    try {
+      await env.SYNC.put(key, JSON.stringify(st));
+    } catch {
+      return json({ ok: false, error: "sincronização temporariamente indisponível" }, 503);
+    }
   }
   return json(syncView(st, device));
 }
