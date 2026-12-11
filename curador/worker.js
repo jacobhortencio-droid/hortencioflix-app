@@ -60,6 +60,33 @@ async function route(request, ctx, env) {
 
 // ---------- Configuração ----------
 
+// URL screening is defense in depth; DNS rebinding requires egress controls.
+export function publicHttpUrl(input) {
+  const u = new URL(input);
+  const h = u.hostname.toLowerCase().replace(/\.$/, "");
+  if (!["http:", "https:"].includes(u.protocol) || u.username || u.password || u.port ||
+      !h.includes(".") || /^[\d.]+$/.test(h) || h.includes(":") ||
+      /(?:^|\.)(localhost|local|internal|lan|home|invalid|onion)$/.test(h)) {
+    throw new Error("URL recusado");
+  }
+  return u;
+}
+
+async function fetchPublicAddon(input, options) {
+  let url = publicHttpUrl(input);
+  for (let hop = 0; hop <= 3; hop++) {
+    const r = await fetch(url.href, { ...options, redirect: "manual" });
+    if (![301, 302, 303, 307, 308].includes(r.status)) return r;
+    const location = r.headers.get("Location");
+    if (r.body) await r.body.cancel();
+    if (!location || hop === 3) throw new Error("redirecionamento recusado");
+    const next = publicHttpUrl(new URL(location, url).href);
+    if (url.protocol === "https:" && next.protocol !== "https:") throw new Error("redirecionamento recusado");
+    url = next;
+  }
+  throw new Error("redirecionamento recusado");
+}
+
 export function decodeCfg(raw) {
   try {
     let b = raw.replace(/-/g, "+").replace(/_/g, "/");
@@ -70,11 +97,12 @@ export function decodeCfg(raw) {
     const addons = [];
     for (const x of o.a) {
       if (typeof x !== "string") continue;
-      let u = x.trim().replace(/\/manifest\.json$/i, "").replace(/\/+$/, "");
-      if (u.startsWith("stremio://")) u = "https://" + u.slice(10);
-      if (!/^https?:\/\//i.test(u)) continue;
-      // endereços da rede de casa: inalcançáveis daqui (e não devem ser pedidos por um servidor público)
-      if (/^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[^/]*\.local(?:[:/]|$))/i.test(u)) continue;
+      let u;
+      try {
+        const parsed = publicHttpUrl(x.trim().replace(/^stremio:\/\//i, "https://"));
+        if (parsed.search || parsed.hash) continue;
+        u = parsed.href.replace(/\/+$/, "").replace(/\/manifest\.json$/i, "");
+      } catch { continue; }
       if (!addons.includes(u)) addons.push(u);
       if (addons.length >= MAX_ADDONS) break;
     }
@@ -157,7 +185,7 @@ function dedupeKey(it) {
 
 async function addonName(base) {
   try {
-    const r = await fetch(base + "/manifest.json", {
+    const r = await fetchPublicAddon(base + "/manifest.json", {
       headers: { "User-Agent": UA },
       signal: AbortSignal.timeout(4000),
       cf: { cacheTtl: 86400, cacheEverything: true },
@@ -177,7 +205,7 @@ async function fetchAddon(base, type, id) {
     (async () => {
       try {
         const t0 = Date.now();
-        const r = await fetch(path, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(ADDON_TIMEOUT_MS) });
+        const r = await fetchPublicAddon(path, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(ADDON_TIMEOUT_MS) });
         const txt = await r.text();
         const ms = Date.now() - t0;
         // 404 = este add-on não tem nada para este título (não é falha)
