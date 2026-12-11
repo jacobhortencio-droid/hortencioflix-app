@@ -13,6 +13,56 @@ const TB = "https://api.torbox.app/v1/api";
 const UA = "Hortencioflix-Curador/" + VERSION;
 const ADDON_TIMEOUT_MS = 8000;
 const MAX_ADDONS = 12;
+const MAX_ADDON_BYTES = 4 * 1024 * 1024;
+const MAX_MANIFEST_BYTES = 256 * 1024;
+const MAX_SYNC_BYTES = 1024 * 1024;
+const MAX_TORBOX_BYTES = 4 * 1024 * 1024;
+const ADDON_CONCURRENCY = 3;
+const TORBOX_CONCURRENCY = 3;
+
+// Read bounded bodies without relying on a potentially inaccurate Content-Length.
+export async function readBoundedText(response, limit) {
+  const declared = response.headers.get("Content-Length");
+  if (declared !== null && Number(declared) > limit) {
+    if (response.body) await response.body.cancel();
+    throw new Error("resposta demasiado grande");
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const parts = [];
+  let bytes = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > limit) throw new Error("resposta demasiado grande");
+      parts.push(decoder.decode(value, { stream: true }));
+    }
+    parts.push(decoder.decode());
+    return parts.join("");
+  } catch (error) {
+    try { await reader.cancel(); } catch {}
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export async function mapLimited(items, limit, fn) {
+  if (!Number.isInteger(limit) || limit < 1) throw new RangeError("limite inválido");
+  const results = new Array(items.length);
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const i = cursor++;
+      results[i] = await fn(items[i], i);
+    }
+  }));
+  return results;
+}
+
 const MAX_CACHED = 300;
 const MAX_OTHER = 60;
 // áudio dobrado em português: nunca fica de fora pelo limite
@@ -191,7 +241,7 @@ async function addonName(base) {
       cf: { cacheTtl: 86400, cacheEverything: true },
     });
     if (r.ok) {
-      const m = await r.json();
+      const m = JSON.parse(await readBoundedText(r, MAX_MANIFEST_BYTES));
       if (m && typeof m.name === "string" && m.name) return m.name;
     }
   } catch (e) {}
@@ -206,7 +256,7 @@ async function fetchAddon(base, type, id) {
       try {
         const t0 = Date.now();
         const r = await fetchPublicAddon(path, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(ADDON_TIMEOUT_MS) });
-        const txt = await r.text();
+        const txt = await readBoundedText(r, MAX_ADDON_BYTES);
         const ms = Date.now() - t0;
         // 404 = este add-on não tem nada para este título (não é falha)
         if (r.status === 404) return { ok: true, streams: [], status: 404, ms };
@@ -232,14 +282,14 @@ export async function torboxCached(key, hashes) {
   if (!key || hashes.length === 0) return ready;
   const chunks = [];
   for (let i = 0; i < hashes.length; i += 100) chunks.push(hashes.slice(i, i + 100));
-  await Promise.all(chunks.map(async (c) => {
+  await mapLimited(chunks, TORBOX_CONCURRENCY, async (c) => {
     try {
       const r = await fetch(`${TB}/torrents/checkcached?hash=${c.join(",")}&format=object&list_files=false`, {
         headers: { Authorization: "Bearer " + key, "User-Agent": UA },
         signal: AbortSignal.timeout(6000),
       });
       if (!r.ok) return;
-      const d = await r.json();
+      const d = JSON.parse(await readBoundedText(r, MAX_TORBOX_BYTES));
       if (d && d.success === true) for (const h of c) ready.checked.add(h);
       const data = d && d.data;
       if (Array.isArray(data)) {
@@ -248,7 +298,7 @@ export async function torboxCached(key, hashes) {
         for (const k of Object.keys(data)) if (data[k]) ready.add(k.toLowerCase());
       }
     } catch (e) {}
-  }));
+  });
   return ready;
 }
 
@@ -260,7 +310,7 @@ async function streams(cfg, cfgRaw, type, id, origin, ctx) {
     if (hit) return hit;
   }
   const t0 = Date.now();
-  const results = await Promise.all(cfg.a.map((b) => fetchAddon(b, type, id)));
+  const results = await mapLimited(cfg.a, ADDON_CONCURRENCY, (b) => fetchAddon(b, type, id));
   const items = [];
   let order = 0;
   for (const r of results) for (const s of r.streams) if (s && typeof s === "object") items.push(normalize(s, r.name, order++));
@@ -344,7 +394,7 @@ async function tbJson(path, key, init = {}) {
     headers: { Authorization: "Bearer " + key, "User-Agent": UA, ...(init.headers || {}) },
     signal: AbortSignal.timeout(12000),
   });
-  try { return await r.json(); } catch (e) { return null; }
+  try { return JSON.parse(await readBoundedText(r, MAX_TORBOX_BYTES)); } catch (e) { return null; }
 }
 
 export function pickFile(files, idx, name) {
@@ -568,7 +618,7 @@ async function cloudSync(request, id, env) {
   try { st = JSON.parse((await env.SYNC.get(key)) || "{}"); } catch (e) { st = {}; }
   if (request.method === "POST") {
     let inc = {};
-    try { inc = await request.json(); } catch (e) { return json({ ok: false, error: "dados inválidos" }, 400); }
+    try { inc = JSON.parse(await readBoundedText(request, MAX_SYNC_BYTES)); } catch (e) { return json({ ok: false, error: "dados inválidos" }, 400); }
     st = syncMerge(st, inc || {}, Math.floor(Date.now() / 1000));
     await env.SYNC.put(key, JSON.stringify(st));
   }
