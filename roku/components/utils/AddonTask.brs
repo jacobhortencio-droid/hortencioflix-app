@@ -2,7 +2,7 @@
 ' Corre numa thread separada (Task) para não bloquear a interface.
 
 sub init_x()
-    m.top.functionName = "run"
+    m.top.functionName = "executeTask"
 end sub
 sub init()
     try
@@ -91,7 +91,7 @@ sub run_x()
     res.manifests = m.manifests
     m.top.result = res
 end sub
-sub run()
+sub executeTask()
     try
         run_x()
     catch e
