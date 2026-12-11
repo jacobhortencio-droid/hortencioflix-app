@@ -1,6 +1,6 @@
 // Testes do curador (node curador/test.mjs) — sem rede: o fetch é simulado.
 import assert from "node:assert/strict";
-import worker, { encodeCfg, decodeCfg, curate, normalize, pickFile, quality, sizeGb, syncMerge, rokuToIds, idsToRoku } from "./worker.js";
+import worker, { encodeCfg, decodeCfg, publicHttpUrl, curate, normalize, pickFile, quality, sizeGb, syncMerge, rokuToIds, idsToRoku } from "./worker.js";
 
 const H1 = "a".repeat(40), H2 = "b".repeat(40), H3 = "c".repeat(40);
 const calls = [];
@@ -8,6 +8,10 @@ globalThis.fetch = async (input, init = {}) => {
   const url = typeof input === "string" ? input : input.url;
   calls.push({ url, init });
   const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
+  if (url.startsWith("https://redirect.test/")) {
+    assert.equal(init.redirect, "manual");
+    return new Response(null, { status: 302, headers: { Location: "http://127.0.0.1/private" } });
+  }
   if (url.endsWith("/manifest.json")) return j({ name: url.includes("one") ? "Um" : "Dois" });
   if (url.startsWith("https://one.test/stream/movie/tt1.json")) return j({ streams: [
     { name: "[TB+] Um\n4k", title: "Filme.2160p.DV.mkv 12 GB", url: `https://one.test/resolve/torbox/KEY/${H1}/0`, behaviorHints: { filename: "Filme.2160p.DV.mkv" } },
@@ -38,6 +42,11 @@ const cfg = decodeCfg(raw);
 assert.deepEqual(cfg.a, ["https://one.test", "https://two.test"]);
 assert.equal(cfg.k, "SEGREDO");
 assert.equal(decodeCfg("!!!"), null);
+for (const url of ["http://127.1", "http://2130706433", "http://[::ffff:127.0.0.1]", "http://169.254.169.254", "https://user:pass@example.com", "http://example.com:8080", "http://a.local", "http://localhost."]) {
+  assert.throws(() => publicHttpUrl(url));
+}
+assert.equal(publicHttpUrl("https://addon.example.com/manifest.json").pathname, "/manifest.json");
+assert.deepEqual(decodeCfg(encodeCfg({a:["https://addon.example.com/?secret=x","https://addon.example.com/manifest.json"]})).a, ["https://addon.example.com"]);
 assert.equal(normalize({ url: `https://x/${H1}/1` }, "a", 0).hash, H1);
 assert.equal(pickFile([{ id: 0, name: "a.txt", size: 9 }, { id: 1, name: "b.mkv", size: 2 }], -1, "").id, 1);
 
@@ -70,6 +79,16 @@ d = await r.json();
 assert.ok(Date.now() - t0 < 12000);
 assert.equal(d.hf.addons[1].ok, false);
 assert.equal(d.streams.length, 2);   // sem chave: só as que já têm link
+
+// Redirecionamentos para destinos locais são recusados antes de novo fetch.
+{
+  const config = encodeCfg({ a: ["https://redirect.test"] });
+  const response = await worker.fetch(new Request(`https://cur.test/${config}/stream/movie/tt1.json`), {}, ctx);
+  const data = await response.json();
+  assert.equal(data.hf.addons[0].ok, false);
+  assert.equal(data.streams.length, 0);
+  assert.ok(!calls.some(c => c.url.startsWith("http://127.0.0.1/")));
+}
 
 // reproduzir pelo TorBox
 r = await worker.fetch(new Request(`https://cur.test/${raw}/play/${H1}/0/Filme.2160p.DV.mkv`), {}, ctx);
