@@ -48,6 +48,7 @@ let r = await worker.fetch(new Request(`https://cur.test/${raw}/stream/movie/tt1
 let d = await r.json();
 assert.equal(r.status, 200);
 assert.equal(r.headers.get("Access-Control-Allow-Origin"), "*");
+assert.equal(r.headers.get("Referrer-Policy"), "no-referrer");
 const names = d.streams.map((s) => s.name);
 assert.equal(d.streams.length, 3, JSON.stringify(names));            // H1 repetido entre add-ons → um só; «sem nada» fora
 assert.ok(d.streams[0].hf.cached && d.streams[0].hf.q === 2160);    // pronto e 4K primeiro
@@ -73,6 +74,8 @@ assert.equal(d.streams.length, 2);   // sem chave: só as que já têm link
 // reproduzir pelo TorBox
 r = await worker.fetch(new Request(`https://cur.test/${raw}/play/${H1}/0/Filme.2160p.DV.mkv`), {}, ctx);
 assert.equal(r.status, 302);
+assert.equal(r.headers.get("Referrer-Policy"), "no-referrer");
+assert.equal(r.headers.get("Cache-Control"), "no-store");
 assert.equal(r.headers.get("Location"), "https://cdn.torbox.test/file.mkv");
 const dl = calls.find((c) => c.url.includes("requestdl"));
 assert.ok(dl.url.includes("file_id=0") && dl.url.includes("torrent_id=7"));
