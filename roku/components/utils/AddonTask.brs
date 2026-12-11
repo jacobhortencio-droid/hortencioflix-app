@@ -47,7 +47,7 @@ sub run_x()
     else if kind = "probe"
         res = probeUrl(req.url, req.headers)
     else if kind = "cloudsync"
-        res = cloudSyncPost(sOr(req.url), sOr(req.body))
+        res = cloudSyncPost(sOr(req.url), sOr(req.body), sOr(req.token))
     else if kind = "race"
         res = raceSources(req.cands, sOr(req.mtype), req.strict = true)
     else if kind = "shiftsub"
@@ -1971,8 +1971,12 @@ function raceSources(cands as dynamic, mtype as string, strict = false as boolea
 end function
 
 ' ---------- Sincronização na nuvem (pelo servidor de Fontes curadas) ----------
-function cloudSyncPost(url as string, body as string) as object
+function cloudSyncPost(url as string, body as string, token as string) as object
+    if Left(LCase(url), 8) <> "https://" or Len(token) < 20 then return { ok: false }
     x = newXfer(url)
+    x.EnablePeerVerification(true)
+    x.EnableHostVerification(true)
+    x.AddHeader("Authorization", "Bearer " + token)
     x.AddHeader("Content-Type", "application/json")
     port = CreateObject("roMessagePort")
     x.SetMessagePort(port)
