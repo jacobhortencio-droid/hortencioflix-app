@@ -1188,7 +1188,7 @@ sub cloudSync()
     if m.cloudTask <> invalid and m.cloudTask.state = "run" then return
     if Right(cur, 1) = "/" then cur = Left(cur, Len(cur) - 1)
     body = FormatJson({ device: "roku", progress: getProgress(), watchedRoku: cfgJsonArray(pkey("watched")), done: cfgJsonArray(pkey("doneRecent")) })
-    m.cloudTask = startAddonTask({ kind: "cloudsync", url: cur + "/sync/" + id + "?d=roku", body: body }, "onCloudSync")
+    m.cloudTask = startAddonTask({ kind: "cloudsync", url: cur + "/sync?d=roku", body: body, token: id }, "onCloudSync")
 end sub
 
 sub onCloudSync(event as object)
