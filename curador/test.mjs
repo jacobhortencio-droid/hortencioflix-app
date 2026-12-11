@@ -1,6 +1,6 @@
 // Testes do curador (node curador/test.mjs) — sem rede: o fetch é simulado.
 import assert from "node:assert/strict";
-import worker, { encodeCfg, decodeCfg, publicHttpUrl, curate, normalize, pickFile, quality, sizeGb, syncMerge, rokuToIds, idsToRoku } from "./worker.js";
+import worker, { encodeCfg, decodeCfg, publicHttpUrl, readBoundedText, mapLimited, curate, normalize, pickFile, quality, sizeGb, syncMerge, rokuToIds, idsToRoku } from "./worker.js";
 
 const H1 = "a".repeat(40), H2 = "b".repeat(40), H3 = "c".repeat(40);
 const calls = [];
@@ -31,6 +31,27 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.includes("/torrents/requestdl")) return j({ success: true, data: "https://cdn.torbox.test/file.mkv" });
   return j({}, 404);
 };
+
+// Limites reais de bytes e concorrência, incluindo UTF-8 fragmentado.
+{
+  assert.equal(await readBoundedText(new Response("abc"), 3), "abc");
+  await assert.rejects(readBoundedText(new Response("abcd"), 3), /grande/);
+  await assert.rejects(readBoundedText(new Response("a", {headers: {"Content-Length": "100"}}), 3), /grande/);
+  assert.equal(await readBoundedText(new Response("á"), 2), "á");
+  const bytes = new TextEncoder().encode("á");
+  const stream = new ReadableStream({start(c) {c.enqueue(bytes.slice(0,1)); c.enqueue(bytes.slice(1)); c.close();}});
+  assert.equal(await readBoundedText(new Response(stream), 2), "á");
+  let active = 0, peak = 0;
+  const result = await mapLimited([1,2,3,4,5,6], 2, async n => {
+    active++; peak = Math.max(peak, active);
+    try { await new Promise(resolve => setTimeout(resolve, 5)); return n * 2; }
+    finally { active--; }
+  });
+  assert.equal(peak, 2);
+  assert.deepEqual(result, [2,4,6,8,10,12]);
+  assert.deepEqual(await mapLimited([], 2, async n => n), []);
+  await assert.rejects(mapLimited([1], 0, async n => n), RangeError);
+}
 
 // básicos
 assert.equal(quality("x 2160p"), 2160);
