@@ -287,6 +287,7 @@ export async function torboxCached(key, hashes) {
       const r = await fetch(`${TB}/torrents/checkcached?hash=${c.join(",")}&format=object&list_files=false`, {
         headers: { Authorization: "Bearer " + key, "User-Agent": UA },
         signal: AbortSignal.timeout(6000),
+        redirect: "error",
       });
       if (!r.ok) return;
       const d = JSON.parse(await readBoundedText(r, MAX_TORBOX_BYTES));
@@ -304,10 +305,11 @@ export async function torboxCached(key, hashes) {
 
 async function streams(cfg, cfgRaw, type, id, origin, ctx) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheReq = new Request(`${origin}/${cfgRaw}/stream/${encodeURIComponent(type)}/${encodeURIComponent(id)}.json`);
+  const scope = await shortHash(cfgRaw);
+  const cacheReq = new Request(`${origin}/_internal/cache/v2/${scope}/stream/${encodeURIComponent(type)}/${encodeURIComponent(id)}.json`);
   if (cache) {
     const hit = await cache.match(cacheReq);
-    if (hit) return hit;
+    if (hit) return privateResponse(hit);
   }
   const t0 = Date.now();
   const results = await mapLimited(cfg.a, ADDON_CONCURRENCY, (b) => fetchAddon(b, type, id));
@@ -332,7 +334,7 @@ async function streams(cfg, cfgRaw, type, id, origin, ctx) {
   };
   const resp = json(body, 200, out.length > 0 ? CACHE_SECS : 0);
   if (cache && out.length > 0 && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheReq, resp.clone()));
-  return resp;
+  return privateResponse(resp);
 }
 
 // Junta, tira repetidos, marca o que está pronto e ordena (pronto > qualidade > ordem dos add-ons)
@@ -393,6 +395,7 @@ async function tbJson(path, key, init = {}) {
     ...init,
     headers: { Authorization: "Bearer " + key, "User-Agent": UA, ...(init.headers || {}) },
     signal: AbortSignal.timeout(12000),
+    redirect: "error",
   });
   try { return JSON.parse(await readBoundedText(r, MAX_TORBOX_BYTES)); } catch (e) { return null; }
 }
@@ -460,7 +463,7 @@ async function play(cfg, hash, idx, name, request, ctx) {
 
 async function shortHash(s) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(d)].slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // ---------- Utilitários ----------
@@ -473,6 +476,12 @@ function json(o, status = 200, maxAge = 0) {
       "Cache-Control": maxAge > 0 ? `public, max-age=${maxAge}` : "no-store",
     },
   });
+}
+
+function privateResponse(r) {
+  const headers = new Headers(r.headers);
+  headers.set("Cache-Control", "private, no-store");
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers });
 }
 
 function cors(r) {
