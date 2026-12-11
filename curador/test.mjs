@@ -190,6 +190,20 @@ assert.equal(r.status, 400);
   r = await worker.fetch(new Request(`https://cur.test/sync/${id}`), env, ctx);
   d = await r.json();
   assert.equal(d.watched.length, 4);
+  const bearerUrl = "https://cur.test/sync?d=roku";
+  r = await worker.fetch(new Request(bearerUrl, {headers: {Authorization: "Bearer " + id}}), env, ctx);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).watchedRoku[0].m, "tt9");
+  for (const authorization of ["", "Basic " + id, "Bearer curto"]) {
+    r = await worker.fetch(new Request(bearerUrl, {headers: {Authorization: authorization}}), env, ctx);
+    assert.equal(r.status, 401);
+    assert.equal(r.headers.get("WWW-Authenticate"), "Bearer");
+  }
+  const strictEnv = {...env, SYNC_LEGACY_DISABLED: "1"};
+  r = await worker.fetch(new Request(`https://cur.test/sync/${id}`), strictEnv, ctx);
+  assert.equal(r.status, 404);
+  r = await worker.fetch(new Request(bearerUrl, {headers: {Authorization: "Bearer " + id}}), strictEnv, ctx);
+  assert.equal(r.status, 200);
   r = await worker.fetch(new Request(`https://cur.test/sync/curto`), env, ctx);
   assert.equal(r.status, 400);
 
