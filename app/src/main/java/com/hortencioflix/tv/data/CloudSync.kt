@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
  * Cada lado envia o que tem e recebe a junção (o mais recente de cada título ganha).
  */
 object CloudSync {
-    private val client by lazy { Http.client.newBuilder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).callTimeout(20, TimeUnit.SECONDS).build() }
+    private val client by lazy { Http.client.newBuilder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).callTimeout(20, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build() }
     @Volatile private var lastAt = 0L
     @Volatile private var running = false
 
@@ -53,8 +53,9 @@ object CloudSync {
                 .put("watched", JSONArray(Prefs.array("watched").let { a -> (maxOf(0, a.length() - 3000) until a.length()).map { a.optString(it) } }))
                 .put("done", Prefs.array("doneRecent"))
                 .put("hidden", Prefs.array("hiddenContinue"))
-            val url = Prefs.str("curatorUrl").trimEnd('/') + "/sync/" + id()
+            val url = Prefs.str("curatorUrl").trimEnd('/') + "/sync"
             val d = client.newCall(Request.Builder().url(url).header("User-Agent", Http.UA)
+                .header("Authorization", "Bearer " + id())
                 .post(body.toString().toRequestBody("application/json".toMediaType())).build()).execute().use { r ->
                 if (!r.isSuccessful) return "O servidor respondeu ${r.code}."
                 JSONObject(r.body?.string() ?: "{}")
