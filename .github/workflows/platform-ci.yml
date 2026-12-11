@@ -1,0 +1,67 @@
+name: Platform CI
+
+on:
+  push:
+    branches:
+      - 'security/**'
+    paths:
+      - 'app/**'
+      - 'roku/**'
+      - '**/*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/platform-ci.yml'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'roku/**'
+      - '**/*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/platform-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+          cache-read-only: true
+      - name: Android SDK
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Unit tests and debug compilation
+        run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+      - name: Store test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-unit-test-reports
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  roku:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate BrightScript and SceneGraph
+        working-directory: roku
+        run: |
+          printf '%s\n' '{"rootDir":".","files":["manifest","source/**/*","components/**/*"],"createPackage":false}' > bsconfig.json
+          npx --yes brighterscript@0 --project bsconfig.json
