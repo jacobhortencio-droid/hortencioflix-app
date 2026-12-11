@@ -192,6 +192,40 @@ assert.equal(r.status, 400);
   assert.equal(d.watched.length, 4);
   r = await worker.fetch(new Request(`https://cur.test/sync/curto`), env, ctx);
   assert.equal(r.status, 400);
+
+  // Métodos inválidos não devem ler nem alterar o armazenamento.
+  let reads = 0, writes = 0;
+  const broken = { SYNC: {
+    async get() { reads++; throw new Error("storage unavailable"); },
+    async put() { writes++; }
+  }};
+  const syncUrl = `https://cur.test/sync/${id}`;
+  r = await worker.fetch(new Request(syncUrl, {method: "DELETE"}), broken, ctx);
+  assert.equal(r.status, 405);
+  assert.equal(r.headers.get("Allow"), "GET, POST, OPTIONS");
+  assert.equal(reads, 0);
+  r = await worker.fetch(new Request(syncUrl, {method: "POST", body: "{}"}), broken, ctx);
+  assert.equal(r.status, 503);
+  assert.equal(writes, 0);
+  r = await worker.fetch(new Request(syncUrl), broken, ctx);
+  assert.equal(r.status, 503);
+  const invalidState = { SYNC: {
+    async get() { return "null"; },
+    async put() { writes++; }
+  }};
+  r = await worker.fetch(new Request(syncUrl, {method: "POST", body: "{}"}), invalidState, ctx);
+  assert.equal(r.status, 503);
+  assert.equal(writes, 0);
+  for (const body of ["null", "[]", "42", "invalid"]) {
+    r = await worker.fetch(new Request(syncUrl, {method: "POST", body}), env, ctx);
+    assert.equal(r.status, 400);
+  }
+  const writeFailure = { SYNC: {
+    async get() { return "{}"; },
+    async put() { throw new Error("write unavailable"); }
+  }};
+  r = await worker.fetch(new Request(syncUrl, {method: "POST", body: "{}"}), writeFailure, ctx);
+  assert.equal(r.status, 503);
 }
 clearInterval(keep);
 // «⚡ pronto» segundo o add-on, mas o TorBox não tem: passa a por descarregar
