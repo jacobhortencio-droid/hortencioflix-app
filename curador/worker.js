@@ -88,7 +88,19 @@ async function route(request, ctx, env) {
   const origin = url.origin;
   if (parts.length === 0) return landing();
   if (parts[0] === "health") return json({ ok: true, name: "Hortêncioflix · Fontes curadas", version: VERSION, sync: !!(env && env.SYNC) });
-  if (parts[0] === "sync" && parts[1]) return cloudSync(request, parts[1], env);
+  if (parts[0] === "sync") {
+    if (parts.length === 1) {
+      const match = /^Bearer ([A-Za-z0-9_-]{20,64})$/i.exec(request.headers.get("Authorization") || "");
+      if (!match) {
+        const response = json({ ok: false, error: "autenticação necessária" }, 401);
+        response.headers.set("WWW-Authenticate", "Bearer");
+        return response;
+      }
+      return cloudSync(request, match[1], env);
+    }
+    if (parts.length === 2 && env?.SYNC_LEGACY_DISABLED !== "1") return cloudSync(request, parts[1], env);
+    return json({ ok: false, error: "não encontrado" }, 404);
+  }
   if (parts[0] === "manifest.json") return json(manifest(false));
   const cfgRaw = parts[0];
   const cfg = decodeCfg(cfgRaw);
