@@ -5,6 +5,8 @@
     <string name="availability_searching_sources">A procurar fontes…</string>
     <string name="availability_view_sources">Ver fontes</string>
     <string name="availability_retry_sources">Procurar novamente</string>
+    <string name="availability_retry_lookup">Repetir consulta</string>
+    <string name="availability_incomplete_sources">Não foi possível consultar todas as fontes</string>
     <string name="availability_no_sources">Nenhuma fonte encontrada</string>
     <string name="availability_pending_sources">As fontes encontradas ainda não estão prontas</string>
     <string name="availability_play">▶ Ver</string>

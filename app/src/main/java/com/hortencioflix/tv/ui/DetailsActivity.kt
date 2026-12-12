@@ -102,7 +102,8 @@ class DetailsActivity : BaseActivity() {
     private var seasons: List<Int> = emptyList()
     private var currentSeason = -1
     private var videoId = ""
-    private var streams: List<StreamItem> = emptyList()
+    private var streamLookup = Addons.StreamLookup(emptyList())
+    private val streams: List<StreamItem> get() = streamLookup.streams
     private var infos: List<SourceInfo> = emptyList()
     private var subs: List<SubtitleItem> = emptyList()
     private var streamsFor = ""
@@ -540,7 +541,7 @@ class DetailsActivity : BaseActivity() {
     }
 
     private fun availabilityFor(video: String): TitleAvailability =
-        TitleAvailability.forVideo(video, streamsFor, checkingSourcesFor, streams)
+        TitleAvailability.forVideo(video, streamsFor, checkingSourcesFor, streamLookup)
 
     private fun updatePlayButton() {
         if (!::meta.isInitialized) return
@@ -554,6 +555,7 @@ class DetailsActivity : BaseActivity() {
             TitleAvailability.READY -> if (resume > 0) R.string.availability_resume else R.string.availability_play
             TitleAvailability.OPTIONS -> R.string.availability_view_sources
             TitleAvailability.NO_SOURCES -> R.string.availability_retry_sources
+            TitleAvailability.LOOKUP_FAILED -> R.string.availability_retry_lookup
         }))
         if (ep != null) label.append("  ").append(ep.label)
         if (resume > 0) label.append("  ·  ").append(formatTime(resume))
@@ -616,6 +618,7 @@ class DetailsActivity : BaseActivity() {
         filters.clear()
         notice = ""
         val type = meta.type
+        val fresh = availability == TitleAvailability.NO_SOURCES || (streamsFor == vid && streamLookup.incomplete)
         loadJob = lifecycleScope.launch {
             val subsJob = async {
                 try {
@@ -626,30 +629,34 @@ class DetailsActivity : BaseActivity() {
                     emptyList()
                 }
             }
-            val list = try {
-                Addons.streams(type, vid, fresh = availability == TitleAvailability.NO_SOURCES)
+            val lookup = try {
+                Addons.streamLookup(type, vid, fresh = fresh)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                emptyList()
+                Addons.StreamLookup(emptyList(), incomplete = true)
             }
             subs = subsJob.await()
             ensureActive()
-            streams = list
+            val list = lookup.streams
+            streamLookup = lookup
             infos = list.map { SourceParser.parse(it) }
             streamsFor = vid
             checkingSourcesFor = null
             updatePlayButton()
             applyPinned()
             streamsLoading.visibility = View.GONE
+            val status = when {
+                lookup.incomplete -> R.string.availability_incomplete_sources
+                list.isEmpty() -> R.string.availability_no_sources
+                !SourcePicker.hasReady(list) -> R.string.availability_pending_sources
+                else -> null
+            }
+            if (status != null) streamsTitle.text = "${getString(status)}\n$label"
             if (list.isEmpty()) {
-                streamsTitle.text = "$label\n${getString(R.string.availability_no_sources)}"
-                if (Prefs.stremioAddons().isEmpty() && Addons.list().isEmpty())
+                if (!lookup.incomplete && Addons.list().isEmpty())
                     toast("Sem fontes: liga a conta Stremio ou instala um add-on de fontes nas Definições.")
                 return@launch
-            }
-            if (!SourcePicker.hasReady(list)) {
-                streamsTitle.text = "$label\n${getString(R.string.availability_pending_sources)}"
             }
             renderSources()
             streamsView.animateIn()
