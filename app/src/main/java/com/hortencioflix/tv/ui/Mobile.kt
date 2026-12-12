@@ -1,17 +1,24 @@
 package com.hortencioflix.tv.ui
 
 import android.content.Intent
+import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -24,8 +31,11 @@ import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.HomeData
 import com.hortencioflix.tv.data.MetaItem
+import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.Stremio
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -64,21 +74,14 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
             flp.height = ctx.dp((168 * k).toInt())
             frame.layoutParams = flp
         }
-        val skeleton = m.id.startsWith("sk:")
         val shownName = m.name.takeIf { it.isNotBlank() && it != "null" } ?: "Sem título"
-        title.text = if (skeleton) "" else shownName
-        fallback.text = if (skeleton) "" else shownName
+        title.text = shownName
+        fallback.text = shownName
         val rating = Regex("IMDb (\\d+(?:\\.\\d)?)").find(m.info)?.groupValues?.get(1)
         val q = Regex("\\b(4K|1080p|720p)\\b").find(m.info)?.value
         val b = listOfNotNull(q, rating?.let { "★ $it" }).joinToString(" ")
         badge.text = b
-        badge.visibility = if (b.isEmpty() || skeleton) View.GONE else View.VISIBLE
-        itemView.alpha = 1f
-        if (skeleton) {
-            itemView.animate().cancel()
-            itemView.alpha = 0.5f
-            itemView.animate().alpha(1f).setDuration(700).withEndAction { itemView.animate().alpha(0.5f).setDuration(700).start() }.start()
-        }
+        badge.visibility = if (b.isEmpty()) View.GONE else View.VISIBLE
         image.setImageDrawable(null)
         if (m.poster.isNotEmpty()) image.load(m.poster) {
             crossfade(true)
@@ -224,10 +227,31 @@ private fun Fragment.openMeta(m: MetaItem, play: Boolean = false) {
 
 // ---------------- Início (telemóvel) ----------------
 
+internal enum class HomeCatalogueStatus {
+    LOADING, READY, SAVED, NO_SOURCES, UNAVAILABLE;
+
+    companion object {
+        fun afterLoad(hasFresh: Boolean, hasSaved: Boolean, hasSources: Boolean) = when {
+            hasFresh -> READY
+            hasSaved -> SAVED
+            !hasSources -> NO_SOURCES
+            else -> UNAVAILABLE
+        }
+    }
+}
+
+private fun Context.allowsHomeMotion(): Boolean {
+    val accessibility = getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+    if (accessibility?.isTouchExplorationEnabled == true) return false
+    return if (Build.VERSION.SDK_INT >= 26) android.animation.ValueAnimator.areAnimatorsEnabled()
+    else android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+}
+
 class MobileHomeFragment : Fragment() {
     companion object {
         const val CONTINUE = "Continuar a ver"
         const val NEW_EPS = "Novos episódios"
+        private const val HERO_ROTATION_MS = 8_000L
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -243,18 +267,20 @@ class MobileHomeFragment : Fragment() {
     private val pool = RecyclerView.RecycledViewPool()
     private lateinit var adapter: HomeAdapter
     private lateinit var refresh: SwipeRefreshLayout
-    private lateinit var loadingView: View
+    private var catalogueStatus = HomeCatalogueStatus.LOADING
+    private var loadJob: Job? = null
+    private var enrichmentJob: Job? = null
     private var loaded = false
     private var rowsView: RecyclerView? = null
     private var animatedOnce = false
 
     private val rotate = object : Runnable {
         override fun run() {
-            if (hero.size > 1) {
+            if (hero.size > 1 && heroHolder != null && allowsRotation()) {
                 heroIndex = (heroIndex + 1) % hero.size
                 heroHolder?.bind(hero[heroIndex])
+                handler.postDelayed(this, HERO_ROTATION_MS)
             }
-            handler.postDelayed(this, 8000)
         }
     }
 
@@ -263,9 +289,7 @@ class MobileHomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         refresh = view.findViewById(R.id.refresh)
-        loadingView = view.findViewById(R.id.loading)
         val ctx = requireContext()
-        refresh.setColorSchemeColors(ctx.themeColor(R.attr.hfAccent))
         refresh.setProgressBackgroundColorSchemeColor(ctx.themeColor(R.attr.hfPanel))
         refresh.setColorSchemeColors(ctx.themeColor(R.attr.hfAccent), ContextCompat.getColor(ctx, R.color.gold))
         refresh.setOnRefreshListener { load(true) }
@@ -280,14 +304,29 @@ class MobileHomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        handler.removeCallbacks(rotate)
-        handler.postDelayed(rotate, 8000)
-        if (loaded) refreshContinue()
+        scheduleRotation()
+        if (catalogueStatus == HomeCatalogueStatus.NO_SOURCES && hasSources()) {
+            load(false)
+        } else if (loaded) refreshContinue()
     }
 
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(rotate)
+        heroHolder?.stopMotion()
+    }
+
+    override fun onDestroyView() {
+        handler.removeCallbacks(rotate)
+        loadJob?.cancel()
+        loadJob = null
+        enrichmentJob?.cancel()
+        enrichmentJob = null
+        heroHolder?.stopMotion()
+        heroHolder = null
+        rowsView?.adapter = null
+        rowsView = null
+        super.onDestroyView()
     }
 
     private fun refreshContinue() {
@@ -298,8 +337,13 @@ class MobileHomeFragment : Fragment() {
     }
 
     private fun load(force: Boolean) {
-        loadingView.visibility = View.GONE
-        viewLifecycleOwner.lifecycleScope.launch {
+        if (loadJob?.isActive == true) return
+        enrichmentJob?.cancel()
+        val scope = viewLifecycleOwner.lifecycleScope
+        val activeRefresh = refresh
+        catalogueStatus = HomeCatalogueStatus.LOADING
+        adapter.rebuild()
+        loadJob = scope.launch {
             try {
                 if (catalogs.isEmpty() && !force) {
                     // Mostrar logo o que ficou guardado da última vez.
@@ -309,8 +353,8 @@ class MobileHomeFragment : Fragment() {
                         catalogs = cached.first
                         continueItems = cached.second
                         hero = catalogs.first().second.take(6)
+                        heroIndex = 0
                         adapter.rebuild()
-                        loadingView.visibility = View.GONE
                     }
                 }
                 withContext(Dispatchers.IO) { HomeData.syncIfNeeded(force) }
@@ -319,48 +363,63 @@ class MobileHomeFragment : Fragment() {
                 val lists = withContext(Dispatchers.IO) { HomeData.continueItems() to Stremio.libraryItems() }
                 continueItems = lists.first
                 library = lists.second
-                if (!animatedOnce) { animatedOnce = true; rowsView?.animateIn() }
+                if (!animatedOnce && rows.isNotEmpty()) {
+                    animatedOnce = true
+                    if (context?.allowsHomeMotion() == true) rowsView?.animateIn()
+                }
                 if (rows.isNotEmpty() || catalogs.isEmpty()) {
                     catalogs = rows
                     hero = rows.firstOrNull()?.second?.take(6) ?: emptyList()
                     heroIndex = 0
                 }
+                catalogueStatus = HomeCatalogueStatus.afterLoad(rows.isNotEmpty(), catalogs.isNotEmpty(), hasSources())
                 adapter.rebuild()
                 loaded = true
-                launch {
-                    newEps = withContext(Dispatchers.IO) { try { HomeData.newEpisodes() } catch (e: Exception) { emptyList() } }
-                    if (newEps.isNotEmpty()) adapter.rebuild()
-                }
-                if (com.hortencioflix.tv.data.Trakt.linked) launch {
-                    val r = withContext(Dispatchers.IO) {
-                        try { com.hortencioflix.tv.data.Trakt.watchlist() to com.hortencioflix.tv.data.Trakt.recommendations() } catch (e: Exception) { emptyList<MetaItem>() to emptyList() }
+                scheduleRotation()
+                enrichmentJob = scope.launch {
+                    launch {
+                        val episodes = withContext(Dispatchers.IO) {
+                            try { HomeData.newEpisodes() }
+                            catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { emptyList() }
+                        }
+                        if (episodes != newEps) {
+                            newEps = episodes
+                            adapter.rebuild()
+                        }
                     }
-                    traktWatch = r.first; traktRecs = r.second
-                    if (traktWatch.isNotEmpty() || traktRecs.isNotEmpty()) adapter.rebuild()
+                    if (com.hortencioflix.tv.data.Trakt.linked) launch {
+                        val r = withContext(Dispatchers.IO) {
+                            try { com.hortencioflix.tv.data.Trakt.watchlist() to com.hortencioflix.tv.data.Trakt.recommendations() }
+                            catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { emptyList<MetaItem>() to emptyList() }
+                        }
+                        if (r.first != traktWatch || r.second != traktRecs) {
+                            traktWatch = r.first
+                            traktRecs = r.second
+                            adapter.rebuild()
+                        }
+                    }
                 }
-                if (rows.isEmpty()) context?.toast(if (catalogs.isEmpty()) "Sem catálogos. Verifica a Internet ou os add-ons nas Definições." else "Sem ligação — a mostrar os catálogos guardados.")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                context?.toast("Erro ao carregar: ${e.message}")
+                catalogueStatus = HomeCatalogueStatus.afterLoad(false, catalogs.isNotEmpty(), hasSources())
+                adapter.rebuild()
             } finally {
-                refresh.isRefreshing = false
-                loadingView.visibility = View.GONE
+                activeRefresh.isRefreshing = false
             }
         }
     }
 
-    // Entradas: hero (null) + filas (título, itens)
+    private fun hasSources() = Prefs.isKids || Addons.list().isNotEmpty()
+
+    // Destaque, atalhos, estado do catálogo e filas.
     private inner class HomeAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private var sections: List<Pair<String, List<MetaItem>>> = emptyList()
 
         fun rebuild() {
             val s = ArrayList<Pair<String, List<MetaItem>>>()
-            if (catalogs.isEmpty() && !loaded) {
-                // Esqueletos enquanto carrega
-                for (r in 0 until 3) s.add("" to (0 until 6).map { MetaItem("sk:$r$it", "", "", "") })
-                sections = s
-                notifyDataSetChanged()
-                return
-            }
             if (continueItems.isNotEmpty()) s.add(CONTINUE to continueItems)
             if (newEps.isNotEmpty()) s.add(NEW_EPS to newEps)
             if (traktWatch.isNotEmpty()) s.add("Trakt · para ver" to traktWatch)
@@ -374,13 +433,18 @@ class MobileHomeFragment : Fragment() {
 
         private fun hasHero() = hero.isNotEmpty()
         private fun top() = if (hasHero()) 2 else 1
+        private fun hasNotice() = catalogueStatus != HomeCatalogueStatus.READY
+        private fun hasPlaceholder() = catalogueStatus == HomeCatalogueStatus.LOADING && catalogs.isEmpty()
+        private fun firstSection() = top() + (if (hasNotice()) 1 else 0) + (if (hasPlaceholder()) 1 else 0)
 
         override fun getItemViewType(position: Int) = when {
             hasHero() && position == 0 -> 0
             position == top() - 1 -> 2
+            hasNotice() && position == top() -> 3
+            hasPlaceholder() && position == top() + 1 -> 4
             else -> 1
         }
-        override fun getItemCount() = sections.size + top()
+        override fun getItemCount() = sections.size + firstSection()
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val inf = LayoutInflater.from(parent.context)
@@ -388,8 +452,8 @@ class MobileHomeFragment : Fragment() {
                 val v = inf.inflate(R.layout.item_hero, parent, false)
                 val dm = parent.resources.displayMetrics
                 val h = minOf((dm.widthPixels * 0.62f).toInt(), (dm.heightPixels * 0.62f).toInt())
-                v.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, maxOf(h, parent.context.dp(300)))
-                return HeroVH(v).also { heroHolder = it }
+                v.minimumHeight = maxOf(h, parent.context.dp(300))
+                return HeroVH(v)
             }
             if (viewType == 2) {
                 val rv = RecyclerView(parent.context)
@@ -405,6 +469,8 @@ class MobileHomeFragment : Fragment() {
                 })
                 return object : RecyclerView.ViewHolder(rv) {}
             }
+            if (viewType == 3) return NoticeVH(inf.inflate(R.layout.item_home_notice, parent, false))
+            if (viewType == 4) return object : RecyclerView.ViewHolder(inf.inflate(R.layout.item_home_placeholder, parent, false)) {}
             val v = inf.inflate(R.layout.item_row_section, parent, false)
             val list = v.findViewById<RecyclerView>(R.id.section_list)
             list.layoutManager = LinearLayoutManager(parent.context, LinearLayoutManager.HORIZONTAL, false)
@@ -414,12 +480,57 @@ class MobileHomeFragment : Fragment() {
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
             if (holder is HeroVH) {
-                heroHolder = holder
                 if (hero.isNotEmpty()) holder.bind(hero[heroIndex % hero.size])
+            } else if (holder is NoticeVH) {
+                holder.bind(catalogueStatus)
             } else if (holder is SectionVH) {
-                val idx = position - top()
+                val idx = position - firstSection()
                 val (t, items) = sections[idx]
                 holder.bind(t, items)
+            }
+        }
+
+        override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
+            if (holder is HeroVH) {
+                holder.stopMotion()
+                if (heroHolder === holder) {
+                    heroHolder = null
+                    handler.removeCallbacks(rotate)
+                }
+            }
+        }
+
+        override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+            if (holder is HeroVH) {
+                heroHolder = holder
+                scheduleRotation()
+            }
+        }
+    }
+
+    private inner class NoticeVH(v: View) : RecyclerView.ViewHolder(v) {
+        private val title: TextView = v.findViewById(R.id.home_notice_title)
+        private val text: TextView = v.findViewById(R.id.home_notice_text)
+        private val action: Button = v.findViewById(R.id.home_notice_action)
+
+        init { ViewCompat.setAccessibilityHeading(title, true) }
+
+        fun bind(status: HomeCatalogueStatus) {
+            val (heading, message, label) = when (status) {
+                HomeCatalogueStatus.LOADING -> Triple(R.string.home_loading_title, R.string.home_loading_text, 0)
+                HomeCatalogueStatus.SAVED -> Triple(R.string.home_cached_title, R.string.home_cached_text, R.string.home_retry)
+                HomeCatalogueStatus.NO_SOURCES -> Triple(R.string.home_no_sources_title, R.string.home_no_sources_text, R.string.home_manage_sources)
+                HomeCatalogueStatus.UNAVAILABLE -> Triple(R.string.home_unavailable_title, R.string.home_unavailable_text, R.string.home_retry)
+                HomeCatalogueStatus.READY -> return
+            }
+            title.setText(heading)
+            text.setText(message)
+            action.visibility = if (label == 0) View.GONE else View.VISIBLE
+            if (label != 0) action.setText(label)
+            action.setOnClickListener {
+                if (status == HomeCatalogueStatus.NO_SOURCES) {
+                    activity?.let { MobileNav.go(it, "settings") }
+                } else load(true)
             }
         }
     }
@@ -449,16 +560,22 @@ class MobileHomeFragment : Fragment() {
         if (i !in hero.indices || i == heroIndex) return
         heroIndex = i
         heroHolder?.bind(hero[heroIndex])
-        handler.removeCallbacks(rotate)
-        handler.postDelayed(rotate, 8000)
+        scheduleRotation()
     }
 
     private fun heroStep(dir: Int) {
         if (hero.size < 2) return
         heroIndex = (heroIndex + dir + hero.size) % hero.size
         heroHolder?.bind(hero[heroIndex])
+        scheduleRotation()
+    }
+
+    private fun allowsRotation() =
+        isResumed && heroHolder?.itemView?.hasFocus() != true && context?.allowsHomeMotion() == true
+
+    private fun scheduleRotation() {
         handler.removeCallbacks(rotate)
-        handler.postDelayed(rotate, 8000)
+        if (hero.size > 1 && heroHolder != null && allowsRotation()) handler.postDelayed(rotate, HERO_ROTATION_MS)
     }
 
     private inner class HeroVH(v: View) : RecyclerView.ViewHolder(v) {
@@ -476,37 +593,62 @@ class MobileHomeFragment : Fragment() {
         val title: TextView = v.findViewById(R.id.hero_title)
         val info: TextView = v.findViewById(R.id.hero_info)
         val desc: TextView = v.findViewById(R.id.hero_desc)
+
+        fun stopMotion() {
+            image.animate().cancel()
+            image.scaleX = 1f
+            image.scaleY = 1f
+            for (t in listOf(title, info, desc)) {
+                t.animate().cancel()
+                t.alpha = 1f
+                t.translationY = 0f
+            }
+        }
+
         fun bind(m: MetaItem) {
+            val ctx = itemView.context
+            val motion = ctx.allowsHomeMotion()
             val bg = when {
                 m.background.isNotEmpty() -> m.background
                 m.id.startsWith("tt") -> "https://images.metahub.space/background/medium/${m.id}/img"
                 else -> m.poster
             }
-            image.load(bg) { crossfade(600) }
-            // Efeito «Ken Burns»: zoom lento enquanto o destaque está visível.
-            image.animate().cancel()
-            image.scaleX = 1f; image.scaleY = 1f
-            image.animate().scaleX(1.09f).scaleY(1.09f).setDuration(9000).setInterpolator(android.view.animation.LinearInterpolator()).start()
-            // Texto entra com um pequeno deslize
-            for ((i, t) in listOf(title, info, desc).withIndex()) {
-                t.alpha = 0f; t.translationY = itemView.context.dp(10).toFloat()
-                t.animate().alpha(1f).translationY(0f).setStartDelay(80L * i).setDuration(380).start()
+            image.load(bg) { crossfade(if (motion) 600 else 0) }
+            stopMotion()
+            if (motion) {
+                image.animate().scaleX(1.06f).scaleY(1.06f).setDuration(8500).setInterpolator(android.view.animation.LinearInterpolator()).start()
+                for ((i, t) in listOf(title, info, desc).withIndex()) {
+                    t.alpha = 0f
+                    t.translationY = ctx.dp(8).toFloat()
+                    t.animate().alpha(1f).translationY(0f).setStartDelay(60L * i).setDuration(280).start()
+                }
             }
+            val focused = dots.focusedChild?.tag as? Int
             dots.removeAllViews()
             if (hero.size > 1) for (i in hero.indices) {
-                val d = View(itemView.context)
-                val sel = hero[i].id == m.id
-                val w = itemView.context.dp(if (sel) 24 else 8)
-                d.layoutParams = android.widget.LinearLayout.LayoutParams(w, itemView.context.dp(8)).apply { marginStart = itemView.context.dp(6) }
+                val d = Button(ctx, null, android.R.attr.borderlessButtonStyle)
+                val selected = i == heroIndex
+                d.layoutParams = android.widget.LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48))
+                d.tag = i
+                d.contentDescription = getString(R.string.home_select_hero, i + 1, hero.size)
+                d.isSelected = selected
                 d.setOnClickListener { heroGo(i) }
-                d.background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = itemView.context.dp(4).toFloat()
-                    setColor(if (sel) itemView.context.themeColor(R.attr.hfAccent) else 0x88FFFFFF.toInt())
+                val mark = GradientDrawable().apply {
+                    cornerRadius = ctx.dp(4).toFloat()
+                    setColor(if (selected) ctx.themeColor(R.attr.hfAccent) else 0xFFD2D2DF.toInt())
                 }
+                d.setOnFocusChangeListener { _, isFocused ->
+                    mark.setStroke(if (isFocused) ctx.dp(2) else 0, android.graphics.Color.WHITE)
+                }
+                d.background = InsetDrawable(mark, ctx.dp(if (selected) 13 else 20), ctx.dp(20), ctx.dp(if (selected) 13 else 20), ctx.dp(20))
                 dots.addView(d)
+                if (i == focused) d.requestFocus()
             }
+            dots.visibility = if (hero.size > 1) View.VISIBLE else View.GONE
             itemView.findViewById<TextView?>(R.id.hero_profile)?.let { av ->
-                av.text = com.hortencioflix.tv.data.Prefs.currentProfile().name.trim().take(1).uppercase().ifEmpty { "P" }
+                val name = Prefs.currentProfile().name
+                av.text = name.trim().take(1).uppercase().ifEmpty { "P" }
+                av.contentDescription = getString(R.string.home_switch_profile, name)
                 av.setOnClickListener { activity?.let { a -> Profiles.pick(a) } }
             }
             title.text = m.name
