@@ -6,6 +6,8 @@ import com.hortencioflix.tv.data.StreamItem
 import com.hortencioflix.tv.ui.TitleAvailability
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TitleAvailabilityTest {
@@ -43,6 +45,17 @@ class TitleAvailabilityTest {
         val lookup = StreamLookup(listOf(directStream), incomplete = true)
 
         assertEquals(TitleAvailability.READY, TitleAvailability.forVideo("demo:film", "demo:film", null, lookup))
+    }
+
+    @Test fun streamCacheIdentityChangesWithSourceConfiguration() {
+        val sources = listOf("https://one.invalid", "https://two.invalid")
+        val key = Addons.streamConfigurationFingerprint(sources, null)
+
+        assertEquals(key, Addons.streamConfigurationFingerprint(sources.toList(), null))
+        assertNotEquals(key, Addons.streamConfigurationFingerprint(sources.dropLast(1), null))
+        assertNotEquals(key, Addons.streamConfigurationFingerprint(sources.reversed(), null))
+        assertNotEquals(key, Addons.streamConfigurationFingerprint(sources, "https://curator.invalid"))
+        assertTrue(key.matches(Regex("[0-9a-f]{64}")))
     }
 
     private val directStream = StreamItem(

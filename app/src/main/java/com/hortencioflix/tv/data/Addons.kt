@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /** Cliente do protocolo de add-ons do Stremio. */
@@ -416,8 +417,20 @@ object Addons {
     internal data class StreamLookup(val streams: List<StreamItem>, val incomplete: Boolean = false)
 
     internal suspend fun streamLookup(type: String, id: String, ignoreMax: Boolean = false, fresh: Boolean = false): StreamLookup {
-        val key = "$type|$id|$ignoreMax|${Prefs.maxQuality}|${Prefs.cachedOnly}|${Prefs.hideRisky}|${Prefs.hasDebrid()}|${Prefs.dataSaver && Prefs.onMeteredNetwork()}|${dubPrefFor(id)}|${Prefs.str("rangePref", "auto")}|${Prefs.str("pinFilters")}"
-        return cached(streamCache, key, fresh, { it.streams.isNotEmpty() }) { fetchStreams(type, id, ignoreMax) }
+        val configured = list()
+        val curator = curatorUrl()
+        val fingerprint = streamConfigurationFingerprint(configured, curator)
+        val key = "$type|$id|$ignoreMax|${Prefs.maxQuality}|${Prefs.cachedOnly}|${Prefs.hideRisky}|${Prefs.hasDebrid()}|${Prefs.dataSaver && Prefs.onMeteredNetwork()}|${dubPrefFor(id)}|${Prefs.str("rangePref", "auto")}|${Prefs.str("pinFilters")}|$fingerprint"
+        return cached(streamCache, key, fresh, { it.streams.isNotEmpty() }) {
+            fetchStreams(type, id, ignoreMax, configured, curator)
+        }
+    }
+
+    internal fun streamConfigurationFingerprint(addons: List<String>, curator: String?): String {
+        // Os endereços podem incluir credenciais. A chave da cache só guarda a impressão digital.
+        val config = (listOf(curator.orEmpty()) + addons).joinToString("") { "${it.length}:$it" }
+        return MessageDigest.getInstance("SHA-256").digest(config.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
     }
 
     suspend fun subtitles(type: String, id: String): List<SubtitleItem> =
@@ -434,8 +447,9 @@ object Addons {
         }
     }
 
-    private suspend fun fetchStreams(type: String, id: String, ignoreMax: Boolean): StreamLookup = coroutineScope {
-        val configured = list()
+    private suspend fun fetchStreams(
+        type: String, id: String, ignoreMax: Boolean, configured: List<String>, curator: String?
+    ): StreamLookup = coroutineScope {
         ensureManifests(configured)
         val bases = configured.filter { supports(manifests[it], "stream", type, id) }
         var incomplete = configured.any { manifests[it]?.optJSONArray("resources") == null }
@@ -444,14 +458,13 @@ object Addons {
         // Os add-ons que o servidor não conseguiu contactar (alguns bloqueiam servidores na nuvem) são pedidos
         // diretamente por este aparelho e juntam-se ao resultado.
         // Os que falharam lá da última vez (24 h) já nem vão ao servidor: são pedidos aqui, ao mesmo tempo.
-        val cur = curatorUrl()
-        val results: List<Pair<String, JSONObject?>> = if (cur == null || bases.isEmpty()) {
+        val results: List<Pair<String, JSONObject?>> = if (curator == null || bases.isEmpty()) {
             bases.map { b -> async(Dispatchers.IO) { b to Http.getJson("$b/stream/$type/${pathId(id)}.json") } }.awaitAll()
         } else {
             val skip = curatorSkip()
             val viaServer = bases.filter { it !in skip && !isLocalAddon(it) }
             val early = bases.filter { it in skip || isLocalAddon(it) }.map { b -> async(Dispatchers.IO) { b to Http.getJson("$b/stream/$type/${pathId(id)}.json") } }
-            val curated = if (viaServer.isNotEmpty()) async(Dispatchers.IO) { curatedStreams(cur, viaServer, type, id) }.await() else null
+            val curated = if (viaServer.isNotEmpty()) async(Dispatchers.IO) { curatedStreams(curator, viaServer, type, id) }.await() else null
             val late = (curated?.retryDirect ?: viaServer).map { b -> async(Dispatchers.IO) { b to Http.getJson("$b/stream/$type/${pathId(id)}.json") } }
             if (curated != null) {
                 rememberSkip(curated.retryDirect)
