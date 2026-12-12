@@ -1,4 +1,5 @@
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -112,3 +113,25 @@ class MigrationTest(unittest.TestCase):
             call.install(self.baseline_path, update=True, expected_failure='INSTALL_FAILED_VERSION_DOWNGRADE'),
             call.assert_state(self.candidate, '10142:10142'),
         ])
+
+    def test_cli_records_metadata_from_both_apks_after_success(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            baseline = root / 'baseline.apk'
+            candidate = root / 'candidate.apk'
+            report = root / 'migration.json'
+            baseline.write_bytes(b'baseline fixture')
+            candidate.write_bytes(b'candidate fixture')
+            args = ['android_migration.py', '--serial', 'emulator-5554', '--channel', 'stable',
+                    '--baseline', str(baseline), '--candidate', str(candidate), '--output', str(report)]
+            with patch('sys.argv', args), \
+                    patch.object(migration, 'TestAvd') as avd, \
+                    patch.object(migration, 'verify_pair', return_value=(self.baseline, self.candidate)), \
+                    patch.object(migration, 'exercise') as exercise:
+                avd.return_value.shell.side_effect = ('34', 'emulator')
+                migration.main()
+            self.assertEqual(exercise.call_count, 1)
+            evidence = json.loads(report.read_text())
+            self.assertEqual(evidence['candidate']['versionCode'], self.candidate.code)
+            self.assertEqual(evidence['baseline']['sha256'], hashlib.sha256(baseline.read_bytes()).hexdigest())
+            self.assertEqual(evidence['candidate']['sha256'], hashlib.sha256(candidate.read_bytes()).hexdigest())
