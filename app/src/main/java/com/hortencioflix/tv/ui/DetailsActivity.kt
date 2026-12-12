@@ -705,7 +705,7 @@ class DetailsActivity : BaseActivity() {
         chip("aud", "51", "Som 5.1+")
         chip("cached", "1", "⚡ Em cache")
         chip("compat", "1", "✅ Compatíveis")
-        if (streams.count { FG.sizeGb(VR.text(it)) > 0 } > 1) {
+        if (streams.count { FG.sizeGb(it) > 0 } > 1) {
             chips.add(Row((if (sortMode == "big") "● " else "") + "↓ Maior primeiro", tag = "sort:big"))
             chips.add(Row((if (sortMode == "small") "● " else "") + "↑ Mais leve primeiro", tag = "sort:small"))
         }
@@ -718,7 +718,7 @@ class DetailsActivity : BaseActivity() {
         val entries = ArrayList<Any>()
         if (notice.isNotEmpty()) entries.add(notice)
         var lastQ = ""
-        val sizeOf = { i: Int -> FG.sizeGb(VR.text(streams[i])) }
+        val sizeOf = { i: Int -> FG.sizeGb(streams[i]) }
         val idx = streams.indices.filter { passes(it) }.let { l ->
             when (sortMode) {
                 "big" -> l.sortedWith(compareBy<Int>({ order.indexOf(infos[it].quality) }, { -sizeOf(it) }))

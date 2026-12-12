@@ -1586,7 +1586,7 @@ class PlayerActivity : BaseActivity() {
                 .firstOrNull()   // a primeira que cabe (já vem ordenada pela preferência)
             if (light != null) {
                 rebuffers.clear()
-                val lk = (com.hortencioflix.tv.data.NetSpeed.sourceKbps(Session.streams[light], type) + 500) / 1000
+                val lk = (com.hortencioflix.tv.data.NetSpeed.sourceKbps(Session.streams[light], type) + 500L) / 1000
                 val go = {
                     PlayLog.add("📉 Muitas pausas — a mudar para uma cópia ${qualityLabel(curSrc.quality)} mais leve (~$lk Mbps)")
                     playStream(light, player?.currentPosition ?: 0L)

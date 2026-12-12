@@ -454,7 +454,7 @@ object Addons {
                 val url = s.optString("url")
                 if (!url.startsWith("http", true)) continue
                 val bh = s.optJSONObject("behaviorHints")
-                val filename = bh?.optString("filename") ?: ""
+                val filename = (bh?.opt("filename") as? String).orEmpty()
                 val headers = HashMap<String, String>()
                 bh?.optJSONObject("proxyHeaders")?.optJSONObject("request")?.let { h ->
                     for (k in h.keys()) headers[k] = h.optString(k)
@@ -466,7 +466,8 @@ object Addons {
                 val uncached = label.lowercase().contains("download]")
                 // incompatível com este aparelho (ex.: áudio E-AC3 num telemóvel sem esse descodificador) → para o fim
                 val rk = risky(all) || DeviceCaps.problem(all, q) != null
-                val item = StreamItem(addonName, label, detail, url, filename, headers, q, !uncached, rk)
+                val item = StreamItem(addonName, label, detail, url, filename, headers, q, !uncached, rk,
+                    videoSizeBytes = SourceFilters.videoSizeBytes(s))
                 when {
                     maxQ > 0 && q > maxQ -> {}
                     Prefs.cachedOnly && uncached -> {}

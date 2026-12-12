@@ -13,6 +13,8 @@ import org.json.JSONObject
  */
 object SourceFilters {
     private val I = RegexOption.IGNORE_CASE
+    private const val MAX_EXACT_JSON_INTEGER = 9_007_199_254_740_991.0
+    private val rxSize = Regex("(\\d+(?:[.,]\\d+)?)\\s?(GB|MB|GiB|MiB|TB)", I)
 
     // Origem do ficheiro
     private val rxRemux = Regex("\\bremux\\b|\\bbdremux\\b", I)
@@ -40,9 +42,23 @@ object SourceFilters {
 
     /** Tamanho em GB a partir do nome (0 se não disser). */
     fun sizeGb(t: String): Double {
-        val m = Regex("(\\d+(?:[.,]\\d+)?)\\s?(GB|MB|GiB|MiB|TB)", I).find(t) ?: return 0.0
+        val m = rxSize.find(t) ?: return 0.0
         val v = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return 0.0
         return when (m.groupValues[2].uppercase()) { "MB", "MIB" -> v / 1024; "TB" -> v * 1024; else -> v }
+    }
+
+    /** Tamanho estruturado da fonte, com recurso à descrição apresentada pelo fornecedor. */
+    fun sizeGb(stream: StreamItem): Double =
+        stream.videoSizeBytes?.div(1_000_000_000.0) ?: sizeGb(VideoRange.text(stream))
+
+    internal fun videoSizeBytes(stream: JSONObject): Long? =
+        positiveByteCount(stream.optJSONObject("behaviorHints")?.opt("videoSize"))
+            ?: positiveByteCount(stream.opt("bytes"))
+
+    internal fun positiveByteCount(value: Any?): Long? {
+        val bytes = (value as? Number)?.toDouble() ?: return null
+        if (bytes !in 1.0..MAX_EXACT_JSON_INTEGER || bytes % 1.0 != 0.0) return null
+        return bytes.toLong()
     }
 
     /** A fonte cumpre o valor `v` do grupo `group`? */
