@@ -183,6 +183,10 @@ jobs:
           ! grep -F "Process: $PACKAGE," smoke/crashes.txt
           if [[ "$LAUNCHER" == LAUNCHER ]]; then
             python3 scripts/android-catalog-smoke.py --serial "$(adb -e get-serialno)" --output smoke/catalog
+          else
+            adb -e shell input keyevent KEYCODE_DPAD_DOWN
+            sleep 2
+            adb -e exec-out screencap -p > smoke/home-directional.png
           fi
       - name: Store emulator results
         if: always()

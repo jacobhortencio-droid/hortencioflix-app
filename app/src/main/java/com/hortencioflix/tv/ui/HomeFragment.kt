@@ -26,6 +26,8 @@ class HomeFragment : BrowseSupportFragment() {
     private val rowsAdapter = ArrayObjectAdapter(ListRowPresenter())
     private val continueAdapter = ArrayObjectAdapter(CardPresenter())
     private val continueRow = ListRow(HeaderItem(1L, "Continuar a ver"), continueAdapter)
+    private val spotlightAdapter = ArrayObjectAdapter(TvSpotlightPresenter())
+    private val spotlightRow = ListRow(HeaderItem(4L, "Em destaque"), spotlightAdapter)
     private var loaded = false
     private var loading = false
     private var isTv = true
@@ -91,12 +93,19 @@ class HomeFragment : BrowseSupportFragment() {
             continueAdapter.addAll(0, items)
             val idx = rowsAdapter.indexOf(continueRow)
             if (items.isEmpty() && idx >= 0) rowsAdapter.remove(continueRow)
-            if (items.isNotEmpty() && idx < 0) rowsAdapter.add(1, continueRow)
+            if (items.isNotEmpty() && idx < 0) rowsAdapter.add(if (rowsAdapter.indexOf(spotlightRow) >= 0) 2 else 1, continueRow)
         }
     }
 
     private fun showRows(rows: List<Pair<String, List<MetaItem>>>, lib: List<MetaItem>) {
         while (rowsAdapter.size() > 1) rowsAdapter.removeItems(1, rowsAdapter.size() - 1)
+        val spotlight = rows.asSequence().flatMap { it.second.asSequence() }
+            .firstOrNull { it.background.isNotBlank() && (it.type == "movie" || it.type == "series") }
+        spotlightAdapter.clear()
+        if (isTv && spotlight != null) {
+            spotlightAdapter.add(spotlight)
+            rowsAdapter.add(spotlightRow)
+        }
         var id = 10L
         // Início personalizado (Definições › Organizar o Início)
         val all = (if (lib.isNotEmpty()) listOf("A minha biblioteca" to lib) else emptyList()) + rows

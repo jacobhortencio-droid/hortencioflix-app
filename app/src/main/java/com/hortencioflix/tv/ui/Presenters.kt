@@ -1,12 +1,16 @@
 package com.hortencioflix.tv.ui
 
 import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.leanback.widget.ImageCardView
 import androidx.leanback.widget.Presenter
 import coil.load
+import coil.dispose
 import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.ActionItem
 import com.hortencioflix.tv.data.MetaItem
@@ -60,4 +64,35 @@ class ActionPresenter : Presenter() {
     }
 
     override fun onUnbindViewHolder(viewHolder: ViewHolder) {}
+}
+
+class TvSpotlightPresenter : Presenter() {
+    override fun onCreateViewHolder(parent: ViewGroup): ViewHolder {
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_tv_spotlight, parent, false)
+        val width = (parent.resources.configuration.screenWidthDp - 140).coerceIn(420, 820)
+        view.layoutParams.width = parent.context.dp(width)
+        view.findViewById<View>(R.id.spotlight_copy).layoutParams.width = parent.context.dp(width * 55 / 100)
+        return ViewHolder(view)
+    }
+
+    override fun onBindViewHolder(viewHolder: ViewHolder, item: Any?) {
+        val title = item as? MetaItem ?: return
+        val view = viewHolder.view
+        view.findViewById<TextView>(R.id.spotlight_title).text = title.name
+        view.findViewById<TextView>(R.id.spotlight_description).apply {
+            text = title.description
+            visibility = if (title.description.isBlank()) View.GONE else View.VISIBLE
+        }
+        view.findViewById<ImageView>(R.id.spotlight_art).load(title.background.ifBlank { title.poster }.ifBlank { null }) {
+            fallback(R.drawable.banner)
+            error(R.drawable.banner)
+        }
+    }
+
+    override fun onUnbindViewHolder(viewHolder: ViewHolder) {
+        viewHolder.view.findViewById<ImageView>(R.id.spotlight_art).apply {
+            dispose()
+            setImageDrawable(null)
+        }
+    }
 }
