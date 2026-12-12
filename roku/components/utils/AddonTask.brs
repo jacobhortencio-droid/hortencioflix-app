@@ -388,6 +388,11 @@ end function
 function loadStreams(addons as object, mtype as string, id as string, prefs as object) as object
     bases = supportingAddons(addons, "stream", mtype, id)
     data = invalid
+    queryComplete = true
+    for each b in addons
+        manifest = getManifest(b)
+        if manifest = invalid or type(manifest.resources) <> "roArray" then queryComplete = false
+    end for
     ' Fontes curadas: um só pedido ao teu servidor junta tudo (e confirma no TorBox o que está pronto);
     ' se falhar ou vier vazio, pede a cada add-on como antes
     cur = sOr(prefs.curator)
@@ -430,6 +435,8 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
                     end for
                 else if d0.streams.Count() = 0
                     failed = viaServer
+                else
+                    queryComplete = false
                 end if
                 if d0.streams.Count() > 0
                     nb.Push("curador")
@@ -497,10 +504,6 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
     good = []
     riskyList = []
     later = []
-    queryComplete = true
-    for each b in addons
-        if getManifest(b) = invalid then queryComplete = false
-    end for
     skipped = 0
     filtered = 0
     total = 0
