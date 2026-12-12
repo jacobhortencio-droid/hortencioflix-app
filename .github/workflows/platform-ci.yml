@@ -40,8 +40,8 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0"
-      - name: Unit tests and debug compilation
-        run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+      - name: Android unit tests, lint and debug compilation
+        run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --stacktrace
       - name: Verify debug APK
         run: |
           mkdir -p delivery
@@ -64,13 +64,87 @@ jobs:
           name: Hortencioflix-Android-debug
           path: delivery/
           if-no-files-found: error
-      - name: Store test reports
+      - name: Store Android validation reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-unit-test-reports
-          path: app/build/test-results/testDebugUnitTest/
+          name: android-validation-reports
+          path: |
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
+          retention-days: 7
+
+  android-smoke:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: mobile
+            image: 'system-images;android-34;google_apis;x86_64'
+            device: pixel_5
+            launcher: LAUNCHER
+          - profile: tv
+            image: 'system-images;android-34;android-tv;x86'
+            device: tv_1080p
+            launcher: LEANBACK_LAUNCHER
+    steps:
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools emulator ${{ matrix.image }}'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Hortencioflix-Android-debug
+          path: delivery
+      - name: Install and open the APK in Android ${{ matrix.profile }}
+        shell: bash
+        env:
+          IMAGE: ${{ matrix.image }}
+          DEVICE: ${{ matrix.device }}
+          LAUNCHER: ${{ matrix.launcher }}
+        run: |
+          mkdir -p smoke
+          (cd delivery && sha256sum -c SHA256SUMS)
+          if [[ ! -c /dev/kvm ]]; then
+            echo 'O executor não disponibiliza /dev/kvm para o emulador Android.'
+            exit 1
+          fi
+          sudo chown "$(id -u)" /dev/kvm
+          printf 'no\n' | avdmanager create avd --force --name hortencioflix --package "$IMAGE" --device "$DEVICE"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd hortencioflix -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > smoke/emulator.txt 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          timeout 180 adb -e wait-for-device
+          for attempt in {1..60}; do
+            if boot=$(timeout 5 adb -e shell getprop sys.boot_completed) && [[ "${boot//$'\r'/}" == 1 ]]; then break; fi
+            sleep 3
+          done
+          [[ "${boot//$'\r'/}" == 1 ]]
+          adb -e shell wm dismiss-keyguard
+          adb -e install delivery/Hortencioflix-android-debug.apk > smoke/install.txt
+          grep -Fx 'Success' smoke/install.txt
+          adb -e logcat -c
+          adb -e shell am start -W -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -p com.hortencioflix.tv > smoke/launch.txt
+          grep -Fx 'Status: ok' smoke/launch.txt
+          if [[ "$LAUNCHER" == LEANBACK_LAUNCHER ]]; then
+            adb -e shell input keyevent KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT
+          fi
+          sleep 5
+          adb -e shell dumpsys activity activities > smoke/activities.txt
+          adb -e logcat -d -b crash > smoke/crashes.txt
+          adb -e exec-out screencap -p > smoke/home.png
+          grep -E '(topResumedActivity|mResumedActivity).*com\.hortencioflix\.tv/.ui.MainActivity' smoke/activities.txt
+          ! grep -F 'Process: com.hortencioflix.tv,' smoke/crashes.txt
+      - name: Store emulator results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-smoke-${{ matrix.profile }}
+          path: smoke/
           retention-days: 7
 
   roku:
