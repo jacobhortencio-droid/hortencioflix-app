@@ -497,6 +497,10 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
     good = []
     riskyList = []
     later = []
+    queryComplete = true
+    for each b in addons
+        if getManifest(b) = invalid then queryComplete = false
+    end for
     skipped = 0
     filtered = 0
     total = 0
@@ -554,6 +558,8 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
                     skipped = skipped + 1
                 end if
             end for
+        else
+            queryComplete = false
         end if
     end for
     ' add-ons que têm falhado (ex.: «⚡ prontas» que dão sempre erro): as fontes deles vão para depois das outras
@@ -580,7 +586,7 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
     good = fltPinnedFirst(good, prefs.pinFilters, prefs.caps)
     good.Append(rankDebrid(riskyList, hasDebrid))
     good.Append(rankDebrid(later, hasDebrid))
-    return { ok: true, streams: good, skipped: skipped, filtered: filtered, total: total }
+    return { ok: true, streams: good, skipped: skipped, filtered: filtered, total: total, queryComplete: queryComplete }
 end function
 
 function urlKey(url as string) as string

@@ -195,7 +195,9 @@ sub onRowSelected()
 end sub
 
 sub onRowFocused_x()
-    m.focusTitle.text = focusedTitle(m.rows)
+    title = focusedTitle(m.rows)
+    if title <> "" then title = title + "   ·   Disponibilidade por confirmar"
+    m.focusTitle.text = title
 end sub
 sub onRowFocused()
     try
