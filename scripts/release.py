@@ -15,10 +15,19 @@ import tempfile
 from zipfile import BadZipFile, ZipFile
 
 
-DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / 'release' / 'versions.properties'
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CONFIG = ROOT / 'release' / 'versions.properties'
+TRUSTED_CERTIFICATE = ROOT / 'app/src/main/res/raw/release_certificate.pem'
+SIGNATURE_TOOL = Path(__file__).with_name('SignRelease.java')
 PACKAGE_NAME = 'com.hortencioflix.tv'
 APK_NAME = 'Hortencioflix-android.apk'
 ROKU_NAME = 'Hortencioflix-roku.zip'
+MANIFEST_NAME = 'release.json'
+MAX_APK = 160 * 1024 * 1024
+MAX_ROKU_ZIP = 16 * 1024 * 1024
+MAX_ROKU_CONTENT = 128 * 1024 * 1024
+MAX_ROKU_MANIFEST = 8 * 1024
+MAX_ENVELOPE = 16 * 1024
 CHANNELS = ('debug', 'beta', 'stable')
 PUBLISHABLE = ('beta', 'stable')
 SHA256 = re.compile('[0-9a-f]{64}')
@@ -120,9 +129,12 @@ def stream_sha256(stream):
     return digest.hexdigest()
 
 
-def file_metadata(path, filename):
+def file_metadata(path, filename, max_size):
     with path.open('rb') as stream:
-        return {'file': filename, 'sha256': stream_sha256(stream), 'size': os.fstat(stream.fileno()).st_size}
+        size = os.fstat(stream.fileno()).st_size
+        if not 1 <= size <= max_size:
+            raise ReleaseError(f'Tamanho inválido para {filename}.')
+        return {'file': filename, 'sha256': stream_sha256(stream), 'size': size}
 
 
 def manifest_roku_version(data):
@@ -140,7 +152,11 @@ def manifest_roku_version(data):
 
 def inspect_roku(path):
     try:
+        if not 1 <= path.stat().st_size <= MAX_ROKU_ZIP:
+            raise ReleaseError('O tamanho do ZIP Roku fica fora dos limites do atualizador.')
         with ZipFile(path) as archive:
+            if sum(entry.file_size for entry in archive.infolist()) > MAX_ROKU_CONTENT:
+                raise ReleaseError('O conteúdo descompactado do ZIP Roku excede 128 MiB.')
             entries, files = set(), {}
             for entry in archive.infolist():
                 name = entry.filename.removesuffix('/')
@@ -151,13 +167,13 @@ def inspect_roku(path):
                 entries.add(name)
                 if name.casefold() == 'source/seed.json':
                     raise ReleaseError('O ZIP Roku contém configurações pessoais.')
+                if name == 'manifest' and entry.file_size > MAX_ROKU_MANIFEST:
+                    raise ReleaseError('O manifesto Roku excede 8 KiB.')
                 if not entry.is_dir():
                     with archive.open(entry) as stream:
                         files[name] = stream_sha256(stream)
             if 'manifest' not in files or 'source/main.brs' not in files:
                 raise ReleaseError('O ZIP Roku não contém o manifesto ou o script de arranque.')
-            if archive.getinfo('manifest').file_size > 65536:
-                raise ReleaseError('O manifesto Roku excede 64 KiB.')
             return RokuArchive(manifest_roku_version(archive.read('manifest')), files)
     except (BadZipFile, UnicodeDecodeError, RuntimeError, NotImplementedError) as error:
         raise ReleaseError(f'Não foi possível validar o ZIP Roku ({path.name}).') from error
@@ -205,8 +221,8 @@ def verify_apk(path, build_tools, signer_sha256):
 def signed_envelope(payload, keystore, signer_sha256):
     if not os.environ.get('HF_KS_PASS'):
         raise ReleaseError('A palavra-passe HF_KS_PASS é necessária para assinar o manifesto.')
-    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')
-    signature = tool_output(['java', str(Path(__file__).with_name('SignRelease.java')),
+    raw = payload_bytes(payload)
+    signature = tool_output(['java', str(SIGNATURE_TOOL), 'sign',
                              str(keystore), signer_sha256], 'a assinatura do manifesto', stdin=raw).strip()
     try:
         if not base64.b64decode(signature, validate=True):
@@ -214,6 +230,40 @@ def signed_envelope(payload, keystore, signer_sha256):
     except ValueError as error:
         raise ReleaseError('A assinatura do manifesto veio num formato inválido.') from error
     return {'payload': base64.b64encode(raw).decode('ascii'), 'signature': signature}
+
+
+def payload_bytes(payload):
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')
+
+
+def public_envelope(path, certificate, fingerprint):
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError('Campos duplicados.')
+        return fields
+
+    def decode(value):
+        raw = base64.b64decode(value, validate=True)
+        if not raw or base64.b64encode(raw).decode('ascii') != value:
+            raise ValueError('Campo Base64 inválido.')
+        return raw
+
+    try:
+        with path.open('rb') as stream:
+            envelope = stream.read(MAX_ENVELOPE + 1)
+        if len(envelope) > MAX_ENVELOPE:
+            raise ValueError('Manifesto demasiado grande.')
+        fields = json.loads(envelope.decode('ascii'), object_pairs_hook=unique_fields)
+        if not isinstance(fields, dict) or fields.keys() != {'payload', 'signature'}:
+            raise ValueError('Envelope inválido.')
+        raw = decode(fields['payload'])
+        decode(fields['signature'])
+    except (ValueError, TypeError, RecursionError) as error:
+        raise ReleaseError('O envelope do manifesto de distribuição é inválido.') from error
+    tool_output(['java', str(SIGNATURE_TOOL), 'verify', str(certificate), fingerprint, fields['signature']],
+                'a autenticação do manifesto de distribuição', stdin=raw)
+    return raw
 
 
 def write_envelope(path, envelope):
@@ -228,34 +278,67 @@ def write_envelope(path, envelope):
             temporary.unlink(missing_ok=True)
 
 
-def sign(config, args):
-    check_progress(config, args.channel, args.published_code, args.published_roku_version)
+def release_payload(config, args, apk, archive):
     if not re.fullmatch('[0-9a-f]{40}', args.commit):
         raise ReleaseError('É necessário indicar o SHA completo do commit.')
-    inputs = [args.config, args.apk, args.roku, args.keystore, *args.published_roku]
-    if args.output.resolve() in {path.resolve() for path in inputs}:
-        raise ReleaseError('A saída do manifesto coincide com um ficheiro de entrada.')
     android = config.android[args.channel]
-    if verify_apk(args.apk, args.build_tools, config.signer_sha256) != android:
+    android_file = file_metadata(apk, APK_NAME, MAX_APK)
+    if verify_apk(apk, args.build_tools, config.signer_sha256) != android:
         raise ReleaseError('O versionName ou versionCode do APK não corresponde ao canal selecionado.')
-    roku = inspect_roku(args.roku)
+    roku = inspect_roku(archive)
     if roku.version != config.roku:
         raise ReleaseError('A versão no ZIP Roku não corresponde à configuração.')
-    published_roku = [inspect_roku(path) for path in args.published_roku]
-    if roku.version in args.published_roku_version and not any(item.version == roku.version for item in published_roku):
-        raise ReleaseError('Para voltar a publicar a mesma versão Roku, é necessário comparar o ZIP distribuído.')
-    for published in published_roku:
-        check_roku_contents(roku, published)
-
-    payload = {
+    return roku, {
         'schema': 1,
         'channel': args.channel,
         'commit': args.commit,
         'android': {'version': android.name, 'versionCode': android.code, 'packageName': PACKAGE_NAME,
-                    **file_metadata(args.apk, APK_NAME)},
-        'roku': {'version': roku.version, **file_metadata(args.roku, ROKU_NAME)},
+                    **android_file},
+        'roku': {'version': roku.version, **file_metadata(archive, ROKU_NAME, MAX_ROKU_ZIP)},
     }
+
+
+def check_published_roku(roku, paths, observed_versions=()):
+    published = [inspect_roku(path) for path in paths]
+    if roku.version in observed_versions and not any(item.version == roku.version for item in published):
+        raise ReleaseError('Para voltar a publicar a mesma versão Roku, é necessário comparar o ZIP distribuído.')
+    for item in published:
+        check_roku_contents(roku, item)
+
+
+def sign(config, args):
+    check_progress(config, args.channel, args.published_code, args.published_roku_version)
+    inputs = [args.config, args.apk, args.roku, args.keystore, *args.published_roku]
+    if args.output.resolve() in {path.resolve() for path in inputs}:
+        raise ReleaseError('A saída do manifesto coincide com um ficheiro de entrada.')
+    roku, payload = release_payload(config, args, args.apk, args.roku)
+    check_published_roku(roku, args.published_roku, args.published_roku_version)
     write_envelope(args.output, signed_envelope(payload, args.keystore, config.signer_sha256))
+
+
+def validate(config, args):
+    bundle = args.bundle
+    manifest = bundle / MANIFEST_NAME
+    raw = public_envelope(manifest, args.certificate, config.signer_sha256)
+    roku, payload = release_payload(config, args, bundle / APK_NAME, bundle / ROKU_NAME)
+    if raw != payload_bytes(payload):
+        raise ReleaseError('O manifesto autenticado difere dos ficheiros, canal, versão ou commit selecionados.')
+    check_published_roku(roku, args.published_roku)
+
+    manifest_file = file_metadata(manifest, MANIFEST_NAME, MAX_ENVELOPE)
+    required = {f'{item["sha256"]}  {item["file"]}' for item in (payload['android'], payload['roku'], manifest_file)}
+    with (bundle / 'SHA256SUMS').open('rb') as stream:
+        checksums = stream.read(1024).decode('ascii').splitlines()
+        if len(checksums) != len(required) or set(checksums) != required:
+            raise ReleaseError('O SHA256SUMS tem de corresponder ao APK, ZIP Roku e manifesto autenticado.')
+    version = payload['android']['version']
+    for filename, expected in [('version.txt', version), ('roku-version.txt', roku.version)]:
+        with (bundle / filename).open('rb') as stream:
+            if stream.read(64) != (expected + '\n').encode('ascii'):
+                raise ReleaseError(f'{filename} difere da versão no manifesto autenticado.')
+    with (bundle / 'release-notes.md').open('rb') as stream:
+        if stream.readline(512) != f'# Hortêncioflix {version}\n'.encode('utf-8'):
+            raise ReleaseError('As notas de distribuição não correspondem à versão do candidato.')
 
 
 def get_config(config, args):
@@ -286,15 +369,20 @@ def main():
     observe.add_argument('--build-tools', type=Path)
     check = commands.add_parser('check')
     create = commands.add_parser('sign')
-    for command in (check, create):
+    verify = commands.add_parser('validate')
+    for command in (check, create, verify):
         command.add_argument('--channel', choices=PUBLISHABLE, required=True)
+    for command in (check, create):
         command.add_argument('--published-code', action='append', default=[])
         command.add_argument('--published-roku-version', action='append', default=[])
     for name in ('apk', 'roku', 'keystore', 'output'):
         create.add_argument(f'--{name}', type=Path, required=True)
-    create.add_argument('--commit', required=True)
-    create.add_argument('--build-tools', type=Path)
-    create.add_argument('--published-roku', type=Path, action='append', default=[])
+    for command in (create, verify):
+        command.add_argument('--commit', required=True)
+        command.add_argument('--build-tools', type=Path)
+        command.add_argument('--published-roku', type=Path, action='append', default=[])
+    verify.add_argument('--bundle', type=Path, required=True)
+    verify.add_argument('--certificate', type=Path, default=TRUSTED_CERTIFICATE)
     args = parser.parse_args()
     try:
         config = read_config(args.config)
@@ -304,6 +392,8 @@ def main():
             print(verify_apk(args.apk, args.build_tools, config.signer_sha256).code)
         elif args.command == 'check':
             check_progress(config, args.channel, args.published_code, args.published_roku_version)
+        elif args.command == 'validate':
+            validate(config, args)
         else:
             sign(config, args)
     except (ReleaseError, OSError, UnicodeError) as error:

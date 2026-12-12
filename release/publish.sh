@@ -17,7 +17,8 @@ code=$(sed -n 's/^android_code=//p' <<< "$config")
 tag="v$version"
 code_tag="hf-android-code-$code"
 assets=(Hortencioflix-android.apk Hortencioflix-roku.zip release.json SHA256SUMS)
-(cd "$bundle" && sha256sum -c SHA256SUMS)
+feed_files=("${assets[@]}" release-notes.md version.txt roku-version.txt)
+verify=(python3 scripts/release.py validate --channel "$channel" --commit "$source_sha" --bundle "$bundle")
 
 work=$(mktemp -d "$RUNNER_TEMP/hf-publication.XXXXXXXX")
 cleanup() {
@@ -32,8 +33,9 @@ code_ref=$(awk -v ref="refs/tags/$code_tag" '$2 == ref {print $1}' "$refs")
 if [[ -n "$version_ref" || -n "$code_ref" ]]; then
   # A failed publication can resume with the same CI bundle after the push.
   [[ "$version_ref" == "$source_sha" && "$code_ref" == "$source_sha" ]]
+  "${verify[@]}"
   published=$(cat "$work/previous/$feed.ref")
-  for asset in "${assets[@]}" release-notes.md; do
+  for asset in "${feed_files[@]}"; do
     git show "$published:$asset" | cmp - "$bundle/$asset"
   done
 else
@@ -44,10 +46,12 @@ else
   observed=()
   while read -r value; do observed+=(--published-code "$value"); done < "$work/previous/codes.txt"
   python3 scripts/release.py check --channel "$channel" "${observed[@]}"
+  for archive in "$work"/previous/*.zip; do verify+=(--published-roku "$archive"); done
+  "${verify[@]}"
   previous="$work/previous/$feed.ref"
   if [[ ! -f "$previous" ]]; then previous="$work/previous/apk.ref"; fi
   git worktree add --detach "$work/feed" "$(cat "$previous")"
-  for asset in "${assets[@]}" release-notes.md version.txt roku-version.txt; do
+  for asset in "${feed_files[@]}"; do
     cp "$bundle/$asset" "$work/feed/$asset"
     git -C "$work/feed" add "$asset"
   done
@@ -64,8 +68,14 @@ if ! gh release view "$tag" --json isDraft > "$work/release.json"; then
   gh release create "$tag" --verify-tag --draft --title "Hortêncioflix $version" \
     --notes-file "$bundle/release-notes.md" "${flags[@]}"
 fi
-gh release view "$tag" --json isDraft,assets > "$work/release.json"
-draft=$(python3 -c 'import json,sys; print(str(json.load(sys.stdin)["isDraft"]).lower())' < "$work/release.json")
+gh release view "$tag" --json isDraft,isPrerelease,assets > "$work/release.json"
+draft=$(python3 -c '
+import json, sys
+release = json.load(sys.stdin)
+if release["isPrerelease"] != (sys.argv[1] == "beta"):
+    sys.exit("A publicação existente no GitHub está registada no canal incorreto.")
+print(str(release["isDraft"]).lower())
+' "$channel" < "$work/release.json")
 mkdir "$work/remote-assets"
 for asset in "${assets[@]}"; do
   if python3 -c 'import json,sys; sys.exit(not any(a["name"]==sys.argv[1] for a in json.load(sys.stdin)["assets"]))' "$asset" < "$work/release.json"; then
