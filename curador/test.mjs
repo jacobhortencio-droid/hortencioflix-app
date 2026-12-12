@@ -191,6 +191,16 @@ assert.equal(r.status, 400);
   d = await r.json();
   assert.equal(d.watched.length, 4);
   const bearerUrl = "https://cur.test/sync?d=roku";
+  r = await worker.fetch(new Request(bearerUrl, {method: "OPTIONS", headers: {
+    Origin: "https://client.test",
+    "Access-Control-Request-Method": "POST",
+    "Access-Control-Request-Headers": "authorization, content-type",
+  }}), {}, ctx);
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.get("Cache-Control"), "no-store");
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), "*");
+  assert.equal(r.headers.get("Access-Control-Allow-Headers"), "Authorization, Content-Type");
+  assert.equal(r.headers.get("Access-Control-Allow-Methods"), "GET, POST, OPTIONS");
   r = await worker.fetch(new Request(bearerUrl, {headers: {Authorization: "Bearer " + id}}), env, ctx);
   assert.equal(r.status, 200);
   assert.equal((await r.json()).watchedRoku[0].m, "tt9");

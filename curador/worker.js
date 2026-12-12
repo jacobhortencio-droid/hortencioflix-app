@@ -72,7 +72,15 @@ const VIDEO_RX = /\.(mkv|mp4|avi|m4v|mov|ts|m2ts|webm|wmv)$/i;
 
 export default {
   async fetch(request, env, ctx) {
-    if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
+    if (request.method === "OPTIONS") {
+      const response = new Response(null, { status: 204 });
+      if (new URL(request.url).pathname.split("/").filter(Boolean)[0] === "sync") {
+        response.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+        response.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        response.headers.set("Cache-Control", "no-store");
+      }
+      return cors(response);
+    }
     try {
       return cors(await route(request, ctx, env));
     } catch (e) {
@@ -499,7 +507,7 @@ function privateResponse(r) {
 function cors(r) {
   const h = new Headers(r.headers);
   h.set("Access-Control-Allow-Origin", "*");
-  h.set("Access-Control-Allow-Headers", "*");
+  if (!h.has("Access-Control-Allow-Headers")) h.set("Access-Control-Allow-Headers", "*");
   h.set("Referrer-Policy", "no-referrer");
   if (r.status >= 300 && r.status < 400) h.set("Cache-Control", "no-store");
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
