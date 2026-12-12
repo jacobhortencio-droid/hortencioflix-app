@@ -6,7 +6,9 @@
     "changes": [
       "A aplicação verifica a assinatura do manifesto de atualizações e o checksum do APK.",
       "As Definições mostram o histórico das alterações e o commit desta compilação.",
-      "O pacote Roku 0.22.3 inclui a recuperação dos scripts SceneGraph e a validação do ZIP de instalação manual."
+      "O catálogo distingue a descoberta de títulos das fontes de reprodução confirmadas.",
+      "O leitor recupera alternativas já ultrapassadas. Android regista localmente o tempo até à primeira imagem.",
+      "O pacote Roku 0.22.4 inclui a nova identidade, o destaque redesenhado e melhorias no foco do comando."
     ]
   },
   {
