@@ -1,25 +1,31 @@
 package com.hortencioflix.tv.data
 
-import android.net.Uri
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Conta Xtream Codes: filmes (VOD) e séries além dos canais. Funções bloqueantes. */
-class Xtream(val server: String, val user: String, val pass: String) {
+class Xtream private constructor(private val server: HttpUrl, private val user: String, private val pass: String) {
     companion object {
         /** Extrai servidor/utilizador/palavra-passe de um link get.php. */
         fun fromListUrl(url: String): Xtream? {
-            if (!url.contains("get.php", true)) return null
-            val u = Uri.parse(url)
-            val user = u.getQueryParameter("username") ?: return null
-            val pass = u.getQueryParameter("password") ?: return null
-            val server = url.substringBefore("/get.php")
+            val u = url.toHttpUrlOrNull() ?: return null
+            if (!u.pathSegments.last().equals("get.php", ignoreCase = true)) return null
+            val user = u.queryParameter("username") ?: return null
+            val pass = u.queryParameter("password") ?: return null
+            val server = u.newBuilder().removePathSegment(u.pathSize - 1).query(null).fragment(null).build()
             return Xtream(server, user, pass)
         }
     }
 
-    private fun api(action: String, extra: String = ""): String =
-        "$server/player_api.php?username=${Addons.enc(user)}&password=${Addons.enc(pass)}&action=$action$extra"
+    private fun api(action: String, parameter: String? = null, value: String? = null): String {
+        val url = server.newBuilder().addPathSegment("player_api.php")
+            .addQueryParameter("username", user).addQueryParameter("password", pass)
+            .addQueryParameter("action", action)
+        if (parameter != null && value != null) url.addQueryParameter(parameter, value)
+        return url.build().toString()
+    }
 
     data class Category(val id: String, val name: String)
 
@@ -32,7 +38,7 @@ class Xtream(val server: String, val user: String, val pass: String) {
     fun seriesCategories() = categories("get_series_categories")
 
     fun vod(categoryId: String?): List<MetaItem> {
-        val arr = Http.getJsonArray(api("get_vod_streams", if (categoryId != null) "&category_id=$categoryId" else ""), emptyMap()) ?: return emptyList()
+        val arr = Http.getJsonArray(api("get_vod_streams", "category_id", categoryId), emptyMap()) ?: return emptyList()
         return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.take(1500).map { o ->
             val ext = o.optString("container_extension").ifEmpty { "mp4" }
             val rating = o.optString("rating").takeIf { it.isNotEmpty() && it != "0" }
@@ -42,7 +48,7 @@ class Xtream(val server: String, val user: String, val pass: String) {
     }
 
     fun series(categoryId: String?): List<MetaItem> {
-        val arr = Http.getJsonArray(api("get_series", if (categoryId != null) "&category_id=$categoryId" else ""), emptyMap()) ?: return emptyList()
+        val arr = Http.getJsonArray(api("get_series", "category_id", categoryId), emptyMap()) ?: return emptyList()
         return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.take(1500).map { o ->
             val rating = o.optString("rating").takeIf { it.isNotEmpty() && it != "0" }
             MetaItem("xts:${o.optString("series_id")}", "series", o.optString("name"), o.optString("cover"),
@@ -53,7 +59,7 @@ class Xtream(val server: String, val user: String, val pass: String) {
 
     /** Episódios de uma série (ids «xte:<id>:<ext>»). */
     fun episodes(seriesId: String): List<Episode> {
-        val d = Http.getJsonAuth(api("get_series_info", "&series_id=$seriesId"), emptyMap()) ?: return emptyList()
+        val d = Http.getJsonAuth(api("get_series_info", "series_id", seriesId), emptyMap()) ?: return emptyList()
         val eps = d.optJSONObject("episodes") ?: return emptyList()
         val out = ArrayList<Episode>()
         for (k in eps.keys()) {
@@ -70,13 +76,15 @@ class Xtream(val server: String, val user: String, val pass: String) {
     }
 
     fun streamFor(id: String): StreamItem? {
-        val p = id.split(":")
-        if (p.size < 3) return null
-        val url = when (p[0]) {
-            "xtv" -> "$server/movie/$user/$pass/${p[1]}.${p[2]}"
-            "xte" -> "$server/series/$user/$pass/${p[1]}.${p[2]}"
+        val parts = id.split(":")
+        if (parts.size != 3 || parts[1].isEmpty() || parts[2].isEmpty()) return null
+        val kind = when (parts[0]) {
+            "xtv" -> "movie"
+            "xte" -> "series"
             else -> return null
         }
+        val url = server.newBuilder().addPathSegment(kind).addPathSegment(user).addPathSegment(pass)
+            .addPathSegment("${parts[1]}.${parts[2]}").build().toString()
         return StreamItem("Xtream", "", "", url, "", emptyMap(), 0, true, false)
     }
 }

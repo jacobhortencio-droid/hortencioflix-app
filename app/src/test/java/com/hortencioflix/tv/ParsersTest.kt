@@ -2,6 +2,8 @@ package com.hortencioflix.tv
 
 import com.hortencioflix.tv.data.FileName
 import com.hortencioflix.tv.data.Iptv
+import com.hortencioflix.tv.data.Xtream
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -52,5 +54,20 @@ http://s/cnn.m3u8
     @Test fun xtreamEpgUrl() {
         assertEquals("http://srv:8080/xmltv.php?username=u&password=p",
             Iptv.xtreamEpg("http://srv:8080/get.php?username=u&password=p&type=m3u_plus&output=ts"))
+    }
+
+    @Test fun xtreamVodPreservesServerPrefixAndEscapesCredentials() {
+        val account = Xtream.fromListUrl("https://fixture.test:8443/panel/Get.Php?username=a%2Fb&password=c%3F%23%2Bd")!!
+        val movie = account.streamFor("xtv:17:mp4")!!.url.toHttpUrl()
+        assertEquals(8443, movie.port)
+        assertEquals(listOf("panel", "movie", "a/b", "c?#+d", "17.mp4"), movie.pathSegments)
+        assertNull(movie.query)
+        assertEquals("/panel/series/a%2Fb/c%3F%23+d/21.mkv", account.streamFor("xte:21:mkv")!!.url.toHttpUrl().encodedPath)
+        assertNull(account.streamFor("xtv::mp4"))
+    }
+
+    @Test fun xtreamRequiresAListEndpointAndCredentials() {
+        assertNull(Xtream.fromListUrl("https://fixture.test/list?username=u&password=p&file=get.php"))
+        assertNull(Xtream.fromListUrl("https://fixture.test/get.php?username=u"))
     }
 }
