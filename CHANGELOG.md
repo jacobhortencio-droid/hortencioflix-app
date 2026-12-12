@@ -7,7 +7,8 @@
 - Curador: preflight Bearer interoperável e preservação de intervalos de vistos
   de temporadas longas na conversão entre formatos Android e Roku.
 - Android: atualização verifica identidade, versão e certificado antes de
-  disponibilizar o APK. Xtream preserva o prefixo da conta e a codificação das
+  disponibilizar o APK. A compilação debug deixa de consultar o canal de
+  produção. Xtream preserva o prefixo da conta e a codificação das
   credenciais e cancela pedidos de catálogo anteriores ao trocar de separador.
 - Platform CI: pacote debug Android e pacote sideload Roku com checksums e
   informação de validação, disponibilizados como artefactos.

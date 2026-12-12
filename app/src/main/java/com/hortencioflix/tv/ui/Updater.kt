@@ -46,6 +46,7 @@ object Updater {
         private set
 
     suspend fun latest(): Int? = withContext(Dispatchers.IO) {
+        if (BuildConfig.DEBUG) return@withContext null
         val txt = Http.getStringH(BASE + "version.txt?t=" + System.currentTimeMillis() / 60000, headers())?.trim()
         latestName = txt ?: ""
         txt?.substringAfterLast('.')?.toIntOrNull()
@@ -140,6 +141,7 @@ object Updater {
     }
 
     fun checkOnStart(a: FragmentActivity) {
+        if (BuildConfig.DEBUG) return
         a.lifecycleScope.launch { checkOnStartInternal(a) }
     }
 
@@ -165,6 +167,10 @@ object Updater {
     }
 
     fun checkNow(a: FragmentActivity) {
+        if (BuildConfig.DEBUG) {
+            a.toast("As atualizações na aplicação estão disponíveis na edição de produção.")
+            return
+        }
         a.toast("A procurar atualizações…")
         a.lifecycleScope.launch {
             val v = latest()

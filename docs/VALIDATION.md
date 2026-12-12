@@ -20,6 +20,14 @@ O clone inicial estava limpo. A branch de trabalho é `security/hortencioflix-re
 | HF-19-01, HF-19-06, HF-19-13 | `6c8ab7d`, Gradle 8.7, Java 17, SDK 34, npm audit | 34 testes Android em 9 suites. O lint passou de 20 para zero erros, com 261 avisos. O npm audit do compilador Roku não reportou vulnerabilidades na instalação consultada. O Curador continua a ter cobertura local e CI com mocks. |
 | HF-19-10 | Workflow Platform CI, matriz mobile e TV | O workflow instala o mesmo APK debug cujo SHA-256 foi verificado, confirma a atividade anunciada por cada launcher e regista arranque, crash log e captura do ecrã. Os emuladores Cloud por software não completaram o arranque. O log do executor GitHub revelou uma divergência no diretório do AVD. Foi definido um diretório comum ao `avdmanager` e ao `emulator`, reconhecido no teste local de configuração. |
 
+O [Platform CI de `8acf61d`](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48938662479)
+confirmou instalação e arranque no Android 14 em mobile (1080 × 2340) e Android TV
+(1920 × 1080). O teste de TV enviou comandos D-pad e confirmou que a atividade
+principal se manteve em primeiro plano. As capturas mostraram que o APK debug
+consultava o canal de produção, cujo APK usa outro certificado. O verificador de
+atualizações foi limitado à edição de produção. Os testes completos de reprodução,
+guias, acessibilidade e hardware permanecem pendentes.
+
 ## Artefactos verificados do commit `a7b495c`
 
 - O APK debug 1.9.116 foi descarregado novamente do CI. Confirmei SHA-256,
