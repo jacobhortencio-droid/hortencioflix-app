@@ -97,7 +97,7 @@
                 android:gravity="center"
                 android:paddingStart="24dp"
                 android:paddingEnd="24dp"
-                android:text="▶  Ver"
+                android:text="@string/availability_search_sources"
                 android:textColor="#FFFFFF"
                 android:textSize="17sp"
                 android:textStyle="bold" />

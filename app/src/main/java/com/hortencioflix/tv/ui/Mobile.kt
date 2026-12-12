@@ -654,8 +654,7 @@ class MobileHomeFragment : Fragment() {
             title.text = m.name
             info.text = listOf(if (m.type == "series") "Série" else "Filme", m.info).filter { it.isNotEmpty() }.joinToString("   ·   ")
             desc.text = m.description
-            itemView.findViewById<View>(R.id.hero_play).setOnClickListener { openMeta(m, play = true) }
-            itemView.findViewById<View>(R.id.hero_more).setOnClickListener { openMeta(m) }
+            itemView.findViewById<View>(R.id.hero_details).setOnClickListener { openMeta(m) }
             itemView.setOnClickListener { openMeta(m) }
         }
     }
