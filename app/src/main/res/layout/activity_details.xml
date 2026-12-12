@@ -26,12 +26,12 @@
         android:alpha="0"
         android:visibility="gone">
 
-        <WebView
-            android:id="@+id/trailer_view"
+        <ViewStub
+            android:id="@+id/trailer_stub"
+            android:inflatedId="@+id/trailer_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:focusable="false"
-            android:focusableInTouchMode="false" />
+            android:layout="@layout/view_trailer_preview" />
 
         <!-- funde a borda do vídeo com o fundo -->
         <View

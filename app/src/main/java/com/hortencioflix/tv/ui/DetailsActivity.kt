@@ -411,7 +411,7 @@ class DetailsActivity : BaseActivity() {
 
     private fun schedulePreview() {
         if (trailerId.isEmpty() || !Trailer.autoEnabled()) return
-        val v = findViewById<View>(R.id.trailer_view)
+        val v = findViewById<View>(R.id.trailer_box)
         v.removeCallbacks(previewStart)
         // espera um pouco: só quem fica na página vê o trailer (e não gasta dados a quem passa rápido)
         v.postDelayed(previewStart, 2500)
@@ -419,8 +419,10 @@ class DetailsActivity : BaseActivity() {
 
     private fun startPreview() {
         if (isFinishing || previewOn || trailerId.isEmpty()) return
-        val w = findViewById<android.webkit.WebView>(R.id.trailer_view) ?: return
         try {
+            val w = findViewById<android.webkit.WebView>(R.id.trailer_view)
+                ?: findViewById<android.view.ViewStub>(R.id.trailer_stub)?.inflate() as? android.webkit.WebView
+                ?: return
             previewOn = true
             Trailer.setup(w)
             w.webViewClient = object : android.webkit.WebViewClient() {
@@ -441,11 +443,11 @@ class DetailsActivity : BaseActivity() {
     }
 
     private fun stopPreview() {
+        val box = findViewById<View>(R.id.trailer_box) ?: return
+        box.removeCallbacks(previewStart)
         val w = findViewById<android.webkit.WebView>(R.id.trailer_view) ?: return
-        w.removeCallbacks(previewStart)
         if (!previewOn) return
         previewOn = false
-        val box = findViewById<View>(R.id.trailer_box)
         box.animate().cancel()
         box.alpha = 0f
         box.visibility = View.GONE
@@ -455,6 +457,14 @@ class DetailsActivity : BaseActivity() {
     override fun onPause() {
         stopPreview()
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        findViewById<android.webkit.WebView>(R.id.trailer_view)?.let { preview ->
+            (preview.parent as? android.view.ViewGroup)?.removeView(preview)
+            preview.destroy()
+        }
+        super.onDestroy()
     }
 
     private fun sendToTv() {

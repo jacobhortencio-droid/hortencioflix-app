@@ -228,7 +228,10 @@ class MobileEmulator:
                 continue
             (self.output / "last-window.xml").write_bytes(raw)
             for node in tree.iter("node"):
-                if not node.get("resource-id", "").endswith(f":id/{resource}"):
+                resource_id = node.get("resource-id", "")
+                if resource_id == "android:id/aerr_wait":
+                    raise RuntimeError("Android displayed an application-not-responding dialog.")
+                if not resource_id.endswith(f":id/{resource}"):
                     continue
                 shown = node.get("text", "")
                 if text is None or (shown.startswith(text) if prefix else shown == text):
@@ -341,7 +344,14 @@ def main():
         video = Path(temp) / "test.mp4"
         generate_video(video)
         with serve_fixture(video) as port, phone.temporary_addons(port), phone.confirmed_fullscreen():
-            run_scenario(phone)
+            try:
+                run_scenario(phone)
+            except Exception:
+                with contextlib.suppress(subprocess.SubprocessError):
+                    (args.output / "last-anr.txt").write_text(phone.shell("dumpsys activity lastanr"))
+                with contextlib.suppress(subprocess.SubprocessError):
+                    (args.output / "anr-events.txt").write_bytes(phone.adb("logcat", "-d", "-b", "events", "-s", "am_anr"))
+                raise
     print("Android mobile: metadata-only, unreachable and playable catalogues verified. Decoded video frame captured.")
 
 
