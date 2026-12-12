@@ -182,7 +182,13 @@ jobs:
           grep -E '(topResumedActivity|mResumedActivity)' smoke/activities.txt | grep -F "$COMPONENT"
           ! grep -F "Process: $PACKAGE," smoke/crashes.txt
           if [[ "$LAUNCHER" == LAUNCHER ]]; then
-            python3 scripts/android-catalog-smoke.py --serial "$(adb -e get-serialno)" --output smoke/catalog
+            serial="$(adb -e get-serialno)"
+            catalog=0
+            live=0
+            python3 scripts/android-catalog-smoke.py --serial "$serial" --output smoke/catalog || catalog=$?
+            python3 scripts/android-catalog-smoke.py --serial "$serial" --output smoke/live --scenario live || live=$?
+            printf 'catalog=%s\nlive=%s\n' "$catalog" "$live" | tee smoke/scenarios.txt
+            [[ "$catalog" == 0 && "$live" == 0 ]]
           fi
       - name: Store emulator results
         if: always()

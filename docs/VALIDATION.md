@@ -118,3 +118,14 @@ se o filtro estiver temporariamente indisponível, reaplicando-a assim que o
 país voltar. Um resultado antigo do seletor não pode regravar a escolha depois
 de os países serem atualizados. Cobertura do seletor ativo em JVM; aceitação do
 fluxo completo (voltar, recriar, reabrir e trocar de listas) ainda pendente.
+
+
+HF-03-19/HF-12-03: acrescentado cenário Android mobile separado do catálogo.
+Serve duas M3U locais com Angola e Portugal e dois tipos por país. O cenário
+seleciona opções na interface, exige que um canal apresente o fotograma real
+de referência, volta pelo botão do leitor, força um arranque a frio e alterna
+entre duas listas com escolhas diferentes, verificando país, tipo e canais.
+Um cenário falhado não impede a execução do outro; ambos são exigidos no job.
+Os testes Python verificam os contratos HTTP/Range, os dados das listas e o
+seletor do chip de tipo. O resultado do emulador tem de ser recolhido do CI
+deste lote; sem equivalência automática para Android TV ou Roku.

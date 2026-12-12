@@ -33,3 +33,4 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Platform CI: prepara o modo imersivo no emulador descartável para não ocultar o vídeo de teste, sem alterar o critério visual de reprodução nem o leitor da aplicação.
 - TV ao vivo no Android: suspende o filtro de país quando a escolha está indisponível e restaura-a quando o país volta, sem regravar a preferência.
 - Platform CI: guarda evidência de app sem resposta na navegação mobile e não confunde ANR com falha de vídeo.
+- Platform CI: acrescenta cenário mobile independente para validar filtros por lista após reprodução, arranque a frio e troca de lista.

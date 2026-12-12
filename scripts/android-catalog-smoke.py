@@ -29,6 +29,25 @@ TITLES = {
 }
 
 
+LIVE_LISTS = {"a": "Lista A de validação", "b": "Lista B de validação"}
+LIVE_REGIONS = {"AO": "Angola", "PT": "Portugal"}
+LIVE_KINDS = ("Desporto", "Notícias")
+
+
+def live_playlist(port, key):
+    lines = ["#EXTM3U"]
+    for region in LIVE_REGIONS:
+        for kind_index, kind in enumerate(LIVE_KINDS):
+            # 32 channels per country keeps both facets visible after narrowing.
+            for index in range(1, 17):
+                label = f"Teste {key.upper()} {region} {kind} {index:02d}"
+                lines.extend((
+                    f'#EXTINF:-1 group-title="{region} | {kind}",{label}',
+                    f"http://{HOST}:{port}/live/{key}/{region}/{kind_index}/{index}",
+                ))
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
 def generate_video(path):
     # The player's movie probe requires at least 60 MiB. Use constant-rate H.264 for a repeatable test.
     subprocess.run(
@@ -61,8 +80,18 @@ class FixtureHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
-        if path == "/test.mp4":
+        if path == "/test.mp4" or re.fullmatch(r"/live/[ab]/(?:AO|PT)/[01]/(?:[1-9]|1[0-6])", path):
             self.serve_video()
+            return
+        match = re.fullmatch(r"/lists/([ab])\.m3u", path)
+        if match:
+            payload = live_playlist(self.server.server_port, match[1])
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/x-mpegurl")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(payload)
             return
 
         provider, _, endpoint = path.lstrip("/").partition("/")
@@ -190,7 +219,7 @@ class MobileEmulator:
                 self.shell(f"settings put secure {setting} {shlex.quote(before)}")
 
     @contextlib.contextmanager
-    def temporary_addons(self, port):
+    def temporary_sources(self, port, *, live=False):
         self.shell(f"am force-stop {PACKAGE}")
         original = self.run_as_app(f"if [ -f {PREFS_FILE} ]; then cat {PREFS_FILE}; fi")
         prefs = ET.fromstring(original) if original else ET.Element("map")
@@ -204,6 +233,15 @@ class MobileEmulator:
             "restoreSession": "0",
             "subLang": "off",
         }
+        if live:
+            lists = [{"n": name, "u": f"http://{HOST}:{port}/lists/{key}.m3u"} for key, name in LIVE_LISTS.items()]
+            overrides.update({
+                "iptvLists": json.dumps(lists),
+                "iptvLast": lists[0]["u"],
+                "iptvLastName": lists[0]["n"],
+                "iptvGrid": "0",
+                "themeMode": "dark",
+            })
         for name, value in overrides.items():
             for old in prefs.findall(f"./*[@name='{name}']"):
                 prefs.remove(old)
@@ -227,7 +265,7 @@ class MobileEmulator:
         report = self.shell("dumpsys activity lastanr")
         (self.output / "ui-lastanr.txt").write_text(report)
 
-    def await_node(self, resource, text=None, *, prefix=False, evidence=None, timeout=45):
+    def await_node(self, resource, text=None, *, prefix=False, evidence=None, timeout=45, container=None, optional=False):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
@@ -241,7 +279,10 @@ class MobileEmulator:
             if any(node.get("resource-id") == "android:id/aerr_close" for node in tree.iter("node")):
                 self.save_ui_failure()
                 raise RuntimeError(f"Android displayed an ANR dialog while waiting for {resource!r}.")
-            for node in tree.iter("node"):
+            roots = [tree] if container is None else [
+                node for node in tree.iter("node") if node.get("resource-id", "").endswith(f":id/{container}")
+            ]
+            for node in (item for root in roots for item in root.iter("node")):
                 if not node.get("resource-id", "").endswith(f":id/{resource}"):
                     continue
                 shown = node.get("text", "")
@@ -251,6 +292,8 @@ class MobileEmulator:
                         self.capture(evidence)
                     return node
             time.sleep(0.5)
+        if optional:
+            return None
         self.save_ui_failure()
         raise RuntimeError(f"Timed out waiting for {resource!r} with text {text!r}.")
 
@@ -343,10 +386,76 @@ def run_scenario(phone):
         phone.await_video_frame()
 
 
+def png_dimensions(png):
+    if len(png) < 24 or png[:8] != b"\x89PNG\r\n\x1a\n" or png[12:16] != b"IHDR":
+        raise RuntimeError("Android screenshot is not a PNG with an IHDR header.")
+    return int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")
+
+
+def run_live_scenario(phone):
+    def open_live():
+        phone.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+        phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
+        phone.tap(phone.await_node("nav_live"))
+
+    def choose_country(country):
+        phone.tap(phone.await_node("btn_region"))
+        phone.tap(phone.await_node("text1", country + "  (", prefix=True))
+        phone.await_node("btn_region", country)
+
+    def choose_kind(kind):
+        phone.tap(phone.await_node("row_title", kind + "  ", prefix=True, container="types"))
+
+    def choose_list(key):
+        phone.tap(phone.await_node("btn_lists"))
+        phone.tap(phone.await_node("text1", "📋 " + LIVE_LISTS[key]))
+
+    def check_filters(key, region, kind, evidence):
+        phone.await_node("list_name", LIVE_LISTS[key])
+        country = LIVE_REGIONS[region]
+        phone.await_node("btn_region", country)
+        phone.await_node("status", f"{kind} · {country}  ·  16 ", prefix=True)
+        return phone.await_node("ch_name", f"Teste {key.upper()} {region} {kind} 01", evidence=evidence)
+
+    open_live()
+    phone.await_node("list_name", LIVE_LISTS["a"])
+    choose_country("Angola")
+    choose_kind("Desporto")
+    channel = check_filters("a", "AO", "Desporto", "a-selected")
+    with phone.temporary_immersive_confirmation():
+        phone.tap(channel)
+        phone.await_video_frame()
+        # The mobile back button exits rather than entering picture-in-picture.
+        # Tap the centre to show controls if the initial overlay has timed out.
+        back = phone.await_node("btn_back", timeout=4, optional=True)
+        if back is None:
+            width, height = png_dimensions((phone.output / "playback.png").read_bytes())
+            phone.shell(f"input tap {width // 2} {height // 2}")
+            back = phone.await_node("btn_back", timeout=12)
+        phone.tap(back)
+    check_filters("a", "AO", "Desporto", "a-return-from-player")
+
+    phone.shell(f"am force-stop {PACKAGE}")
+    open_live()
+    check_filters("a", "AO", "Desporto", "a-cold-reopen")
+
+    choose_list("b")
+    phone.await_node("list_name", LIVE_LISTS["b"])
+    phone.await_node("btn_region", "País", evidence="b-starts-unfiltered")
+    choose_country("Portugal")
+    choose_kind("Notícias")
+    check_filters("b", "PT", "Notícias", "b-selected")
+    choose_list("a")
+    check_filters("a", "AO", "Desporto", "a-restored")
+    choose_list("b")
+    check_filters("b", "PT", "Notícias", "b-restored")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--scenario", choices=("catalog", "live"), default="catalog")
     args = parser.parse_args()
     for tool in ("adb", "ffmpeg"):
         if shutil.which(tool) is None:
@@ -357,9 +466,13 @@ def main():
         video = Path(temp) / "test.mp4"
         generate_video(video)
         with serve_fixture(video) as port:
-            with phone.temporary_addons(port):
-                run_scenario(phone)
-    print("Android mobile: metadata-only, unreachable and playable catalogues verified. Decoded video frame captured.")
+            with phone.temporary_sources(port, live=args.scenario == "live"):
+                if args.scenario == "live":
+                    run_live_scenario(phone)
+                    print("Android mobile: live filters verified after playback, cold reopen and playlist switching.")
+                else:
+                    run_scenario(phone)
+                    print("Android mobile: metadata-only, unreachable and playable catalogues verified. Decoded video frame captured.")
 
 
 if __name__ == "__main__":

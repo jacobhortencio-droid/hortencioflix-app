@@ -3,6 +3,7 @@ from pathlib import Path
 import unittest
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
+from urllib.request import Request, urlopen
 
 spec = importlib.util.spec_from_file_location(
     "android_catalog_smoke", Path(__file__).resolve().parents[1] / "android-catalog-smoke.py"
@@ -47,6 +48,43 @@ class AndroidCatalogSmokeTests(unittest.TestCase):
                 phone.await_node("btn_play")
             self.assertIn(b"aerr_close", (phone.output / "last-window.xml").read_bytes())
         phone.save_ui_failure.assert_called_once_with()
+
+    def test_live_fixtures_serve_isolated_playlists_and_seekable_media(self):
+        with TemporaryDirectory() as output:
+            video = Path(output) / "clip"
+            video.write_bytes(b"abcdefgh")
+            with smoke.serve_fixture(video) as port:
+                host = f"http://127.0.0.1:{port}"
+                links = {}
+                for key in ("a", "b"):
+                    with urlopen(host + f"/lists/{key}.m3u", timeout=3) as response:
+                        playlist = response.read().decode()
+                    rows = playlist.splitlines()
+                    self.assertEqual(rows[0], "#EXTM3U")
+                    self.assertEqual(len(rows[1::2]), 64)
+                    for prefix in ("AO", "PT"):
+                        for kind in smoke.LIVE_KINDS:
+                            self.assertEqual(playlist.count(f'group-title="{prefix} | {kind}"'), 16)
+                    links[key] = set(rows[2::2])
+                    self.assertEqual(len(links[key]), 64)
+                self.assertFalse(links["a"] & links["b"])
+                request = Request(host + "/live/a/AO/0/1", headers={"Range": "bytes=2-4"})
+                with urlopen(request, timeout=3) as response:
+                    self.assertEqual(response.status, 206)
+                    self.assertEqual(response.headers["Content-Range"], "bytes 2-4/8")
+                    self.assertEqual(response.read(), b"cde")
+
+    def test_chip_lookup_is_scoped_to_the_types_row(self):
+        phone = self.phone("")
+        xml = b"""<hierarchy>
+          <node resource-id="pkg:id/groups"><node resource-id="pkg:id/row_title" text="Desporto" /></node>
+          <node resource-id="pkg:id/types"><node resource-id="pkg:id/row_title" text="Desporto" selected="true" /></node>
+        </hierarchy>"""
+        phone.adb = Mock(return_value=xml)
+        with TemporaryDirectory() as output:
+            phone.output = Path(output)
+            node = phone.await_node("row_title", "Desporto", container="types")
+        self.assertEqual(node.get("selected"), "true")
 
     def test_frame_detector_still_rejects_a_dimmed_or_black_frame(self):
         for color, expected in (((41, 238, 58), True), ((28, 113, 29), False), ((0, 0, 0), False)):
