@@ -40,10 +40,30 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0"
-      - name: Android SDK
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
       - name: Unit tests and debug compilation
         run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+      - name: Verify debug APK
+        run: |
+          mkdir -p delivery
+          cp app/build/outputs/apk/debug/app-debug.apk delivery/Hortencioflix-android-debug.apk
+          cd delivery
+          apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          aapt="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          apk=Hortencioflix-android-debug.apk
+          "$apksigner" verify --verbose --print-certs "$apk" > EVIDENCE.txt
+          "$aapt" dump badging "$apk" > apk-metadata.txt
+          grep -q "^package: name='com.hortencioflix.tv' " apk-metadata.txt
+          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -c -v 4 "$apk" > zipalign.txt
+          grep '^package:' apk-metadata.txt >> EVIDENCE.txt
+          printf 'Commit %s\nBuild debug · validação de assinatura e estrutura\n' "$(git rev-parse HEAD)" >> EVIDENCE.txt
+          sha256sum "$apk" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Store verified debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hortencioflix-Android-debug
+          path: delivery/
+          if-no-files-found: error
       - name: Store test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -63,8 +83,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: roku/package-lock.json
       - name: Validate BrightScript and SceneGraph
         working-directory: roku
         run: |
-          printf '%s\n' '{"rootDir":".","files":["manifest","source/**/*","components/**/*"],"createPackage":false}' > bsconfig.json
-          npx --yes brighterscript@0 --project bsconfig.json
+          npm ci --no-audit --no-fund
+          npm run validate
+      - name: Package and verify Roku sideload ZIP
+        run: |
+          mkdir -p delivery
+          zip=Hortencioflix-roku.zip
+          TZ=UTC git archive --format=zip --mtime="$(git show -s --format=%cI HEAD)" --output="delivery/$zip" HEAD:roku manifest source components images sounds LEIA-ME.md
+          cd delivery
+          unzip -t "$zip" > zip-test.txt
+          unzip -p "$zip" manifest > roku-manifest.txt
+          test -n "$(unzip -p "$zip" source/main.brs)"
+          if unzip -Z1 "$zip" | grep -x 'source/seed.json'; then
+            echo 'O pacote inclui configurações pessoais'
+            exit 1
+          fi
+          grep -E '^(major|minor|build)_version=' roku-manifest.txt > EVIDENCE.txt
+          printf 'Commit %s\nBrighterScript 0.73.9 · sideload validado estaticamente\n' "$(git rev-parse HEAD)" >> EVIDENCE.txt
+          sha256sum "$zip" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Store verified Roku ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hortencioflix-Roku-sideload
+          path: delivery/
+          if-no-files-found: error

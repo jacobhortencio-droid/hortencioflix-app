@@ -1,0 +1,10 @@
+{
+  "name": "hortencioflix-roku",
+  "private": true,
+  "scripts": {
+    "validate": "bsc --project bsconfig.json"
+  },
+  "devDependencies": {
+    "brighterscript": "0.73.9"
+  }
+}
