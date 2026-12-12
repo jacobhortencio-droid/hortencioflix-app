@@ -558,6 +558,7 @@ const WATCH_MAX_RANGE_SPAN = 500;
 const MAX_SYNC_WATCHED = 6000;
 // Clients may sync more than the retained history after working offline.
 const MAX_SYNC_INPUT_WATCHED = 24_000;
+const MAX_EXPANDED_HISTORY_CHARS = 2 * 1024 * 1024;
 
 class SyncHistoryLimitError extends Error {}
 
@@ -612,6 +613,7 @@ export function syncMerge(state, inc, now) {
 export function rokuToIds(arr, limit = MAX_SYNC_INPUT_WATCHED) {
   const out = [];
   if (!Array.isArray(arr)) return out;
+  let remainingChars = MAX_EXPANDED_HISTORY_CHARS;
   for (const o of arr) {
     if (!o || typeof o.m !== "string") continue;
     for (const part of String(o.e || "").split(",")) {
@@ -621,7 +623,10 @@ export function rokuToIds(arr, limit = MAX_SYNC_INPUT_WATCHED) {
       const from = Number(match[2]);
       const to = Number(match[3] ?? match[2]);
       if (![season, from, to].every(Number.isSafeInteger) || to < from || to - from > WATCH_MAX_RANGE_SPAN) continue;
-      if (out.length + (to - from + 1) > limit) throw new SyncHistoryLimitError();
+      const count = to - from + 1;
+      // The final episode has the longest numeric representation in the range.
+      remainingChars -= count * (o.m.length + String(season).length + String(to).length + 2);
+      if (out.length + count > limit || remainingChars < 0) throw new SyncHistoryLimitError();
       for (let e = from; e <= to; e++) out.push(`${o.m}:${season}:${e}`);
     }
   }

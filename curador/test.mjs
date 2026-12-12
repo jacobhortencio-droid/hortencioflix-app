@@ -291,6 +291,14 @@ assert.equal(r.status, 400);
   }), env, ctx);
   assert.equal(r.status, 413);
   assert.equal(await env.SYNC.get("s:" + id), previous);
+  const extendedIds = Array.from({ length: 10 }, (_, i) => ({ m: `addon-${i}-` + "a".repeat(512), e: "1:1-500" }));
+  r = await worker.fetch(new Request(bearerUrl, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + id },
+    body: JSON.stringify({ watchedRoku: extendedIds })
+  }), env, ctx);
+  assert.equal(r.status, 413);
+  assert.equal(await env.SYNC.get("s:" + id), previous);
   for (const authorization of ["", "Basic " + id, "Bearer curto"]) {
     r = await worker.fetch(new Request(bearerUrl, {headers: {Authorization: authorization}}), env, ctx);
     assert.equal(r.status, 401);
