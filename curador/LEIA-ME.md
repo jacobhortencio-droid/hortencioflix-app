@@ -33,3 +33,11 @@ uma escrita no KV. O campo `updated` indica a última alteração guardada. Um p
 com estrutura inválida recebe HTTP 400. Um estado guardado ilegível ou inválido
 recebe HTTP 503 e preserva a cópia no KV. A consistência entre escritas concorrentes
 continua sujeita ao modelo de consistência eventual do Workers KV.
+
+### Reprodução TorBox
+
+Os redirecionamentos de reprodução exigem um endereço HTTPS que passe a
+verificação sintática de URL pública. A verificação aplica-se também aos links
+guardados em cache. Quando o TorBox responde com HTTP 429, o Curador termina a
+operação e comunica um intervalo de nova tentativa em `Retry-After`. A proteção
+na resolução DNS depende de uma política de egress verificável no ambiente.

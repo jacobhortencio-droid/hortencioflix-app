@@ -226,6 +226,59 @@ assert.ok(dl.url.includes("file_id=0") && dl.url.includes("torrent_id=7"));
 assert.equal(dl.init.redirect, "error");
 assert.ok(calls.filter(c => c.url.includes("/torrents/checkcached")).every(c => c.init.redirect === "error"));
 
+// O limite do fornecedor termina a operação antes de pedir novas ações.
+{
+  const previousFetch = globalThis.fetch;
+  const requested = [];
+  let cancelled = false;
+  globalThis.fetch = async (input) => {
+    requested.push(new URL(input).pathname);
+    return new Response(new ReadableStream({ cancel() { cancelled = true; } }), {
+      status: 429, headers: { "Retry-After": "47" }
+    });
+  };
+  try {
+    const response = await worker.fetch(new Request(`https://cur.test/${raw}/play/${H1}/0/video`), {}, ctx);
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get("Retry-After"), "47");
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    assert.deepEqual(requested, ["/v1/api/torrents/mylist"]);
+    assert.equal(cancelled, true);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+}
+
+// A cache antiga é validada e a ligação deve usar HTTPS.
+{
+  const previousFetch = globalThis.fetch;
+  let target = "http://cdn.torbox.test/video.mp4";
+  let writes = 0;
+  globalThis.caches = { default: {
+    async match() { return new Response("http://cdn.torbox.test/previous.mp4"); },
+    async put() { writes++; }
+  }};
+  globalThis.fetch = async (input, init) => new URL(input).pathname.endsWith("/requestdl")
+    ? Response.json({ success: true, data: target })
+    : previousFetch(input, init);
+  const url = `https://cur.test/${raw}/play/${H1}/0/video`;
+  try {
+    const blocked = await worker.fetch(new Request(url), {}, ctx);
+    assert.equal(blocked.status, 502);
+    assert.equal(blocked.headers.get("Location"), null);
+    assert.equal(blocked.headers.get("Cache-Control"), "private, no-store");
+    assert.equal(writes, 0);
+    target = "https://cdn.torbox.test/video.mp4?ticket=fixture%2Bvalue";
+    const refreshed = await worker.fetch(new Request(url), {}, ctx);
+    assert.equal(refreshed.status, 302);
+    assert.equal(refreshed.headers.get("Location"), target);
+    assert.equal(writes, 1);
+  } finally {
+    globalThis.fetch = previousFetch;
+    delete globalThis.caches;
+  }
+}
+
 // manifesto e configuração inválida
 r = await worker.fetch(new Request(`https://cur.test/${raw}/manifest.json`), {}, ctx);
 assert.equal((await r.json()).resources[0], "stream");

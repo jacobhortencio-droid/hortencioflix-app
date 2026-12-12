@@ -17,6 +17,7 @@ const MAX_ADDON_BYTES = 4 * 1024 * 1024;
 const MAX_MANIFEST_BYTES = 256 * 1024;
 const MAX_SYNC_BYTES = 1024 * 1024;
 const MAX_TORBOX_BYTES = 4 * 1024 * 1024;
+const MAX_PLAY_LINK_LENGTH = 8 * 1024;
 const ADDON_CONCURRENCY = 3;
 const TORBOX_CONCURRENCY = 3;
 const TORBOX_HASH_BATCH = 100;
@@ -129,7 +130,15 @@ async function route(request, ctx, env) {
     const hash = parts[2].toLowerCase();
     const idx = parseInt(parts[3], 10);
     const name = parts[4] ? decodeURIComponent(parts[4]) : "";
-    return play(cfg, hash, isNaN(idx) ? -1 : idx, name, request, ctx);
+    try {
+      return privateResponse(await play(cfg, hash, isNaN(idx) ? -1 : idx, name, request, ctx));
+    } catch (error) {
+      if (!(error instanceof TorboxRateLimitError)) throw error;
+      return privateResponse(new Response("Limite temporário do TorBox.", {
+        status: 429,
+        headers: { "Retry-After": error.retryAfter },
+      }));
+    }
   }
   return json({ error: "não encontrado" }, 404);
 }
@@ -434,6 +443,15 @@ export function curate(items, ready, cfg, cfgRaw, origin) {
 
 // ---------- Reproduzir uma fonte «só torrent» pelo TorBox ----------
 
+class TorboxRateLimitError extends Error {
+  constructor(rawRetryAfter) {
+    super("limite temporário do TorBox");
+    const digits = rawRetryAfter !== null && /^\d+$/.test(rawRetryAfter);
+    const seconds = digits ? Number(rawRetryAfter) : Math.ceil((Date.parse(rawRetryAfter) - Date.now()) / 1000);
+    this.retryAfter = Number.isSafeInteger(seconds) && seconds > 0 ? String(seconds) : "60";
+  }
+}
+
 async function tbJson(path, key, init = {}) {
   const r = await fetch(TB + path, {
     ...init,
@@ -441,7 +459,22 @@ async function tbJson(path, key, init = {}) {
     signal: AbortSignal.timeout(12000),
     redirect: "error",
   });
+  if (!r.ok) {
+    if (r.body) await r.body.cancel();
+    if (r.status === 429) throw new TorboxRateLimitError(r.headers.get("Retry-After"));
+    return null;
+  }
   try { return JSON.parse(await readBoundedText(r, MAX_TORBOX_BYTES)); } catch (e) { return null; }
+}
+
+function torboxPlaybackUrl(value) {
+  if (typeof value !== "string" || value.length > MAX_PLAY_LINK_LENGTH) return null;
+  try {
+    const target = publicHttpUrl(value);
+    return target.protocol === "https:" ? target.href : null;
+  } catch {
+    return null;
+  }
 }
 
 export function pickFile(files, idx, name) {
@@ -474,13 +507,18 @@ async function play(cfg, hash, idx, name, request, ctx) {
   if (cache) {
     const hit = await cache.match(ck);
     if (hit) {
-      const u = await hit.text();
-      if (u) return Response.redirect(u, 302);
+      try {
+        const link = torboxPlaybackUrl(await readBoundedText(hit, MAX_PLAY_LINK_LENGTH));
+        if (link) return Response.redirect(link, 302);
+      } catch {}
     }
   }
   const key = cfg.k;
   const list = await tbJson("/torrents/mylist?bypass_cache=true", key);
-  let t = Array.isArray(list && list.data) ? list.data.find((x) => String(x.hash || "").toLowerCase() === hash) : null;
+  if (list?.success === false || !Array.isArray(list?.data)) {
+    return new Response("TorBox temporariamente indisponível.", { status: 503 });
+  }
+  let t = list.data.find((x) => x && String(x.hash || "").toLowerCase() === hash);
   if (!t) {
     const fd = new FormData();
     fd.append("magnet", "magnet:?xt=urn:btih:" + hash);
@@ -497,8 +535,8 @@ async function play(cfg, hash, idx, name, request, ctx) {
   const f = pickFile(t.files, idx, name);
   if (!f) return new Response("Sem ficheiro de vídeo.", { status: 404 });
   const dl = await tbJson(`/torrents/requestdl?token=${encodeURIComponent(key)}&torrent_id=${t.id}&file_id=${f.id}`, key);
-  const link = dl && typeof dl.data === "string" ? dl.data : "";
-  if (!/^https?:\/\//.test(link)) return new Response("O TorBox não deu o link.", { status: 502 });
+  const link = dl?.success === false ? null : torboxPlaybackUrl(dl?.data);
+  if (!link) return new Response("O TorBox não deu um link válido.", { status: 502 });
   if (cache && ctx && ctx.waitUntil) {
     ctx.waitUntil(cache.put(ck, new Response(link, { headers: { "Cache-Control": "max-age=1800" } })));
   }
