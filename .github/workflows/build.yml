@@ -66,8 +66,10 @@ jobs:
           HF_KS_PASS: ${{ secrets.KEYSTORE_PASS }}
         shell: bash
         run: |
-          test -n "$KEYSTORE_B64"
-          test -n "$HF_KS_PASS"
+          if [[ -z "$KEYSTORE_B64" || -z "$HF_KS_PASS" ]]; then
+            echo '::error::A assinatura exige os segredos KEYSTORE_B64 e KEYSTORE_PASS.'
+            exit 1
+          fi
           umask 077
           trap 'rm -f app/hortencioflix.jks' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 -d > app/hortencioflix.jks
@@ -89,8 +91,46 @@ jobs:
           path: delivery/
           if-no-files-found: error
 
-  publish:
+  verify-migration:
     needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CHANNEL: ${{ inputs.channel }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;34.0.0 emulator system-images;android-34;google_apis;x86_64'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: signed-${{ inputs.channel }}-candidate
+          path: delivery
+      - name: Upgrade the matching signed reference installation
+        run: |
+          (cd delivery && sha256sum -c SHA256SUMS)
+          bash release/check-live.sh "$CHANNEL" "$RUNNER_TEMP/deployed"
+          reference="$RUNNER_TEMP/deployed/apk.apk"
+          beta_reference="$RUNNER_TEMP/deployed/apk-beta.apk"
+          if [[ "$CHANNEL" == beta && -f "$beta_reference" ]]; then reference="$beta_reference"; fi
+          bash scripts/ci-migration-emulator.sh python3 scripts/android_migration.py \
+            --serial emulator-5554 --channel "$CHANNEL" --baseline "$reference" \
+            --candidate delivery/Hortencioflix-android.apk --output migration/candidate.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-migration-${{ inputs.channel }}
+          path: migration/
+          if-no-files-found: ignore
+
+  publish:
+    needs: [candidate, verify-migration]
     if: >-
       github.repository == 'jacobhortencio-droid/hortencioflix-app' &&
       inputs.publish && github.ref == 'refs/heads/main'
@@ -100,6 +140,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools build-tools;34.0.0'
