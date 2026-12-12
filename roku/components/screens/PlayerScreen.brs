@@ -382,7 +382,6 @@ sub onSubsReady_x(event as object)
             m.lateSubs = false
             curPos = m.startPos
             if m.started then curPos = Int(m.video.position)
-            m.fromRetry = true
             startPlayback(curPos, tracks)
             showOsd("Legendas prontas")
         end if
@@ -430,6 +429,7 @@ end sub
 
 sub startPlayback(curPos as integer, tracks as object)
     md = m.md
+    m.startPos = curPos
     c = CreateObject("roSGNode", "ContentNode")
     c.url = md.url
     c.title = strOr(md.title)
@@ -1162,7 +1162,6 @@ sub onErrorClose_x()
         dlg.close = true
     end if
     if action = "retry"
-        m.fromRetry = true
         startPlayback(Int(m.lastPos), m.curTracks)
     else if action = "next"
         tryNextSource()
@@ -1743,7 +1742,6 @@ sub applySubPath(path as string)
         end if
     end for
     m.forceTrack = path
-    m.fromRetry = true
     startPlayback(Int(m.video.position), tracks)
     showOsd("Legendas: " + fmtOffset(m.subOffset))
 end sub
