@@ -20,8 +20,11 @@ git diff --exit-code "$source_sha" "$deployment_sha" -- . \
   ':(exclude).github/workflows/curador.yml' \
   ':(exclude).github/workflows/promote-stable-143.yml' \
   ':(exclude)release/promote-stable-143.sh' ':(exclude)release/publish.sh'
-if ! git show "$deployment_sha:.github/workflows/build.yml" | grep -Fxq '  workflow_dispatch:' ||
-   git show "$deployment_sha:.github/workflows/build.yml" | grep -qE 'force|^[[:space:]]+push:'; then
+if ! git show "$deployment_sha:.github/workflows/build.yml" | awk '
+  /^  workflow_dispatch:/ { manual = 1 }
+  /^  push:/ || /git push.* (-f|--force)([[:space:]]|$)/ { legacy = 1 }
+  END { exit !(manual && !legacy) }
+'; then
   echo "O workflow legado de publicação ainda está presente." >&2
   exit 1
 fi
