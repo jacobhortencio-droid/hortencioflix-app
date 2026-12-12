@@ -32,6 +32,11 @@ jobs:
     env:
       CHANNEL: ${{ inputs.channel }}
     steps:
+      - name: Enforce private beta distribution
+        if: inputs.channel == 'beta'
+        run: |
+          echo '::error::O canal beta exige armazenamento privado com controlo de acesso. Este repositório é público.'
+          exit 1
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -133,7 +138,7 @@ jobs:
     needs: [candidate, verify-migration]
     if: >-
       github.repository == 'jacobhortencio-droid/hortencioflix-app' &&
-      inputs.publish && github.ref == 'refs/heads/main'
+      inputs.channel == 'stable' && inputs.publish && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

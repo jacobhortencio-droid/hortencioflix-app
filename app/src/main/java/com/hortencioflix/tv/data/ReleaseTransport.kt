@@ -88,7 +88,6 @@ internal object ReleaseTransport {
 
     private fun origin(channel: String): String? = when (channel) {
         "stable" -> "${REPO}apk/"
-        "beta" -> "${REPO}apk-beta/"
         else -> null
     }
 }
