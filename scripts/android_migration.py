@@ -136,7 +136,8 @@ class TestAvd:
 
     def launch(self):
         self.adb('logcat', '-b', 'crash', '-c')
-        leanback = self.shell('pm', 'has-feature', 'android.software.leanback') == 'true'
+        features = self.shell('pm', 'list', 'features').splitlines()
+        leanback = 'feature:android.software.leanback' in features
         launcher = 'LEANBACK_LAUNCHER' if leanback else 'LAUNCHER'
         result = self.shell('am', 'start', '-W', '-a', 'android.intent.action.MAIN',
                             '-c', f'android.intent.category.{launcher}', '-n', ACTIVITY)
