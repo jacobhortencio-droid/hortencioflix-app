@@ -1,6 +1,23 @@
 [
   {
     "channel": "stable",
+    "version": "1.9.139",
+    "versionCode": 139,
+    "changes": [
+      "O menu de reprodução em direto permite voltar ao último canal sintonizado nesta sessão.",
+      "O leitor Android descarta consultas antigas ao mudar rapidamente de canal."
+    ]
+  },
+  {
+    "channel": "beta",
+    "version": "1.9.138-beta",
+    "versionCode": 138,
+    "changes": [
+      "O código da próxima beta foi reservado acima do candidato stable instalado anteriormente."
+    ]
+  },
+  {
+    "channel": "stable",
     "version": "1.9.137",
     "versionCode": 137,
     "changes": [

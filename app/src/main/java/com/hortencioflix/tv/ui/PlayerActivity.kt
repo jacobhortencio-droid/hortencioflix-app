@@ -50,7 +50,9 @@ import com.hortencioflix.tv.data.SourcePicker
 import com.hortencioflix.tv.data.SourceRace
 import com.hortencioflix.tv.data.Session
 import com.hortencioflix.tv.data.Stremio
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
@@ -77,7 +79,9 @@ class PlayerActivity : BaseActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var ticks = 0
     private var streamIndex = 0
-    private var channelIndex = 0
+    private var channelIndex = -1
+    private var previousChannelIndex = -1
+    private var channelLookup: Job? = null
     private var triedHls = false
     private var introStart = -1L
     private var introEnd = -1L
@@ -379,6 +383,7 @@ class PlayerActivity : BaseActivity() {
         playbackStartup.cancel()
         playbackRetry.reset()
         cancelNetworkRecovery()
+        channelLookup?.cancel()
         appliedDelayFor = ""
         failedSources.clear()
         reachedLong = false
@@ -984,6 +989,10 @@ class PlayerActivity : BaseActivity() {
         val list = Session.channels
         if (list.isEmpty()) return
         val idx = ((i % list.size) + list.size) % list.size
+        if (channelIndex in list.indices && channelIndex != idx) previousChannelIndex = channelIndex
+        channelLookup?.cancel()
+        chStreams = emptyList()
+        chStreamIdx = 0
         channelIndex = idx
         Session.channelIndex = idx
         val ch = list[idx]
@@ -997,15 +1006,21 @@ class PlayerActivity : BaseActivity() {
         updateOverlay()
         showOsd("${idx + 1}  ·  ${zapName.name}" + (if (zapName.badges.isNotEmpty()) "   " + zapName.badges.joinToString(" · ") else "") + (if (isTv) "\n▲▼ mudar de canal" else ""), 3000)
         // programa atual das contas Xtream (quando não há guia carregado)
-        if (com.hortencioflix.tv.data.XtreamNow.supports(ch.url)) com.hortencioflix.tv.data.XtreamNow.request(ch.url) { if (!isFinishing && channelIndex == idx) updateOverlay() }
+        if (com.hortencioflix.tv.data.XtreamNow.supports(ch.url)) com.hortencioflix.tv.data.XtreamNow.request(ch.url) { if (!isFinishing && token == zapToken) updateOverlay() }
         if (ch.url.startsWith("stremio:")) {
             // Canal de um add-on de TV: pedir as fontes ao add-on.
             player?.stop()
             val rest = ch.url.removePrefix("stremio:")
             val type = rest.substringBefore(':')
             val id = rest.substringAfter(':')
-            lifecycleScope.launch {
-                val streams = try { Addons.streams(type, id) } catch (e: Exception) { emptyList() }
+            channelLookup = lifecycleScope.launch {
+                val streams = try {
+                    Addons.streams(type, id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
                 if (token != zapToken) return@launch
                 chStreams = streams
                 chStreamIdx = 0
@@ -1566,6 +1581,11 @@ class PlayerActivity : BaseActivity() {
         val opts = ArrayList<Pair<String, () -> Unit>>()
         if (Session.live) {
             opts.add("Lista de canais" to { chooseChannel() })
+            val previous = previousChannelIndex
+            Session.channels.getOrNull(previous)?.let { channel ->
+                val name = com.hortencioflix.tv.data.ChannelName.of(channel.name).name
+                opts.add("Voltar a $name" to { playChannel(previous) })
+            }
             opts.add("Áudio" to { chooseTrack(C.TRACK_TYPE_AUDIO) })
             opts.add("Legendas" to { chooseTrack(C.TRACK_TYPE_TEXT) })
         } else {
@@ -1902,6 +1922,7 @@ class PlayerActivity : BaseActivity() {
 
     private fun exit() {
         cancelNetworkRecovery()
+        channelLookup?.cancel()
         recordBandwidth()
         if (!Session.live) { saveProgress(false); com.hortencioflix.tv.data.CloudSync.syncQuietly(force = true) }
         Prefs.remove("playSession")

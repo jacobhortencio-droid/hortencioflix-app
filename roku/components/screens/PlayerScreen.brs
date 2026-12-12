@@ -1614,14 +1614,17 @@ end sub
 sub zap(delta as integer)
     chs = m.md.channels
     if chs = invalid or type(chs) <> "roArray" or chs.Count() < 2 then return
-    i = Int(numOr(m.md.chIndex, 0)) + delta
+    current = Int(numOr(m.md.chIndex, 0))
+    i = current + delta
     if i < 0 then i = chs.Count() - 1
     if i >= chs.Count() then i = 0
+    if i = current then return
     ch = chs[i]
     md = m.md
     md.url = ch.url
     md.title = ch.name
     md.format = guessStreamFormat(ch.url, "")
+    md.prevChIndex = current
     md.chIndex = i
     md.alts = []
     md.altIndex = 0
@@ -1630,6 +1633,14 @@ sub zap(delta as integer)
     m.top.media = md
     showChGuide()
 end sub
+
+function lastLiveChannel() as integer
+    if m.md.channels = invalid then return -1
+    previous = Int(numOr(m.md.prevChIndex, -1))
+    if previous < 0 or previous >= m.md.channels.Count() then return -1
+    if previous = Int(numOr(m.md.chIndex, 0)) then return -1
+    return previous
+end function
 
 ' Mini-guia: canal atual em grande, com o anterior e o seguinte (▲ ▼ para mudar, OK para mostrar)
 sub showChGuide()
@@ -1924,6 +1935,11 @@ sub openMainMenu()
         m.menuActions.Push("chNext")
         items.Push("Canal anterior")
         m.menuActions.Push("chPrev")
+        previous = lastLiveChannel()
+        if previous >= 0
+            items.Push("Voltar a " + cleanText(strOr(m.md.channels[previous].name)))
+            m.menuActions.Push("chLast")
+        end if
     end if
     items.Push("Informação técnica")
     m.menuActions.Push("info")
@@ -2037,6 +2053,9 @@ sub onMenuSelected_x()
                 zap(1)
             else if action = "chPrev"
                 zap(-1)
+            else if action = "chLast"
+                previous = lastLiveChannel()
+                if previous >= 0 then zap(previous - Int(numOr(m.md.chIndex, 0)))
             end if
         end if
     else if id = "chlist"
