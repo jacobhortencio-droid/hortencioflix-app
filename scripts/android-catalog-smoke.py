@@ -285,9 +285,16 @@ class MobileEmulator:
             return tuple(map(int, re.findall(r"\d+", node.attrib["bounds"])))
 
         width, height = self.screen_size()
-        for _ in range(3):
+        for attempt in range(3):
+            self.shell(f"input tap {width // 3} {height // 2}")
+            time.sleep(0.75)
+            self.capture(f"playback-controls-attempt-{attempt + 1}")
+            # Pause through Media3's centre button. Its advancing time label can
+            # keep UiAutomator waiting for idle until the toolbar has autohidden.
+            self.shell(f"input tap {width // 2} {height // 2}")
             self.shell(f"rm -f {TREE_FILE}; uiautomator dump {TREE_FILE}")
             raw = self.adb("exec-out", "cat", TREE_FILE)
+            (self.output / "last-controls-window.xml").write_bytes(raw)
             nodes = {node.get("resource-id", "").split("/")[-1]: node for node in ET.fromstring(raw).iter("node")}
             if "btn_more" in nodes:
                 for name, description in (("btn_back", "Voltar"), ("btn_lock", "Bloquear o ecrã"),
@@ -301,8 +308,6 @@ class MobileEmulator:
                 (self.output / "playback-controls.xml").write_bytes(raw)
                 self.capture("playback-controls")
                 return
-            self.shell(f"input tap {width // 2} {height // 2}")
-            time.sleep(0.45)
         raise RuntimeError("The mobile player toolbar did not open.")
 
     def check_release_history(self):
@@ -373,8 +378,10 @@ def run_scenario(phone):
     phone.tap(phone.await_node("sources_close"))
     phone.tap(phone.await_node("btn_play", "▶ Ver", evidence="details-ready"))
     phone.await_video_frame()
-    phone.capture_player_controls()
-    phone.check_release_history()
+    try:
+        phone.capture_player_controls()
+    finally:
+        phone.check_release_history()
 
 
 def main():
