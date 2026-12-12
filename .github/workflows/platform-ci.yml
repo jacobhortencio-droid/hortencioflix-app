@@ -130,7 +130,7 @@ jobs:
           adb -e install -g delivery/Hortencioflix-android-debug.apk > smoke/install.txt
           grep -Fx 'Success' smoke/install.txt
           adb -e logcat -c
-          adb -e shell cmd package query-activities --brief -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -p com.hortencioflix.tv > smoke/launcher.txt
+          adb -e shell cmd package query-activities --components -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -p com.hortencioflix.tv > smoke/launcher.txt
           grep -Fx 'com.hortencioflix.tv/.ui.MainActivity' smoke/launcher.txt
           adb -e shell am start -W -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -n com.hortencioflix.tv/.ui.MainActivity > smoke/launch.txt
           grep -Fx 'Status: ok' smoke/launch.txt
