@@ -279,6 +279,18 @@ assert.equal(r.status, 400);
   r = await worker.fetch(new Request(bearerUrl, {headers: {Authorization: "Bearer " + id}}), env, ctx);
   assert.equal(r.status, 200);
   assert.equal((await r.json()).watchedRoku[0].m, "tt9");
+  // A retenção suporta o limite documentado e a entrada acima dele não altera o histórico.
+  const completeHistory = Array.from({ length: 24 }, (_, i) => ({ m: `tt10${i}`, e: "1:1-500,2:1-500" }));
+  assert.equal(rokuToIds(completeHistory).length, 24000);
+  assert.equal(syncMerge({}, { watchedRoku: completeHistory }, 1000).watched.length, 6000);
+  const previous = await env.SYNC.get("s:" + id);
+  r = await worker.fetch(new Request(bearerUrl, {
+    method: "POST",
+    headers: {Authorization: "Bearer " + id},
+    body: JSON.stringify({ watchedRoku: completeHistory, watched: ["tt10:1:1"] })
+  }), env, ctx);
+  assert.equal(r.status, 413);
+  assert.equal(await env.SYNC.get("s:" + id), previous);
   for (const authorization of ["", "Basic " + id, "Bearer curto"]) {
     r = await worker.fetch(new Request(bearerUrl, {headers: {Authorization: authorization}}), env, ctx);
     assert.equal(r.status, 401);

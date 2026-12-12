@@ -555,8 +555,17 @@ function landing() {
 
 const SYNC_ID = /^[A-Za-z0-9_-]{20,64}$/;
 const WATCH_MAX_RANGE_SPAN = 500;
+const MAX_SYNC_WATCHED = 6000;
+// Clients may sync more than the retained history after working offline.
+const MAX_SYNC_INPUT_WATCHED = 24_000;
+
+class SyncHistoryLimitError extends Error {}
 
 export function syncMerge(state, inc, now) {
+  const incomingWatched = Array.isArray(inc.watched) ? inc.watched : [];
+  if (incomingWatched.length > MAX_SYNC_INPUT_WATCHED) throw new SyncHistoryLimitError();
+  const incomingRoku = rokuToIds(inc.watchedRoku, MAX_SYNC_INPUT_WATCHED - incomingWatched.length);
+
   const st = {
     progress: Array.isArray(state.progress) ? state.progress : [],
     watched: Array.isArray(state.watched) ? state.watched : [],
@@ -589,9 +598,9 @@ export function syncMerge(state, inc, now) {
   // vistos: junta (formato do Android "tt1:1:2" e o compacto da Roku {m, e:"1:1-8,2:3"})
   const seen = new Set(st.watched);
   const add = (id) => { if (typeof id === "string" && id && !seen.has(id)) { seen.add(id); st.watched.push(id); } };
-  for (const id of (Array.isArray(inc.watched) ? inc.watched : [])) add(id);
-  for (const id of rokuToIds(inc.watchedRoku)) add(id);
-  if (st.watched.length > 6000) st.watched = st.watched.slice(-6000);
+  for (const id of incomingWatched) add(id);
+  for (const id of incomingRoku) add(id);
+  if (st.watched.length > MAX_SYNC_WATCHED) st.watched = st.watched.slice(-MAX_SYNC_WATCHED);
   // limites
   const trim = (o, n) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n));
   st.done = trim(st.done, 400);
@@ -600,7 +609,7 @@ export function syncMerge(state, inc, now) {
   return st;
 }
 
-export function rokuToIds(arr) {
+export function rokuToIds(arr, limit = MAX_SYNC_INPUT_WATCHED) {
   const out = [];
   if (!Array.isArray(arr)) return out;
   for (const o of arr) {
@@ -612,6 +621,7 @@ export function rokuToIds(arr) {
       const from = Number(match[2]);
       const to = Number(match[3] ?? match[2]);
       if (![season, from, to].every(Number.isSafeInteger) || to < from || to - from > WATCH_MAX_RANGE_SPAN) continue;
+      if (out.length + (to - from + 1) > limit) throw new SyncHistoryLimitError();
       for (let e = from; e <= to; e++) out.push(`${o.m}:${season}:${e}`);
     }
   }
@@ -685,7 +695,12 @@ async function cloudSync(request, id, env) {
     let inc = {};
     try { inc = JSON.parse(await readBoundedText(request, MAX_SYNC_BYTES)); } catch (e) { return json({ ok: false, error: "dados inválidos" }, 400); }
     if (!inc || typeof inc !== "object" || Array.isArray(inc)) return json({ ok: false, error: "dados inválidos" }, 400);
-    st = syncMerge(st, inc, Math.floor(Date.now() / 1000));
+    try {
+      st = syncMerge(st, inc, Math.floor(Date.now() / 1000));
+    } catch (error) {
+      if (error instanceof SyncHistoryLimitError) return json({ ok: false, error: "histórico excede o limite" }, 413);
+      throw error;
+    }
     try {
       await env.SYNC.put(key, JSON.stringify(st));
     } catch {
