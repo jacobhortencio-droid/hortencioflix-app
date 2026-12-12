@@ -4,22 +4,29 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.hortencioflix.tv.BuildConfig
 import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.Http
 import com.hortencioflix.tv.data.Prefs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.io.File
@@ -27,6 +34,7 @@ import java.io.File
 /** Atualização automática a partir do ramo «apk» do repositório GitHub. */
 object Updater {
     private const val BASE = "https://raw.githubusercontent.com/jacobhortencio-droid/hortencioflix-app/apk/"
+    private val downloadLock = Mutex()
 
     private fun headers(): Map<String, String> {
         val t = Prefs.str("ghToken")
@@ -44,10 +52,10 @@ object Updater {
     }
 
     /** APK já descarregado em segundo plano (pela verificação diária), pronto a instalar. */
-    fun readyApk(ctx: Context): Pair<Int, File>? {
+    private fun readyApk(ctx: Context): Pair<Int, File>? {
         val v = Prefs.str("updReady").toIntOrNull() ?: return null
         val f = File(updatesDir(ctx), "update-$v.apk")
-        return if (v > BuildConfig.VERSION_CODE && f.exists()) v to f else null
+        return if (isMatchingUpdate(ctx, f, v)) v to f else null
     }
 
     private fun updatesDir(ctx: Context): File {
@@ -56,52 +64,88 @@ object Updater {
         return d
     }
 
+    @Suppress("DEPRECATION")
+    private fun signers(info: PackageInfo): Set<Signature> =
+        if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners.orEmpty().toSet()
+        else info.signatures.orEmpty().toSet()
+
+    @Suppress("DEPRECATION")
+    private fun isMatchingUpdate(ctx: Context, file: File, version: Int): Boolean {
+        if (version <= BuildConfig.VERSION_CODE || !file.isFile) return false
+        return try {
+            val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+            val packages = ctx.packageManager
+            val candidate = packages.getPackageArchiveInfo(file.path, flags) ?: return false
+            if (candidate.packageName != ctx.packageName || PackageInfoCompat.getLongVersionCode(candidate) != version.toLong()) return false
+            val installedSigners = signers(packages.getPackageInfo(ctx.packageName, flags))
+            installedSigners.isNotEmpty() && signers(candidate) == installedSigners
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /** Descarrega e confirma o APK da versão v (usado no ecrã e na verificação diária). */
     suspend fun fetch(ctx: Context, v: Int, onPct: (Int) -> Unit = {}): File? = withContext(Dispatchers.IO) {
-        try {
+        if (v <= BuildConfig.VERSION_CODE) return@withContext null
+        downloadLock.withLock {
             val dir = updatesDir(ctx)
-            dir.listFiles()?.forEach { if (it.name != "update-$v.apk") it.delete() }
-            val f = File(dir, "update-$v.apk")
-            var expected = -1L
-            val rb = Request.Builder().url(BASE + "Hortencioflix-android.apk?v=$v")
-            for ((k, value) in headers()) rb.header(k, value)
-            Http.client.newCall(rb.build()).execute().use { r ->
-                if (!r.isSuccessful) return@withContext null
-                val body = r.body ?: return@withContext null
-                val total = body.contentLength()
-                expected = total
-                body.byteStream().use { input ->
-                    f.outputStream().use { out ->
-                        val buf = ByteArray(64 * 1024)
-                        var done = 0L
-                        var lastPct = -1
-                        while (true) {
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            out.write(buf, 0, n)
-                            done += n
-                            if (total > 0) {
-                                val pct = (done * 100 / total).toInt()
-                                if (pct != lastPct) { lastPct = pct; onPct(pct) }
+            val apk = File(dir, "update-$v.apk")
+            if (isMatchingUpdate(ctx, apk, v)) return@withLock apk
+            val partial = File(dir, "update-$v.partial.apk")
+            try {
+                val rb = Request.Builder().url(BASE + "Hortencioflix-android.apk?v=$v")
+                for ((k, value) in headers()) rb.header(k, value)
+                val expected = Http.client.newCall(rb.build()).execute().use { r ->
+                    if (!r.isSuccessful) return@withLock null
+                    val body = r.body ?: return@withLock null
+                    val total = body.contentLength()
+                    body.byteStream().use { input ->
+                        partial.outputStream().use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            var done = 0L
+                            var lastPct = -1
+                            while (true) {
+                                ensureActive()
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                done += n
+                                if (total > 0) {
+                                    val pct = (done * 100 / total).toInt().coerceAtMost(100)
+                                    if (pct != lastPct) { lastPct = pct; onPct(pct) }
+                                }
                             }
                         }
                     }
+                    total
                 }
+                if (expected >= 0 && partial.length() != expected) return@withLock null
+                if (!isMatchingUpdate(ctx, partial, v)) return@withLock null
+                ensureActive()
+                if (!partial.renameTo(apk)) return@withLock null
+                val updateName = Regex("update-\\d+\\.apk")
+                val previousReady = "update-${Prefs.str("updReady")}.apk"
+                dir.listFiles()?.forEach {
+                    if (it != apk && it.name != previousReady && updateName.matches(it.name)) it.delete()
+                }
+                apk
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            } finally {
+                partial.delete()
             }
-            if (expected > 0 && f.length() != expected) { f.delete(); return@withContext null }
-            // Confirma que é mesmo um APK da Hortêncioflix antes de o oferecer para instalar.
-            @Suppress("DEPRECATION")
-            val info = try { ctx.packageManager.getPackageArchiveInfo(f.path, 0) } catch (e: Exception) { null }
-            if (info == null || info.packageName != ctx.packageName) { f.delete(); return@withContext null }
-            f
-        } catch (e: Exception) {
-            null
         }
     }
 
     fun checkOnStart(a: FragmentActivity) {
+        a.lifecycleScope.launch { checkOnStartInternal(a) }
+    }
+
+    private suspend fun checkOnStartInternal(a: FragmentActivity) {
         // Já há uma versão descarregada em segundo plano: só falta instalar.
-        readyApk(a)?.let { (v, f) ->
+        withContext(Dispatchers.IO) { readyApk(a) }?.let { (v, f) ->
             if (Prefs.str("updSkip") != v.toString()) {
                 a.dialog().setTitle("Nova versão pronta a instalar")
                     .setMessage("A versão ${Prefs.str("updReadyName").ifEmpty { "nº $v" }} já foi descarregada (tens a ${BuildConfig.VERSION_NAME}).\nAs tuas definições mantêm-se.")
@@ -116,10 +160,8 @@ object Updater {
         val now = System.currentTimeMillis()
         if (now - last < 3 * 3600 * 1000L) return
         Prefs.put("updCheck", now.toString())
-        a.lifecycleScope.launch {
-            val v = latest() ?: return@launch
-            if (v > BuildConfig.VERSION_CODE && Prefs.str("updSkip") != v.toString()) prompt(a, v, true)
-        }
+        val v = latest() ?: return
+        if (v > BuildConfig.VERSION_CODE && Prefs.str("updSkip") != v.toString()) prompt(a, v, true)
     }
 
     fun checkNow(a: FragmentActivity) {
