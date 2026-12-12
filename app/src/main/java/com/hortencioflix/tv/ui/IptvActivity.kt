@@ -109,7 +109,6 @@ class IptvActivity : BaseActivity() {
         btnRegion = findViewById(R.id.btn_region)
         btnRegion?.setOnClickListener { regionMenu() }
         channelsView.itemAnimator = null
-        channelsView.setHasFixedSize(true)
         // «A dar agora» das contas Xtream: pede só para os canais que ficam no ecrã quando a lista pára
         channelsView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {

@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 
 /**
  * O que este aparelho consegue mesmo tocar (vídeo e áudio). Usado para pôr no fim da lista as fontes
@@ -24,6 +26,7 @@ object DeviceCaps {
     var dts = false; private set
     var truehd = false; private set
 
+    @OptIn(UnstableApi::class)
     fun init(ctx: Context) {
         try {
             val infos = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder }

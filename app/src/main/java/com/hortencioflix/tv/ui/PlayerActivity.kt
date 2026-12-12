@@ -1752,6 +1752,8 @@ class PlayerActivity : BaseActivity() {
 
     // ---------- Teclas ----------
 
+    // Mantém o encaminhamento normal do Activity para as teclas que o leitor não consome.
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(event)
         val controls = playerView.isControllerFullyVisible
