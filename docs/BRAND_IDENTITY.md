@@ -22,6 +22,12 @@ A abertura dura 1,12 s com a escala de sistema a 1×. O ecrã apresenta primeiro
 
 O manifesto usa ícones de 290 × 218 e 540 × 405 pixels e ecrãs de abertura de 1280 × 720 e 1920 × 1080. A animação dura 1,16 s. A opção **Definições → Animação de abertura** controla a animação e o som. Com a opção desativada, mantém-se o ecrã de abertura estático do sistema. O botão Voltar pode fechar a abertura quando chega à cena principal. Uma ligação de reprodução recebida pela cena também fecha a animação.
 
+## Início em Roku
+
+A navegação ocupa o cabeçalho, com a marca à esquerda e o perfil à direita. O destaque reserva espaço para o título ou logótipo e a sinopse à esquerda. A imagem fica à direita, confinada à faixa editorial para preservar a leitura dos cartazes. A composição respeita uma margem de 5% para os elementos prioritários no referencial Full HD usado pela aplicação.
+
+O menu usa um fundo âmbar e texto escuro no foco ativo, com um fundo discreto na posição que manterá ao regressar. Os cartazes têm uma moldura âmbar e contorno escuro que se distinguem de imagens claras e escuras. A grelha aproxima a dimensão dos cartões fantasma da dimensão dos cartazes apresentados. O início mantém visíveis o nome do perfil, a versão e o estado de ligação da conta.
+
 ## Fonte e regeneração
 
 `tools/brand/render_assets.py` contém a geometria original, o desenho dos recursos PNG e a síntese do som local usado no Roku. Para regeneração idêntica, usar Python 3 com Pillow 13.0.0 e a fonte incluída no repositório.

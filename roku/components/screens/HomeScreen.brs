@@ -8,12 +8,13 @@ sub init_x()
     m.skeleton = m.top.findNode("skeleton")
     m.heroBg = m.top.findNode("heroBg")
     m.heroLogo = m.top.findNode("heroLogo")
+    m.heroLogoOrigin = m.heroLogo.translation
+    m.heroLogoSize = [m.heroLogo.width, m.heroLogo.height]
     m.heroTitle = m.top.findNode("heroTitle")
     m.heroInfo = m.top.findNode("heroInfo")
     m.heroDesc = m.top.findNode("heroDesc")
     m.heroTimer = m.top.findNode("heroTimer")
     m.heroFade = m.top.findNode("heroFade")
-    m.top.findNode("logo").color = accentColor()
     m.menu.observeField("buttonSelected", "onMenu")
     m.rows.observeField("rowItemSelected", "onRowSelected")
     m.rows.observeField("rowItemFocused", "onRowFocused")
@@ -81,14 +82,9 @@ sub updateAccount()
         av.color = colors[h mod colors.Count()]
         m.top.findNode("avatarLetter").text = UCase(Left(pn, 1))
     end if
-    email = cfgRead("stremioEmail", "")
-    prof = "Perfil: " + strOr(currentProfile().n) + "   ·   "
-    if stremioLinked()
-        if email = "" then email = "conta ligada"
-        m.account.text = prof + "Stremio: " + email + "   ·   v" + appVersion()
-    else
-        m.account.text = prof + "v" + appVersion()
-    end if
+    account = "Perfil: " + pn
+    if stremioLinked() then account = account + "   ·   Stremio ligado"
+    m.account.text = account + "   ·   v" + appVersion()
 end sub
 
 ' Novos episódios das séries da biblioteca e recomendações Trakt
@@ -216,7 +212,6 @@ sub render_x()
     ' Início personalizado (Definições › Organizar o Início)
     rows = applyHomeLayout(rows)
     updateAccount()
-    m.top.findNode("logo").color = accentColor()
     m.skeleton.visible = false
     m.skeleton.active = false
     if rows.Count() > 0
@@ -335,11 +330,12 @@ sub onHeroLogoLoaded_x()
         bw = m.heroLogo.bitmapWidth
         bh = m.heroLogo.bitmapHeight
         if bw > 0 and bh > 0
-            sc = 620 / bw
-            if 170 / bh < sc then sc = 170 / bh
+            sc = m.heroLogoSize[0] / bw
+            if m.heroLogoSize[1] / bh < sc then sc = m.heroLogoSize[1] / bh
             m.heroLogo.width = Int(bw * sc)
             m.heroLogo.height = Int(bh * sc)
-            m.heroLogo.translation = [80, 150 + Int((170 - bh * sc) / 2)]
+            y = m.heroLogoOrigin[1] + Int((m.heroLogoSize[1] - m.heroLogo.height) / 2)
+            m.heroLogo.translation = [m.heroLogoOrigin[0], y]
         end if
         m.heroLogo.visible = true
         m.heroTitle.visible = false

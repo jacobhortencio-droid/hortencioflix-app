@@ -143,6 +143,18 @@ def vector(monochrome):
     return "\n".join(lines + ["    </group>", "</vector>", ""]).encode()
 
 
+def menu_background(color):
+    canvas = Image.new("RGBA", (22, 22))
+    draw = ImageDraw.Draw(canvas)
+    draw.rounded_rectangle((1, 1, 20, 20), radius=5, fill=color)
+    # Nine-patch borders define the stretchable middle and the content bounds.
+    draw.line((9, 0, 12, 0), fill="#000000")
+    draw.line((0, 9, 0, 12), fill="#000000")
+    draw.line((6, 21, 15, 21), fill="#000000")
+    draw.line((21, 6, 21, 15), fill="#000000")
+    return canvas
+
+
 def sound():
     rate = 22050
     frames = bytearray()
@@ -187,6 +199,8 @@ def generate():
     png(ROKU / "splash_fhd.png", lockup(1920, 1080))
     png(ROKU / "intro_logo.png", mark(400))
     png(ROKU / "intro_glow.png", glow(700))
+    png(ROKU / "home_menu_focus.9.png", menu_background(AMBER))
+    png(ROKU / "home_menu_footprint.9.png", menu_background("#2A2225"))
     png(ROKU / "wordmark.png", wordmark(888, 170))
     ASSETS[ROKU.parent / "sounds/intro.wav"] = sound()
 

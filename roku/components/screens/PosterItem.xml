@@ -15,7 +15,10 @@
     <script type="text/brightscript" uri="pkg:/components/screens/PosterItem.brs" />
     <children>
         <Group id="g">
-            <Rectangle id="border" width="190" height="280" opacity="0" />
+            <Group id="focusStroke" opacity="0">
+                <Rectangle id="border" width="194" height="284" color="0xFFC55AFF" />
+                <Rectangle id="borderInset" width="184" height="274" color="0x0F1014FF" />
+            </Group>
             <Rectangle id="ph" width="180" height="270" color="0x23262FFF" />
             <Label id="label" translation="[10,10]" width="160" height="250" wrap="true"
                 horizAlign="center" vertAlign="center" font="font:SmallestSystemFont" color="0xC8CAD0FF" />

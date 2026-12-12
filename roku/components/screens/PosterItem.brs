@@ -1,6 +1,8 @@
 sub init_x()
     m.g = m.top.findNode("g")
+    m.focusStroke = m.top.findNode("focusStroke")
     m.border = m.top.findNode("border")
+    m.borderInset = m.top.findNode("borderInset")
     m.ph = m.top.findNode("ph")
     m.poster = m.top.findNode("poster")
     m.label = m.top.findNode("label")
@@ -10,7 +12,6 @@ sub init_x()
     m.poster.observeField("loadStatus", "onLoad")
     accent = "0xE50914FF"
     if m.global.hasField("accent") and m.global.accent <> invalid and m.global.accent <> "" then accent = m.global.accent
-    m.border.color = accent
     m.bar.color = accent
     layout()
 end sub
@@ -27,9 +28,12 @@ sub layout_x()
     h = m.top.height
     if w <= 0 then w = 180
     if h <= 0 then h = 270
-    m.border.translation = [-5, -5]
-    m.border.width = w + 10
-    m.border.height = h + 10
+    m.border.translation = [-7, -7]
+    m.border.width = w + 14
+    m.border.height = h + 14
+    m.borderInset.translation = [-2, -2]
+    m.borderInset.width = w + 4
+    m.borderInset.height = h + 4
     m.ph.width = w
     m.ph.height = h
     m.poster.width = w
@@ -93,9 +97,9 @@ end sub
 sub onFocus_x()
     f = m.top.focusPercent
     if not m.top.rowListHasFocus and not m.top.gridHasFocus then f = 0
-    s = 1.0 + 0.07 * f
+    s = 1.0 + 0.04 * f
     m.g.scale = [s, s]
-    m.border.opacity = f
+    m.focusStroke.opacity = f
 end sub
 sub onFocus()
     try
