@@ -16,3 +16,9 @@ Home: hero com sinopse/géneros PT, continuar a ver, listas configuradas, dispon
 
 ## Plataformas
 Mobile: toque, insets, portrait/landscape, tablet, TalkBack e fontes grandes. Android TV/Roku: D-pad, foco visível, retorno ao foco anterior, overscan, 10-foot UI, comando e acessibilidade. Testar foco em todos os fluxos e listas longas. Manter assets HD/FHD/4K conforme requisito real, limitar texturas. Revisão visual com screenshots reais e métricas de frame time/memória, não apenas mockups.
+
+## Identidade implementada
+
+A primeira implementação tem um monograma próprio, marca tipográfica, ícones para os launchers Android e Roku e composições separadas para faixa Android TV e abertura Roku HD/FHD. A abertura Android dura aproximadamente 1,12 s e consulta as definições de movimento, exploração tátil e poupança de energia. Roku permite fechar a abertura pelo comando e mantém o sinal sonoro como opção. Os assets, as licenças e a regeneração estão documentados na [identidade Hortêncioflix](BRAND_IDENTITY.md).
+
+O destaque Android TV usa a imagem disponível da fonte com faixa de leitura escura, título de até duas linhas e ação «Ver detalhes». O contorno âmbar indica foco sem depender de uma mudança de escala. A imagem é carregada apenas para o único título destacado. O mobile mantém uma apresentação própria para toque.

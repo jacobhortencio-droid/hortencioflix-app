@@ -32,3 +32,11 @@ Curador: `node --check curador/worker.js`, `node --check curador/test.mjs`, `nod
 O CI executa `python3 -m unittest discover -s scripts/tests -p 'test_release*.py'` e os testes JVM de `ReleaseManifestTest`. Os testes Python usam um certificado temporário. Os testes JVM verificam adulteração, canal errado, código anterior ou repetido e promoção atómica após falha da transferência. O APK debug usa um identificador independente e os testes de arranque instalam esse APK em emuladores novos.
 
 Para publicar, o workflow manual confirma os códigos nos feeds públicos, verifica o APK com o certificado original, mede os pacotes e assina o envelope. A instalação entre versões stable e beta e a atualização local da Roku ainda requerem ensaios em aparelhos, com os certificados e permissões apropriados.
+
+## Migração Android assinada
+
+O job de referência instala 1.9.134 e atualiza para 1.9.135 com os bytes publicados. Corre num AVD novo, sem ligação de rede dentro do aparelho, e injeta preferências sintéticas de dois perfis. Valida a atividade inicial, UID e GID, preferências, histórico e progresso. Confirma que o Package Manager rejeita uma atualização com outro assinante e uma tentativa de downgrade.
+
+O workflow de distribuição usa o mesmo teste para o candidato beta ou stable com o APK público do canal anterior. A branch de recuperação só é elegível com `publish=false`. A assinatura lê o keystore e a sua palavra-passe a partir de `KEYSTORE_B64` e `KEYSTORE_PASS`. A migração corre noutro job com permissões de leitura e sem segredos. O job de publicação em `main` exige a aprovação técnica do ensaio por CI e autentica de novo o manifesto e os artefactos antes de alterar o feed.
+
+No AVD mobile, a fixture H.264 usa a confirmação de modo imersivo previamente aprovada para medir a cor do fotograma sem o aviso de introdução do sistema. A definição é reposta depois do teste. O ensaio distingue catálogo sem fontes, erro de fornecedor e fonte com vídeo confirmado na superfície.

@@ -63,3 +63,17 @@ O máximo público confirmado é Android 135. A configuração reserva 136 para 
 Os artefactos de teste, os checksums e o âmbito de cada validação estão no [registo de validação](VALIDATION.md). Para retomar o P0, preparar um candidato de produção sem publicação e validar, numa instalação de referência com o certificado original, a migração de preferências, histórico e perfis. Validar também a atualização Roku em modo de programador num aparelho dedicado. Manter HF-16-13 parcial até completar essas verificações.
 
 Os lotes Curador, XMLTV, reprodução e catálogo mobile já foram integrados. Os limites por pedido do Curador estão cobertos em testes locais e CI. DNS rebinding, credenciais por aparelho, revogação e concorrência distribuída continuam abertos. A grelha de TV e o redesenho Android TV e Roku também permanecem por implementar. Os estados atuais por ID estão no [Master Roadmap](../MASTER_ROADMAP.md).
+
+## Continuidade do próximo lote
+
+O candidato stable 1.9.137 (código 137) foi assinado com o certificado original em `a7996aa`. A migração 1.9.135 → 1.9.137 passou em Android 14. O proprietário também reportou instalação em aparelho físico. A publicação ficou ignorada. O máximo público auditado é 135 e o piso operacional passou a 137. As próximas reservas são beta 138 e stable 139. [Execução assinada](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48978556781)
+
+A branch de recuperação aceita candidaturas stable com `publish=false`. Selecionar explicitamente o ref de recuperação, pois em `main` ainda está o workflow legado. Beta mantém-se a escolha predefinida e exige alojamento privado. O workflow público rejeita a operação antes da assinatura ou do envio de artefactos.
+
+```sh
+gh workflow run build.yml --ref security/hortencioflix-recovery -f channel=stable -f publish=false
+```
+
+Consulte as verificações e os commits em [validação](VALIDATION.md#próximo-lote-de-implementação). Mantêm-se independentes os próximos testes de EPG e catch-up, a validação de dispositivos Roku, o desenho dos restantes ecrãs e a adversidade de rede nos leitores.
+
+A última subtarefa encerrada é HF-04-03a. O run `49005503875` comprova a distinção da disponibilidade e o vídeo H.264 renderizado. A seguir pode ser feito o ensaio a partir da instalação 1.9.137 do proprietário para 1.9.139. Para Live TV, validar a alternância entre dois canais da mesma lista e a margem de foco em Android TV ou Roku físico. O ensaio de catch-up precisa de uma fonte autorizada que anuncie explicitamente o arquivo e a sua janela de retenção.

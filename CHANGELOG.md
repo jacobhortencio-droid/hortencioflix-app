@@ -27,3 +27,17 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Atualizações autenticadas, transferência interrompida recuperável e histórico por versão nas Definições.
 - Limites de pedidos e de expansão de histórico do Curador.
 - Tamanho estruturado de fontes usado na seleção Android e Roku, isolamento de XMLTV e estados de catálogo mobile.
+
+## Em revisão — segurança, recuperação, catálogo e identidade
+
+- Curador preserva o KV em caso de dados inválidos, evita escritas redundantes e respeita respostas de limite de pedidos TorBox.
+- O pipeline verifica o manifesto antes de mover os feeds e acrescenta a migração Android em emulador ao gate de publicação.
+- Os leitores recuperam fontes elegíveis já ultrapassadas. Roku preserva a posição ao mudar para uma alternativa.
+- A Home e a pesquisa distinguem a descoberta de títulos da reprodução. Os detalhes mostram o estado da consulta de fontes.
+- Nova identidade Hortêncioflix com ícones Android e Roku e abertura adaptada à acessibilidade.
+
+## Em revisão — Android 1.9.139 e Roku 0.22.5
+
+- Home Android TV com destaque panorâmico, ação direta para os detalhes e contorno visível quando recebe foco.
+- O menu do leitor em direto alterna entre o canal atual e o último sintonizado nesta sessão. Android cancela consultas antigas ao avançar rapidamente.
+- A atualização Android retoma transferências interrompidas se a origem aceitar o intervalo. O APK completo mantém a verificação de integridade, versão e assinante.

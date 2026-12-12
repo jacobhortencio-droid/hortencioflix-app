@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 12/12/2026** · A branch de continuidade atual é `security/hortencioflix-recovery`. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 53 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
+**Atualização de 12/12/2026** · A branch de continuidade atual é `security/hortencioflix-recovery`. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 78 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
 
 ## Execução
 
@@ -69,14 +69,14 @@ Prioridade base: **P1**. Dependências de fase: 00,01.
 
 **Gate de aceitação:** Fixtures de reprodução e falhas demonstram seleção correta, recuperação limitada e preservação da posição.
 
-- [ ] **HF-02-01** · `A-VALIDAR` · Refatorar PlayerActivity e PlayerScreen em módulos testáveis.
+- [ ] **HF-02-01** · `PARCIAL` · Refatorar PlayerActivity e PlayerScreen em módulos testáveis.
 - [ ] **HF-02-02** · `A-VALIDAR` · Inventariar seleção, race, prefetch, retry, skip e failover existentes.
 - [ ] **HF-02-03** · `PARCIAL` · Normalizar candidatos e identificar edição exata do conteúdo.
 - [ ] **HF-02-04** · `PARCIAL` · Ranking por codec, contentor, áudio, idioma, HDR, rede, latência e fiabilidade.
 - [ ] **HF-02-05** · `A-VALIDAR` · Perfis de capacidade por modelo e versão OS.
 - [ ] **HF-02-06** · `A-VALIDAR` · Seleção de resolução e qualidade manual persistente.
-- [ ] **HF-02-07** · `A-VALIDAR` · Fallback entre fontes equivalentes com posição preservada.
-- [ ] **HF-02-08** · `A-VALIDAR` · Reconexão e retry com backoff e cancelamento.
+- [ ] **HF-02-07** · `PARCIAL` · Fallback entre fontes equivalentes com posição preservada.
+- [ ] **HF-02-08** · `PARCIAL` · Reconexão e retry com backoff e cancelamento.
 - [ ] **HF-02-09** · `A-VALIDAR` · Prebuffer adaptativo com orçamento de rede e memória.
 - [ ] **HF-02-10** · `A-VALIDAR` · Preparar fonte na página de detalhes sem reprodução prematura.
 - [ ] **HF-02-11** · `A-VALIDAR` · Pré-carregar próximo episódio.
@@ -90,7 +90,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01.
 - [ ] **HF-02-19** · `PARCIAL` · Modo poupança de dados e rede instável.
 - [ ] **HF-02-20** · `A-VALIDAR` · Histórico de fiabilidade e classificação de erros.
 - [ ] **HF-02-21** · `A-VALIDAR` · Renovação de links expirados.
-- [ ] **HF-02-22** · `A-VALIDAR` · Reduzir tempo até ao primeiro fotograma.
+- [ ] **HF-02-22** · `PARCIAL` · Reduzir tempo até ao primeiro fotograma.
 - [ ] **HF-02-23** · `A-VALIDAR` · Trick play e miniaturas quando fornecidas.
 - [ ] **HF-02-24** · `A-VALIDAR` · MediaSession e controlos do sistema Android.
 - [ ] **HF-02-25** · `A-VALIDAR` · Garantir libertação do player, áudio focus e lifecycle.
@@ -108,8 +108,8 @@ Prioridade base: **P1**. Dependências de fase: 00,01,02.
 - [ ] **HF-03-04** · `A-VALIDAR` · Agrupar versões equivalentes e fallback.
 - [ ] **HF-03-05** · `A-VALIDAR` · Filtros país, categoria, idioma, resolução e tipo.
 - [ ] **HF-03-06** · `A-VALIDAR` · Pesquisa instantânea, favoritos e histórico.
-- [ ] **HF-03-07** · `A-VALIDAR` · Último canal e retoma.
-- [ ] **HF-03-08** · `A-VALIDAR` · Zapping e mudança dentro do leitor.
+- [ ] **HF-03-07** · `PARCIAL` · Último canal e retoma.
+- [ ] **HF-03-08** · `PARCIAL` · Zapping e mudança dentro do leitor.
 - [ ] **HF-03-09** · `PARCIAL` · EPG em grelha e XMLTV.
 - [ ] **HF-03-10** · `PARCIAL` · EPG Xtream short e simple_data_table.
 - [ ] **HF-03-11** · `PARCIAL` · Normalizar Base64, timezone, DST e lacunas.
@@ -120,7 +120,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,02.
 - [ ] **HF-03-16** · `A-VALIDAR` · Mini-player.
 - [ ] **HF-03-17** · `A-VALIDAR` · Multiview condicionado a hardware e sessões permitidas.
 - [ ] **HF-03-18** · `A-VALIDAR` · Gravação apenas autorizada.
-- [ ] **HF-03-19** · `A-VALIDAR` · Ordenação e filtros persistentes.
+- [ ] **HF-03-19** · `PARCIAL` · Ordenação e filtros persistentes.
 - [ ] **HF-03-20** · `A-VALIDAR` · Canais indisponíveis e diagnóstico.
 - [ ] **HF-03-21** · `A-VALIDAR` · Modos desporto e notícias.
 - [ ] **HF-03-22** · `A-VALIDAR` · TimeGrid Roku com janelas paginadas.
@@ -133,8 +133,8 @@ Prioridade base: **P1**. Dependências de fase: 00,01,05.
 
 - [ ] **HF-04-01** · `A-VALIDAR` · Unificar catálogos configurados IPTV, Xtream, Stremio e Debrid quando suportado.
 - [ ] **HF-04-02** · `PARCIAL` · Importar filmes e séries Xtream existentes.
-- [ ] **HF-04-03** · `A-VALIDAR` · Eliminar catálogo padrão enganador; distinguir descoberta de disponibilidade.
-  - **HF-04-03a** · P1 · Corrigir o destaque mobile de catálogos exclusivamente de metadados. A captura do APK de `e1388b3` mostra «Ver» antes de verificar fontes. Depende da distinção entre metadados e fontes de reprodução em HF-04-01. Validar com uma fonte apenas de metadados e outra com conteúdo reproduzível. [Evidência](docs/VALIDATION.md)
+- [ ] **HF-04-03** · `PARCIAL` · Eliminar catálogo padrão enganador; distinguir descoberta de disponibilidade.
+  - **HF-04-03a** · P1 · `CONCLUÍDO` · Corrigir o destaque mobile de catálogos exclusivamente de metadados. A captura do APK de `e1388b3` mostrava «Ver» antes de verificar fontes. A ação passou a abrir os detalhes em `06fdd07`. Depende da distinção entre metadados e fontes de reprodução em HF-04-01. O emulador confirmou catálogo de metadados, erro de fornecedor e reprodução de um ficheiro H.264. [Evidência](docs/VALIDATION.md)
 - [ ] **HF-04-04** · `A-VALIDAR` · Deduplicar IDs e metadados sem fundir edições incompatíveis.
 - [ ] **HF-04-05** · `A-VALIDAR` · Enriquecer metadados por APIs licenciadas.
 - [ ] **HF-04-06** · `A-VALIDAR` · Sinopses e géneros em português.
@@ -144,7 +144,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,05.
 - [ ] **HF-04-10** · `A-VALIDAR` · Trailers autorizados.
 - [ ] **HF-04-11** · `A-VALIDAR` · Coleções e franquias.
 - [ ] **HF-04-12** · `A-VALIDAR` · Semelhantes, recentes e calendário.
-- [ ] **HF-04-13** · `A-VALIDAR` · Indicadores de disponibilidade.
+- [ ] **HF-04-13** · `PARCIAL` · Indicadores de disponibilidade.
 - [ ] **HF-04-14** · `A-VALIDAR` · Cache e paginação incremental.
 - [ ] **HF-04-15** · `A-VALIDAR` · Classificação etária e atribuições de metadados.
 
@@ -251,16 +251,16 @@ Prioridade base: **P1**. Dependências de fase: 00.
 **Gate de aceitação:** Sistema de marca original, aprovado por revisão visual, com assets funcionais e acessíveis nas três plataformas.
 
 - [ ] **HF-10-01** · `A-VALIDAR` · Estratégia de marca e naming.
-- [ ] **HF-10-02** · `A-VALIDAR` · Logotipo original e variantes.
-- [ ] **HF-10-03** · `A-VALIDAR` · Ícone adaptativo Android e ícone Roku.
-- [ ] **HF-10-04** · `A-VALIDAR` · Animação de logotipo e splash.
-- [ ] **HF-10-05** · `A-VALIDAR` · Paleta, tipografia e iconografia.
-- [ ] **HF-10-06** · `A-VALIDAR` · Design tokens e componentes reutilizáveis.
-- [ ] **HF-10-07** · `A-VALIDAR` · Temas premium e contrastes.
-- [ ] **HF-10-08** · `A-VALIDAR` · Identidade sonora opcional licenciada.
+- [ ] **HF-10-02** · `PARCIAL` · Logotipo original e variantes.
+- [ ] **HF-10-03** · `PARCIAL` · Ícone adaptativo Android e ícone Roku.
+- [ ] **HF-10-04** · `PARCIAL` · Animação de logotipo e splash.
+- [ ] **HF-10-05** · `PARCIAL` · Paleta, tipografia e iconografia.
+- [ ] **HF-10-06** · `PARCIAL` · Design tokens e componentes reutilizáveis.
+- [ ] **HF-10-07** · `PARCIAL` · Temas premium e contrastes.
+- [ ] **HF-10-08** · `PARCIAL` · Identidade sonora opcional licenciada.
 - [ ] **HF-10-09** · `PARCIAL` · Motion guidelines e reduced motion.
-- [ ] **HF-10-10** · `A-VALIDAR` · Assets 4K/TV, banner e tamanhos exigidos pela plataforma.
-- [ ] **HF-10-11** · `A-VALIDAR` · Documentar design system e licenças dos assets.
+- [ ] **HF-10-10** · `PARCIAL` · Assets 4K/TV, banner e tamanhos exigidos pela plataforma.
+- [ ] **HF-10-11** · `PARCIAL` · Documentar design system e licenças dos assets.
 - [ ] **HF-10-12** · `A-VALIDAR` · Auditar referências visuais fornecidas sem copiar indiscriminadamente.
 
 ## Fase 11 — UI/UX Android mobile e tablet
@@ -291,10 +291,10 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 
 **Gate de aceitação:** D-pad percorre todos os fluxos, foco recupera corretamente e não há cortes nem regressões no hardware-alvo.
 
-- [ ] **HF-12-01** · `A-VALIDAR` · Layout próprio de TV, overscan e 4K assets.
-- [ ] **HF-12-02** · `A-VALIDAR` · D-pad completo, foco e animações de foco.
-- [ ] **HF-12-03** · `A-VALIDAR` · Memorizar posição e filtros ao regressar.
-- [ ] **HF-12-04** · `A-VALIDAR` · Carrosséis e menu lateral.
+- [ ] **HF-12-01** · `PARCIAL` · Layout próprio de TV, overscan e 4K assets.
+- [ ] **HF-12-02** · `PARCIAL` · D-pad completo, foco e animações de foco.
+- [ ] **HF-12-03** · `PARCIAL` · Memorizar posição e filtros ao regressar.
+- [ ] **HF-12-04** · `PARCIAL` · Carrosséis e menu lateral.
 - [ ] **HF-12-05** · `A-VALIDAR` · Detalhe, temporadas e leitor para comando.
 - [ ] **HF-12-06** · `A-VALIDAR` · Zapping e OSD.
 - [ ] **HF-12-07** · `A-VALIDAR` · Pesquisa por voz e deep links quando suportados.
@@ -309,7 +309,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 - [ ] **HF-12-16** · `A-VALIDAR` · Baseline Profiles Android quando vantajoso.
 - [ ] **HF-12-17** · `A-VALIDAR` · Avaliar Compose for TV incremental, não reescrita obrigatória.
 - [ ] **HF-12-18** · `PARCIAL` · Requisitos de loja, AAB, ABIs e alinhamento nativo se aplicáveis.
-- [ ] **HF-12-19** · `A-VALIDAR` · Roku manifest, splash HD/FHD e certificação quando aplicável.
+- [ ] **HF-12-19** · `PARCIAL` · Roku manifest, splash HD/FHD e certificação quando aplicável.
 
 ## Fase 13 — Discovery Engine
 
@@ -404,9 +404,9 @@ Prioridade base: **P1**. Dependências de fase: 01,02.
 
 **Gate de aceitação:** Métricas correlacionáveis e anonimizadas, sem segredos e com retenção controlada.
 
-- [ ] **HF-18-01** · `A-VALIDAR` · QoE: startup time, rebuffer ratio, bitrate, stalls e falhas.
+- [ ] **HF-18-01** · `PARCIAL` · QoE: startup time, rebuffer ratio, bitrate, stalls e falhas.
 - [ ] **HF-18-02** · `A-VALIDAR` · Taxa de recuperação e latência por fornecedor.
-- [ ] **HF-18-03** · `A-VALIDAR` · Media3 analytics e eventos Roku Video suportados.
+- [ ] **HF-18-03** · `PARCIAL` · Media3 analytics e eventos Roku Video suportados.
 - [ ] **HF-18-04** · `A-VALIDAR` · Relatórios de crashes e logs estruturados.
 - [ ] **HF-18-05** · `A-VALIDAR` · Diagnóstico dentro da app e exportação redigida.
 - [ ] **HF-18-06** · `A-VALIDAR` · Dashboard operacional com custos e quotas.

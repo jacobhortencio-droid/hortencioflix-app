@@ -34,3 +34,18 @@ Fontes: inspeções GitHub e resultados Actions registados na conversa; auditori
 | A28 | P1 | Versão BrighterScript flutuante e lint não bloqueante | fixar versões comprovadas, validar warnings relevantes |
 
 A auditoria original propõe também conformidade de lojas, upgrades Media3/Compose, Engage, ECP, DO, D1 e Watch Party. Não converter recomendações em defeitos confirmados sem inspeção e critérios aplicáveis.
+
+## Triagem de Android Lint no lote seguinte
+
+A coluna de 266 avisos vem do CI de `e1388b3`. A análise local isolada de `b01c02c` usou o mesmo projeto e filtros. As categorias desta tabela são aplicadas por identificador da regra aos três relatórios.
+
+| Área | `34857d0` CI | `e1388b3` CI | `b01c02c` local | Regras |
+|---|---:|---:|---:|---|
+| Internacionalização | 123 | 122 | 122 | HardcodedText, SetTextI18n, DefaultLocale |
+| Compatibilidade e correção | 63 | 69 | 56 | Autofill, DiscouragedApi, GradleDependency, InlinedApi, ObsoleteSdkInt, OldTargetApi, UnusedAttribute |
+| Desempenho e hierarquia | 38 | 39 | 38 | DisableBaselineAlignment, NestedWeights, NotifyDataSetChanged, Overdraw, StaticFieldLeak, UnusedResources, UselessParent |
+| Acessibilidade | 23 | 21 | 21 | ClickableViewAccessibility, ContentDescription, KeyboardInaccessibleWidget |
+| Apresentação | 15 | 15 | 15 | IconDensities, IconDipSize, IconMissingDensityFolder, InconsistentLayout, RtlSymmetry, SmallSp |
+| Total | 262 | 266 | 252 | Zero erros nos três relatórios. |
+
+Entre os dois CI entraram seis avisos de atributos dos atalhos debug, um de overdraw e um de hierarquia redundante. Saíram dois avisos de descrições de conteúdo, um de atualização global de adaptador e um de texto fixo. `b01c02c` colocou os atalhos Android de ambas as variantes em recursos API 25 e eliminou o contentor desnecessário do aviso de catálogo, preservando margens e alvos de toque. A ausência de `OldTargetApi` no relatório local resulta da diferença do ambiente de lint, sem alteração a `targetSdk`. O fundo de cor do destaque continua a ser usado antes do carregamento do cartaz e mantém o contraste do scrim. Priorizar os avisos de foco e gestos, as restrições de API e a revisão de dependências nos lotes dos ecrãs correspondentes. [Relatório CI de referência](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337/artifacts/16615931844)
