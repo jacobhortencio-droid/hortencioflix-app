@@ -36,12 +36,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-          cache-read-only: true
+          cache-read-only: ${{ github.event_name != 'push' }}
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0"
       - name: Android unit tests, lint and debug compilation
-        run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --stacktrace
+        env:
+          HF_CI_MAVEN_MIRROR: '1'
+        run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --max-workers=3 --stacktrace
       - name: Verify debug APK
         run: |
           mkdir -p delivery
