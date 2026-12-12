@@ -48,8 +48,8 @@ jobs:
         env:
           HF_CI_MAVEN_MIRROR: '1'
         run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --max-workers=3 --stacktrace
-      - name: Test signed distribution tooling
-        run: python3 -m unittest discover -s scripts/tests -p 'test_release*.py'
+      - name: Test signed distribution and migration tooling
+        run: python3 -m unittest discover -s scripts/tests
       - name: Verify debug APK
         run: |
           mkdir -p delivery
