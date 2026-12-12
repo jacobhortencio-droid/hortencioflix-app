@@ -125,10 +125,12 @@ jobs:
           done
           [[ "${boot//$'\r'/}" == 1 ]]
           adb -e shell wm dismiss-keyguard
-          adb -e install delivery/Hortencioflix-android-debug.apk > smoke/install.txt
+          adb -e install -g delivery/Hortencioflix-android-debug.apk > smoke/install.txt
           grep -Fx 'Success' smoke/install.txt
           adb -e logcat -c
-          adb -e shell am start -W -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -p com.hortencioflix.tv > smoke/launch.txt
+          adb -e shell cmd package query-activities --brief -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -p com.hortencioflix.tv > smoke/launcher.txt
+          grep -Fx 'com.hortencioflix.tv/.ui.MainActivity' smoke/launcher.txt
+          adb -e shell am start -W -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -n com.hortencioflix.tv/.ui.MainActivity > smoke/launch.txt
           grep -Fx 'Status: ok' smoke/launch.txt
           if [[ "$LAUNCHER" == LEANBACK_LAUNCHER ]]; then
             adb -e shell input keyevent KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT
