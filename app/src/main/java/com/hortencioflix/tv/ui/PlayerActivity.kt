@@ -417,15 +417,8 @@ class PlayerActivity : BaseActivity() {
     /** Link final do debrid já obtido no teste (link original → final): o leitor usa-o e não pede outro. */
     private val resolved = HashMap<String, String>()
 
-    /** Ordem das candidatas: as prontas por ordem de preferência, depois as «por descarregar» (às vezes já estão). */
-    private fun candidates(excludeCurrent: Boolean): List<Int> {
-        val all = Session.streams.indices.filter { it !in failedSources && !(excludeCurrent && it == streamIndex) }
-        // um add-on que já falhou 2 vezes neste vídeo vai para o fim
-        val bad = (failedSources + streamIndex).mapNotNull { Session.streams.getOrNull(it)?.addon }.groupingBy { it }.eachCount().filterValues { it >= 2 }.keys
-        val (ready, later) = all.partition { Session.streams[it].cached }
-        val (r1, r2) = ready.partition { Session.streams[it].addon !in bad }
-        return r1 + r2 + later
-    }
+    private fun candidates(excludeCurrent: Boolean, preferred: Int? = null): List<Int> =
+        SourcePicker.raceOrder(Session.streams, failedSources, streamIndex, excludeCurrent, preferred)
 
     /**
      * Testa as melhores fontes em paralelo (só 1 byte de cada) e toca a primeira que é mesmo um filme.
@@ -433,10 +426,8 @@ class PlayerActivity : BaseActivity() {
      */
     private fun raceAndPlay(startMs: Long, excludeCurrent: Boolean, strictFirst: Boolean = false) {
         val type = Session.meta?.type ?: "movie"
-        val order = candidates(excludeCurrent).let { c ->
-            // escolhida à mão: é essa a primeira a testar, seja qual for o estado
-            if (strictFirst && Session.streamIndex in Session.streams.indices) listOf(Session.streamIndex) + c.filter { it != Session.streamIndex } else c
-        }
+        val preferred = if (strictFirst) Session.streamIndex else null
+        val order = candidates(excludeCurrent, preferred)
         if (order.isEmpty()) { noSourceLeft(); return }
         racing?.cancel()
         beginLoad(if (failedSources.isEmpty()) "A escolher a melhor fonte…" else "A procurar outra fonte…")
@@ -1030,10 +1021,11 @@ class PlayerActivity : BaseActivity() {
             } else liveFail("O canal não respondeu.")
             return
         }
-        if (streamIndex + 1 < Session.streams.size) {
-            failedSources.add(streamIndex)
+        if (failedSources.add(streamIndex)) {
             SourceStats.fail(Session.streams.getOrNull(streamIndex))
             PlayLog.add("⌛ ${PlayLog.label(Session.streams.getOrNull(streamIndex))} — não respondeu a tempo")
+        }
+        if (candidates(excludeCurrent = true).isNotEmpty()) {
             raceAndPlay(player?.currentPosition ?: 0L, excludeCurrent = true)
         } else {
             hideLoading()
@@ -1592,7 +1584,7 @@ class PlayerActivity : BaseActivity() {
                     playStream(light, player?.currentPosition ?: 0L)
                 }
                 if (Prefs.str("qualAuto", "ask") == "auto") { toast("A Internet não chega para esta cópia — a mudar para uma mais leve"); go() }
-                else glassChoice("A Internet não chega para esta cópia (~${(need + 500) / 1000} Mbps)", listOf("Mudar para ${qualityLabel(curSrc.quality)} mais leve (~$lk Mbps) — sem pausas", "Manter esta cópia")) { i ->
+                else glassChoice("A Internet não chega para esta cópia (~${(need + 500L) / 1000} Mbps)", listOf("Mudar para ${qualityLabel(curSrc.quality)} mais leve (~$lk Mbps) — sem pausas", "Manter esta cópia")) { i ->
                     if (i == 0) go() else qualDropDeclined = true
                 }
                 return
