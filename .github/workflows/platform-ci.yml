@@ -102,6 +102,10 @@ jobs:
             device: tv_1080p
             launcher: LEANBACK_LAUNCHER
     steps:
+      - uses: actions/checkout@v4
+        if: matrix.profile == 'mobile'
+        with:
+          persist-credentials: false
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools emulator ${{ matrix.image }}'
@@ -169,6 +173,9 @@ jobs:
           adb -e exec-out screencap -p > smoke/home.png
           grep -E '(topResumedActivity|mResumedActivity)' smoke/activities.txt | grep -F "$COMPONENT"
           ! grep -F "Process: $PACKAGE," smoke/crashes.txt
+          if [[ "$LAUNCHER" == LAUNCHER ]]; then
+            python3 scripts/android-catalog-smoke.py --serial "$(adb -e get-serialno)" --output smoke/catalog
+          fi
       - name: Store emulator results
         if: always()
         uses: actions/upload-artifact@v4
