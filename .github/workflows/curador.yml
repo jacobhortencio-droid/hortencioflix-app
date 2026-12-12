@@ -1,9 +1,6 @@
 name: Curador de fontes
 
 on:
-  push:
-    branches: [ main ]
-    paths: [ "curador/**", ".github/workflows/curador.yml" ]
   workflow_dispatch:
 
 permissions:

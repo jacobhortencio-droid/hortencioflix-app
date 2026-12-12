@@ -240,6 +240,23 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(refs, self.distribution_refs())
         self.assertEqual([], list(self.gh.iterdir()))
 
+    def test_promotes_signed_ancestor_from_current_main_without_rebuilding(self):
+        stable = self.bundle('stable')
+        self.git('commit', '--allow-empty', '-m', 'Integração revista')
+        self.git('push', 'origin', 'main')
+        deployment_sha = self.git('rev-parse', 'HEAD').stdout.strip()
+        args = ['bash', 'release/publish.sh', 'stable', str(stable), self.commit]
+        rejected = self.run_command(args, env={'GITHUB_REF': 'refs/heads/security/recovery',
+                                               'GITHUB_SHA': deployment_sha}, check=False)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertFalse((self.gh / 'v1.9.137').exists())
+        self.run_command(args, env={'GITHUB_REF': 'refs/heads/main', 'GITHUB_SHA': deployment_sha})
+        published = {ref: sha for sha, ref in (line.split() for line in self.distribution_refs().splitlines())}
+        self.assertEqual(self.commit, published['refs/tags/v1.9.137'])
+        self.assertEqual(published['refs/heads/apk'], published[f'refs/tags/hf-stable-artifact-{self.commit}'])
+        migration_ref = self.git('show', f"{published['refs/heads/apk']}:version.txt").stdout.strip()
+        self.assertEqual('1.9.137', migration_ref)
+
     def test_refuses_beta_behind_an_existing_code_reservation(self):
         beta = self.bundle('beta')
         self.git('tag', 'hf-android-code-137', self.commit)

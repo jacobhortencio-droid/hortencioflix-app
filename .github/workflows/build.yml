@@ -40,6 +40,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Reserve Stable 143 for promotion of the verified artifact
+        if: inputs.channel == 'stable'
+        run: |
+          if grep -Fxq 'android.stable.versionCode=143' release/versions.properties; then
+            echo '::error::Stable 1.9.143 já foi assinada e validada. Usar o workflow Promover Stable 1.9.143.'
+            exit 1
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

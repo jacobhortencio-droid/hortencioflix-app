@@ -8,8 +8,11 @@ case "$channel" in
   beta) feed=apk-beta; latest=false ;;
   *) exit 1 ;;
 esac
-source_sha=$(git rev-parse HEAD)
-[[ "$source_sha" == "${GITHUB_SHA:?}" && "${GITHUB_REF:?}" == refs/heads/main ]]
+deployment_sha=$(git rev-parse HEAD)
+[[ "$deployment_sha" == "${GITHUB_SHA:?}" && "${GITHUB_REF:?}" == refs/heads/main ]]
+source_sha=${3:-$deployment_sha}
+[[ "$source_sha" =~ ^[a-f0-9]{40}$ ]]
+git merge-base --is-ancestor "$source_sha" "$deployment_sha"
 config=$(python3 scripts/release.py config --channel "$channel" --format github)
 version=$(sed -n 's/^android_version=//p' <<< "$config")
 code=$(sed -n 's/^android_code=//p' <<< "$config")
@@ -42,7 +45,7 @@ if [[ -n "$version_ref" || -n "$code_ref" || -n "$snapshot_ref" ]]; then
     git show "$published:$asset" | cmp - "$bundle/$asset"
   done
 else
-  if ! awk -v sha="$source_sha" '$2 == "refs/heads/main" && $1 == sha {found=1} END{exit !found}' "$refs"; then
+  if ! awk -v sha="$deployment_sha" '$2 == "refs/heads/main" && $1 == sha {found=1} END{exit !found}' "$refs"; then
     echo "O main avançou durante a validação. Prepara um candidato para o HEAD atual." >&2
     exit 1
   fi
