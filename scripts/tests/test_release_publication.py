@@ -200,6 +200,11 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(failed.returncode, 77, failed.stderr)
         refs = self.distribution_refs()
         self.assertIn('refs/tags/hf-android-code-137', refs)
+        published = {ref: sha for sha, ref in (line.split() for line in refs.splitlines())}
+        snapshot_tag = f'refs/tags/hf-stable-artifact-{self.commit}'
+        self.assertEqual(self.commit, published['refs/tags/hf-android-code-137'])
+        self.assertEqual(published['refs/heads/apk'], published[snapshot_tag])
+        self.assertNotEqual(self.commit, published[snapshot_tag])
         stable_release = self.gh / 'v1.9.137'
         self.assertTrue(json.loads((stable_release / 'status.json').read_text())['isDraft'])
         self.assertEqual({asset.name for asset in (stable_release / 'assets').iterdir()}, {release.APK_NAME, release.ROKU_NAME})
@@ -224,6 +229,16 @@ class PublicationTests(unittest.TestCase):
                          {'isDraft': False, 'isPrerelease': False, 'latest': True})
         self.publish('stable', stable)
         self.assertEqual(refs, self.distribution_refs())
+
+    def test_rejects_a_preexisting_artifact_tag_without_publication(self):
+        tag = f'hf-stable-artifact-{self.commit}'
+        self.git('tag', tag, self.commit)
+        self.git('push', 'origin', f'refs/tags/{tag}')
+        refs = self.distribution_refs()
+        failed = self.publish('stable', self.bundle('stable'), check=False)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertEqual(refs, self.distribution_refs())
+        self.assertEqual([], list(self.gh.iterdir()))
 
     def test_refuses_beta_behind_an_existing_code_reservation(self):
         beta = self.bundle('beta')

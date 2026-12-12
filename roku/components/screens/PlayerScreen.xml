@@ -26,9 +26,10 @@
         </Group>
         <Video id="video" width="1920" height="1080" enableUI="true" />
         <Group id="osd" visible="false">
-            <Rectangle width="1920" height="170" color="0x000000B0" />
-            <Label id="osdTitle" translation="[80,40]" width="1760" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
-            <Label id="osdHint" translation="[80,100]" width="1760" font="font:SmallestSystemFont" color="0xC8CAD0FF" />
+            <Rectangle translation="[84,56]" width="1752" height="144" color="0x14141AEB" />
+            <Rectangle translation="[84,56]" width="4" height="144" color="0xFFBD73FF" />
+            <Label id="osdTitle" translation="[116,78]" width="1688" font="font:MediumBoldSystemFont" color="0xFFF8EEFF" />
+            <Label id="osdHint" translation="[116,139]" width="1688" font="font:SmallSystemFont" color="0xE5DDE0FF" />
         </Group>
         <Label id="status" translation="[0,980]" width="1920" horizAlign="center" font="font:SmallSystemFont"
             color="0xE6E7EAFF" text="A preparar o vídeo…" />
@@ -62,12 +63,21 @@
         <Timer id="postTimer" duration="1" repeat="true" />
 
         <!-- mini-guia da TV ao vivo: canal anterior, atual e seguinte com «agora / a seguir» -->
-        <Group id="chGuide" translation="[0,760]" visible="false">
-            <Rectangle width="1920" height="320" color="0x07080CE0" />
-            <Label id="cgPrev" translation="[100,26]" width="1720" font="font:SmallSystemFont" color="0x9A9DA6FF" />
-            <Label id="cgName" translation="[100,80]" width="1720" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
-            <Label id="cgNow" translation="[100,140]" width="1720" font="font:MediumSystemFont" color="0xE6E7EAFF" />
-            <Label id="cgNext" translation="[100,220]" width="1720" font="font:SmallSystemFont" color="0x9A9DA6FF" />
+        <Group id="chGuide" translation="[84,754]" visible="false">
+            <Rectangle width="1752" height="252" color="0x14141AF4" />
+            <Rectangle width="1752" height="3" color="0xFFBD73FF" />
+            <Label text="Em direto" translation="[32,28]" width="988" font="font:SmallBoldSystemFont" color="0xFFBD73FF" />
+            <Label id="cgName" translation="[32,62]" width="988" font="font:LargeBoldSystemFont" color="0xFFF8EEFF" />
+            <Label id="cgNow" translation="[32,140]" width="988" height="84" wrap="true" maxLines="2"
+                font="font:SmallSystemFont" color="0xE5DDE0FF" />
+            <Group id="cgNeighbours">
+                <Rectangle translation="[1052,24]" width="668" height="94" color="0x25232DF4" />
+                <Label text="▲  Canal anterior" translation="[1076,32]" width="620" font="font:SmallestSystemFont" color="0xFFBD73FF" />
+                <Label id="cgPrev" translation="[1076,65]" width="620" font="font:SmallSystemFont" color="0xFFF8EEFF" />
+                <Rectangle translation="[1052,134]" width="668" height="94" color="0x25232DF4" />
+                <Label text="▼  Canal seguinte" translation="[1076,142]" width="620" font="font:SmallestSystemFont" color="0xFFBD73FF" />
+                <Label id="cgNext" translation="[1076,175]" width="620" font="font:SmallSystemFont" color="0xFFF8EEFF" />
+            </Group>
         </Group>
         <Timer id="cgTimer" duration="5" repeat="false" />
 

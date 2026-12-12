@@ -272,7 +272,7 @@ Prioridade base: **P1**. Dependências de fase: 04,10.
 - [ ] **HF-11-01** · `PARCIAL` · Home cinematográfica com fontes reais e destaque em português.
 - [ ] **HF-11-02** · `A-VALIDAR` · Carrosséis inteligentes e transição cartaz-detalhe.
 - [ ] **HF-11-03** · `A-VALIDAR` · Detalhes filmes, séries e temporadas.
-- [ ] **HF-11-04** · `A-VALIDAR` · Redesign TV ao vivo e leitor.
+- [ ] **HF-11-04** · `PARCIAL` · Redesign TV ao vivo e leitor.
 - [ ] **HF-11-05** · `A-VALIDAR` · Pesquisa, biblioteca e transferências.
 - [ ] **HF-11-06** · `A-VALIDAR` · Definições e gestão de fontes.
 - [ ] **HF-11-07** · `A-VALIDAR` · Onboarding e emparelhamento.
@@ -296,7 +296,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 - [ ] **HF-12-03** · `PARCIAL` · Memorizar posição e filtros ao regressar.
 - [ ] **HF-12-04** · `PARCIAL` · Carrosséis e menu lateral.
 - [ ] **HF-12-05** · `A-VALIDAR` · Detalhe, temporadas e leitor para comando.
-- [ ] **HF-12-06** · `A-VALIDAR` · Zapping e OSD.
+- [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.
 - [ ] **HF-12-07** · `A-VALIDAR` · Pesquisa por voz e deep links quando suportados.
 - [ ] **HF-12-08** · `A-VALIDAR` · Android TV Watch Next/Engage quando elegível.
 - [ ] **HF-12-09** · `A-VALIDAR` · Roku roInput persistente e Direct to Play quando suportado.
@@ -440,3 +440,6 @@ Prioridade base: **P0**. Dependências de fase: 00–18 conforme lote.
 ## Registo de evidência por tarefa
 
 Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste executado e resultado, dispositivos, riscos, rollback e dependências. O gate de fase não substitui critérios de aceitação individuais; escrevê-los antes de implementar. Ver `docs/QA.md`, `docs/HANDOVER.md` e `docs/FEATURE_MATRIX.md`.
+
+- **HF-16-03/09/13** (P0 por prioridade do lote). O publicador e o transporte Stable associam agora a retoma a uma etiqueta específica do candidato. A validação pública depende do primeiro manifesto autenticado em `apk`; o ramo existente continua na versão 135. Ver [validação](docs/VALIDATION.md).
+- **HF-11-04/12/13, HF-12-01/02/06**. Cabeçalho do leitor Android, foco do destaque na TV e miniguia Roku revistos. Validar toque e D-pad, escalas de letra, diferentes resoluções e Roku físico antes de fechar os gates de plataforma. Ver [handover](docs/HANDOVER.md).

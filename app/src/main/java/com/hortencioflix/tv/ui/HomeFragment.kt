@@ -6,6 +6,8 @@ import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.leanback.app.BrowseSupportFragment
 import androidx.leanback.widget.ArrayObjectAdapter
+import androidx.leanback.widget.ClassPresenterSelector
+import androidx.leanback.widget.FocusHighlight
 import androidx.leanback.widget.HeaderItem
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.ListRowPresenter
@@ -23,11 +25,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class HomeFragment : BrowseSupportFragment() {
-    private val rowsAdapter = ArrayObjectAdapter(ListRowPresenter())
+    private class SpotlightRow(adapter: ArrayObjectAdapter) : ListRow(HeaderItem(4L, "Em destaque"), adapter)
+
+    private val rowsAdapter = ArrayObjectAdapter(ClassPresenterSelector().apply {
+        addClassPresenter(ListRow::class.java, ListRowPresenter())
+        addClassPresenter(SpotlightRow::class.java, ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE, false))
+    })
     private val continueAdapter = ArrayObjectAdapter(CardPresenter())
     private val continueRow = ListRow(HeaderItem(1L, "Continuar a ver"), continueAdapter)
     private val spotlightAdapter = ArrayObjectAdapter(TvSpotlightPresenter())
-    private val spotlightRow = ListRow(HeaderItem(4L, "Em destaque"), spotlightAdapter)
+    private val spotlightRow = SpotlightRow(spotlightAdapter)
     private var loaded = false
     private var loading = false
     private var isTv = true
@@ -116,7 +123,7 @@ class HomeFragment : BrowseSupportFragment() {
                 rowsAdapter.add(ListRow(HeaderItem(2L, t), a))
                 continue
             }
-            val sel = androidx.leanback.widget.ClassPresenterSelector()
+            val sel = ClassPresenterSelector()
             sel.addClassPresenter(MetaItem::class.java, CardPresenter())
             sel.addClassPresenter(ActionItem::class.java, ActionPresenter())
             val a = ArrayObjectAdapter(sel)

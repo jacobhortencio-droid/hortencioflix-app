@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_back">Voltar</string>
+    <string name="player_lock">Bloquear o ecrã</string>
+    <string name="player_options">Opções de reprodução</string>
+    <string name="player_subtitles">Legendas</string>
+    <string name="player_audio">Áudio</string>
+    <string name="player_sources">Fontes</string>
+    <string name="player_channels">Canais</string>
+</resources>

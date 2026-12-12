@@ -32,6 +32,11 @@ sub init_x()
     m.postBtns = m.top.findNode("postBtns")
     m.postGrid = m.top.findNode("postGrid")
     m.chGuide = m.top.findNode("chGuide")
+    m.cgNeighbours = m.top.findNode("cgNeighbours")
+    m.cgPrev = m.top.findNode("cgPrev")
+    m.cgName = m.top.findNode("cgName")
+    m.cgNow = m.top.findNode("cgNow")
+    m.cgNext = m.top.findNode("cgNext")
     m.cgTimer = m.top.findNode("cgTimer")
     m.cgTimer.observeField("fire", "hideChGuide")
     m.postTimer = m.top.findNode("postTimer")
@@ -1649,14 +1654,17 @@ sub showChGuide()
     n = chs.Count()
     i = Int(numOr(m.md.chIndex, 0))
     if i < 0 or i >= n then return
-    p = (i - 1 + n) mod n
-    q = (i + 1) mod n
-    m.top.findNode("cgPrev").text = "▲  " + (p + 1).ToStr() + ".  " + cleanText(strOr(chs[p].name)) + epgShort(chs[p])
-    m.top.findNode("cgName").text = (i + 1).ToStr() + ".  " + cleanText(strOr(chs[i].name))
+    m.cgNeighbours.visible = n > 1
+    if n > 1
+        p = (i - 1 + n) mod n
+        q = (i + 1) mod n
+        m.cgPrev.text = (p + 1).ToStr() + ".  " + cleanText(strOr(chs[p].name)) + epgShort(chs[p])
+        m.cgNext.text = (q + 1).ToStr() + ".  " + cleanText(strOr(chs[q].name)) + epgShort(chs[q])
+    end if
+    m.cgName.text = (i + 1).ToStr() + ".  " + cleanText(strOr(chs[i].name))
     nowT = strOr(chs[i].e)
     if nowT = "" then nowT = "Sem guia de programação para este canal"
-    m.top.findNode("cgNow").text = nowT
-    m.top.findNode("cgNext").text = "▼  " + (q + 1).ToStr() + ".  " + cleanText(strOr(chs[q].name)) + epgShort(chs[q])
+    m.cgNow.text = nowT
     m.chGuide.visible = true
     m.cgTimer.control = "stop"
     m.cgTimer.control = "start"

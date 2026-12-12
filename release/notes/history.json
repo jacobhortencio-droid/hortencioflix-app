@@ -1,6 +1,25 @@
 [
   {
     "channel": "stable",
+    "version": "1.9.143",
+    "versionCode": 143,
+    "changes": [
+      "A transferência Stable está ligada à versão selecionada no GitHub, mesmo que o feed seja atualizado durante a retoma.",
+      "O leitor Android separa o título dos comandos táteis e apresenta um cabeçalho próprio na TV.",
+      "O destaque da Android TV mantém a moldura dentro da área visível durante a navegação por comando.",
+      "O Roku 0.22.6 reorganiza o miniguia de TV ao vivo com o programa atual e os dois canais adjacentes."
+    ]
+  },
+  {
+    "channel": "beta",
+    "version": "1.9.142-beta",
+    "versionCode": 142,
+    "changes": [
+      "Reserva de versão beta acima do candidato Stable 1.9.141."
+    ]
+  },
+  {
+    "channel": "stable",
     "version": "1.9.141",
     "versionCode": 141,
     "changes": [

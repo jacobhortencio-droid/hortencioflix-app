@@ -229,9 +229,20 @@ class PlayerActivity : BaseActivity() {
         findViewById<View>(R.id.btn_unlock).setOnClickListener { setLocked(false) }
         if (isTv) {
             // Na TV os botões estão no MENU; a barra superior só mostra o título.
-            for (id in listOf(R.id.btn_back, R.id.btn_lock, R.id.btn_subs, R.id.btn_audio, R.id.btn_sources, R.id.btn_more)) findViewById<View>(id).visibility = View.GONE
+            findViewById<View>(R.id.btn_back).visibility = View.GONE
+            findViewById<View>(R.id.player_actions).visibility = View.GONE
+            val heading = findViewById<View>(R.id.player_heading)
+            heading.setPaddingRelative(dp(28), dp(12), dp(28), 0)
+            topTitle.textSize = 28f
             for (v in listOf(btnNext, skipHint)) v.isFocusable = false
         } else {
+            val actions = findViewById<View>(R.id.player_actions)
+            topBar.addOnLayoutChangeListener { bar, _, _, _, _, _, _, _, _ ->
+                val width = (bar.width - bar.paddingStart - bar.paddingEnd).coerceIn(0, dp(500))
+                if (actions.layoutParams.width != width) {
+                    actions.layoutParams = actions.layoutParams.apply { this.width = width }
+                }
+            }
             setupGestures()
         }
         playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
@@ -809,23 +820,29 @@ class PlayerActivity : BaseActivity() {
 
     private fun qualityLabel(q: Int) = if (q <= 0) "" else if (q == 2160) "4K" else "${q}p"
 
-    private fun fade(v: View, show: Boolean) {
-        if (show && v.visibility != View.VISIBLE) {
-            v.alpha = 0f; v.visibility = View.VISIBLE
-            v.animate().alpha(1f).setDuration(200).start()
-        } else if (!show && v.visibility == View.VISIBLE) {
-            v.animate().alpha(0f).setDuration(200).withEndAction { v.visibility = View.GONE; v.alpha = 1f }.start()
+    private var headingShown = false
+
+    private fun showHeading(show: Boolean) {
+        if (headingShown == show) return
+        headingShown = show
+        topBar.animate().cancel()
+        if (show) {
+            if (topBar.visibility != View.VISIBLE) topBar.alpha = 0f
+            topBar.visibility = View.VISIBLE
         }
+        topBar.animate().alpha(if (show) 1f else 0f).setDuration(180).withEndAction {
+            if (!headingShown) topBar.visibility = View.GONE
+        }.start()
     }
 
-    /** Atualiza a barra superior e os botões que acompanham os controlos. */
-    /** Afasta a barra de cima e os controlos do entalhe; o vídeo continua a ocupar o ecrã todo. */
+    /** Afasta os controlos das barras do sistema e do entalhe, mantendo o vídeo em ecrã inteiro. */
     private fun keepControlsOutOfCutout() {
         val ctrl = playerView.findViewById<View>(androidx.media3.ui.R.id.exo_controller)
         val views = listOfNotNull(topBar, ctrl)
         val base = views.map { intArrayOf(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom) }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { v, ins ->
-            val c = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            val c = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout() or
+                androidx.core.view.WindowInsetsCompat.Type.systemBars())
             views.forEachIndexed { i, w -> w.setPadding(base[i][0] + c.left, base[i][1] + c.top, base[i][2] + c.right, base[i][3] + c.bottom) }
             androidx.core.view.ViewCompat.onApplyWindowInsets(v, ins)
         }
@@ -909,7 +926,7 @@ class PlayerActivity : BaseActivity() {
                 nowTitle != null -> "▶ $nowTitle · até ${com.hortencioflix.tv.data.Epg.hhmm(nowEnd)}" + (if (tags.isNotEmpty()) "   ·   $tags" else "")
                 else -> listOf(tags, com.hortencioflix.tv.data.ChannelFacets.groupLabel(ch.group), "canal ${channelIndex + 1} de ${Session.channels.size}").filter { it.isNotEmpty() }.joinToString("   ·   ")
             }
-            btnSources.text = "Canais"
+            btnSources.setText(R.string.player_channels)
         } else {
             val meta = Session.meta
             val ep = Session.episodes.firstOrNull { it.id == Session.videoId }
@@ -920,10 +937,10 @@ class PlayerActivity : BaseActivity() {
             val tags = listOfNotNull(s?.quality?.takeIf { it > 0 }?.let { qualityLabel(it) }, videoHdr())
             if (tags.isNotEmpty()) parts.add(tags.joinToString(" · "))
             topSub.text = parts.joinToString("   ·   ")
-            btnSources.text = "Fontes"
+            btnSources.setText(R.string.player_sources)
         }
         tidyControls()
-        fade(topBar, controlsVisible)
+        showHeading(controlsVisible)
         btnNext.visibility = if (controlsVisible && !Session.live && nextEpisodeId() != null) View.VISIBLE else View.GONE
     }
 

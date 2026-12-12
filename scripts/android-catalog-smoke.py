@@ -275,6 +275,31 @@ class MobileEmulator:
         self.capture("playback-failure")
         raise RuntimeError("The player did not display the fixture's green video frame.")
 
+    def capture_player_controls(self):
+        def bounds(node):
+            return tuple(map(int, re.findall(r"\d+", node.attrib["bounds"])))
+
+        size = self.shell("wm size").strip().splitlines()[-1]
+        width, height = map(int, size.split()[-1].split("x"))
+        for _ in range(3):
+            self.shell(f"rm -f {TREE_FILE}; uiautomator dump {TREE_FILE}")
+            raw = self.adb("exec-out", "cat", TREE_FILE)
+            nodes = {node.get("resource-id", "").split("/")[-1]: node for node in ET.fromstring(raw).iter("node")}
+            if "btn_more" in nodes:
+                for name, description in (("btn_back", "Voltar"), ("btn_lock", "Bloquear o ecrã"),
+                                          ("btn_more", "Opções de reprodução")):
+                    if name not in nodes or nodes[name].get("content-desc") != description:
+                        raise RuntimeError(f"The player control {name} has no accessible name.")
+                if "top_title" not in nodes or nodes["top_title"].get("text") != TITLES["playable"]:
+                    raise RuntimeError("The player heading does not show the title.")
+                if bounds(nodes["top_title"])[3] > bounds(nodes["btn_more"])[1]:
+                    raise RuntimeError("Player actions intersect the title.")
+                (self.output / "playback-controls.xml").write_bytes(raw)
+                self.capture("playback-controls")
+                return
+            self.shell(f"input tap {width // 2} {height // 2}")
+        raise RuntimeError("The mobile player toolbar did not open.")
+
 
 def rendered_fixture(png):
     rgb = subprocess.run(
@@ -328,6 +353,7 @@ def run_scenario(phone):
     phone.tap(phone.await_node("sources_close"))
     phone.tap(phone.await_node("btn_play", "▶ Ver", evidence="details-ready"))
     phone.await_video_frame()
+    phone.capture_player_controls()
 
 
 def main():

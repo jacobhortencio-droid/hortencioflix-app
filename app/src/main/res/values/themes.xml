@@ -167,6 +167,25 @@
         <item name="android:stateListAnimator">@animator/press_soft</item>
     </style>
 
+    <style name="PlayerToolbarAction" parent="PlayerChip">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:paddingStart">3dp</item>
+        <item name="android:paddingEnd">3dp</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="PlayerIconAction">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/chip_dark</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:stateListAnimator">@animator/press_soft</item>
+    </style>
+
     <style name="HfDialog" parent="@android:style/Theme.Material.Dialog.Alert">
         <item name="android:fontFamily">@font/hf_body</item>
         <item name="android:windowBackground">@drawable/dialog_bg</item>

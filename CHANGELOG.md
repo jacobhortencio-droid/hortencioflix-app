@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Candidato Stable 1.9.143 e Roku 0.22.6
+
+- Stable no GitHub. O manifesto continua no ramo `apk`, com os ficheiros legados. A etiqueta do pacote versionado mantém a transferência e a retoma associadas ao APK escolhido.
+- Android. O leitor mobile passa a ter uma fila própria para legendas, áudio e fontes, com botões identificáveis pelo leitor de ecrã. Na Android TV, o título tem margem de segurança e o destaque mantém o foco sem ampliar o cartão.
+- Roku. O OSD agrupa o título e os comandos disponíveis. Na televisão em direto, o miniguia separa a emissão atual dos canais adjacentes.
+
 ## Em revisão — recuperação de 12/12/2026
 
 - Roku: scripts externos para 13 componentes SceneGraph. BrighterScript 0.73.9

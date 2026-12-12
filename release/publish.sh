@@ -16,6 +16,7 @@ code=$(sed -n 's/^android_code=//p' <<< "$config")
 [[ -n "$version" && -n "$code" ]]
 tag="v$version"
 code_tag="hf-android-code-$code"
+snapshot_tag="hf-$channel-artifact-$source_sha"
 assets=(Hortencioflix-android.apk Hortencioflix-roku.zip release.json SHA256SUMS)
 feed_files=("${assets[@]}" release-notes.md version.txt roku-version.txt)
 verify=(python3 scripts/release.py validate --channel "$channel" --commit "$source_sha" --bundle "$bundle")
@@ -30,11 +31,13 @@ bash release/check-live.sh "$channel" "$work/previous" observe
 refs="$work/previous/refs.txt"
 version_ref=$(awk -v ref="refs/tags/$tag" '$2 == ref {print $1}' "$refs")
 code_ref=$(awk -v ref="refs/tags/$code_tag" '$2 == ref {print $1}' "$refs")
-if [[ -n "$version_ref" || -n "$code_ref" ]]; then
+snapshot_ref=$(awk -v ref="refs/tags/$snapshot_tag" '$2 == ref {print $1}' "$refs")
+if [[ -n "$version_ref" || -n "$code_ref" || -n "$snapshot_ref" ]]; then
   # A failed publication can resume with the same CI bundle after the push.
   [[ "$version_ref" == "$source_sha" && "$code_ref" == "$source_sha" ]]
   "${verify[@]}"
   published=$(cat "$work/previous/$feed.ref")
+  [[ -z "$snapshot_ref" || "$snapshot_ref" == "$published" ]]
   for asset in "${feed_files[@]}"; do
     git show "$published:$asset" | cmp - "$bundle/$asset"
   done
@@ -59,7 +62,8 @@ else
     commit -m "Hortêncioflix $version ($source_sha)"
   git tag "$tag" "$source_sha"
   git tag "$code_tag" "$source_sha"
-  git -C "$work/feed" push --atomic origin "HEAD:refs/heads/$feed" "refs/tags/$tag" "refs/tags/$code_tag"
+  git -C "$work/feed" tag "$snapshot_tag" HEAD
+  git -C "$work/feed" push --atomic origin "HEAD:refs/heads/$feed" "refs/tags/$tag" "refs/tags/$code_tag" "refs/tags/$snapshot_tag"
 fi
 
 if ! gh release view "$tag" --json isDraft > "$work/release.json"; then

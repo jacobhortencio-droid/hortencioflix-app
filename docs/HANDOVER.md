@@ -83,3 +83,9 @@ A última subtarefa encerrada é HF-04-03a. O run `49005503875` comprova a disti
 O candidato Stable 141 foi preparado a partir de `60c4baf`, com WebView diferida, histórico por versão, correções de compatibilidade e o certificado original. O candidato 139 ficou como piso operacional por ter sido disponibilizado para teste. O ensaio 141 é candidato apenas. [Execução 141](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49010029364)
 
 A beta privada tem Worker/R2 e cliente Android para credencial individual. Os quatro testes Node e o binding R2 local verificaram autorização e HTTP 206. O pipeline público continua fechado. Faltam uma conta Cloudflare com permissões de deploy e armazenamento, a inscrição de um participante de teste e a transferência assinada num aparelho. [Contrato e custos](../beta/README.md)
+
+### Stable no GitHub e leitores 1.9.143
+
+O PR #1 partiu de `b3dd828`. O feed público `apk` em `92d4f5a` continua a entregar Android 1.9.135 e `release.json` devolve HTTP 404. O publicador passa a gravar a etiqueta do pacote no mesmo push atómico do feed. O APK remoto selecionado pode ser retomado mesmo quando o ramo muda. O candidato Stable 143 está reservado acima do 141 partilhado. Roku usa 0.22.6.
+
+O próximo gate do atualizador é a primeira publicação Stable autenticada e autorizada através do workflow seguro em `main` após revisão do PR. Em seguida, confirmar o fluxo legado 135 → Stable e usar uma referência Android que já tenha o atualizador autenticado para validar descobrir → retomar → instalar na aplicação. O ambiente local não expõe KVM nem hardware Roku. As capturas Android anteriores são a base visual disponível. Os modelos originais mencionados pelo proprietário não foram encontrados nos recursos acessíveis.

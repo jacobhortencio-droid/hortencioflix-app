@@ -52,8 +52,12 @@ internal object ReleaseTransport {
         context: Context? = null,
     ): Boolean {
         val origin = origin(release.channel, context) ?: return false
-        val request = origin.request("${artifact.file}?release=${release.commit}")
-        return transferRequest(client, request, artifact, target, resume, checkActive, onProgress)
+        val feed = origin.request("${artifact.file}?release=${release.commit}")
+        if (release.channel != "stable") {
+            return transferRequest(client, feed, artifact, target, resume, checkActive, onProgress)
+        }
+        val snapshot = Request.Builder().url("${REPO}refs/tags/hf-stable-artifact-${release.commit}/${artifact.file}")
+        return transferRequest(client, snapshot, artifact, target, resume, checkActive, onProgress, legacy = feed)
     }
 
     internal fun transfer(
@@ -64,7 +68,9 @@ internal object ReleaseTransport {
         resume: Boolean,
         checkActive: () -> Unit = {},
         onProgress: (Int) -> Unit = {},
-    ): Boolean = transferRequest(client, Request.Builder().url(url), artifact, target, resume, checkActive, onProgress)
+        legacyUrl: String? = null,
+    ): Boolean = transferRequest(client, Request.Builder().url(url), artifact, target, resume,
+        checkActive, onProgress, legacyUrl?.let { Request.Builder().url(it) })
 
     private fun transferRequest(
         client: OkHttpClient,
@@ -74,6 +80,7 @@ internal object ReleaseTransport {
         resume: Boolean,
         checkActive: () -> Unit,
         onProgress: (Int) -> Unit,
+        legacy: Request.Builder? = null,
     ): Boolean {
         return try {
             checkActive()
@@ -83,9 +90,18 @@ internal object ReleaseTransport {
                 target.delete()
                 offset = 0
             }
-            request.header("Accept-Encoding", "identity")
-            if (offset > 0) request.header("Range", "bytes=$offset-")
-            client.newCall(request.build()).execute().use { response ->
+            fun open(builder: Request.Builder): okhttp3.Response {
+                builder.header("Accept-Encoding", "identity")
+                if (offset > 0) builder.header("Range", "bytes=$offset-")
+                return client.newCall(builder.build()).execute()
+            }
+            val primary = open(request)
+            val selected = if (primary.code == 404 && legacy != null) {
+                primary.close()
+                checkActive()
+                open(legacy)
+            } else primary
+            selected.use { response ->
                 when {
                     response.code == 200 -> offset = 0
                     response.code == 206 && offset > 0 -> {
