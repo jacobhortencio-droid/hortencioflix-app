@@ -22,7 +22,11 @@ permissions:
 
 jobs:
   candidate:
-    if: github.ref == 'refs/heads/main'
+    # Recovery can package a candidate but never acquire publication permissions.
+    if: >-
+      github.repository == 'jacobhortencio-droid/hortencioflix-app' &&
+      (github.ref == 'refs/heads/main' ||
+      (github.ref == 'refs/heads/security/hortencioflix-recovery' && !inputs.publish))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -87,7 +91,9 @@ jobs:
 
   publish:
     needs: candidate
-    if: inputs.publish && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'jacobhortencio-droid/hortencioflix-app' &&
+      inputs.publish && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
