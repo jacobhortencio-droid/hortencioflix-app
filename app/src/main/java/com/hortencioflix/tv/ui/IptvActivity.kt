@@ -25,6 +25,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okio.ByteString.Companion.encodeUtf8
 
 class IptvActivity : BaseActivity() {
     companion object {
@@ -63,7 +64,9 @@ class IptvActivity : BaseActivity() {
     private var kinds: Map<String, ChannelFacets.Kind> = emptyMap()
     private var regions: Map<String, String> = emptyMap()
     private var kindFilter: ChannelFacets.Kind? = null
+    private var preferredKind: ChannelFacets.Kind? = null
     private var regionFilter = ""
+    private var filterScope = ""
     private var typeKinds: List<ChannelFacets.Kind?> = emptyList()
     private var regionCounts: List<Pair<String, Int>> = emptyList()
     private var gridMode = false
@@ -108,7 +111,13 @@ class IptvActivity : BaseActivity() {
             channelsView.post { requestNowForVisible() }
         }
         typesView = findViewById(R.id.types)
-        typeAdapter = RowAdapter(emptyList(), chip = true, onClick = { i, _ -> kindFilter = typeKinds.getOrNull(i); onFacetsChanged() })
+        typeAdapter = RowAdapter(emptyList(), chip = true, onClick = { i, _ ->
+            if (i in typeKinds.indices && filterScope.isNotEmpty()) {
+                preferredKind = typeKinds[i]
+                Prefs.put("iptvKind:$filterScope", preferredKind?.name.orEmpty())
+                onFacetsChanged()
+            }
+        })
         typesView.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         typesView.adapter = typeAdapter
         btnRegion = findViewById(R.id.btn_region)
@@ -436,8 +445,7 @@ class IptvActivity : BaseActivity() {
         }
         val present = all.filter { counts[it.ordinal] > 0 }
         val useful = !showingFavs && total >= 30 && present.count { it != ChannelFacets.Kind.OTHER } >= 2
-        val cur = kindFilter
-        if (!useful || (cur != null && counts[cur.ordinal] == 0)) kindFilter = null
+        kindFilter = preferredKind?.takeIf { useful && counts[it.ordinal] > 0 }
         if (!useful) { typesView.visibility = View.GONE; typeKinds = emptyList(); return }
         typeKinds = listOf<ChannelFacets.Kind?>(null) + present
         typeAdapter.update(typeKinds.map { k ->
@@ -467,12 +475,14 @@ class IptvActivity : BaseActivity() {
     }
 
     private fun regionMenu() {
+        val scope = filterScope
         val num = { n: Int -> com.hortencioflix.tv.data.Text.num(n) }
         val labels = listOf("Todos os países  (" + num(allChannels.size) + ")") +
             regionCounts.map { (if (it.first == regionFilter) "✓ " else "") + ChannelFacets.regionLabel(it.first) + "  (" + num(it.second) + ")" }
         choiceDialog("País ou língua", labels) { w ->
+            if (scope.isEmpty() || scope != filterScope) return@choiceDialog
             regionFilter = if (w == 0) "" else regionCounts.getOrNull(w - 1)?.first ?: ""
-            if (lastUrl.isNotEmpty()) Prefs.put("iptvRegion:" + Integer.toHexString(lastUrl.hashCode()), regionFilter)
+            Prefs.put("iptvRegion:$scope", regionFilter)
             onFacetsChanged()
         }
     }
@@ -556,6 +566,8 @@ class IptvActivity : BaseActivity() {
         loader.visibility = View.GONE
         retry.visibility = View.GONE
         showingFavs = true
+        filterScope = ""
+        preferredKind = null
         kindFilter = null
         regionFilter = ""
         val favs = Prefs.favoriteChannels()
@@ -576,9 +588,10 @@ class IptvActivity : BaseActivity() {
         guideJob?.cancel()
         if (lastUrl != url) Epg.select("")
         showingFavs = false
+        filterScope = ""
+        preferredKind = null
         kindFilter = null
-        // o país escolhido fica guardado por lista (quem só quer os canais portugueses não escolhe de novo)
-        regionFilter = Prefs.str("iptvRegion:" + Integer.toHexString(url.hashCode()))
+        regionFilter = ""
         listName.text = name
         status.text = "A carregar lista…"
         lastName = name
@@ -655,6 +668,11 @@ class IptvActivity : BaseActivity() {
                 retry.visibility = View.VISIBLE
                 return
             }
+            filterScope = url.encodeUtf8().sha256().hex()
+            val storedKind = Prefs.str("iptvKind:$filterScope")
+            preferredKind = ChannelFacets.Kind.values().firstOrNull { it.name == storedKind }
+            val legacyRegion = Prefs.str("iptvRegion:" + Integer.toHexString(url.hashCode()))
+            regionFilter = Prefs.str("iptvRegion:$filterScope", legacyRegion)
             Prefs.put("iptvLast", url)
             Prefs.put("iptvLastName", name)
             val total = parsed.first().channels.size
