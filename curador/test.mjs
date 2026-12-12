@@ -143,6 +143,78 @@ assert.equal(d.streams.length, 2);   // sem chave: só as que já têm link
   assert.ok(!calls.some(c => c.url.startsWith("http://127.0.0.1/")));
 }
 
+// O orçamento reserva todos os pedidos iniciais e lotes TorBox.
+{
+  const previousFetch = globalThis.fetch;
+  const configured = Array.from({ length: 12 }, (_, i) => `https://provider-${i}.test`);
+  const requested = [];
+  let cacheWrites = 0;
+  globalThis.caches = { default: {
+    async match() {},
+    async put() { cacheWrites++; }
+  }};
+  globalThis.fetch = async (input) => {
+    const url = new URL(input);
+    requested.push(url);
+    if (url.pathname.endsWith("/manifest.json")) return Response.json({ name: url.hostname });
+    if (url.pathname.endsWith("/checkcached")) return Response.json({ success: true, data: {} });
+    if (url.hostname === "provider-0.test") {
+      return Response.json({ streams: Array.from({ length: 1500 }, (_, i) => ({
+        name: "Filme",
+        infoHash: i.toString(16).padStart(40, "0"),
+        fileIdx: 0
+      })) });
+    }
+    if (url.hostname === "provider-1.test" || url.pathname.startsWith("/relocated/")) {
+      return Response.json({ streams: [] });
+    }
+    return new Response(null, { status: 302, headers: { Location: "/relocated" + url.pathname } });
+  };
+  try {
+    const config = encodeCfg({ a: configured, k: "fixture" });
+    const response = await worker.fetch(new Request(`https://cur.test/${config}/stream/movie/tt1.json`), {}, ctx);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(requested.length, 48);
+    assert.equal(requested.filter(url => url.pathname.endsWith("/manifest.json")).length, 12);
+    assert.equal(requested.filter(url => url.pathname.startsWith("/stream/")).length, 12);
+    assert.equal(requested.filter(url => url.pathname.startsWith("/relocated/")).length, 9);
+    const batches = requested.filter(url => url.pathname.endsWith("/checkcached"));
+    assert.equal(batches.length, 15);
+    assert.ok(batches.every(url => url.searchParams.get("hash").split(",").length === 100));
+    assert.equal(data.hf.addons.filter(addon => addon.err === "limite de redirecionamentos").length, 1);
+    assert.ok(data.streams.length > 0);
+    assert.equal(cacheWrites, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    delete globalThis.caches;
+  }
+}
+
+// Respostas descartadas deixam de ocupar ligações de saída.
+{
+  const previousFetch = globalThis.fetch;
+  const discarded = [];
+  globalThis.fetch = async (input) => {
+    const { pathname } = new URL(input);
+    if (pathname.startsWith("/stream/")) {
+      return Response.json({ streams: [{ infoHash: H1, url: "https://media.test/video.mp4" }] });
+    }
+    const body = new ReadableStream({ cancel() { discarded.push(pathname); } });
+    return new Response(body, { status: 503 });
+  };
+  try {
+    const config = encodeCfg({ a: ["https://provider.test"], k: "fixture" });
+    const response = await worker.fetch(new Request(`https://cur.test/${config}/stream/movie/tt1.json`), {}, ctx);
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.streams.length, 1);
+    assert.deepEqual(discarded.sort(), ["/manifest.json", "/v1/api/torrents/checkcached"]);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+}
+
 // reproduzir pelo TorBox
 r = await worker.fetch(new Request(`https://cur.test/${raw}/play/${H1}/0/Filme.2160p.DV.mkv`), {}, ctx);
 assert.equal(r.status, 302);

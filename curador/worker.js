@@ -19,6 +19,12 @@ const MAX_SYNC_BYTES = 1024 * 1024;
 const MAX_TORBOX_BYTES = 4 * 1024 * 1024;
 const ADDON_CONCURRENCY = 3;
 const TORBOX_CONCURRENCY = 3;
+const TORBOX_HASH_BATCH = 100;
+const MAX_TORBOX_HASHES = 1500;
+// Leave room for the Cache API within the 50-subrequest Workers Free limit.
+const STREAM_FETCH_BUDGET = 48;
+
+class RedirectBudgetError extends Error {}
 
 // Read bounded bodies without relying on a potentially inaccurate Content-Length.
 export async function readBoundedText(response, limit) {
@@ -142,7 +148,7 @@ export function publicHttpUrl(input) {
   return u;
 }
 
-async function fetchPublicAddon(input, options) {
+async function fetchPublicAddon(input, options, takeRedirect) {
   let url = publicHttpUrl(input);
   for (let hop = 0; hop <= 3; hop++) {
     const r = await fetch(url.href, { ...options, redirect: "manual" });
@@ -152,6 +158,7 @@ async function fetchPublicAddon(input, options) {
     if (!location || hop === 3) throw new Error("redirecionamento recusado");
     const next = publicHttpUrl(new URL(location, url).href);
     if (url.protocol === "https:" && next.protocol !== "https:") throw new Error("redirecionamento recusado");
+    if (!takeRedirect()) throw new RedirectBudgetError("limite de redirecionamentos");
     url = next;
   }
   throw new Error("redirecionamento recusado");
@@ -253,29 +260,29 @@ function dedupeKey(it) {
   return "u|" + it.url;
 }
 
-async function addonName(base) {
+async function addonName(base, takeRedirect) {
   try {
     const r = await fetchPublicAddon(base + "/manifest.json", {
       headers: { "User-Agent": UA },
       signal: AbortSignal.timeout(4000),
       cf: { cacheTtl: 86400, cacheEverything: true },
-    });
+    }, takeRedirect);
     if (r.ok) {
       const m = JSON.parse(await readBoundedText(r, MAX_MANIFEST_BYTES));
       if (m && typeof m.name === "string" && m.name) return m.name;
-    }
+    } else if (r.body) await r.body.cancel();
   } catch (e) {}
   try { return new URL(base).hostname; } catch (e) { return "Add-on"; }
 }
 
-async function fetchAddon(base, type, id) {
+async function fetchAddon(base, type, id, takeRedirect) {
   const path = `${base}/stream/${encodeURIComponent(type)}/${encodeURIComponent(id).replace(/%3A/gi, ":")}.json`;
   const [name, list] = await Promise.all([
-    addonName(base),
+    addonName(base, takeRedirect),
     (async () => {
       try {
         const t0 = Date.now();
-        const r = await fetchPublicAddon(path, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(ADDON_TIMEOUT_MS) });
+        const r = await fetchPublicAddon(path, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(ADDON_TIMEOUT_MS) }, takeRedirect);
         const txt = await readBoundedText(r, MAX_ADDON_BYTES);
         const ms = Date.now() - t0;
         // 404 = este add-on não tem nada para este título (não é falha)
@@ -287,6 +294,9 @@ async function fetchAddon(base, type, id) {
         }
         return { ok: true, streams: Array.isArray(d && d.streams) ? d.streams : [], status: r.status, ms };
       } catch (e) {
+        if (e instanceof RedirectBudgetError) {
+          return { ok: false, streams: [], status: 0, budgetLimited: true, err: e.message };
+        }
         const n = (e && e.name) || "";
         return { ok: false, streams: [], status: 0, err: n === "TimeoutError" || n === "AbortError" ? "sem resposta em 8 s" : "erro de rede" };
       }
@@ -301,7 +311,7 @@ export async function torboxCached(key, hashes) {
   ready.checked = new Set();   // hashes que o TorBox confirmou (com ou sem cache)
   if (!key || hashes.length === 0) return ready;
   const chunks = [];
-  for (let i = 0; i < hashes.length; i += 100) chunks.push(hashes.slice(i, i + 100));
+  for (let i = 0; i < hashes.length; i += TORBOX_HASH_BATCH) chunks.push(hashes.slice(i, i + TORBOX_HASH_BATCH));
   await mapLimited(chunks, TORBOX_CONCURRENCY, async (c) => {
     try {
       const r = await fetch(`${TB}/torrents/checkcached?hash=${c.join(",")}&format=object&list_files=false`, {
@@ -309,7 +319,10 @@ export async function torboxCached(key, hashes) {
         signal: AbortSignal.timeout(6000),
         redirect: "error",
       });
-      if (!r.ok) return;
+      if (!r.ok) {
+        if (r.body) await r.body.cancel();
+        return;
+      }
       const d = JSON.parse(await readBoundedText(r, MAX_TORBOX_BYTES));
       if (d && d.success === true) for (const h of c) ready.checked.add(h);
       const data = d && d.data;
@@ -332,12 +345,21 @@ async function streams(cfg, cfgRaw, type, id, origin, ctx) {
     if (hit) return privateResponse(hit);
   }
   const t0 = Date.now();
-  const results = await mapLimited(cfg.a, ADDON_CONCURRENCY, (b) => fetchAddon(b, type, id));
+  // Reserve both initial calls for every configured add-on and all possible
+  // TorBox batches. Only the remaining slots are shared by redirects.
+  const torboxSlots = cfg.k ? Math.ceil(MAX_TORBOX_HASHES / TORBOX_HASH_BATCH) : 0;
+  let redirectsLeft = STREAM_FETCH_BUDGET - cfg.a.length * 2 - torboxSlots;
+  const takeRedirect = () => {
+    if (redirectsLeft <= 0) return false;
+    redirectsLeft--;
+    return true;
+  };
+  const results = await mapLimited(cfg.a, ADDON_CONCURRENCY, (b) => fetchAddon(b, type, id, takeRedirect));
   const items = [];
   let order = 0;
   for (const r of results) for (const s of r.streams) if (s && typeof s === "object") items.push(normalize(s, r.name, order++));
 
-  const hashes = [...new Set(items.filter((x) => x.hash).map((x) => x.hash))].slice(0, 1500);
+  const hashes = [...new Set(items.filter((x) => x.hash).map((x) => x.hash))].slice(0, MAX_TORBOX_HASHES);
   const ready = await torboxCached(cfg.k, hashes);
   const out = curate(items, ready, cfg, cfgRaw, origin);
 
@@ -353,7 +375,9 @@ async function streams(cfg, cfgRaw, type, id, origin, ctx) {
     },
   };
   const resp = json(body, 200, out.length > 0 ? CACHE_SECS : 0);
-  if (cache && out.length > 0 && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheReq, resp.clone()));
+  if (cache && out.length > 0 && !results.some((result) => result.budgetLimited) && ctx?.waitUntil) {
+    ctx.waitUntil(cache.put(cacheReq, resp.clone()));
+  }
   return privateResponse(resp);
 }
 
