@@ -42,6 +42,7 @@ import coil.load
 import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.Http
 import com.hortencioflix.tv.data.PlayLog
+import com.hortencioflix.tv.data.PlaybackRetry
 import com.hortencioflix.tv.data.PlaybackStartup
 import com.hortencioflix.tv.data.SourceStats
 import com.hortencioflix.tv.data.Prefs
@@ -107,7 +108,8 @@ class PlayerActivity : BaseActivity() {
     private var nextCancelled = false
     private var nextCountdown = -1
     private var subDelayMs = 0L
-    private var netRetries = 0
+    private val playbackRetry = PlaybackRetry()
+    private var pendingNetworkRetry: Runnable? = null
     private var pausedAt = 0L
     // Saída para segundo plano sem mini-leitor: o leitor fica em pausa e retoma no mesmo ponto ao voltar
     private var bgAt = 0L
@@ -289,7 +291,8 @@ class PlayerActivity : BaseActivity() {
                         if (saved != 0L && origSubs.isNotEmpty()) handler.post { reloadSubtitles(origSubs, saved) }
                     }
                     reachedReady = true
-                    netRetries = 0
+                    playbackRetry.reset()
+                    cancelNetworkRecovery()
                     hideLoading()
                 } else if (state == Player.STATE_BUFFERING && reachedReady && !Session.live) {
                     noteRebuffer()
@@ -374,6 +377,8 @@ class PlayerActivity : BaseActivity() {
 
     private fun startPlayback() {
         playbackStartup.cancel()
+        playbackRetry.reset()
+        cancelNetworkRecovery()
         appliedDelayFor = ""
         failedSources.clear()
         reachedLong = false
@@ -791,6 +796,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun beginLoad(text: String) {
+        cancelNetworkRecovery()
         loadStartedAt = System.currentTimeMillis()
         reachedReady = false
         showLoading(text)
@@ -930,6 +936,7 @@ class PlayerActivity : BaseActivity() {
     private fun playStream(index: Int, startMs: Long) {
         val p = player ?: return
         val s = Session.streams.getOrNull(index) ?: return
+        if (index != streamIndex) playbackRetry.reset()
         streamIndex = index
         Session.streamIndex = index
         // Se a app morrer a meio do arranque desta fonte, no próximo arranque ela fica marcada como má.
@@ -1083,8 +1090,17 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    private fun cancelNetworkRecovery() {
+        pendingNetworkRetry?.let(handler::removeCallbacks)
+        pendingNetworkRetry = null
+        handler.removeCallbacks(netCheck)
+        netWaitPos = -1L
+    }
+
     private fun waitForNetwork(pos: Long) {
         if (netWaitPos >= 0) return
+        cancelNetworkRecovery()
+        loadStartedAt = 0L
         netWaitPos = pos
         if (!Session.live) saveProgress(false)
         showLoading("Sem ligação à Internet — continuo sozinho quando voltar.")
@@ -1126,13 +1142,30 @@ class PlayerActivity : BaseActivity() {
         }
         val netErr = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
             error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
-        if (netErr && netRetries < 3) {
-            // Falha de ligação (não da fonte): tenta a mesma fonte, na mesma posição, antes de mudar.
-            netRetries++
-            showLoading("Sem ligação — a tentar de novo ($netRetries/3)…")
-            handler.postDelayed({ if (!isFinishing && !isDestroyed) playStream(streamIndex, pos) }, 3000L)
-            return
+        if (netErr) {
+            if (pendingNetworkRetry != null) return
+            val delay = playbackRetry.nextDelayMs()
+            if (delay != null) {
+                // A reconexão pertence à fonte que falhou e mantém a posição desse instante.
+                val index = streamIndex
+                val videoId = Session.videoId
+                val source = Session.streams.getOrNull(index)
+                loadStartedAt = 0L
+                showLoading("Sem ligação — a tentar de novo (${playbackRetry.attempts}/${playbackRetry.limit})…")
+                val retry = Runnable {
+                    pendingNetworkRetry = null
+                    if (!isFinishing && !isDestroyed && !Session.live && Session.videoId == videoId &&
+                        streamIndex == index && Session.streams.getOrNull(index) == source
+                    ) {
+                        if (networkUp()) playStream(index, pos) else waitForNetwork(pos)
+                    }
+                }
+                pendingNetworkRetry = retry
+                handler.postDelayed(retry, delay)
+                return
+            }
         }
+        cancelNetworkRecovery()
         failedSources.add(streamIndex)
         Prefs.remove("playGuard")
         PlayLog.add("❌ ${PlayLog.label(Session.streams.getOrNull(streamIndex))} — ${error.errorCodeName}: ${(error.cause?.message ?: error.message).orEmpty()}")
@@ -1868,6 +1901,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun exit() {
+        cancelNetworkRecovery()
         recordBandwidth()
         if (!Session.live) { saveProgress(false); com.hortencioflix.tv.data.CloudSync.syncQuietly(force = true) }
         Prefs.remove("playSession")
