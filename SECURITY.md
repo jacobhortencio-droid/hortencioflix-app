@@ -29,3 +29,9 @@ Atacantes externos, add-ons hostis, fornecedores comprometidos, dispositivos na 
 
 ## Testes obrigatórios
 URLs privadas e redirects, credenciais ausentes/malformadas, abuso de PIN, isolamento de perfis/cache, corpo excessivo, 429/503, corrupção e concorrência de armazenamento, redaction, falhas de rede, token expirado/revogado e migração legado. Testar em ambiente próprio, sem sondar sistemas terceiros não autorizados.
+
+## Autenticidade de atualizações
+
+Os feeds públicos `apk` e `apk-beta` transportam um envelope assinado com RSA-SHA256 e o certificado do APK distribuído originalmente. Android fixa esse certificado, valida o canal, associado ao SHA do commit, e mede os bytes e o SHA-256 do pacote antes de o disponibilizar para instalação. O APK também tem de corresponder ao identificador, código da versão e aos signatários instalados. O atualizador Roku verifica o pacote recebido com o mesmo certificado antes da transferência local e exige progressão da versão. O emparelhamento e o transporte LAN de programador continuam a exigir validação separada.
+
+A edição anterior pode ler o manifesto antigo de texto durante a transição. A edição nova exige a publicação inicial do envelope assinado e usa a instalação normal do Android, que preserva os dados para a mesma identidade e assinatura.

@@ -66,10 +66,11 @@ if ! gh release view "$tag" --json isDraft > "$work/release.json"; then
 fi
 gh release view "$tag" --json isDraft,assets > "$work/release.json"
 draft=$(python3 -c 'import json,sys; print(str(json.load(sys.stdin)["isDraft"]).lower())' < "$work/release.json")
+mkdir "$work/remote-assets"
 for asset in "${assets[@]}"; do
   if python3 -c 'import json,sys; sys.exit(not any(a["name"]==sys.argv[1] for a in json.load(sys.stdin)["assets"]))' "$asset" < "$work/release.json"; then
-    gh release download "$tag" --pattern "$asset" --dir "$work"
-    cmp "$work/$asset" "$bundle/$asset"
+    gh release download "$tag" --pattern "$asset" --dir "$work/remote-assets"
+    cmp "$work/remote-assets/$asset" "$bundle/$asset"
   else
     [[ "$draft" == true ]]
     gh release upload "$tag" "$bundle/$asset"

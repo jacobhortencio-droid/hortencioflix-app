@@ -49,3 +49,17 @@ ordem do handover, incluindo a atualização do servidor antes de desativar a ro
 legada.
 
 A lista completa e o estado de cada tarefa estão no [Master Roadmap](../MASTER_ROADMAP.md).
+
+## Versionamento e integração do lote seguinte
+
+A verificação leu os manifestos Android dos 34 APK anexados às releases públicas deste repositório. O máximo observado foi **135**. O APK de `v1.9.135` também coincide byte a byte com a cópia do ramo `apk` em `92d4f5a`. [Releases públicas](https://github.com/jacobhortencio-droid/hortencioflix-app/releases)
+
+| IDs | Código e critérios | Evidência e limites |
+|---|---|---|
+| HF-16-02/03/05/06/07/08/09/10/11/12/13 | `release/versions.properties`, `release/`, `scripts/release.py`, Gradle, `ReleaseManifest`, `ReleaseStaging`, `Updater` e `RokuUpdater`. Distribuir com código crescente, autenticidade do manifesto e validação de identidade, ficheiro e canal. | 34 APK históricos medidos e oito testes Python, incluindo assinatura com chaves de teste, rejeição de código regressivo, APK com identidade incorreta e ZIP alterado com a mesma versão. Atualizador Android testado com fixture RSA e recuperação de staging em JVM. Ainda é preciso publicar o primeiro manifesto assinado com a chave real e validar migração em aparelhos. |
+| HF-01-03/10/19, HF-05-10, HF-08-05 | Curador reserva subpedidos iniciais e limita a expansão de históricos compactos. | Testes Node incluem respostas parciais fora da cache e estado KV intacto após HTTP 413. Limites globais, DNS rebinding, autenticação individual, revogação e escrita distribuída permanecem por validar ou implementar. |
+| HF-02-03/04/19, HF-05-15 | Android e Roku usam o tamanho indicado pela fonte, com fallback para a descrição. | Testes unitários Android, análise Roku e fixture BrightScript. Resultados de bitrate e fallback em reprodução real continuam pendentes. |
+| HF-03-01/02/09/11/12 | Isolamento do guia por lista e publicação atómica de XMLTV no Android. | Regressões de offset e DST, lacunas e sobreposições, mais associação de lista/guia. Catch-up, fornecedor real e Roku estão por validar. |
+| HF-10-09, HF-11-01/08/12/13/14 | Estados explícitos no catálogo mobile, destaque acessível, redução de movimento e insets. | Testes do estado do catálogo e validação Android. Redesign completo e QA visual multiplataforma continuam pendentes. |
+
+O relatório de lint de `34857d0` tinha 262 avisos e zero erros. A classificação por categoria é internacionalização (120), correção (65), desempenho (40), acessibilidade (23) e usabilidade (14). Os avisos de dependências desatualizadas indicam trabalho de verificação de dependências. Os dois possíveis leaks, os cinco avisos de interação acessível e os oito usos de locale merecem verificação com testes focados.

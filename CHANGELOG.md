@@ -20,3 +20,10 @@
 - Roku: entrypoint Task renomeado para executeTask; 8 diagnósticos eliminados (29 → 21). Scripts CDATA restantes aguardam confirmação da operação interrompida.
 
 Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release instalada. Sem novo APK/ZIP validado ou deploy confirmado. Fundir com histórico existente sem substituir entradas antigas.
+
+## Em revisão — versionamento e frentes independentes
+
+- Canais debug, beta e stable com configuração comum, identificação por commit e validação da progressão antes de publicar.
+- Atualizações autenticadas, transferência interrompida recuperável e histórico por versão nas Definições.
+- Limites de pedidos e de expansão de histórico do Curador.
+- Tamanho estruturado de fontes usado na seleção Android e Roku, isolamento de XMLTV e estados de catálogo mobile.

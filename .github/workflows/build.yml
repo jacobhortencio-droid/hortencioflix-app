@@ -62,7 +62,8 @@ jobs:
           HF_KS_PASS: ${{ secrets.KEYSTORE_PASS }}
         shell: bash
         run: |
-          test -n "$KEYSTORE_B64" && test -n "$HF_KS_PASS"
+          test -n "$KEYSTORE_B64"
+          test -n "$HF_KS_PASS"
           umask 077
           trap 'rm -f app/hortencioflix.jks' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 -d > app/hortencioflix.jks

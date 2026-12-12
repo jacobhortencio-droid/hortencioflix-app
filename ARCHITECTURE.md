@@ -42,3 +42,9 @@ Estes são limites conceptuais, não serviços existentes ou obrigação de micr
 
 ## Contratos e testes
 Documentar esquemas efetivos por versão após inspeção; criar testes de contrato com fixtures de Android/Roku/Worker. Isolar parsers, ranking, playback state machine, políticas de retry, sincronização, armazenamento, telemetria e UI. Migrar em etapas com testes de regressão e feature flags onde úteis.
+
+## Versões e distribuição
+
+`release/versions.properties` fornece versões ao Gradle e à ferramenta de distribuição. Beta e stable partilham o applicationId e o certificado distribuído, e reservam códigos no mesmo espaço. Debug usa `com.hortencioflix.tv.debug` e uma chave de teste para instalação independente. Roku mantém a própria sequência e recusa reutilizar uma versão se o conteúdo do ZIP mudou. CI associa os artefactos ao SHA efetivamente compilado.
+
+A execução manual no ramo principal valida um candidato assinado. A publicação usa avanço normal do ramo da distribuição e a reserva atómica da etiqueta do código e da etiqueta da versão. O APK e ZIP, as notas da versão e o envelope autenticado são registados no mesmo commit do feed. A operação de publicação pode retomar com o mesmo candidato já validado se a criação da release GitHub tiver sido interrompida.

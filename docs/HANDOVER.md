@@ -55,3 +55,7 @@ URL base de commits: https://github.com/jacobhortencio-droid/hortencioflix-app/c
 Bearer usa segredo partilhado de 28 caracteres gerado por SecureRandom no Android, não autorização por dispositivo. A rota antiga continua disponível por defeito. LAN Roku usa HTTP e código de quatro dígitos; transporta configurações e segredo cloud. KV ainda sofre concorrência. Cache hash não é cifragem. Credenciais TorBox e configurações Base64 ainda podem estar em URLs. DNS rebinding e quotas globais não resolvidos. Ver AUDIT.md e SECURITY.md.
 
 Sem APK/ZIP novo validado, sem testes em emulador/hardware real confirmados e sem publicação de produção. A preparação do dossier não altera a branch.
+
+## Continuação do versionamento
+
+O máximo público confirmado é Android 135. A configuração reserva 136 para beta, 137 para stable e mantém Roku em sequência própria. O debug instala em paralelo à aplicação principal. O workflow de distribuição é manual no ramo principal e fica em modo candidato por omissão. O primeiro envelope autenticado necessita do certificado e da chave de assinatura já usados na distribuição. Os resultados anteriores dos emuladores em 34857d0 são evidência histórica; consulte a execução de CI deste lote para os artefactos novos.

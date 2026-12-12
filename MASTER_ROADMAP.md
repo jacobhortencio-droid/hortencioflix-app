@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 12/12/2026** · O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 30 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
+**Atualização de 12/12/2026** · O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 53 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
 
 ## Execução
 
@@ -42,14 +42,14 @@ Prioridade base: **P0**. Dependências de fase: 00.
 
 - [ ] **HF-01-01** · `TESTADO-SERVIDOR` · Respostas HTTP genéricas e no-store.
 - [ ] **HF-01-02** · `PARCIAL` · Validação de URLs e redirecionamentos SSRF.
-- [ ] **HF-01-03** · `TESTADO-SERVIDOR` · Limites de bytes e concorrência por pedido.
+- [ ] **HF-01-03** · `PARCIAL` · Limites de bytes e concorrência por pedido.
 - [ ] **HF-01-04** · `PARCIAL` · Isolamento de chaves de cache por configuração.
 - [ ] **HF-01-05** · `TESTADO-SERVIDOR` · Falhas KV fail-closed e validação de métodos.
 - [ ] **HF-01-06** · `TESTADO-SERVIDOR` · Endpoint Bearer e compatibilidade legada.
 - [ ] **HF-01-07** · `PARCIAL` · Migração Bearer Android e Roku.
 - [ ] **HF-01-08** · `PARCIAL` · Validar redirecionamentos Roku e CORS Authorization.
 - [ ] **HF-01-09** · `A-VALIDAR` · Proteção DNS rebinding com política de saída verificável.
-- [ ] **HF-01-10** · `A-VALIDAR` · Rate limiting e orçamentos globais por origem e utilizador.
+- [ ] **HF-01-10** · `PARCIAL` · Rate limiting e orçamentos globais por origem e utilizador.
 - [ ] **HF-01-11** · `A-VALIDAR` · Remover credenciais TorBox dos URLs públicos e logs.
 - [ ] **HF-01-12** · `A-VALIDAR` · Autorização independente por dispositivo.
 - [ ] **HF-01-13** · `A-VALIDAR` · Revogação e rotação de tokens.
@@ -71,8 +71,8 @@ Prioridade base: **P1**. Dependências de fase: 00,01.
 
 - [ ] **HF-02-01** · `A-VALIDAR` · Refatorar PlayerActivity e PlayerScreen em módulos testáveis.
 - [ ] **HF-02-02** · `A-VALIDAR` · Inventariar seleção, race, prefetch, retry, skip e failover existentes.
-- [ ] **HF-02-03** · `A-VALIDAR` · Normalizar candidatos e identificar edição exata do conteúdo.
-- [ ] **HF-02-04** · `A-VALIDAR` · Ranking por codec, contentor, áudio, idioma, HDR, rede, latência e fiabilidade.
+- [ ] **HF-02-03** · `PARCIAL` · Normalizar candidatos e identificar edição exata do conteúdo.
+- [ ] **HF-02-04** · `PARCIAL` · Ranking por codec, contentor, áudio, idioma, HDR, rede, latência e fiabilidade.
 - [ ] **HF-02-05** · `A-VALIDAR` · Perfis de capacidade por modelo e versão OS.
 - [ ] **HF-02-06** · `A-VALIDAR` · Seleção de resolução e qualidade manual persistente.
 - [ ] **HF-02-07** · `A-VALIDAR` · Fallback entre fontes equivalentes com posição preservada.
@@ -87,7 +87,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01.
 - [ ] **HF-02-16** · `A-VALIDAR` · PiP Android e Cast quando disponíveis.
 - [ ] **HF-02-17** · `A-VALIDAR` · Gestos, bloqueio de controlos e OSD.
 - [ ] **HF-02-18** · `A-VALIDAR` · Sincronização áudio/legendas.
-- [ ] **HF-02-19** · `A-VALIDAR` · Modo poupança de dados e rede instável.
+- [ ] **HF-02-19** · `PARCIAL` · Modo poupança de dados e rede instável.
 - [ ] **HF-02-20** · `A-VALIDAR` · Histórico de fiabilidade e classificação de erros.
 - [ ] **HF-02-21** · `A-VALIDAR` · Renovação de links expirados.
 - [ ] **HF-02-22** · `A-VALIDAR` · Reduzir tempo até ao primeiro fotograma.
@@ -103,7 +103,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,02.
 **Gate de aceitação:** Listas autorizadas carregam; canais, EPG e catch-up corretos com filtros persistentes e sem sessões órfãs.
 
 - [ ] **HF-03-01** · `PARCIAL` · Importar M3U/M3U8 e Xtream.
-- [ ] **HF-03-02** · `A-VALIDAR` · Múltiplas listas e atualização incremental.
+- [ ] **HF-03-02** · `PARCIAL` · Múltiplas listas e atualização incremental.
 - [ ] **HF-03-03** · `A-VALIDAR` · Normalizar nomes e deduplicar canais.
 - [ ] **HF-03-04** · `A-VALIDAR` · Agrupar versões equivalentes e fallback.
 - [ ] **HF-03-05** · `A-VALIDAR` · Filtros país, categoria, idioma, resolução e tipo.
@@ -112,8 +112,8 @@ Prioridade base: **P1**. Dependências de fase: 00,01,02.
 - [ ] **HF-03-08** · `A-VALIDAR` · Zapping e mudança dentro do leitor.
 - [ ] **HF-03-09** · `PARCIAL` · EPG em grelha e XMLTV.
 - [ ] **HF-03-10** · `PARCIAL` · EPG Xtream short e simple_data_table.
-- [ ] **HF-03-11** · `A-VALIDAR` · Normalizar Base64, timezone, DST e lacunas.
-- [ ] **HF-03-12** · `A-VALIDAR` · Programa atual e seguinte.
+- [ ] **HF-03-11** · `PARCIAL` · Normalizar Base64, timezone, DST e lacunas.
+- [ ] **HF-03-12** · `PARCIAL` · Programa atual e seguinte.
 - [ ] **HF-03-13** · `A-VALIDAR` · Catch-up por capacidade real do fornecedor.
 - [ ] **HF-03-14** · `A-VALIDAR` · Lembretes de programação.
 - [ ] **HF-03-15** · `A-VALIDAR` · Preferência de qualidade por canal.
@@ -162,12 +162,12 @@ Prioridade base: **P1**. Dependências de fase: 00,01.
 - [ ] **HF-05-07** · `A-VALIDAR` · Tratar ACTIVE_LIMIT, DOWNLOAD_TOO_LARGE, 429 e cache de mylist.
 - [ ] **HF-05-08** · `A-VALIDAR` · Outros Debrid apenas via APIs autorizadas.
 - [ ] **HF-05-09** · `A-VALIDAR` · Verificar fontes sem sondagens excessivas.
-- [ ] **HF-05-10** · `A-VALIDAR` · Limites, cache, timeout e circuit breaker.
+- [ ] **HF-05-10** · `PARCIAL` · Limites, cache, timeout e circuit breaker.
 - [ ] **HF-05-11** · `A-VALIDAR` · Retry com jitter e backoff.
 - [ ] **HF-05-12** · `A-VALIDAR` · Prioridades, ativação, desativação e teste de ligação.
 - [ ] **HF-05-13** · `A-VALIDAR` · Relatório de estado de fornecedores.
 - [ ] **HF-05-14** · `A-VALIDAR` · Credenciais por fornecedor e isolamento de contas.
-- [ ] **HF-05-15** · `A-VALIDAR` · Stremio behaviorHints filename e bytes.
+- [ ] **HF-05-15** · `PARCIAL` · Stremio behaviorHints filename e bytes.
 - [ ] **HF-05-16** · `A-VALIDAR` · Validar manifest, stream, meta, catalog, subtitles e negociação de capacidades.
 - [ ] **HF-05-17** · `A-VALIDAR` · Configurações customizadas de add-ons sem regressão por URLs parametrizados.
 
@@ -257,7 +257,7 @@ Prioridade base: **P1**. Dependências de fase: 00.
 - [ ] **HF-10-06** · `A-VALIDAR` · Design tokens e componentes reutilizáveis.
 - [ ] **HF-10-07** · `A-VALIDAR` · Temas premium e contrastes.
 - [ ] **HF-10-08** · `A-VALIDAR` · Identidade sonora opcional licenciada.
-- [ ] **HF-10-09** · `A-VALIDAR` · Motion guidelines e reduced motion.
+- [ ] **HF-10-09** · `PARCIAL` · Motion guidelines e reduced motion.
 - [ ] **HF-10-10** · `A-VALIDAR` · Assets 4K/TV, banner e tamanhos exigidos pela plataforma.
 - [ ] **HF-10-11** · `A-VALIDAR` · Documentar design system e licenças dos assets.
 - [ ] **HF-10-12** · `A-VALIDAR` · Auditar referências visuais fornecidas sem copiar indiscriminadamente.
@@ -268,20 +268,20 @@ Prioridade base: **P1**. Dependências de fase: 04,10.
 
 **Gate de aceitação:** Fluxos principais testados em ecrãs pequenos, grandes, landscape e acessibilidade, sem sobreposição do sistema.
 
-- [ ] **HF-11-01** · `A-VALIDAR` · Home cinematográfica com fontes reais e destaque em português.
+- [ ] **HF-11-01** · `PARCIAL` · Home cinematográfica com fontes reais e destaque em português.
 - [ ] **HF-11-02** · `A-VALIDAR` · Carrosséis inteligentes e transição cartaz-detalhe.
 - [ ] **HF-11-03** · `A-VALIDAR` · Detalhes filmes, séries e temporadas.
 - [ ] **HF-11-04** · `A-VALIDAR` · Redesign TV ao vivo e leitor.
 - [ ] **HF-11-05** · `A-VALIDAR` · Pesquisa, biblioteca e transferências.
 - [ ] **HF-11-06** · `A-VALIDAR` · Definições e gestão de fontes.
 - [ ] **HF-11-07** · `A-VALIDAR` · Onboarding e emparelhamento.
-- [ ] **HF-11-08** · `A-VALIDAR` · Estados vazios, loading, skeleton e erros recuperáveis.
+- [ ] **HF-11-08** · `PARCIAL` · Estados vazios, loading, skeleton e erros recuperáveis.
 - [ ] **HF-11-09** · `A-VALIDAR` · Microinterações, feedback háptico e animações.
 - [ ] **HF-11-10** · `A-VALIDAR` · Profundidade e efeitos 3D seletivos.
 - [ ] **HF-11-11** · `A-VALIDAR` · Layouts tablet e landscape próprios.
-- [ ] **HF-11-12** · `A-VALIDAR` · Edge-to-edge e insets corretos.
-- [ ] **HF-11-13** · `A-VALIDAR` · Navegação acessível, TalkBack e fontes grandes.
-- [ ] **HF-11-14** · `A-VALIDAR` · Reduced motion e desempenho em equipamentos modestos.
+- [ ] **HF-11-12** · `PARCIAL` · Edge-to-edge e insets corretos.
+- [ ] **HF-11-13** · `PARCIAL` · Navegação acessível, TalkBack e fontes grandes.
+- [ ] **HF-11-14** · `PARCIAL` · Reduced motion e desempenho em equipamentos modestos.
 - [ ] **HF-11-15** · `A-VALIDAR` · Listas com diff incremental e estado restaurável.
 
 ## Fase 12 — Android TV e Roku Next Generation
@@ -365,18 +365,18 @@ Prioridade base: **P0**. Dependências de fase: 01.
 **Gate de aceitação:** Artefactos identificados por SHA, assinatura e versão; nenhuma atualização destrutiva ou publicação não validada.
 
 - [x] **HF-16-01** · `CONCLUÍDO` · Auditar UpdateWorker e atualizador existente.
-- [ ] **HF-16-02** · `A-VALIDAR` · Manifesto de versões autenticado e verificável.
-- [ ] **HF-16-03** · `A-VALIDAR` · Atualização Android via canal permitido e confirmação do utilizador.
+- [ ] **HF-16-02** · `PARCIAL` · Manifesto de versões autenticado e verificável.
+- [ ] **HF-16-03** · `PARCIAL` · Atualização Android via canal permitido e confirmação do utilizador.
 - [ ] **HF-16-04** · `A-VALIDAR` · Atualização Roku por mecanismo suportado; distinguir ZIP de sideload e loja.
 - [ ] **HF-16-05** · `PARCIAL` · Verificação de checksum e certificado.
 - [ ] **HF-16-06** · `PARCIAL` · Preservar applicationId e assinatura original.
-- [ ] **HF-16-07** · `A-VALIDAR` · Histórico de alterações dentro da app.
-- [ ] **HF-16-08** · `A-VALIDAR` · Notas de versão e canais teste/estável.
-- [ ] **HF-16-09** · `A-VALIDAR` · Recuperação de falhas e rollback compatível.
+- [ ] **HF-16-07** · `PARCIAL` · Histórico de alterações dentro da app.
+- [ ] **HF-16-08** · `PARCIAL` · Notas de versão e canais teste/estável.
+- [ ] **HF-16-09** · `PARCIAL` · Recuperação de falhas e rollback compatível.
 - [ ] **HF-16-10** · `PARCIAL` · Build reproduzível e dependências fixadas.
 - [ ] **HF-16-11** · `PARCIAL` · Gerar APK e ZIP com manifesto de evidências.
-- [ ] **HF-16-12** · `A-VALIDAR` · Não expor token GitHub privado na aplicação.
-- [ ] **HF-16-13** · `A-VALIDAR` · Validar versionCode monotónico em pipelines independentes.
+- [ ] **HF-16-12** · `PARCIAL` · Não expor token GitHub privado na aplicação.
+- [ ] **HF-16-13** · `PARCIAL` · Validar versionCode monotónico em pipelines independentes.
 
 ## Fase 17 — Performance Engineering
 
