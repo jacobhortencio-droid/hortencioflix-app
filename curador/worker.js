@@ -530,6 +530,7 @@ function landing() {
 // «Continuar a ver», episódios vistos, títulos acabados e os que tiraste da lista. Nada de chaves nem contas.
 
 const SYNC_ID = /^[A-Za-z0-9_-]{20,64}$/;
+const WATCH_MAX_RANGE_SPAN = 500;
 
 export function syncMerge(state, inc, now) {
   const st = {
@@ -581,13 +582,12 @@ export function rokuToIds(arr) {
   for (const o of arr) {
     if (!o || typeof o.m !== "string") continue;
     for (const part of String(o.e || "").split(",")) {
-      const c = part.indexOf(":");
-      if (c <= 0) continue;
-      const season = parseInt(part.slice(0, c), 10);
-      const ab = part.slice(c + 1).split("-").map((x) => parseInt(x, 10)).filter((x) => !isNaN(x));
-      if (isNaN(season) || !ab.length) continue;
-      const from = ab[0], to = ab.length > 1 ? ab[1] : ab[0];
-      if (to - from > 500) continue;
+      const match = /^(\d+):(\d+)(?:-(\d+))?$/.exec(part);
+      if (!match) continue;
+      const season = Number(match[1]);
+      const from = Number(match[2]);
+      const to = Number(match[3] ?? match[2]);
+      if (![season, from, to].every(Number.isSafeInteger) || to < from || to - from > WATCH_MAX_RANGE_SPAN) continue;
       for (let e = from; e <= to; e++) out.push(`${o.m}:${season}:${e}`);
     }
   }
@@ -600,10 +600,11 @@ export function idsToRoku(ids, limit) {
   for (let i = ids.length - 1; i >= 0; i--) {
     const p = ids[i].split(":");
     if (p.length !== 3) continue;
+    if (!/^\d+$/.test(p[1]) || !/^\d+$/.test(p[2])) continue;
+    const sn = Number(p[1]), ep = Number(p[2]);
+    if (!Number.isSafeInteger(sn) || !Number.isSafeInteger(ep)) continue;
     if (!by.has(p[0])) { if (by.size >= limit) continue; by.set(p[0], new Map()); }
     const s = by.get(p[0]);
-    const sn = parseInt(p[1], 10), ep = parseInt(p[2], 10);
-    if (isNaN(sn) || isNaN(ep)) continue;
     if (!s.has(sn)) s.set(sn, new Set());
     s.get(sn).add(ep);
   }
@@ -614,7 +615,7 @@ export function idsToRoku(ids, limit) {
       const list = [...eps].sort((a, b) => a - b);
       let a = list[0], prev = list[0];
       for (let i = 1; i <= list.length; i++) {
-        if (i < list.length && list[i] === prev + 1) { prev = list[i]; continue; }
+        if (i < list.length && list[i] === prev + 1 && list[i] - a <= WATCH_MAX_RANGE_SPAN) { prev = list[i]; continue; }
         parts.push(`${sn}:${a === prev ? a : a + "-" + prev}`);
         if (i < list.length) { a = list[i]; prev = list[i]; }
       }
