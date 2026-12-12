@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - 'security/**'
+      # PR #1 already validates its integration with the base branch.
+      - '!security/hortencioflix-recovery'
     paths:
       - 'app/**'
       - 'roku/**'

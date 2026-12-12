@@ -13,6 +13,7 @@ internal class ReleaseStaging(
 ) {
     private val reference = File(directory, "ready-release.json")
     private val apkName = Regex("update-[0-9]+-[a-f0-9]{64}\\.apk")
+    private val partialName = Regex("update-[0-9]+-[a-f0-9]{64}\\.partial\\.apk")
 
     fun ready(): StagedUpdate? {
         val release = readReference() ?: return null
@@ -30,13 +31,22 @@ internal class ReleaseStaging(
         if (previous != null && !release.canReplaceStaged(previous)) return null
 
         val apk = apkFile(release)
-        val partial = File(directory, "download.partial.apk")
+        val partial = File(directory, apk.nameWithoutExtension + ".partial.apk")
         val nextReference = File(directory, "ready-release.partial")
         try {
+            directory.listFiles()?.forEach {
+                if (it != partial && partialName.matches(it.name)) it.delete()
+            }
+            File(directory, "download.partial.apk").delete()
             if (isValid(release, apk)) {
+                partial.delete()
                 if (previous?.envelope == release.envelope) return apk.takeUnless { onlyNew }
             } else {
-                if (!download(partial) || !isValid(release, partial)) return null
+                if (!download(partial)) return null
+                if (!isValid(release, partial)) {
+                    partial.delete()
+                    return null
+                }
                 checkActive()
                 if (!partial.renameTo(apk)) return null
             }
@@ -56,7 +66,6 @@ internal class ReleaseStaging(
             }
             return apk
         } finally {
-            partial.delete()
             nextReference.delete()
         }
     }

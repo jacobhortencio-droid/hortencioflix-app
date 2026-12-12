@@ -63,10 +63,19 @@ class ReleaseManifestTest {
 
         assertNotNull(stage(old, oldBytes, true))
         assertNull(stage(next, newBytes.copyOf(1), false))
+        val partial = folder.root.listFiles()!!.single { it.name.endsWith(".partial.apk") }
+        assertArrayEquals(newBytes.copyOf(1), partial.readBytes())
         assertNull(stage(next, oldBytes, true))
         assertEquals(137, staging.ready()!!.release.androidVersionCode)
-        assertFalse(folder.root.resolve("download.partial.apk").exists())
-        assertNotNull(stage(next, newBytes, true))
+        assertFalse(partial.exists())
+        assertNull(stage(next, newBytes.copyOf(1), false))
+        assertNotNull(staging.stage(next, onlyNew = false, checkActive = {}) {
+            assertEquals(partial, it)
+            assertArrayEquals(newBytes.copyOf(1), it.readBytes())
+            it.appendBytes(newBytes.copyOfRange(1, newBytes.size))
+            true
+        })
+        assertFalse(partial.exists())
         assertEquals(138, staging.ready()!!.release.androidVersionCode)
         assertNull(stage(old, oldBytes, true))
         assertArrayEquals(newBytes, staging.ready()!!.file.readBytes())

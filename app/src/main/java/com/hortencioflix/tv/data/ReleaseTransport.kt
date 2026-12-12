@@ -2,9 +2,11 @@ package com.hortencioflix.tv.data
 
 import android.content.Context
 import com.hortencioflix.tv.R
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.ByteString.Companion.toByteString
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.cert.CertificateFactory
@@ -45,22 +47,60 @@ internal object ReleaseTransport {
         target: File,
         checkActive: () -> Unit = {},
         onProgress: (Int) -> Unit = {},
+        resume: Boolean = false,
     ): Boolean {
         val base = origin(release.channel) ?: return false
-        val request = Request.Builder().url("$base${artifact.file}?release=${release.commit}")
-            .header("Accept-Encoding", "identity").build()
+        return transfer(client, "$base${artifact.file}?release=${release.commit}", artifact, target, resume, checkActive, onProgress)
+    }
+
+    internal fun transfer(
+        client: OkHttpClient,
+        url: String,
+        artifact: ReleaseArtifact,
+        target: File,
+        resume: Boolean,
+        checkActive: () -> Unit = {},
+        onProgress: (Int) -> Unit = {},
+    ): Boolean {
         return try {
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return false
+            checkActive()
+            var offset = if (resume) target.length() else 0
+            if (offset >= artifact.size) {
+                if (offset == artifact.size.toLong() && artifact.matches(target)) return true
+                target.delete()
+                offset = 0
+            }
+            val request = Request.Builder().url(url)
+                .header("Accept-Encoding", "identity")
+            if (offset > 0) request.header("Range", "bytes=$offset-")
+            client.newCall(request.build()).execute().use { response ->
+                when {
+                    response.code == 200 -> offset = 0
+                    response.code == 206 && offset > 0 -> {
+                        if (response.header("Content-Range") != "bytes $offset-${artifact.size - 1}/${artifact.size}") return false
+                    }
+                    else -> return false
+                }
+                if (response.header("Content-Encoding")?.equals("identity", ignoreCase = true) == false) return false
                 val body = response.body ?: return false
                 val length = body.contentLength()
-                if (length >= 0 && length != artifact.size.toLong()) return false
+                if (length >= 0 && length != artifact.size - offset) return false
                 val digest = MessageDigest.getInstance("SHA-256")
-                var total = 0
+                val buffer = ByteArray(64 * 1024)
+                if (offset > 0) target.inputStream().use { prefix ->
+                    var remaining = offset
+                    while (remaining > 0) {
+                        checkActive()
+                        val n = prefix.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
+                        if (n <= 0) return false
+                        digest.update(buffer, 0, n)
+                        remaining -= n
+                    }
+                }
+                var total = offset
                 var lastPct = -1
                 body.byteStream().use { input ->
-                    target.outputStream().use { output ->
-                        val buffer = ByteArray(64 * 1024)
+                    FileOutputStream(target, offset > 0).use { output ->
                         while (true) {
                             checkActive()
                             val n = input.read(buffer)
@@ -75,9 +115,13 @@ internal object ReleaseTransport {
                                 onProgress(pct)
                             }
                         }
-                        if (total != artifact.size || digest.digest().toByteString().hex() != artifact.sha256) return false
+                        if (total != artifact.size.toLong()) return false
                         output.fd.sync()
                     }
+                }
+                if (digest.digest().toByteString().hex() != artifact.sha256) {
+                    target.delete()
+                    return false
                 }
                 true
             }
