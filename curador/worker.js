@@ -562,6 +562,28 @@ const MAX_EXPANDED_HISTORY_CHARS = 2 * 1024 * 1024;
 
 class SyncHistoryLimitError extends Error {}
 
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function readSyncState(value) {
+  if (!isRecord(value)) throw new Error("estado inválido");
+  const { progress = [], watched = [], done = {}, hidden = {}, updated = 0 } = value;
+  const validTimes = (map) => isRecord(map) && Object.values(map).every(Number.isSafeInteger);
+  if (!Array.isArray(progress) || !progress.every((item) => isRecord(item) && typeof item.m === "string" && item.m) ||
+      !Array.isArray(watched) || !watched.every((id) => typeof id === "string") ||
+      !validTimes(done) || !validTimes(hidden) || !Number.isSafeInteger(updated)) {
+    throw new Error("estado inválido");
+  }
+  return { progress, watched, done, hidden, updated };
+}
+
+function sameSyncContent(previous, next) {
+  return previous.watched.length === next.watched.length &&
+    previous.watched.every((id, i) => id === next.watched[i]) &&
+    ["progress", "done", "hidden"].every((field) => JSON.stringify(previous[field]) === JSON.stringify(next[field]));
+}
+
 export function syncMerge(state, inc, now) {
   const incomingWatched = Array.isArray(inc.watched) ? inc.watched : [];
   if (incomingWatched.length > MAX_SYNC_INPUT_WATCHED) throw new SyncHistoryLimitError();
@@ -569,9 +591,9 @@ export function syncMerge(state, inc, now) {
 
   const st = {
     progress: Array.isArray(state.progress) ? state.progress : [],
-    watched: Array.isArray(state.watched) ? state.watched : [],
-    done: state.done && typeof state.done === "object" ? state.done : {},
-    hidden: state.hidden && typeof state.hidden === "object" ? state.hidden : {},
+    watched: Array.isArray(state.watched) ? [...state.watched] : [],
+    done: Object.assign(Object.create(null), state.done),
+    hidden: Object.assign(Object.create(null), state.hidden),
   };
   // acabados / retirados (com a hora a que isso aconteceu)
   for (const m of (Array.isArray(inc.done) ? inc.done : [])) if (typeof m === "string" && m && !st.done[m]) st.done[m] = now;
@@ -685,31 +707,41 @@ async function cloudSync(request, id, env) {
     response.headers.set("Allow", "GET, POST, OPTIONS");
     return response;
   }
+  let incoming;
+  if (request.method === "POST") {
+    try { incoming = JSON.parse(await readBoundedText(request, MAX_SYNC_BYTES)); }
+    catch { return json({ ok: false, error: "dados inválidos" }, 400); }
+    const listFields = ["progress", "watched", "watchedRoku", "done", "hidden"];
+    if (!isRecord(incoming) || listFields.some((field) => incoming[field] != null && !Array.isArray(incoming[field]))) {
+      return json({ ok: false, error: "dados inválidos" }, 400);
+    }
+  }
   const key = "s:" + id;
   const url = new URL(request.url);
   const device = url.searchParams.get("d") === "roku" ? "roku" : "android";
-  let st = {};
+  let st;
   try {
-    st = JSON.parse((await env.SYNC.get(key)) || "{}");
-    if (!st || typeof st !== "object" || Array.isArray(st)) throw new Error("estado inválido");
+    const stored = await env.SYNC.get(key);
+    st = readSyncState(stored == null ? {} : JSON.parse(stored));
   } catch {
     // Never overwrite existing progress after a storage read failure.
     return json({ ok: false, error: "sincronização temporariamente indisponível" }, 503);
   }
-  if (request.method === "POST") {
-    let inc = {};
-    try { inc = JSON.parse(await readBoundedText(request, MAX_SYNC_BYTES)); } catch (e) { return json({ ok: false, error: "dados inválidos" }, 400); }
-    if (!inc || typeof inc !== "object" || Array.isArray(inc)) return json({ ok: false, error: "dados inválidos" }, 400);
+  if (incoming) {
+    let merged;
     try {
-      st = syncMerge(st, inc, Math.floor(Date.now() / 1000));
+      merged = syncMerge(st, incoming, Math.floor(Date.now() / 1000));
     } catch (error) {
       if (error instanceof SyncHistoryLimitError) return json({ ok: false, error: "histórico excede o limite" }, 413);
       throw error;
     }
-    try {
-      await env.SYNC.put(key, JSON.stringify(st));
-    } catch {
-      return json({ ok: false, error: "sincronização temporariamente indisponível" }, 503);
+    if (!sameSyncContent(st, merged)) {
+      try {
+        await env.SYNC.put(key, JSON.stringify(merged));
+      } catch {
+        return json({ ok: false, error: "sincronização temporariamente indisponível" }, 503);
+      }
+      st = merged;
     }
   }
   return json(syncView(st, device));

@@ -249,6 +249,9 @@ assert.equal(r.status, 400);
   assert.equal(st.progress.length, 1);                    // acabado sai da lista
   st = syncMerge(st, { progress: [{ m: "tt2", v: "tt2:1:2", t: 9, a: 2000 }] }, 2001);
   assert.equal(st.progress.length, 2);                    // visto de novo depois: volta
+  const original = JSON.stringify(st);
+  syncMerge(st, { hidden: ["tt1"], watched: ["tt7:1:1"] }, 2002);
+  assert.equal(JSON.stringify(st), original);             // a fusão é preparada antes da escrita
   // nome «null» vindo de um aparelho: limpo, e completado pelo outro lado mesmo que seja mais antigo
   let n1 = syncMerge({}, { progress: [{ m: "tt7", v: "tt7:1:1", t: 5, a: 50, n: "null", p: null }] }, 1);
   assert.equal(n1.progress[0].n, "");
@@ -328,23 +331,54 @@ assert.equal(r.status, 400);
   assert.equal(writes, 0);
   r = await worker.fetch(new Request(syncUrl), broken, ctx);
   assert.equal(r.status, 503);
-  const invalidState = { SYNC: {
-    async get() { return "null"; },
-    async put() { writes++; }
-  }};
-  r = await worker.fetch(new Request(syncUrl, {method: "POST", body: "{}"}), invalidState, ctx);
-  assert.equal(r.status, 503);
+  const malformedStates = ["", "null", '{"progress":{}}', '{"watched":[null]}', '{"hidden":[]}', '{"done":{"tt2":"sem data"}}'];
+  for (const stored of malformedStates) {
+    const invalidState = { SYNC: {
+      async get() { return stored; },
+      async put() { writes++; }
+    }};
+    for (const init of [{}, {method: "POST", body: '{"done":["tt2"]}'}]) {
+      r = await worker.fetch(new Request(bearerUrl, {...init,headers:{Authorization:"Bearer " + id}}), invalidState, ctx);
+      assert.equal(r.status, 503);
+      assert.equal(r.headers.get("Cache-Control"), "no-store");
+    }
+  }
   assert.equal(writes, 0);
-  for (const body of ["null", "[]", "42", "invalid"]) {
-    r = await worker.fetch(new Request(syncUrl, {method: "POST", body}), env, ctx);
+  const readsBeforeInvalid = reads;
+  for (const body of ["null", "[]", "42", "invalid", '{"watched":{}}']) {
+    r = await worker.fetch(new Request(syncUrl, {method: "POST", body}), broken, ctx);
     assert.equal(r.status, 400);
   }
+  assert.equal(reads, readsBeforeInvalid);
   const writeFailure = { SYNC: {
     async get() { return "{}"; },
     async put() { throw new Error("write unavailable"); }
   }};
-  r = await worker.fetch(new Request(syncUrl, {method: "POST", body: "{}"}), writeFailure, ctx);
+  r = await worker.fetch(new Request(syncUrl, {method: "POST", body: '{"watched":["tt3:1:1"]}'}), writeFailure, ctx);
   assert.equal(r.status, 503);
+
+  let saved = null, mutations = 0;
+  const tracked = { SYNC: {
+    async get() { return saved; },
+    async put(key, value) { saved = value; mutations++; }
+  }};
+  const post = (data) => worker.fetch(new Request(syncUrl, {method:"POST",body:JSON.stringify(data)}), tracked, ctx);
+  r = await post({});
+  assert.equal(r.status, 200);
+  assert.equal(mutations, 0);
+  const progress = { m:"tt3", t:10, a:1 };
+  r = await post({watched:["tt3:1:1"],progress:[progress],done:["tt2"]});
+  assert.equal(r.status, 200);
+  assert.equal(mutations, 1);
+  const savedOnce = saved;
+  const first = await r.json();
+  r = await post({watched:["tt3:1:1"],progress:[progress],done:["tt2"]});
+  assert.deepEqual(await r.json(), first);
+  assert.equal(saved, savedOnce);
+  assert.equal(mutations, 1);
+  r = await post({watchedRoku:[{m:"tt3",e:"1:1-2"}]});
+  assert.deepEqual((await r.json()).watched, ["tt3:1:1","tt3:1:2"]);
+  assert.equal(mutations, 2);
 }
 clearInterval(keep);
 // «⚡ pronto» segundo o add-on, mas o TorBox não tem: passa a por descarregar

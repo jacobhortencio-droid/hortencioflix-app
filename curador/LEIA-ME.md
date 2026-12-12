@@ -4,7 +4,10 @@ Servidor pequeno (Cloudflare Workers, gratuito) que junta as fontes de todos os 
 pede a todos em paralelo, tira repetidos, confirma no TorBox o que já está pronto e torna jogáveis pelo
 TorBox as fontes «só torrent». O resultado fica 10 min em cache.
 
-Não guarda nada: a lista de add-ons e a chave TorBox vão no endereço de cada pedido, que só as tuas apps conhecem.
+A configuração legada envia a lista de add-ons e a chave TorBox no endereço do
+pedido. Trata esse endereço como uma credencial. Com o binding `SYNC` ativo, o
+Curador guarda no Workers KV o progresso, os episódios vistos e os títulos
+concluídos ou retirados de «Continuar a ver», por código da casa.
 
 ## Publicar (uma vez)
 1. Cria uma conta gratuita em https://dash.cloudflare.com
@@ -22,3 +25,11 @@ Android: *Definições › Fontes curadas* → cola o endereço → *Testar agor
 
 ## Testes
 `node curador/test.mjs` (sem rede).
+
+### Sincronização
+
+Android e Roku podem consultar ou enviar um histórico sem alterações sem consumir
+uma escrita no KV. O campo `updated` indica a última alteração guardada. Um pedido
+com estrutura inválida recebe HTTP 400. Um estado guardado ilegível ou inválido
+recebe HTTP 503 e preserva a cópia no KV. A consistência entre escritas concorrentes
+continua sujeita ao modelo de consistência eventual do Workers KV.
