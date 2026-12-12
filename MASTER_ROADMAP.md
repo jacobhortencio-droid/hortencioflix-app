@@ -120,7 +120,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,02.
 - [ ] **HF-03-16** · `A-VALIDAR` · Mini-player.
 - [ ] **HF-03-17** · `A-VALIDAR` · Multiview condicionado a hardware e sessões permitidas.
 - [ ] **HF-03-18** · `A-VALIDAR` · Gravação apenas autorizada.
-- [ ] **HF-03-19** · `A-VALIDAR` · Ordenação e filtros persistentes.
+- [ ] **HF-03-19** · `PARCIAL` · Ordenação e filtros persistentes. Android: país e tipo guardados por lista; validar retorno, arranque a frio e mudança de lista.
 - [ ] **HF-03-20** · `A-VALIDAR` · Canais indisponíveis e diagnóstico.
 - [ ] **HF-03-21** · `A-VALIDAR` · Modos desporto e notícias.
 - [ ] **HF-03-22** · `A-VALIDAR` · TimeGrid Roku com janelas paginadas.
@@ -293,7 +293,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 
 - [ ] **HF-12-01** · `PARCIAL` · Layout próprio de TV, overscan e 4K assets.
 - [ ] **HF-12-02** · `PARCIAL` · D-pad completo, foco e animações de foco.
-- [ ] **HF-12-03** · `A-VALIDAR` · Memorizar posição e filtros ao regressar.
+- [ ] **HF-12-03** · `PARCIAL` · Memorizar posição e filtros ao regressar. Android tem persistência por lista; posição e paridade TV/Roku ainda por validar.
 - [ ] **HF-12-04** · `A-VALIDAR` · Carrosséis e menu lateral.
 - [ ] **HF-12-05** · `A-VALIDAR` · Detalhe, temporadas e leitor para comando.
 - [ ] **HF-12-06** · `A-VALIDAR` · Zapping e OSD.

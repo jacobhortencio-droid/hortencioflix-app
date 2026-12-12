@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 spec = importlib.util.spec_from_file_location(
@@ -35,6 +36,17 @@ class AndroidCatalogSmokeTests(unittest.TestCase):
             with phone.temporary_immersive_confirmation():
                 self.fail("scenario must not run with unverified settings")
         phone.shell.assert_called_with("settings delete secure immersive_mode_confirmations")
+
+    def test_aborts_on_anr_and_preserves_ui_evidence(self):
+        phone = self.phone("")
+        phone.adb = Mock(return_value=b'<hierarchy><node resource-id="android:id/aerr_close"/></hierarchy>')
+        phone.save_ui_failure = Mock()
+        with TemporaryDirectory() as output:
+            phone.output = Path(output)
+            with self.assertRaisesRegex(RuntimeError, "Android displayed an ANR"):
+                phone.await_node("btn_play")
+            self.assertIn(b"aerr_close", (phone.output / "last-window.xml").read_bytes())
+        phone.save_ui_failure.assert_called_once_with()
 
     def test_frame_detector_still_rejects_a_dimmed_or_black_frame(self):
         for color, expected in (((41, 238, 58), True), ((28, 113, 29), False), ((0, 0, 0), False)):

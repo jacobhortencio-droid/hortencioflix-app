@@ -15,6 +15,7 @@ import com.hortencioflix.tv.data.ChannelGroup
 import com.hortencioflix.tv.data.Epg
 import com.hortencioflix.tv.data.Http
 import com.hortencioflix.tv.data.Iptv
+import com.hortencioflix.tv.data.IptvFilterSelection
 import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.Session
 import kotlinx.coroutines.CancellationException
@@ -65,6 +66,7 @@ class IptvActivity : BaseActivity() {
     private var regions: Map<String, String> = emptyMap()
     private var kindFilter: ChannelFacets.Kind? = null
     private var preferredKind: ChannelFacets.Kind? = null
+    private var preferredRegion = ""
     private var regionFilter = ""
     private var filterScope = ""
     private var typeKinds: List<ChannelFacets.Kind?> = emptyList()
@@ -341,6 +343,9 @@ class IptvActivity : BaseActivity() {
         normNames = emptyList()
         kinds = emptyMap()
         regions = emptyMap()
+        regionCounts = emptyList()
+        kindFilter = null
+        regionFilter = ""
         typesView.visibility = View.GONE
         btnRegion?.visibility = View.GONE
         val snapshot = allChannels
@@ -468,7 +473,7 @@ class IptvActivity : BaseActivity() {
         regionCounts = counts.entries.sortedByDescending { it.value }.map { it.key to it.value }
         // só vale a pena quando a lista mistura países e a maior parte dos canais diz de onde é
         val useful = !showingFavs && allChannels.size >= 30 && regionCounts.size >= 2 && known * 5 >= allChannels.size
-        if (!useful || (regionFilter.isNotEmpty() && regionFilter !in counts)) regionFilter = ""
+        regionFilter = IptvFilterSelection.activeRegion(preferredRegion, useful, counts.keys)
         b.visibility = if (useful) View.VISIBLE else View.GONE
         b.text = if (regionFilter.isEmpty()) "País" else ChannelFacets.regionLabel(regionFilter)
         b.isSelected = regionFilter.isNotEmpty()
@@ -476,13 +481,14 @@ class IptvActivity : BaseActivity() {
 
     private fun regionMenu() {
         val scope = filterScope
+        val choices = regionCounts
         val num = { n: Int -> com.hortencioflix.tv.data.Text.num(n) }
         val labels = listOf("Todos os países  (" + num(allChannels.size) + ")") +
-            regionCounts.map { (if (it.first == regionFilter) "✓ " else "") + ChannelFacets.regionLabel(it.first) + "  (" + num(it.second) + ")" }
+            choices.map { (if (it.first == regionFilter) "✓ " else "") + ChannelFacets.regionLabel(it.first) + "  (" + num(it.second) + ")" }
         choiceDialog("País ou língua", labels) { w ->
-            if (scope.isEmpty() || scope != filterScope) return@choiceDialog
-            regionFilter = if (w == 0) "" else regionCounts.getOrNull(w - 1)?.first ?: ""
-            Prefs.put("iptvRegion:$scope", regionFilter)
+            if (scope.isEmpty() || scope != filterScope || choices !== regionCounts) return@choiceDialog
+            preferredRegion = if (w == 0) "" else choices.getOrNull(w - 1)?.first ?: return@choiceDialog
+            Prefs.put("iptvRegion:$scope", preferredRegion)
             onFacetsChanged()
         }
     }
@@ -569,6 +575,7 @@ class IptvActivity : BaseActivity() {
         filterScope = ""
         preferredKind = null
         kindFilter = null
+        preferredRegion = ""
         regionFilter = ""
         val favs = Prefs.favoriteChannels()
         listName.text = "★ Favoritos"
@@ -591,6 +598,7 @@ class IptvActivity : BaseActivity() {
         filterScope = ""
         preferredKind = null
         kindFilter = null
+        preferredRegion = ""
         regionFilter = ""
         listName.text = name
         status.text = "A carregar lista…"
@@ -672,7 +680,7 @@ class IptvActivity : BaseActivity() {
             val storedKind = Prefs.str("iptvKind:$filterScope")
             preferredKind = ChannelFacets.Kind.values().firstOrNull { it.name == storedKind }
             val legacyRegion = Prefs.str("iptvRegion:" + Integer.toHexString(url.hashCode()))
-            regionFilter = Prefs.str("iptvRegion:$filterScope", legacyRegion)
+            preferredRegion = Prefs.str("iptvRegion:$filterScope", legacyRegion)
             Prefs.put("iptvLast", url)
             Prefs.put("iptvLastName", name)
             val total = parsed.first().channels.size

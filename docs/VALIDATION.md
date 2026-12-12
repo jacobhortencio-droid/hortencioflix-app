@@ -106,3 +106,15 @@ a confirmação de modo imersivo apenas no emulador descartável e restaura o
 valor ao sair, mesmo em caso de falha. O teste continua a exigir o leitor em
 primeiro plano e fotogramas verdes com o limiar original. Sem edição do leitor,
 sem assinatura ou publicação e sem aceite em hardware nesta etapa.
+
+A [reexecução mobile do commit 7d13e1f](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48985458566)
+falhou antes do leitor: o [artefacto](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48985458566/artifacts/16621482381)
+mostra o diálogo de app sem resposta no XML, depois de tocar em «Ver detalhes».
+A causa do ANR não está determinada. O smoke recolhe agora a captura, log e
+último ANR nesse ponto, não aceita o diálogo e prepara modo imersivo só no leitor.
+
+HF-03-05/19, HF-12-03: o Android passa a manter a escolha de país em memória
+se o filtro estiver temporariamente indisponível, reaplicando-a assim que o
+país voltar. Um resultado antigo do seletor não pode regravar a escolha depois
+de os países serem atualizados. Cobertura do seletor ativo em JVM; aceitação do
+fluxo completo (voltar, recriar, reabrir e trocar de listas) ainda pendente.

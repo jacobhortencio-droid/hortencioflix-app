@@ -219,6 +219,14 @@ class MobileEmulator:
             else:
                 self.run_as_app(f"rm -f {PREFS_FILE}")
 
+    def save_ui_failure(self):
+        self.capture("ui-failure")
+        (self.output / "ui-activities.txt").write_text(self.shell("dumpsys activity activities"))
+        (self.output / "ui-logcat.txt").write_bytes(self.adb("logcat", "-d", "-b", "main,system,events", "-t", "2500"))
+        # Input dispatch ANRs are not recorded in the crash buffer.
+        report = self.shell("dumpsys activity lastanr")
+        (self.output / "ui-lastanr.txt").write_text(report)
+
     def await_node(self, resource, text=None, *, prefix=False, evidence=None, timeout=45):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -230,6 +238,9 @@ class MobileEmulator:
                 time.sleep(0.5)
                 continue
             (self.output / "last-window.xml").write_bytes(raw)
+            if any(node.get("resource-id") == "android:id/aerr_close" for node in tree.iter("node")):
+                self.save_ui_failure()
+                raise RuntimeError(f"Android displayed an ANR dialog while waiting for {resource!r}.")
             for node in tree.iter("node"):
                 if not node.get("resource-id", "").endswith(f":id/{resource}"):
                     continue
@@ -240,6 +251,7 @@ class MobileEmulator:
                         self.capture(evidence)
                     return node
             time.sleep(0.5)
+        self.save_ui_failure()
         raise RuntimeError(f"Timed out waiting for {resource!r} with text {text!r}.")
 
     def tap(self, node):
@@ -326,8 +338,9 @@ def run_scenario(phone):
     phone.tap(phone.await_node("btn_play", "Procurar fontes"))
     phone.await_node("src_title", "Fixture H.264", evidence="details-source")
     phone.tap(phone.await_node("sources_close"))
-    phone.tap(phone.await_node("btn_play", "▶ Ver", evidence="details-ready"))
-    phone.await_video_frame()
+    with phone.temporary_immersive_confirmation():
+        phone.tap(phone.await_node("btn_play", "▶ Ver", evidence="details-ready"))
+        phone.await_video_frame()
 
 
 def main():
@@ -344,7 +357,7 @@ def main():
         video = Path(temp) / "test.mp4"
         generate_video(video)
         with serve_fixture(video) as port:
-            with phone.temporary_immersive_confirmation(), phone.temporary_addons(port):
+            with phone.temporary_addons(port):
                 run_scenario(phone)
     print("Android mobile: metadata-only, unreachable and playable catalogues verified. Decoded video frame captured.")
 
