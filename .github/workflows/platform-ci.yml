@@ -125,6 +125,8 @@ jobs:
           if [[ ! -f "$ANDROID_AVD_HOME/hortencioflix.ini" ]]; then
             printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$avd_path" > "$ANDROID_AVD_HOME/hortencioflix.ini"
           fi
+          export ADB_VENDOR_KEYS="$ANDROID_USER_HOME/adbkey"
+          adb keygen "$ADB_VENDOR_KEYS"
           adb start-server
           "$ANDROID_HOME/emulator/emulator" -avd hortencioflix -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > smoke/emulator.txt 2>&1 &
           emulator_pid=$!
