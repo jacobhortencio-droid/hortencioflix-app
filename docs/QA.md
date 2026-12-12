@@ -1,0 +1,28 @@
+# QA e critérios de aceitação
+
+## Comandos baseline (verificar no clone)
+Curador: `node --check curador/worker.js`, `node --check curador/test.mjs`, `node curador/test.mjs` (Node 22). Android: Gradle 8.7, JDK17, SDK34, `gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace`; avaliar `:app:lintDebug`. Roku: BrighterScript com config `rootDir`, `files` e `createPackage:false` conforme Platform CI; fixar versão verificada, executar com exit code real. Não mascarar erros com `|| true`. Confirmar configuração antes de comando; não executar workflow de produção.
+
+## Matriz de testes mínima
+| Área | Casos de aceitação |
+|---|---|
+| Segurança | URLs privadas/redirect, payload grande, credenciais ausentes/erradas, acesso cruzado, rate limit, revogação, logs sem segredos |
+| Sincronização | Android e Roku mesmo histórico; falha de leitura não escreve; concorrência, offline, relógios, tombstones, migração e perfis |
+| Fontes | Xtream com filmes/séries/canais; add-on lento/inválido; quotas, expiração, ausência de fonte e recuperação |
+| Playback | HLS/DASH e contentores suportados; AAC/AC3/EAC3 e codecs por modelo; falha de fonte, troca equivalente, posição, áudio/legendas, fim e próximo episódio |
+| Live TV | filtros persistentes, zapping, agrupamento, EPG timezone/DST/UTF-8/Base64 e catch-up por capacidade real |
+| Offline | modo avião, pausa/retoma, espaço insuficiente, Wi-Fi, expiração autorizada, integridade |
+| UX | ecrãs pequenos/landscape/tablet, insets, D-pad e foco, TalkBack, contraste, fontes grandes, reduced motion, erros e loading |
+| Atualização | package ID, assinatura, versionCode, manifesto, hash, falha de rede, migração e preservação dos dados |
+| Performance | cold/warm start, VST, rebuffer ratio, p50/p95, memória, CPU, rede, frame time e sessões longas |
+
+## Evidência e release gates
+1. Unitários/mocks e contratos aprovados; revisão de diff e segurança.
+2. Compilação debug Android e análise Roku aprovadas; reportar warnings e limitações.
+3. Emulador Android mobile e Android TV: fluxos principais, screenshots, logs. Não chamar a análise estática Roku de emulador.
+4. Hardware real: Android de entrada e moderno, Android TV, Roku de capacidades diferentes. Registar modelo, firmware, rede, versão e caso. Se indisponível, estado NÃO VALIDADO; não inventar resultado.
+5. Release candidate: assinatura original, applicationId, versionCode, versão Roku, checksum SHA-256, SHA commit, testes, changelog e compatibilidade com instalação existente. ZIP Roku é pacote sideload quando aplicável, não necessariamente pacote certificado de loja.
+6. Rollout coordenado: servidor compatível primeiro, clientes depois; avaliar reversão e migração; não publicar automaticamente devido a sucesso isolado.
+
+## Modelo de registo por tarefa
+`HF-ID | SHA | ambiente | dispositivo | comando/caso | esperado | observado | resultado | evidência | risco residual | responsável`. Usar valores reais; não preencher antecipadamente. Baselines de desempenho devem ser medidos antes de definir números-alvo. Repetir medições em condições comparáveis.
