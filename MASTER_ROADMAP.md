@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 12/12/2026** · O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 25 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
+**Atualização de 12/12/2026** · O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 30 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
 
 ## Execução
 
@@ -54,7 +54,7 @@ Prioridade base: **P0**. Dependências de fase: 00.
 - [ ] **HF-01-12** · `A-VALIDAR` · Autorização independente por dispositivo.
 - [ ] **HF-01-13** · `A-VALIDAR` · Revogação e rotação de tokens.
 - [ ] **HF-01-14** · `A-VALIDAR` · Emparelhamento seguro e proteção contra brute force.
-- [ ] **HF-01-15** · `A-VALIDAR` · Consistência de escritas concorrentes e idempotência.
+- [ ] **HF-01-15** · `PARCIAL` · Consistência de escritas concorrentes e idempotência.
 - [ ] **HF-01-16** · `A-VALIDAR` · Cifragem de segredos e proteção de backups.
 - [ ] **HF-01-17** · `A-VALIDAR` · Auditoria OWASP, dependências, exportação e eliminação de dados.
 - [ ] **HF-01-18** · `A-VALIDAR` · Desativar endpoint legado após migração comprovada.
@@ -307,7 +307,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 - [ ] **HF-12-15** · `A-VALIDAR` · Trick play, TimeGrid e legendas do sistema.
 - [ ] **HF-12-16** · `A-VALIDAR` · Baseline Profiles Android quando vantajoso.
 - [ ] **HF-12-17** · `A-VALIDAR` · Avaliar Compose for TV incremental, não reescrita obrigatória.
-- [ ] **HF-12-18** · `A-VALIDAR` · Requisitos de loja, AAB, ABIs e alinhamento nativo se aplicáveis.
+- [ ] **HF-12-18** · `PARCIAL` · Requisitos de loja, AAB, ABIs e alinhamento nativo se aplicáveis.
 - [ ] **HF-12-19** · `A-VALIDAR` · Roku manifest, splash HD/FHD e certificação quando aplicável.
 
 ## Fase 13 — Discovery Engine
@@ -425,14 +425,14 @@ Prioridade base: **P0**. Dependências de fase: 00–18 conforme lote.
 - [ ] **HF-19-03** · `A-VALIDAR` · Testes UI e acessibilidade.
 - [ ] **HF-19-04** · `A-VALIDAR` · Rede instável, offline e recuperação.
 - [ ] **HF-19-05** · `A-VALIDAR` · Concorrência e carga.
-- [ ] **HF-19-06** · `A-VALIDAR` · Segurança e dependências.
+- [ ] **HF-19-06** · `PARCIAL` · Segurança e dependências.
 - [ ] **HF-19-07** · `A-VALIDAR` · Licenças e direitos de conteúdos.
 - [ ] **HF-19-08** · `A-VALIDAR` · Migração de dados, backup e restauro.
 - [ ] **HF-19-09** · `A-VALIDAR` · Atualizações e assinatura.
-- [ ] **HF-19-10** · `A-VALIDAR` · Emulador Android mobile e TV.
+- [ ] **HF-19-10** · `PARCIAL` · Emulador Android mobile e TV.
 - [ ] **HF-19-11** · `A-VALIDAR` · Android real de várias capacidades.
 - [ ] **HF-19-12** · `BLOQUEADO` · Roku real de diferentes modelos.
-- [ ] **HF-19-13** · `A-VALIDAR` · Auditoria final de código e experiência visual.
+- [ ] **HF-19-13** · `PARCIAL` · Auditoria final de código e experiência visual.
 - [ ] **HF-19-14** · `PARCIAL` · Validar critérios e entregar APK/ZIP.
 - [ ] **HF-19-15** · `PARCIAL` · Registar SHA, versões, certificados, checksums e limites dos testes.
 

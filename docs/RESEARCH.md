@@ -12,6 +12,17 @@ acesso ao código. O inventário da branch e a evidência executada estão em
 As capacidades de fornecedores, hardware e lojas continuam sujeitas às
 contas, aos dispositivos e aos canais de distribuição aplicáveis.
 
+### Limites Cloudflare confirmados na documentação oficial
+
+O teto de memória é 128 MB por isolate. O limite de seis ligações por invocação
+aplica-se enquanto se aguardam os cabeçalhos de resposta. A documentação indica
+50 subpedidos externos por invocação no plano gratuito e 10 000 por defeito no
+pago, com cada salto de redirecionamento contabilizado. [Workers Limits](https://developers.cloudflare.com/workers/platform/limits/)
+
+Workers KV limita cada chave a uma escrita por segundo em ambos os planos. O
+plano e os limites aplicados ao Worker em produção ainda precisam de confirmação
+na conta. [KV Limits](https://developers.cloudflare.com/kv/platform/limits/)
+
 ## Proveniência
 - Relatório original Gemini: `research/Auditoria E Roadmap Hortêncioflix.pdf`, 13 páginas, recuperado e incluído. O próprio relatório declara que não conseguiu ler o repositório nem o ROADMAP original. Trata-se de auditoria da arquitetura declarada, não do código.
 - ROADMAP de 14/11/2026 e inspeções GitHub/Actions anteriores: `research/ROADMAP-baseline.md` e `HANDOVER.md`.
