@@ -93,7 +93,12 @@ private fun Activity.allowsBrandMotion(): Boolean {
 
     // Shorten startup only through the normal motion setting. A user-selected
     // slower animation scale must not keep the startup overlay on screen longer.
-    return Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) in .01f..1f
+    val scale = try {
+        Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    } catch (_: SecurityException) {
+        return false
+    }
+    return scale in .01f..1f
 }
 
 private fun Float.interval(start: Float, end: Float): Float = ((this - start) / (end - start)).coerceIn(0f, 1f)
