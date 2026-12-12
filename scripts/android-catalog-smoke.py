@@ -249,6 +249,13 @@ class MobileEmulator:
                     (self.output / "playback.png").write_bytes(png)
                     return
             time.sleep(0.5)
+        # Preserve diagnostic evidence without weakening the rendered-frame assertion.
+        (self.output / "playback-activities.txt").write_text(self.shell("dumpsys activity activities"))
+        (self.output / "playback-logcat.txt").write_bytes(
+            self.adb("logcat", "-d", "-t", "1500", "-s",
+                     "AndroidRuntime", "ExoPlayerImplInternal", "MediaCodec", "MediaCodecVideoRenderer", "LoadTask", "Hortencioflix")
+        )
+        self.capture("playback-failure")
         raise RuntimeError("The player did not display the fixture's green video frame.")
 
 
