@@ -37,7 +37,7 @@ guias, acessibilidade e hardware permanecem pendentes.
   integridade, os scripts referenciados pelos 27 componentes e igualdade com o
   pacote gerado localmente a partir do mesmo commit. [Descarregar ZIP Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48937746922/artifacts/16601505115)
 
-## Limites para distribuição
+## Limites para distribuição na validação histórica
 
 O APK debug tem o mesmo applicationId mas um certificado de teste. Para validar
 uma atualização de produção é necessário um candidato assinado com o certificado
@@ -63,3 +63,20 @@ A verificação leu os manifestos Android dos 34 APK anexados às releases públ
 | HF-10-09, HF-11-01/08/12/13/14 | Estados explícitos no catálogo mobile, destaque acessível, redução de movimento e insets. | Testes do estado do catálogo e validação Android. Redesign completo e QA visual multiplataforma continuam pendentes. |
 
 O relatório de lint de `34857d0` tinha 262 avisos e zero erros. A classificação por categoria é internacionalização (120), correção (65), desempenho (40), acessibilidade (23) e usabilidade (14). Os avisos de dependências desatualizadas indicam trabalho de verificação de dependências. Os dois possíveis leaks, os cinco avisos de interação acessível e os oito usos de locale merecem verificação com testes focados.
+
+## Evidência do commit `e1388b399549fca20dbc4ac6bc7fc8a0bbd54619`
+
+O Platform CI executou 48 testes Android em 12 suites sem falhas e oito testes do pipeline de distribuição. O lint do CI produziu zero erros e 266 avisos. Face a `34857d0`, surgiram seis avisos de atributos de atalhos debug usados a partir da API 25, um de overdraw e um de hierarquia redundante. Foram eliminados dois avisos de descrição de conteúdo, um de invalidação de adaptador e um de texto fixo. [Relatórios Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337/artifacts/16615931844)
+
+A compilação e os testes JVM da variante release também passaram localmente com `-PhfChannel=stable` e `-PhfChannel=beta`, sem recorrer a credenciais de produção.
+
+| Artefacto | Versão e assinatura | SHA-256 |
+|---|---|---|
+| [APK Android de teste](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337/artifacts/16615358120) | 1.9.137-debug, code 1, assinatura debug. O pacote `com.hortencioflix.tv.debug` instala em paralelo com a aplicação principal. | `c801e9c7babb67c2a0607d8a935104dfbbf10d291a705834d78714b97ebcea5c` |
+| [ZIP Roku para sideload](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337/artifacts/16615966707) | 0.22.3, sideload sem assinatura. BrighterScript sem diagnósticos. | `91f260b2cedb525cd543c6bb1d9d56318b6cbd830e8a477a90759fd6502b37c6` |
+
+Os artefactos foram descarregados e verificados de novo. A assinatura e o alinhamento do APK passaram. O ZIP passou a verificação de integridade e é idêntico ao recriado localmente a partir do mesmo commit. Ambos incluem um manifesto de evidências com a versão, o SHA, a branch, o canal e as limitações.
+
+Em `e1388b3`, um teste de integração em repositório Git bare local interrompeu o upload de uma release de teste após dois ficheiros. O script retomou a publicação do mesmo bundle mesmo após o avanço de `main`, preservou o commit do feed e rejeitou a substituição de um manifesto com bytes diferentes. O teste usou referências Git reais locais e uma interface simulada do GitHub Releases. A assinatura e a publicação de produção continuam pendentes. [Execução Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337)
+
+Os dois emuladores Android 14 instalaram o APK do CI e mantiveram a atividade de arranque em primeiro plano sem entradas no registo de falhas. O teste Android TV também enviou comandos direita e esquerda do D-pad. A captura mobile mostrou a barra de navegação acima dos gestos do sistema. Alguns cartazes ainda exibiam o título em vez da imagem no momento da captura. O destaque também mostrava «Ver» num catálogo de metadados antes de confirmar a disponibilidade. O próximo teste de HF-04 deve abrir a aplicação com uma fonte apenas de metadados e confirmar que o destaque não anuncia reprodução. Repetir com uma fonte configurada e confirmar acesso aos títulos que disponibiliza. [Captura mobile](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337/artifacts/16615887191) · [Captura Android TV](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337/artifacts/16616187335)

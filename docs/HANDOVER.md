@@ -58,4 +58,8 @@ Sem APK/ZIP novo validado, sem testes em emulador/hardware real confirmados e se
 
 ## Continuação do versionamento
 
-O máximo público confirmado é Android 135. A configuração reserva 136 para beta, 137 para stable e mantém Roku em sequência própria. O debug instala em paralelo à aplicação principal. O workflow de distribuição é manual no ramo principal e fica em modo candidato por omissão. O primeiro envelope autenticado necessita do certificado e da chave de assinatura já usados na distribuição. Os resultados anteriores dos emuladores em 34857d0 são evidência histórica; consulte a execução de CI deste lote para os artefactos novos.
+O máximo público confirmado é Android 135. A configuração reserva 136 para beta, 137 para stable e mantém Roku em sequência própria. O debug instala em paralelo à aplicação principal. O workflow de distribuição é manual no ramo principal e fica em modo candidato por omissão. O primeiro envelope autenticado necessita da chave de assinatura já usada na distribuição. O PR #1 mantém-se em rascunho. [PR #1](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/1)
+
+Os artefactos de teste, os checksums e o âmbito de cada validação estão no [registo de validação](VALIDATION.md). Para retomar o P0, preparar um candidato de produção sem publicação e validar, numa instalação de referência com o certificado original, a migração de preferências, histórico e perfis. Validar também a atualização Roku em modo de programador num aparelho dedicado. Manter HF-16-13 parcial até completar essas verificações.
+
+Os lotes Curador, XMLTV, reprodução e catálogo mobile já foram integrados. Os limites por pedido do Curador estão cobertos em testes locais e CI. DNS rebinding, credenciais por aparelho, revogação e concorrência distribuída continuam abertos. A grelha de TV e o redesenho Android TV e Roku também permanecem por implementar. Os estados atuais por ID estão no [Master Roadmap](../MASTER_ROADMAP.md).

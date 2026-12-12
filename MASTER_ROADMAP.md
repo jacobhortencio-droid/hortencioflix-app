@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 12/12/2026** · O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 53 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
+**Atualização de 12/12/2026** · A branch de continuidade atual é `security/hortencioflix-recovery`. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 53 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
 
 ## Execução
 
@@ -134,6 +134,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,05.
 - [ ] **HF-04-01** · `A-VALIDAR` · Unificar catálogos configurados IPTV, Xtream, Stremio e Debrid quando suportado.
 - [ ] **HF-04-02** · `PARCIAL` · Importar filmes e séries Xtream existentes.
 - [ ] **HF-04-03** · `A-VALIDAR` · Eliminar catálogo padrão enganador; distinguir descoberta de disponibilidade.
+  - **HF-04-03a** · P1 · Corrigir o destaque mobile de catálogos exclusivamente de metadados. A captura do APK de `e1388b3` mostra «Ver» antes de verificar fontes. Depende da distinção entre metadados e fontes de reprodução em HF-04-01. Validar com uma fonte apenas de metadados e outra com conteúdo reproduzível. [Evidência](docs/VALIDATION.md)
 - [ ] **HF-04-04** · `A-VALIDAR` · Deduplicar IDs e metadados sem fundir edições incompatíveis.
 - [ ] **HF-04-05** · `A-VALIDAR` · Enriquecer metadados por APIs licenciadas.
 - [ ] **HF-04-06** · `A-VALIDAR` · Sinopses e géneros em português.
