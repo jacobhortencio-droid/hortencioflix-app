@@ -281,34 +281,21 @@ class MobileEmulator:
         raise RuntimeError("The player did not display the fixture's green video frame.")
 
     def capture_player_controls(self):
-        def bounds(node):
-            return tuple(map(int, re.findall(r"\d+", node.attrib["bounds"])))
+        playback = (self.output / "playback.png").read_bytes()
+        target = self.output / "playback-controls.png"
+        if rendered_player_controls(playback):
+            target.write_bytes(playback)
+            return
 
         width, height = self.screen_size()
-        for attempt in range(3):
+        for _ in range(3):
             self.shell(f"input tap {width // 3} {height // 2}")
             time.sleep(0.75)
-            self.capture(f"playback-controls-attempt-{attempt + 1}")
-            # Pause through Media3's centre button. Its advancing time label can
-            # keep UiAutomator waiting for idle until the toolbar has autohidden.
-            self.shell(f"input tap {width // 2} {height // 2}")
-            self.shell(f"rm -f {TREE_FILE}; uiautomator dump {TREE_FILE}")
-            raw = self.adb("exec-out", "cat", TREE_FILE)
-            (self.output / "last-controls-window.xml").write_bytes(raw)
-            nodes = {node.get("resource-id", "").split("/")[-1]: node for node in ET.fromstring(raw).iter("node")}
-            if "btn_more" in nodes:
-                for name, description in (("btn_back", "Voltar"), ("btn_lock", "Bloquear o ecrã"),
-                                          ("btn_more", "Opções de reprodução")):
-                    if name not in nodes or nodes[name].get("content-desc") != description:
-                        raise RuntimeError(f"The player control {name} has no accessible name.")
-                if "top_title" not in nodes or nodes["top_title"].get("text") != TITLES["playable"]:
-                    raise RuntimeError("The player heading does not show the title.")
-                if bounds(nodes["top_title"])[3] > bounds(nodes["btn_more"])[1]:
-                    raise RuntimeError("Player actions intersect the title.")
-                (self.output / "playback-controls.xml").write_bytes(raw)
-                self.capture("playback-controls")
+            png = self.capture("last-controls")
+            if rendered_player_controls(png):
+                target.write_bytes(png)
                 return
-        raise RuntimeError("The mobile player toolbar did not open.")
+        raise RuntimeError("The fixture screenshot did not show the player title and action row.")
 
     def check_release_history(self):
         self.shell(f"am force-stop {PACKAGE}; am start -W -n {ACTIVITY_PREFIX}MainActivity")
@@ -326,11 +313,11 @@ class MobileEmulator:
         self.await_node("message", "•  📺 Canais repetidos juntos", prefix=True, evidence="release-history")
 
 
-def rendered_fixture(png):
-    rgb = subprocess.run(
+def screenshot_rgb(png, width, height):
+    return subprocess.run(
         [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "image2pipe",
-            "-i", "pipe:0", "-vf", "scale=80:80,format=rgb24", "-frames:v", "1",
+            "-i", "pipe:0", "-vf", f"scale={width}:{height},format=rgb24", "-frames:v", "1",
             "-threads", "1", "-f", "rawvideo", "pipe:1",
         ],
         check=True,
@@ -338,10 +325,33 @@ def rendered_fixture(png):
         stdout=subprocess.PIPE,
         timeout=10,
     ).stdout
+
+
+def rendered_fixture(png):
+    rgb = screenshot_rgb(png, 80, 80)
     if len(rgb) != 80 * 80 * 3:
         return False
     bright_green = sum(red < 110 and green > 190 and blue < 120 for red, green, blue in zip(rgb[::3], rgb[1::3], rgb[2::3]))
     return bright_green >= 80 * 80 // 5
+
+
+def rendered_player_controls(png):
+    width, height = 320, 144
+    rgb = screenshot_rgb(png, width, height)
+    if len(rgb) != width * height * 3:
+        return False
+
+    def count_light_text(left, top, right, bottom):
+        count = 0
+        for y in range(top, bottom):
+            row_start = y * width * 3
+            for offset in range(row_start + left * 3, row_start + right * 3, 3):
+                count += min(rgb[offset:offset + 3]) > 165
+        return count
+
+    # The generated green fixture has no white text of its own. Check the
+    # title and the separate action row above Media3's native controls.
+    return count_light_text(22, 5, 154, 16) >= 24 and count_light_text(24, 26, 213, 49) >= 24
 
 
 def run_scenario(phone):

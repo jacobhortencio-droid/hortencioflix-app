@@ -371,7 +371,7 @@ Prioridade base: **P0**. Dependências de fase: 01.
 - [ ] **HF-16-04** · `A-VALIDAR` · Atualização Roku por mecanismo suportado; distinguir ZIP de sideload e loja.
 - [x] **HF-16-05** · `CONCLUÍDO` · Verificação de checksum e certificado.
 - [x] **HF-16-06** · `CONCLUÍDO` · Preservar applicationId e assinatura original.
-- [ ] **HF-16-07** · `PARCIAL` · Histórico de alterações dentro da app.
+- [x] **HF-16-07** · `CONCLUÍDO` · Histórico de alterações dentro da app.
 - [ ] **HF-16-08** · `PARCIAL` · Notas de versão e canais teste/estável.
 - [ ] **HF-16-09** · `PARCIAL` · Recuperação de falhas e rollback compatível.
 - [ ] **HF-16-10** · `PARCIAL` · Build reproduzível e dependências fixadas.
