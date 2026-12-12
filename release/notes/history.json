@@ -5,6 +5,7 @@
     "versionCode": 143,
     "changes": [
       "A transferência Stable está ligada à versão selecionada no GitHub, mesmo que o feed seja atualizado durante a retoma.",
+      "As Definições apresentam as notas históricas das versões antigas que foi possível identificar no código original.",
       "O leitor Android separa o título dos comandos táteis e apresenta um cabeçalho próprio na TV.",
       "O destaque da Android TV mantém a moldura dentro da área visível durante a navegação por comando.",
       "O Roku 0.22.6 reorganiza o miniguia de TV ao vivo com o programa atual e os dois canais adjacentes."
@@ -81,5 +82,258 @@
     "changes": [
       "Última versão Android distribuída antes da separação dos canais, acompanhada do Roku 0.22.2."
     ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.134",
+    "versionCode": 134,
+    "changes": [
+      "📺 Canais repetidos juntos: «RTP 1 FHD», «RTP 1 HD» e «RTP 1 SD» passam a ser uma só linha (+2). Abre a melhor versão que a tua Internet aguenta; se falhar, o leitor passa sozinho à seguinte. Mantém premido para escolher a versão",
+      "Tipos de conteúdo mais certeiros (menos canais em «Outros»), também para listas em francês, espanhol, inglês, alemão e turco",
+      "Saíram da lista os falsos canais que são só separadores do fornecedor («##### CRIANÇAS #####»)",
+      "Ícones desenhados em vez de emojis nos botões da página do título e no cadeado do leitor"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.133",
+    "versionCode": 133,
+    "changes": [
+      "📺 TV ao vivo por tipo de conteúdo: Desporto, Filmes, Séries, Notícias, Infantil, Documentários, Música… com o número de canais de cada um — a app arruma sozinha os milhares de canais da lista",
+      "Filtro por país (Portugal, Brasil, Angola…) quando a lista mistura vários; fica guardado por lista, e a procura passa a ser dentro do tipo e do país escolhidos",
+      "Canais em mosaico: um toque no botão ao lado da procura troca a lista por cartões com o logótipo grande",
+      "Nomes de canais e de grupos mais limpos: «PT - ZAP VIVA UHD» fica «ZAP VIVA» com os selos PT · 4K, e os grupos deixam de vir em maiúsculas",
+      "Tocar num título de «Continuar a ver» abre a página do título em vez de começar logo a reproduzir (muda em Definições › Leitor se preferires retomar logo)",
+      "Leitor: a animação de espera já não fica por cima dos botões, a TV ao vivo deixou de mostrar «00:00 · 00:00» e os botões repetidos em baixo saíram",
+      "Página do título: o trailer ocupa a janela toda, sem barras pretas nem a tira de imagem por baixo"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.131",
+    "versionCode": 131,
+    "changes": [
+      "🎧 Áudio e legendas ficam guardados por título: escolhe uma vez (ex.: japonês com legendas, ou legendas desligadas) e os episódios seguintes abrem igual",
+      "Roku 0.22.2: as contas Xtream carregam pela conta (como no telemóvel) mesmo quando o fornecedor bloqueia o ficheiro da lista; a sincronização passa-lhe a identificação que o servidor aceitou aqui"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.130",
+    "versionCode": 130,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.129",
+    "versionCode": 129,
+    "changes": [
+      "✨ Definições redesenhadas: cartão com o estado de tudo (Stremio, TorBox, Trakt, Roku, nuvem, Internet), categorias com ícones, interruptores a sério e procura que filtra enquanto escreves",
+      "Barra de navegação sempre presente no telemóvel — Início, Pesquisa, TV ao vivo, Biblioteca e Definições à distância de um toque, em todos os ecrãs",
+      "📺 Canais mais limpos: o nome sem «FHD», «HEVC» ou «|PT|» colados (a qualidade passa para etiquetas), o programa que está a dar com barra de progresso e uma ★ para marcar favoritos com um toque",
+      "Listas IPTV grandes (20 000 canais) abrem e pesquisam sem engasgar: a lista só desenha o que está no ecrã e a procura corre em segundo plano",
+      "«Continuar a ver» já não mostra títulos «null»: o nome e a capa em falta são recuperados sozinhos (também no que vem da TV)",
+      "Privacidade: os e-mails das contas aparecem mascarados (j•••@gmail.com) nas Definições e no Diagnóstico que partilhas",
+      "Início: o destaque funde-se com a página em vez de acabar num corte, atalhos com ícones e o teu perfil no canto",
+      "Pesquisa: «Limpar» nas pesquisas recentes, e o teclado já não abre sozinho ao entrar"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.128",
+    "versionCode": 128,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.127",
+    "versionCode": 127,
+    "changes": [
+      "📺 Listas IPTV mais fiáveis: contas Xtream (link get.php ou servidor + utilizador) carregam pela API, como nas outras apps — só os canais ao vivo, muito mais rápido e leve",
+      "Se o servidor IPTV recusar a app, ela tenta com a identificação de outros leitores (VLC, IPTV Smarters…) e lembra-se da que funcionou, também para ver os canais",
+      "Erros claros ao adicionar listas: palavra-passe errada, conta expirada (com a data), servidor em baixo, link que abre uma página web…"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.126",
+    "versionCode": 126,
+    "changes": [
+      "☁ Sincronização na nuvem: o que vês na TV aparece no telemóvel e vice-versa, em qualquer rede e sem a Roku ter de estar ligada (pelo teu servidor de Fontes curadas). Na primeira vez, sincroniza uma vez com a Roku aberta para ela receber o código"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.125",
+    "versionCode": 125,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.124",
+    "versionCode": 124,
+    "changes": [
+      "↩ Retomar usa a mesma fonte: ao continuar um vídeo, a app tenta primeiro o ficheiro exato que estavas a ver (mesmas legendas e áudio); só muda se ele já não tiver vídeo"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.123",
+    "versionCode": 123,
+    "changes": [
+      "Add-ons que falham (ex.: fontes «⚡» de um add-on que dão sempre erro) passam para o fim da lista sozinhos e aparecem no Diagnóstico",
+      "Fonte escolhida à mão: é testada antes; se não tiver o vídeo pronto, a app toca logo outra igual"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.122",
+    "versionCode": 122,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.121",
+    "versionCode": 121,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.120",
+    "versionCode": 120,
+    "changes": [
+      "▶ «Ver» muito mais fiável: antes de começar, a app testa as melhores fontes ao mesmo tempo e toca a primeira que é mesmo o filme — as que dão o vídeo de espera do debrid, erro ou não respondem já não chegam ao leitor",
+      "Se uma fonte falhar a meio, a seguinte também é testada antes (acabou o «5 fontes falharam»)",
+      "Fontes marcadas «download» também entram no teste: muitas já estão prontas no TorBox",
+      "Sem fontes à primeira (add-on lento, falha de rede)? A app procura de novo sozinha",
+      "🎬 O trailer passa numa janela própria — ao lado do texto na TV, em cima do título no telemóvel — e nunca por trás do texto"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.119",
+    "versionCode": 119,
+    "changes": [
+      "🐢 Menos pausas: a app mede a velocidade da tua Internet e põe à frente as cópias que ela aguenta (um Remux 4K precisa de ~60 Mbps). As pesadas demais aparecem com aviso na lista de fontes",
+      "Se o vídeo parar várias vezes, a app oferece uma cópia mais leve da mesma qualidade (ex.: 1080p WEB em vez de 1080p Remux) antes de baixar a resolução",
+      "Mais reserva no leitor: guarda até 2,5 min à frente e, depois de parar, só retoma com 8 s carregados (acaba o pára-arranca)",
+      "Velocidade da Internet no Diagnóstico, com o que dá para ver sem pausas",
+      "Sinopses e títulos em português (Trakt; com uma chave TMDB grátis há ainda mais) — Definições › Sinopses em português",
+      "Legendas escolhidas pelo nome do ficheiro quando o add-on de legendas o permite (ficam sincronizadas)"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.118",
+    "versionCode": 118,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.117",
+    "versionCode": 117,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.116",
+    "versionCode": 116,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.115",
+    "versionCode": 115,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.114",
+    "versionCode": 114,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.113",
+    "versionCode": 113,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.112",
+    "versionCode": 112,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.111",
+    "versionCode": 111,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.110",
+    "versionCode": 110,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.109",
+    "versionCode": 109,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.108",
+    "versionCode": 108,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.107",
+    "versionCode": 107,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.106",
+    "versionCode": 106,
+    "changes": [
+      "⚡ Fontes curadas (opcional): com o teu servidor gratuito, um só pedido junta as fontes de todos os add-ons, sem repetidos, e confirma no TorBox o que está pronto — Definições › Fontes curadas"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.105",
+    "versionCode": 105,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.104",
+    "versionCode": 104,
+    "changes": [
+      "🖼 Mini-leitor: ao ir para o ecrã inicial com um vídeo a tocar, ele continua numa janela pequena, com botões para pausar, recuar 10 s e avançar 30 s (canal seguinte na TV ao vivo)",
+      "Sair e voltar já não recomeça: se saíres da app a meio de um vídeo, ao voltar estás no mesmo ponto (em pausa se estiveste fora mais de 3 min)",
+      "Se o Android fechar a app em segundo plano, ao abrir de novo volta ao título que estavas a ver"
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.103",
+    "versionCode": 103,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.102",
+    "versionCode": 102,
+    "changes": []
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.101",
+    "versionCode": 101,
+    "changes": []
   }
 ]

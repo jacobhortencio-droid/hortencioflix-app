@@ -300,6 +300,22 @@ class MobileEmulator:
             self.shell(f"input tap {width // 2} {height // 2}")
         raise RuntimeError("The mobile player toolbar did not open.")
 
+    def check_release_history(self):
+        self.shell(f"am force-stop {PACKAGE}; am start -W -n {ACTIVITY_PREFIX}MainActivity")
+        self.tap(self.await_node("nav_settings"))
+        self.tap(self.await_node("settings_search"))
+        self.shell("input text Hist")
+        self.tap(self.await_node("set_title", "Histórico de versões"))
+        try:
+            source = self.await_node("text1", "1.9.134", timeout=8)
+        except RuntimeError:
+            size = self.shell("wm size").strip().splitlines()[-1]
+            width, height = map(int, size.split()[-1].split("x"))
+            self.shell(f"input swipe {width // 2} {height * 2 // 3} {width // 2} {height // 3} 450")
+            source = self.await_node("text1", "1.9.134")
+        self.tap(source)
+        self.await_node("message", "•  📺 Canais repetidos juntos", prefix=True, evidence="release-history")
+
 
 def rendered_fixture(png):
     rgb = subprocess.run(
@@ -354,6 +370,7 @@ def run_scenario(phone):
     phone.tap(phone.await_node("btn_play", "▶ Ver", evidence="details-ready"))
     phone.await_video_frame()
     phone.capture_player_controls()
+    phone.check_release_history()
 
 
 def main():
