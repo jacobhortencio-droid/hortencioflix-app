@@ -283,6 +283,7 @@ Prioridade base: **P1**. Dependências de fase: 04,10.
 - [ ] **HF-11-12** · `PARCIAL` · Edge-to-edge e insets corretos.
 - [ ] **HF-11-13** · `PARCIAL` · Navegação acessível, TalkBack e fontes grandes.
 - [ ] **HF-11-14** · `PARCIAL` · Reduced motion e desempenho em equipamentos modestos.
+  - Início e detalhes partilham a política de movimento reduzido; validar com TalkBack, animações desativadas e hardware modesto.
 - [ ] **HF-11-15** · `A-VALIDAR` · Listas com diff incremental e estado restaurável.
 
 ## Fase 12 — Android TV e Roku Next Generation

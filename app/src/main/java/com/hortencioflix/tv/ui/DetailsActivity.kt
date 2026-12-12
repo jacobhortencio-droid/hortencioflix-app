@@ -156,7 +156,6 @@ class DetailsActivity : BaseActivity() {
         streamsLoading = findViewById(R.id.streams_loading)
         sourcesPanel = findViewById(R.id.sources_panel)
         filtersView = findViewById(R.id.source_filters)
-        if (savedInstanceState == null) animateEntry()
 
         layoutForOrientation()
 
@@ -208,7 +207,7 @@ class DetailsActivity : BaseActivity() {
         updatePlayButton()
         updateLibButton()
         btnPlay.requestFocus()
-        entrance()
+        if (savedInstanceState == null && allowsDecorativeMotion()) entrance()
 
         loadMeta()
     }
@@ -229,6 +228,12 @@ class DetailsActivity : BaseActivity() {
 
     private fun showPanel() {
         sourcesPanel.animate().cancel()
+        if (!allowsDecorativeMotion()) {
+            sourcesPanel.alpha = 1f
+            sourcesPanel.translationY = 0f
+            sourcesPanel.visibility = View.VISIBLE
+            return
+        }
         if (sourcesPanel.visibility != View.VISIBLE) {
             sourcesPanel.visibility = View.VISIBLE
             sourcesPanel.alpha = 0f
@@ -272,23 +277,10 @@ class DetailsActivity : BaseActivity() {
         }
     }
 
-    /** Entrada suave: o fundo surge e o texto sobe em cascata. */
-    private fun animateEntry() {
-        val bg = findViewById<View>(R.id.bg_image)
-        bg.alpha = 0f
-        bg.animate().alpha(1f).setDuration(500).start()
-        for ((i, id) in listOf(R.id.logo, R.id.title, R.id.info, R.id.btn_play, R.id.description).withIndex()) {
-            val v = findViewById<View>(id) ?: continue
-            v.alpha = 0f
-            v.translationY = dp(14).toFloat()
-            v.animate().alpha(1f).translationY(0f).setStartDelay(120L + 60L * i).setDuration(380).start()
-        }
-    }
-
     private fun showBackground(url: String) {
         val bg = findViewById<ImageView>(R.id.bg_image)
         val u = url.ifEmpty { if (meta.id.startsWith("tt")) "https://images.metahub.space/background/medium/${meta.id}/img" else "" }
-        if (u.isNotEmpty()) bg.load(u) { crossfade(true) }
+        if (u.isNotEmpty()) bg.load(u) { crossfade(allowsDecorativeMotion()) }
     }
 
     override fun onResume() {
@@ -594,7 +586,15 @@ class DetailsActivity : BaseActivity() {
     }
 
     private fun hideSources() {
-        sourcesPanel.animate().alpha(0f).translationY(dp(60).toFloat()).setDuration(220).withEndAction { sourcesPanel.visibility = View.GONE }.start()
+        sourcesPanel.animate().cancel()
+        if (allowsDecorativeMotion()) {
+            sourcesPanel.animate().alpha(0f).translationY(dp(60).toFloat()).setDuration(220)
+                .withEndAction { sourcesPanel.visibility = View.GONE }.start()
+        } else {
+            sourcesPanel.visibility = View.GONE
+            sourcesPanel.alpha = 1f
+            sourcesPanel.translationY = 0f
+        }
         loadJob?.cancel()
         checkingSourcesFor = null
         updatePlayButton()
@@ -659,7 +659,7 @@ class DetailsActivity : BaseActivity() {
                 return@launch
             }
             renderSources()
-            streamsView.animateIn()
+            if (allowsDecorativeMotion()) streamsView.animateIn()
             streamsView.post { streamsView.getChildAt(0)?.requestFocus() }
         }
     }

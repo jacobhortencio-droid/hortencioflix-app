@@ -240,7 +240,7 @@ internal enum class HomeCatalogueStatus {
     }
 }
 
-private fun Context.allowsHomeMotion(): Boolean {
+internal fun Context.allowsDecorativeMotion(): Boolean {
     val accessibility = getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
     if (accessibility?.isTouchExplorationEnabled == true) return false
     return if (Build.VERSION.SDK_INT >= 26) android.animation.ValueAnimator.areAnimatorsEnabled()
@@ -365,7 +365,7 @@ class MobileHomeFragment : Fragment() {
                 library = lists.second
                 if (!animatedOnce && rows.isNotEmpty()) {
                     animatedOnce = true
-                    if (context?.allowsHomeMotion() == true) rowsView?.animateIn()
+                    if (context?.allowsDecorativeMotion() == true) rowsView?.animateIn()
                 }
                 if (rows.isNotEmpty() || catalogs.isEmpty()) {
                     catalogs = rows
@@ -571,7 +571,7 @@ class MobileHomeFragment : Fragment() {
     }
 
     private fun allowsRotation() =
-        isResumed && heroHolder?.itemView?.hasFocus() != true && context?.allowsHomeMotion() == true
+        isResumed && heroHolder?.itemView?.hasFocus() != true && context?.allowsDecorativeMotion() == true
 
     private fun scheduleRotation() {
         handler.removeCallbacks(rotate)
@@ -607,7 +607,7 @@ class MobileHomeFragment : Fragment() {
 
         fun bind(m: MetaItem) {
             val ctx = itemView.context
-            val motion = ctx.allowsHomeMotion()
+            val motion = ctx.allowsDecorativeMotion()
             val bg = when {
                 m.background.isNotEmpty() -> m.background
                 m.id.startsWith("tt") -> "https://images.metahub.space/background/medium/${m.id}/img"

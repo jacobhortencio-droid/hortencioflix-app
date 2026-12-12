@@ -145,3 +145,12 @@ O controlo visual recebeu descrição acessível e 48 dp. O teste usa Voltar
 real e exige que IptvActivity fique em primeiro plano. O teste de catálogo
 não reabre os detalhes por conta própria após falha e passa a recolher eventos
 e o histórico de saída do processo. Aceitação mobile continua dependente do CI.
+
+HF-04-03/HF-10-09/HF-11-14: os detalhes aplicavam duas animações de entrada na primeira
+abertura: uma atingia títulos e botão «Procurar fontes» de forma individual,
+a outra animava em paralelo o fundo e os contentores desses elementos.
+Mantém-se uma só transição na primeira abertura, sem a repetir quando a
+Activity é recriada. Detalhes e painel de fontes respeitam agora a preferência
+de movimento já adotada no Início. Esta revisão reduz trabalho visual na
+transição, mas **não prova que as animações causaram o ANR**. Validar navegação
+e movimento normal/reduzido; comparar a estabilidade sem rebaixar as asserções.
