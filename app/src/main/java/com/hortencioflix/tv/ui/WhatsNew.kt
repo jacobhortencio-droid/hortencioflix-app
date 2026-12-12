@@ -107,11 +107,21 @@ object WhatsNew {
     }
 
     fun show(a: Activity) {
-        val history = entries(a).map(Entry::text) +
-            ("Histórico até 1.9.135\n" + NOTES.joinToString("\n") { "•  $it" })
+        val history = entries(a)
+        val labels = history.map { entry ->
+            if (entry.code == BuildConfig.VERSION_CODE) "${entry.version} · instalada" else entry.version
+        } + "Histórico até 1.9.135"
         a.dialog().setTitle("Histórico de versões")
-            .setMessage(history.joinToString("\n\n"))
             .setPositiveButton("Fechar", null)
+            .setItems(labels.toTypedArray()) { _, index ->
+                val entry = history.getOrNull(index)
+                val notes = entry?.changes ?: NOTES
+                a.dialog().setTitle(labels[index])
+                    .setMessage(notes.joinToString("\n\n") { "•  $it" })
+                    .setNeutralButton("Versões") { _, _ -> show(a) }
+                    .setPositiveButton("Fechar", null)
+                    .show()
+            }
             .show()
     }
 

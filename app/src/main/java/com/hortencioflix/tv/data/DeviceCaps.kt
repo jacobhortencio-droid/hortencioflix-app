@@ -33,7 +33,12 @@ object DeviceCaps {
             fun has(mime: String) = infos.any { i -> i.supportedTypes.any { it.equals(mime, true) } }
             fun caps(mime: String) = infos.mapNotNull { i -> i.supportedTypes.firstOrNull { it.equals(mime, true) }?.let { t -> try { i.getCapabilitiesForType(t) } catch (e: Exception) { null } } }
             hevc = has("video/hevc")
-            hevc10 = caps("video/hevc").any { c -> c.profileLevels.any { it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 || it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10 } }
+            hevc10 = caps("video/hevc").any { c ->
+                c.profileLevels.any {
+                    it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 ||
+                        (Build.VERSION.SDK_INT >= 24 && it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10)
+                }
+            }
             uhd = caps("video/hevc").any { c -> try { c.videoCapabilities?.isSizeSupported(3840, 2160) == true } catch (e: Exception) { false } } ||
                 caps("video/avc").any { c -> try { c.videoCapabilities?.isSizeSupported(3840, 2160) == true } catch (e: Exception) { false } }
             av1 = has("video/av01")

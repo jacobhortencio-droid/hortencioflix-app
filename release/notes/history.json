@@ -1,6 +1,24 @@
 [
   {
     "channel": "stable",
+    "version": "1.9.141",
+    "versionCode": 141,
+    "changes": [
+      "A página de detalhes só abre o leitor de trailers quando há uma pré-visualização para mostrar.",
+      "O histórico nas Definições permite selecionar a versão e mantém disponíveis as notas anteriores.",
+      "A deteção HEVC de 10 bits mantém a compatibilidade com versões Android anteriores à API 24."
+    ]
+  },
+  {
+    "channel": "beta",
+    "version": "1.9.140-beta",
+    "versionCode": 140,
+    "changes": [
+      "Reserva de versão beta acima do último candidato partilhado."
+    ]
+  },
+  {
+    "channel": "stable",
     "version": "1.9.139",
     "versionCode": 139,
     "changes": [

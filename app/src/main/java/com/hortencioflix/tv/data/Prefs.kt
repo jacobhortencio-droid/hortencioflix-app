@@ -1,5 +1,6 @@
 package com.hortencioflix.tv.data
 
+import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
@@ -12,15 +13,15 @@ import org.json.JSONObject
 object Prefs {
     private lateinit var sp: SharedPreferences
     private lateinit var psp: SharedPreferences
-    lateinit var app: Context
+    lateinit var app: Application
         private set
 
     /** Chaves que pertencem a cada perfil (o resto — contas, add-ons, listas — é partilhado). */
     private val PERSONAL = setOf("progress", "watched", "iptvFav", "recentCh", "recentSearch", "hiddenContinue",
         "audioLang", "newEp", "newEpAt", "notifiedEp", "lastChannel")
 
-    fun init(ctx: Context) {
-        app = ctx.applicationContext
+    fun init(ctx: Application) {
+        app = ctx
         sp = ctx.getSharedPreferences("hortencioflix", Context.MODE_PRIVATE)
         psp = profileSp(profileId)
         // Cifra chaves e tokens que ainda estejam em texto simples (migração única).
