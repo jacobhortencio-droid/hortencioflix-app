@@ -2,13 +2,18 @@
 ' Também serve para a "filmografia" de um ator (campo query + TMDB opcional).
 
 sub init_x()
-    m.top.findNode("header").color = accentColor()
     m.rows = m.top.findNode("rows")
     m.history = m.top.findNode("history")
     m.status = m.top.findNode("status")
     m.header = m.top.findNode("header")
     m.skeleton = m.top.findNode("skeleton")
     m.focusTitle = m.top.findNode("focusTitle")
+    m.hint = m.top.findNode("hint")
+    m.inputPane = m.top.findNode("inputPane")
+    m.resultsPane = m.top.findNode("resultsPane")
+    m.inputRail = m.top.findNode("inputRail")
+    m.resultsRail = m.top.findNode("resultsRail")
+    m.rowsFade = m.top.findNode("rowsFade")
     m.rows.observeField("rowItemSelected", "onRowSelected")
     m.rows.observeField("rowItemFocused", "onRowFocused")
     m.history.observeField("itemSelected", "onHistorySelected")
@@ -25,6 +30,22 @@ end sub
 ' Pesquisa enquanto escreves: espera 0,7 s sem teclas e procura (2 letras ou mais)
 sub onTyping()
     m.typeTimer.control = "stop"
+    if m.kbd.text.Trim() = m.lastQuery then return
+    if m.task <> invalid then m.task.unobserveField("result")
+    m.task = invalid
+    m.lastQuery = ""
+    m.top.lastQuery = ""
+    m.rows.content = invalid
+    m.focusTitle.text = ""
+    if Len(m.kbd.text.Trim()) < 2
+        m.hint.text = "Resultados"
+        m.status.text = "Escreve pelo menos duas letras."
+        m.status.visible = true
+        setSearchLoading(false)
+        return
+    end if
+    m.hint.text = "A pesquisar…"
+    setSearchLoading(true)
     m.typeTimer.control = "start"
 end sub
 
@@ -46,7 +67,19 @@ sub init()
 end sub
 
 sub onFocusedChild_x()
-    if m.top.hasFocus() then m.focusTarget.setFocus(true)
+    if m.top.hasFocus() then focusSearch(m.focusTarget)
+end sub
+
+sub focusSearch(node as object)
+    m.focusTarget = node
+    if node.isSameNode(m.rows)
+        m.inputRail.color = &h393443FF
+        m.resultsRail.color = &hFFC55AFF
+    else
+        m.inputRail.color = &hFFC55AFF
+        m.resultsRail.color = &h393443FF
+    end if
+    node.setFocus(true)
 end sub
 sub onFocusedChild()
     try
@@ -61,19 +94,22 @@ sub onStart_x()
     if q <> ""
         ' página de ator/realizador
         m.header.text = q
-        m.top.findNode("hint").text = "Filmografia (com chave TMDB) ou resultados de pesquisa pelo nome"
-        m.kbd.visible = false
-        m.rows.translation = [80, 210]
-        m.skeleton.translation = [80, 210]
-        m.focusTitle.translation = [80, 150]
-        m.skeleton.visible = true
+        m.hint.text = "Filmografia"
+        m.inputPane.visible = false
+        m.resultsPane.translation = [80, 154]
+        m.rows.itemSize = [1740, 334]
+        m.resultsRail.width = 1740
+        setSearchLoading(true)
         m.lastQuery = q
         m.task = startAddonTask({ kind: "person", name: q, tmdbKey: cfgRead("tmdbKey", ""), traktId: cfgRead("traktId", "") }, "onResults")
         return
     end if
     showHistory()
     ' a app voltou a abrir: repete a pesquisa que estava no ecrã
-    if strOr(m.top.restoreQuery) <> "" then runSearch(m.top.restoreQuery, false)
+    if strOr(m.top.restoreQuery) <> ""
+        m.kbd.text = m.top.restoreQuery
+        runSearch(m.top.restoreQuery, false)
+    end if
 end sub
 sub onStart()
     try
@@ -85,12 +121,11 @@ end sub
 
 sub showHistory()
     hist = getSearchHistory()
-    m.focusTarget = m.kbd
-    m.kbd.setFocus(true)
+    focusSearch(m.kbd)
     if hist.Count() = 0 then return
     labels = []
     for each h in hist
-        if labels.Count() < 6 then labels.Push(strOr(h))
+        if labels.Count() < 5 then labels.Push(strOr(h))
     end for
     m.history.content = labelContent(labels)
     m.history.visible = true
@@ -142,22 +177,30 @@ sub onKeyboardButton()
 end sub
 
 sub runSearch(text as string, save as boolean)
+    if m.task <> invalid then m.task.unobserveField("result")
     m.lastQuery = text
     m.top.lastQuery = text
     if save then addSearchHistory(text)
-    m.header.text = "Pesquisar: " + text
+    m.hint.text = "Resultados para «" + text + "»"
     m.rows.visible = true
     m.status.text = ""
     m.focusTitle.text = ""
-    m.skeleton.visible = true
+    setSearchLoading(true)
     m.rows.content = invalid
     m.task = startAddonTask({ kind: "search", query: text }, "onResults")
 end sub
 
+sub setSearchLoading(active as boolean)
+    m.skeleton.visible = active
+    m.skeleton.active = active and cfgRead("reduceMotion", "0") <> "1"
+    if active then m.status.visible = false
+end sub
+
 sub onResults_x(event as object)
+    if m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
     res = event.getData()
     storeManifests(res)
-    m.skeleton.visible = false
+    setSearchLoading(false)
     if res.rows = invalid or res.rows.Count() = 0
         m.status.text = "Sem resultados para " + Chr(34) + m.lastQuery + Chr(34) + "."
         m.status.visible = true
@@ -166,10 +209,15 @@ sub onResults_x(event as object)
     m.status.visible = false
     m.rows.visible = true
     m.rows.content = buildRowContent(res.rows)
+    if cfgRead("reduceMotion", "0") <> "1"
+        m.rowsFade.control = "stop"
+        m.rowsFade.control = "start"
+    else
+        m.rows.opacity = 1
+    end if
     ' enquanto se escreve, o foco fica no teclado; só vai para os resultados quando se pede
-    if not m.kbd.visible or not m.kbd.isInFocusChain()
-        m.focusTarget = m.rows
-        m.rows.setFocus(true)
+    if not m.inputPane.visible or not m.inputPane.isInFocusChain()
+        focusSearch(m.rows)
     end if
 end sub
 sub onResults(event as object)
@@ -183,7 +231,7 @@ end sub
 sub onRowSelected_x()
     item = itemFromRowList(m.rows)
     ' a pesquisa só entra nas recentes quando escolhes um resultado
-    if item <> invalid and m.lastQuery <> "" and m.kbd.visible then addSearchHistory(m.lastQuery)
+    if item <> invalid and m.lastQuery <> "" and m.inputPane.visible then addSearchHistory(m.lastQuery)
     if item <> invalid then m.top.itemSelected = item
 end sub
 sub onRowSelected()
@@ -209,30 +257,25 @@ end sub
 
 function onKeyEvent_x(key as string, press as boolean) as boolean
     if not press then return false
+    if not m.inputPane.visible then return false
     if key = "options"
         openKeyboard()
         return true
     end if
-    if not m.kbd.visible then return false
     if key = "right" and m.kbd.isInFocusChain() and m.rows.content <> invalid
-        m.focusTarget = m.rows
-        m.rows.setFocus(true)
+        focusSearch(m.rows)
         return true
     else if key = "left" and m.rows.isInFocusChain()
-        m.focusTarget = m.kbd
-        m.kbd.setFocus(true)
+        focusSearch(m.kbd)
         return true
     else if key = "down" and m.kbd.isInFocusChain() and m.history.visible
-        m.focusTarget = m.history
-        m.history.setFocus(true)
+        focusSearch(m.history)
         return true
     else if key = "up" and m.history.isInFocusChain()
-        m.focusTarget = m.kbd
-        m.kbd.setFocus(true)
+        focusSearch(m.kbd)
         return true
     else if key = "back" and m.rows.isInFocusChain()
-        m.focusTarget = m.kbd
-        m.kbd.setFocus(true)
+        focusSearch(m.kbd)
         return true
     end if
     return false

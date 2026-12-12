@@ -15,6 +15,8 @@ sub init_x()
     m.heroDesc = m.top.findNode("heroDesc")
     m.heroTimer = m.top.findNode("heroTimer")
     m.heroFade = m.top.findNode("heroFade")
+    m.heroAction = m.top.findNode("heroAction")
+    m.heroAction.observeField("buttonSelected", "onHeroAction")
     m.menu.observeField("buttonSelected", "onMenu")
     m.rows.observeField("rowItemSelected", "onRowSelected")
     m.rows.observeField("rowItemFocused", "onRowFocused")
@@ -53,7 +55,7 @@ sub load_x()
     updateAccount()
     if m.catalogRows = invalid
         m.skeleton.visible = true
-        m.skeleton.active = true
+        m.skeleton.active = cfgRead("reduceMotion", "0") <> "1"
     end if
     if m.global.hasField("syncState") and m.global.syncState = "running"
         return
@@ -225,6 +227,7 @@ sub render_x()
         m.status.visible = true
         m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou os add-ons em Definições."
         m.rows.content = invalid
+        m.heroAction.visible = false
         m.focusTarget = m.menu
         if m.top.isInFocusChain() then m.menu.setFocus(true)
     end if
@@ -257,6 +260,7 @@ sub updateHero_x()
     c = focusedContent(m.rows)
     if c = invalid then return
     id = strOr(c.metaId)
+    m.heroAction.visible = id <> ""
     if id = m.heroKey then return
     m.heroKey = id
     bg = strOr(c.bg)
@@ -314,7 +318,12 @@ sub updateHero()
 end sub
 
 sub onHeroBgLoaded_x()
-    if m.heroBg.loadStatus = "ready" then m.heroFade.control = "start"
+    if m.heroBg.loadStatus <> "ready" then return
+    if cfgRead("reduceMotion", "0") = "1"
+        m.heroBg.opacity = 1
+    else
+        m.heroFade.control = "start"
+    end if
 end sub
 sub onHeroBgLoaded()
     try
@@ -382,6 +391,11 @@ sub onRowSelected_x()
     item = itemFromRowList(m.rows)
     if item <> invalid then m.top.itemSelected = item
 end sub
+
+sub onHeroAction()
+    item = itemFromRowFocus(m.rows)
+    if item <> invalid then m.top.itemSelected = item
+end sub
 sub onRowSelected()
     try
         onRowSelected_x()
@@ -408,11 +422,20 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
             return true
         end if
     end if
-    if key = "up" and m.rows.hasFocus()
+    if key = "up" and m.rows.isInFocusChain()
+        m.focusTarget = m.menu
+        if m.heroAction.visible then m.focusTarget = m.heroAction
+        m.focusTarget.setFocus(true)
+        return true
+    else if key = "up" and m.heroAction.isInFocusChain()
         m.focusTarget = m.menu
         m.menu.setFocus(true)
         return true
-    else if key = "down" and m.menu.isInFocusChain() and m.rows.content <> invalid
+    else if key = "down" and m.menu.isInFocusChain() and m.heroAction.visible
+        m.focusTarget = m.heroAction
+        m.heroAction.setFocus(true)
+        return true
+    else if key = "down" and (m.menu.isInFocusChain() or m.heroAction.isInFocusChain()) and m.rows.content <> invalid
         m.focusTarget = m.rows
         m.rows.setFocus(true)
         return true
@@ -431,6 +454,7 @@ end function
 
 sub onHeroMeta(event as object)
     try
+        if m.heroMetaTask = invalid or not event.getRoSGNode().isSameNode(m.heroMetaTask) then return
         res = event.getData()
         if res = invalid or not res.ok or res.meta = invalid then return
         mt = res.meta
@@ -495,6 +519,7 @@ end sub
 
 sub onHeroPt(event as object)
     try
+        if m.ptTask = invalid or not event.getRoSGNode().isSameNode(m.ptTask) then return
         res = event.getData()
         id = strOr(m.ptFor)
         if id = "" then return

@@ -2,7 +2,7 @@ sub init_x()
     m.sk = m.top.findNode("sk")
     m.pulse = m.top.findNode("pulse")
     build()
-    m.pulse.control = "start"
+    onActive_x()
 end sub
 sub init()
     try
@@ -25,7 +25,7 @@ sub build_x()
         bar.width = 320
         bar.height = 26
         bar.color = "0x2A2D36FF"
-        for i = 0 to 8
+        for i = 0 to m.top.columns - 1
             rc = m.sk.createChild("Rectangle")
             rc.translation = [i * (w + 20), y + 44]
             rc.width = w
@@ -47,6 +47,7 @@ sub onActive_x()
         m.pulse.control = "start"
     else
         m.pulse.control = "stop"
+        m.sk.opacity = 1
     end if
 end sub
 sub onActive()
