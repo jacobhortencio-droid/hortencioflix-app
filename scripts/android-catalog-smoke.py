@@ -173,6 +173,23 @@ class MobileEmulator:
         return self.adb("shell", "-T", f"run-as {PACKAGE} sh -c {shlex.quote(command)}", data=data)
 
     @contextlib.contextmanager
+    def temporary_immersive_confirmation(self):
+        # The disposable emulator's first-run system tutorial dims the video.
+        # Pre-acknowledge that tutorial without changing app behavior or the frame assertion.
+        setting = "immersive_mode_confirmations"
+        before = self.shell(f"settings get secure {setting}").strip()
+        try:
+            self.shell(f"settings put secure {setting} confirmed")
+            if self.shell(f"settings get secure {setting}").strip() != "confirmed":
+                raise RuntimeError("Could not prepare the emulator for unobstructed playback.")
+            yield
+        finally:
+            if before == "null":
+                self.shell(f"settings delete secure {setting}")
+            else:
+                self.shell(f"settings put secure {setting} {shlex.quote(before)}")
+
+    @contextlib.contextmanager
     def temporary_addons(self, port):
         self.shell(f"am force-stop {PACKAGE}")
         original = self.run_as_app(f"if [ -f {PREFS_FILE} ]; then cat {PREFS_FILE}; fi")
@@ -326,8 +343,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
         generate_video(video)
-        with serve_fixture(video) as port, phone.temporary_addons(port):
-            run_scenario(phone)
+        with serve_fixture(video) as port:
+            with phone.temporary_immersive_confirmation(), phone.temporary_addons(port):
+                run_scenario(phone)
     print("Android mobile: metadata-only, unreachable and playable catalogues verified. Decoded video frame captured.")
 
 

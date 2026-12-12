@@ -27,3 +27,7 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Atualizações autenticadas, transferência interrompida recuperável e histórico por versão nas Definições.
 - Limites de pedidos e de expansão de histórico do Curador.
 - Tamanho estruturado de fontes usado na seleção Android e Roku, isolamento de XMLTV e estados de catálogo mobile.
+
+## Em revisão — reprodução no emulador mobile
+
+- Platform CI: prepara o modo imersivo no emulador descartável para não ocultar o vídeo de teste, sem alterar o critério visual de reprodução nem o leitor da aplicação.

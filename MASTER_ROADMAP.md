@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 12/12/2026** · A branch de continuidade atual é `security/hortencioflix-recovery`. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 53 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
+**Atualização de 12/12/2026** · A branch de continuidade atual é `security/hortencioflix-recovery`. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas. Os estados abaixo distinguem código integrado, evidência em CI e validação em aparelho. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
 
 ## Execução
 
@@ -75,8 +75,8 @@ Prioridade base: **P1**. Dependências de fase: 00,01.
 - [ ] **HF-02-04** · `PARCIAL` · Ranking por codec, contentor, áudio, idioma, HDR, rede, latência e fiabilidade.
 - [ ] **HF-02-05** · `A-VALIDAR` · Perfis de capacidade por modelo e versão OS.
 - [ ] **HF-02-06** · `A-VALIDAR` · Seleção de resolução e qualidade manual persistente.
-- [ ] **HF-02-07** · `A-VALIDAR` · Fallback entre fontes equivalentes com posição preservada.
-- [ ] **HF-02-08** · `A-VALIDAR` · Reconexão e retry com backoff e cancelamento.
+- [ ] **HF-02-07** · `PARCIAL` · Fallback entre fontes equivalentes com posição preservada.
+- [ ] **HF-02-08** · `PARCIAL` · Reconexão e retry com backoff e cancelamento.
 - [ ] **HF-02-09** · `A-VALIDAR` · Prebuffer adaptativo com orçamento de rede e memória.
 - [ ] **HF-02-10** · `A-VALIDAR` · Preparar fonte na página de detalhes sem reprodução prematura.
 - [ ] **HF-02-11** · `A-VALIDAR` · Pré-carregar próximo episódio.
@@ -106,7 +106,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,02.
 - [ ] **HF-03-02** · `PARCIAL` · Múltiplas listas e atualização incremental.
 - [ ] **HF-03-03** · `A-VALIDAR` · Normalizar nomes e deduplicar canais.
 - [ ] **HF-03-04** · `A-VALIDAR` · Agrupar versões equivalentes e fallback.
-- [ ] **HF-03-05** · `A-VALIDAR` · Filtros país, categoria, idioma, resolução e tipo.
+- [ ] **HF-03-05** · `PARCIAL` · Filtros país, categoria, idioma, resolução e tipo.
 - [ ] **HF-03-06** · `A-VALIDAR` · Pesquisa instantânea, favoritos e histórico.
 - [ ] **HF-03-07** · `A-VALIDAR` · Último canal e retoma.
 - [ ] **HF-03-08** · `A-VALIDAR` · Zapping e mudança dentro do leitor.
@@ -133,8 +133,8 @@ Prioridade base: **P1**. Dependências de fase: 00,01,05.
 
 - [ ] **HF-04-01** · `A-VALIDAR` · Unificar catálogos configurados IPTV, Xtream, Stremio e Debrid quando suportado.
 - [ ] **HF-04-02** · `PARCIAL` · Importar filmes e séries Xtream existentes.
-- [ ] **HF-04-03** · `A-VALIDAR` · Eliminar catálogo padrão enganador; distinguir descoberta de disponibilidade.
-  - **HF-04-03a** · P1 · Corrigir o destaque mobile de catálogos exclusivamente de metadados. A captura do APK de `e1388b3` mostra «Ver» antes de verificar fontes. Depende da distinção entre metadados e fontes de reprodução em HF-04-01. Validar com uma fonte apenas de metadados e outra com conteúdo reproduzível. [Evidência](docs/VALIDATION.md)
+- [ ] **HF-04-03** · `PARCIAL` · Eliminar catálogo padrão enganador; distinguir descoberta de disponibilidade.
+  - **HF-04-03a** · P1 · Corrigir o destaque mobile de catálogos exclusivamente de metadados. A captura do APK de `e1388b3` mostra «Ver» antes de verificar fontes. Depende da distinção entre metadados e fontes de reprodução em HF-04-01. No CI de `7fdbb4f`, o primeiro caso ficou nos detalhes e o caso de fonte indisponível exibiu retentativa; o leitor apresentou o vídeo de teste sob o aviso de ecrã inteiro, sem aprovação da asserção visual. [Evidência](docs/VALIDATION.md)
 - [ ] **HF-04-04** · `A-VALIDAR` · Deduplicar IDs e metadados sem fundir edições incompatíveis.
 - [ ] **HF-04-05** · `A-VALIDAR` · Enriquecer metadados por APIs licenciadas.
 - [ ] **HF-04-06** · `A-VALIDAR` · Sinopses e géneros em português.
@@ -291,8 +291,8 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 
 **Gate de aceitação:** D-pad percorre todos os fluxos, foco recupera corretamente e não há cortes nem regressões no hardware-alvo.
 
-- [ ] **HF-12-01** · `A-VALIDAR` · Layout próprio de TV, overscan e 4K assets.
-- [ ] **HF-12-02** · `A-VALIDAR` · D-pad completo, foco e animações de foco.
+- [ ] **HF-12-01** · `PARCIAL` · Layout próprio de TV, overscan e 4K assets.
+- [ ] **HF-12-02** · `PARCIAL` · D-pad completo, foco e animações de foco.
 - [ ] **HF-12-03** · `A-VALIDAR` · Memorizar posição e filtros ao regressar.
 - [ ] **HF-12-04** · `A-VALIDAR` · Carrosséis e menu lateral.
 - [ ] **HF-12-05** · `A-VALIDAR` · Detalhe, temporadas e leitor para comando.
@@ -422,7 +422,7 @@ Prioridade base: **P0**. Dependências de fase: 00–18 conforme lote.
 **Gate de aceitação:** Todos os critérios relevantes têm evidência, bloqueios explícitos e artefactos seguros.
 
 - [ ] **HF-19-01** · `PARCIAL` · Testes unitários, integração e contratos.
-- [ ] **HF-19-02** · `A-VALIDAR` · E2E e regressão de fluxos principais.
+- [ ] **HF-19-02** · `PARCIAL` · E2E e regressão de fluxos principais.
 - [ ] **HF-19-03** · `A-VALIDAR` · Testes UI e acessibilidade.
 - [ ] **HF-19-04** · `A-VALIDAR` · Rede instável, offline e recuperação.
 - [ ] **HF-19-05** · `A-VALIDAR` · Concorrência e carga.

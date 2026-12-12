@@ -80,3 +80,29 @@ Os artefactos foram descarregados e verificados de novo. A assinatura e o alinha
 Em `e1388b3`, um teste de integração em repositório Git bare local interrompeu o upload de uma release de teste após dois ficheiros. O script retomou a publicação do mesmo bundle mesmo após o avanço de `main`, preservou o commit do feed e rejeitou a substituição de um manifesto com bytes diferentes. O teste usou referências Git reais locais e uma interface simulada do GitHub Releases. A assinatura e a publicação de produção continuam pendentes. [Execução Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337)
 
 Os dois emuladores Android 14 instalaram o APK do CI e mantiveram a atividade de arranque em primeiro plano sem entradas no registo de falhas. O teste Android TV também enviou comandos direita e esquerda do D-pad. A captura mobile mostrou a barra de navegação acima dos gestos do sistema. Alguns cartazes ainda exibiam o título em vez da imagem no momento da captura. O destaque também mostrava «Ver» num catálogo de metadados antes de confirmar a disponibilidade. O próximo teste de HF-04 deve abrir a aplicação com uma fonte apenas de metadados e confirmar que o destaque não anuncia reprodução. Repetir com uma fonte configurada e confirmar acesso aos títulos que disponibiliza. [Captura mobile](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337/artifacts/16615887191) · [Captura Android TV](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48972298337/artifacts/16616187335)
+
+
+## Retoma do Master Roadmap: catálogo, leitor e desenho Roku
+
+A referência auditada foi `7fdbb4f`, na branch `security/hortencioflix-recovery`.
+O [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48981816191)
+aprovou Android (compilação/testes), pacote Roku e arranque no emulador Android TV.
+A [verificação do Curador](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48981816228)
+também passou. A validação mobile confirmou os estados apenas metadados e fonte
+indisponível, mas falhou na asserção visual do leitor.
+
+| IDs | Implementação identificada | Validação ainda necessária |
+|---|---|---|
+| HF-02-07/08 | `b5b142f`: recuperação Roku isolada por conteúdo; `9285a02`: reconexão Android limitada, com backoff e cancelamento. | Testar mudança de fonte, retoma e perda de rede em reprodução. |
+| HF-03-05 | `3f4985f`: restauração dos filtros IPTV Android por lista. | Voltar do leitor, reabrir a app e trocar de lista; validar paridade Roku. |
+| HF-04-03, HF-19-02/10 | `9e6ef88`, `19775a7`, `248db62`: separar falha de fornecedor de resultado vazio, limitar cache à configuração ativa e percorrer o catálogo no emulador. | Aprovar a asserção visual completa numa nova execução e testar uma fonte autorizada real. |
+| HF-12-01/02 | `c4ffcdc`: destaque e foco direcional da página inicial Roku; `e4dbde4`: versão 0.22.4. | Verificar navegação por comando e reprodução no Roku físico. |
+
+O [artefacto mobile](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48981816191/artifacts/16620830045)
+tem a atividade do leitor em primeiro plano e uma captura com o vídeo verde
+escurecido pelo aviso do Android «Viewing full screen». O HTML do CI também
+regista os pedidos bem-sucedidos pelo MP4 local. A correção configura e verifica
+a confirmação de modo imersivo apenas no emulador descartável e restaura o
+valor ao sair, mesmo em caso de falha. O teste continua a exigir o leitor em
+primeiro plano e fotogramas verdes com o limiar original. Sem edição do leitor,
+sem assinatura ou publicação e sem aceite em hardware nesta etapa.
