@@ -57,12 +57,22 @@ http://s/cnn.m3u8
     }
 
     @Test fun xtreamVodPreservesServerPrefixAndEscapesCredentials() {
-        val account = Xtream.fromListUrl("https://fixture.test:8443/panel/Get.Php?username=a%2Fb&password=c%3F%23%2Bd")!!
+        val input = "https://fixture.test:8443/panel/Get.Php?username=a%2Fb&password=c%3F%23%2Bd"
+        val account = Xtream.fromListUrl(input)!!
         val movie = account.streamFor("xtv:17:mp4")!!.url.toHttpUrl()
         assertEquals(8443, movie.port)
         assertEquals(listOf("panel", "movie", "a/b", "c?#+d", "17.mp4"), movie.pathSegments)
         assertNull(movie.query)
         assertEquals("/panel/series/a%2Fb/c%3F%23+d/21.mkv", account.streamFor("xte:21:mkv")!!.url.toHttpUrl().encodedPath)
+        val xmltv = Iptv.xtreamEpg(input).toHttpUrl()
+        assertEquals("/panel/xmltv.php", xmltv.encodedPath)
+        assertEquals("c?#+d", xmltv.queryParameter("password"))
+        val (liveAccount, streamId) = Xtream.fromLiveUrl(account.liveUrl("32", "ts"))!!
+        val guide = liveAccount.api("get_short_epg", "stream_id", streamId).toHttpUrl()
+        assertEquals("/panel/player_api.php", guide.encodedPath)
+        assertEquals("a/b", guide.queryParameter("username"))
+        assertEquals("c?#+d", guide.queryParameter("password"))
+        assertEquals("32", guide.queryParameter("stream_id"))
         assertNull(account.streamFor("xtv::mp4"))
     }
 

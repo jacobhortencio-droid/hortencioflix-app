@@ -53,7 +53,7 @@ object IptvLoader {
     // ---------- Xtream (API) ----------
 
     private fun xtreamLive(x: Xtream, listUrl: String): Result {
-        val base = "${x.server}/player_api.php?username=${Addons.enc(x.user)}&password=${Addons.enc(x.pass)}"
+        val base = x.api()
         var lastErr = "O servidor não respondeu."
         for (ua in candidates(listUrl)) {
             val h = mapOf("User-Agent" to ua)
@@ -91,7 +91,7 @@ object IptvLoader {
                 val group = cats[o.optString("category_id")] ?: "Outros"
                 sb.append("#EXTINF:-1 tvg-id=\"").append(o.optString("epg_channel_id").replace("\"", "")).append("\" tvg-logo=\"")
                     .append(o.optString("stream_icon").replace("\"", "")).append("\" group-title=\"").append(group.replace("\"", "'")).append("\",").append(name).append('\n')
-                sb.append(x.server).append("/live/").append(x.user).append('/').append(x.pass).append('/').append(id).append('.').append(ext).append('\n')
+                sb.append(x.liveUrl(id, ext)).append('\n')
             }
             val text = sb.toString()
             val groups = Iptv.parse(text, 60000)

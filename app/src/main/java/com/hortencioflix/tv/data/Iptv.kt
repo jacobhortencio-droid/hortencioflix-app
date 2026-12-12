@@ -32,9 +32,7 @@ object Iptv {
     @Volatile var lastEpgUrl: String = ""
 
     /** Link XMLTV para uma lista Xtream (get.php → xmltv.php). */
-    fun xtreamEpg(listUrl: String): String =
-        if (listUrl.contains("/get.php", true)) listUrl.substringBefore("/get.php") + "/xmltv.php?" + listUrl.substringAfter("?").split("&")
-            .filter { it.startsWith("username=") || it.startsWith("password=") }.joinToString("&") else ""
+    fun xtreamEpg(listUrl: String): String = Xtream.fromListUrl(listUrl)?.xmltvUrl().orEmpty()
 
     fun parse(text: String, maxChannels: Int = 6000): List<ChannelGroup> {
         val groups = LinkedHashMap<String, ArrayList<Channel>>()

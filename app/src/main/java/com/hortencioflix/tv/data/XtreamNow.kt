@@ -15,14 +15,13 @@ import java.util.concurrent.Executors
 object XtreamNow {
     data class Now(val title: String, val start: Long, val end: Long)
 
-    private val rx = Regex("^(https?://[^/]+)/live/([^/]+)/([^/]+)/(\\d+)\\.[A-Za-z0-9]+$")
     private val cache = ConcurrentHashMap<String, Pair<Long, Now?>>()
     private val inFlight: MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
     private val pool = Executors.newFixedThreadPool(3)
     private val main = Handler(Looper.getMainLooper())
     private const val TTL = 10 * 60_000L
 
-    fun supports(url: String) = rx.matches(url)
+    fun supports(url: String) = Xtream.fromLiveUrl(url) != null
 
     /** O que está guardado e ainda está a dar. */
     fun cached(url: String): Now? {
@@ -39,13 +38,12 @@ object XtreamNow {
 
     /** Pede o programa atual (se ainda não se sabe). [done] corre na thread principal quando houver novidade. */
     fun request(url: String, done: () -> Unit) {
-        val m = rx.find(url) ?: return
+        val (account, id) = Xtream.fromLiveUrl(url) ?: return
         if (fresh(url) || !inFlight.add(url)) return
         pool.execute {
             var found: Now? = null
             try {
-                val (server, user, pass, id) = m.destructured
-                val api = "$server/player_api.php?username=${Addons.enc(user)}&password=${Addons.enc(pass)}&action=get_short_epg&stream_id=$id&limit=2"
+                val api = account.api("get_short_epg", "stream_id", id) + "&limit=2"
                 val txt = Http.getStringH(api, mapOf("User-Agent" to IptvLoader.uaFor(url)))
                 val arr = if (txt != null && txt.trimStart().startsWith("{")) JSONObject(txt).optJSONArray("epg_listings") else null
                 val now = System.currentTimeMillis()
