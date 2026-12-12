@@ -1,21 +1,45 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
-// +100: o repositório público recomeça a contagem de compilações; a versão tem de continuar a subir (a última privada foi a 35)
-val runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt() + 100
+val versions = Properties().apply {
+    rootProject.file("release/versions.properties").inputStream().use { load(it) }
+}
+fun versionValue(key: String): String = requireNotNull(versions.getProperty(key)) {
+    "Falta $key em release/versions.properties"
+}
+fun versionCodeFor(channel: String): Int = versionValue("android.$channel.versionCode").toInt().also {
+    require(it in 1..2_100_000_000) { "versionCode Android inválido para $channel" }
+}
+val releaseChannel = providers.gradleProperty("hfChannel").getOrElse("stable")
+require(releaseChannel in setOf("beta", "stable")) { "hfChannel deve ser beta ou stable" }
+val floor = versionValue("android.distributedFloor").toInt()
+val betaCode = versionCodeFor("beta")
+val stableCode = versionCodeFor("stable")
+require(betaCode > floor && stableCode > floor && betaCode != stableCode) {
+    "Os códigos beta e stable devem ser distintos e superar o histórico distribuído"
+}
+val buildCommit = providers.exec {
+    workingDir(rootProject.projectDir)
+    commandLine("git", "rev-parse", "HEAD")
+}.standardOutput.asText.get().trim()
+require(Regex("[0-9a-f]{40}").matches(buildCommit)) { "SHA de compilação inválido" }
 
 android {
     namespace = "com.hortencioflix.tv"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.hortencioflix.tv"
+        applicationId = versionValue("android.packageName")
         minSdk = 21
         targetSdk = 34
-        versionCode = runNumber
-        versionName = "1.9.$runNumber"
+        versionCode = versionCodeFor(releaseChannel)
+        versionName = versionValue("android.$releaseChannel.versionName")
+        buildConfigField("String", "UPDATE_CHANNEL", "\"$releaseChannel\"")
+        buildConfigField("String", "BUILD_COMMIT", "\"$buildCommit\"")
     }
 
     signingConfigs {
@@ -30,11 +54,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            buildConfigField("String", "UPDATE_CHANNEL", "\"debug\"")
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
         }
     }
+
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("release/notes"))
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
@@ -52,6 +82,15 @@ android {
     }
     lint {
         checkReleaseBuilds = false
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.outputs.forEach { output ->
+            output.versionCode.set(versionCodeFor("debug"))
+            output.versionName.set(versionValue("android.debug.versionName"))
+        }
     }
 }
 

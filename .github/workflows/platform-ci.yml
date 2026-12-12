@@ -9,6 +9,8 @@ on:
       - 'roku/**'
       - '**/*.gradle.kts'
       - 'gradle.properties'
+      - 'release/**'
+      - 'scripts/**'
       - '.github/workflows/platform-ci.yml'
   pull_request:
     paths:
@@ -16,6 +18,8 @@ on:
       - 'roku/**'
       - '**/*.gradle.kts'
       - 'gradle.properties'
+      - 'release/**'
+      - 'scripts/**'
       - '.github/workflows/platform-ci.yml'
 
 permissions:
@@ -44,6 +48,8 @@ jobs:
         env:
           HF_CI_MAVEN_MIRROR: '1'
         run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --max-workers=3 --stacktrace
+      - name: Test signed distribution tooling
+        run: python3 -m unittest discover -s scripts/tests -p 'test_release*.py'
       - name: Verify debug APK
         run: |
           mkdir -p delivery
@@ -54,12 +60,14 @@ jobs:
           apk=Hortencioflix-android-debug.apk
           "$apksigner" verify --verbose --print-certs "$apk" > EVIDENCE.txt
           "$aapt" dump badging "$apk" > apk-metadata.txt
-          grep -q "^package: name='com.hortencioflix.tv' " apk-metadata.txt
+          grep -Fq "package: name='com.hortencioflix.tv.debug' " apk-metadata.txt
           "$ANDROID_HOME/build-tools/34.0.0/zipalign" -c -v 4 "$apk" > zipalign.txt
           grep '^package:' apk-metadata.txt >> EVIDENCE.txt
           printf 'Commit %s\nBuild debug · validação de assinatura e estrutura\n' "$(git rev-parse HEAD)" >> EVIDENCE.txt
           sha256sum "$apk" > SHA256SUMS
           sha256sum -c SHA256SUMS
+          cd ..
+          python3 release/test-evidence.py android delivery
       - name: Store verified debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -107,6 +115,8 @@ jobs:
           IMAGE: ${{ matrix.image }}
           DEVICE: ${{ matrix.device }}
           LAUNCHER: ${{ matrix.launcher }}
+          PACKAGE: com.hortencioflix.tv.debug
+          COMPONENT: com.hortencioflix.tv.debug/com.hortencioflix.tv.ui.MainActivity
         run: |
           mkdir -p smoke
           (cd delivery && sha256sum -c SHA256SUMS)
@@ -146,9 +156,9 @@ jobs:
           adb -e install -g delivery/Hortencioflix-android-debug.apk > smoke/install.txt
           grep -Fx 'Success' smoke/install.txt
           adb -e logcat -c
-          adb -e shell cmd package query-activities --components -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -p com.hortencioflix.tv > smoke/launcher.txt
-          grep -Fx 'com.hortencioflix.tv/.ui.MainActivity' smoke/launcher.txt
-          adb -e shell am start -W -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -n com.hortencioflix.tv/.ui.MainActivity > smoke/launch.txt
+          adb -e shell cmd package query-activities --components -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -p "$PACKAGE" > smoke/launcher.txt
+          grep -Fx "$COMPONENT" smoke/launcher.txt
+          adb -e shell am start -W -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -n "$COMPONENT" > smoke/launch.txt
           grep -Fx 'Status: ok' smoke/launch.txt
           if [[ "$LAUNCHER" == LEANBACK_LAUNCHER ]]; then
             adb -e shell input keyevent KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT
@@ -157,8 +167,8 @@ jobs:
           adb -e shell dumpsys activity activities > smoke/activities.txt
           adb -e logcat -d -b crash > smoke/crashes.txt
           adb -e exec-out screencap -p > smoke/home.png
-          grep -E '(topResumedActivity|mResumedActivity).*com\.hortencioflix\.tv/.ui.MainActivity' smoke/activities.txt
-          ! grep -F 'Process: com.hortencioflix.tv,' smoke/crashes.txt
+          grep -E '(topResumedActivity|mResumedActivity)' smoke/activities.txt | grep -F "$COMPONENT"
+          ! grep -F "Process: $PACKAGE," smoke/crashes.txt
       - name: Store emulator results
         if: always()
         uses: actions/upload-artifact@v4
@@ -188,7 +198,7 @@ jobs:
         run: |
           mkdir -p delivery
           zip=Hortencioflix-roku.zip
-          TZ=UTC git archive --format=zip --mtime="$(git show -s --format=%cI HEAD)" --output="delivery/$zip" HEAD:roku manifest source components images sounds LEIA-ME.md
+          bash release/package-roku.sh "$PWD/delivery/$zip"
           cd delivery
           unzip -t "$zip" > zip-test.txt
           unzip -p "$zip" manifest > roku-manifest.txt
@@ -201,6 +211,8 @@ jobs:
           printf 'Commit %s\nBrighterScript 0.73.9 · sideload validado estaticamente\n' "$(git rev-parse HEAD)" >> EVIDENCE.txt
           sha256sum "$zip" > SHA256SUMS
           sha256sum -c SHA256SUMS
+          cd ..
+          python3 release/test-evidence.py roku delivery
       - name: Store verified Roku ZIP
         uses: actions/upload-artifact@v4
         with:

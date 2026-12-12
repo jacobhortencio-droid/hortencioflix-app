@@ -1,0 +1,29 @@
+[
+  {
+    "channel": "stable",
+    "version": "1.9.137",
+    "versionCode": 137,
+    "changes": [
+      "A aplicação verifica a assinatura do manifesto de atualizações e o checksum do APK.",
+      "As Definições mostram o histórico das alterações e o commit desta compilação.",
+      "O pacote Roku 0.22.3 inclui a recuperação dos scripts SceneGraph e a validação do ZIP de instalação manual."
+    ]
+  },
+  {
+    "channel": "beta",
+    "version": "1.9.136-beta",
+    "versionCode": 136,
+    "changes": [
+      "Canal beta com manifesto autenticado, checksum e versão própria.",
+      "A compilação de teste pode ser instalada em paralelo com a aplicação principal."
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.135",
+    "versionCode": 135,
+    "changes": [
+      "Última versão Android distribuída antes da separação dos canais, acompanhada do Roku 0.22.2."
+    ]
+  }
+]

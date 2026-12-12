@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+channel=${1:?release channel required}
+bundle=$(realpath "${2:?signed bundle directory required}")
+case "$channel" in
+  stable) feed=apk; latest=true ;;
+  beta) feed=apk-beta; latest=false ;;
+  *) exit 1 ;;
+esac
+source_sha=$(git rev-parse HEAD)
+[[ "$source_sha" == "${GITHUB_SHA:?}" && "${GITHUB_REF:?}" == refs/heads/main ]]
+config=$(python3 scripts/release.py config --channel "$channel" --format github)
+version=$(sed -n 's/^android_version=//p' <<< "$config")
+code=$(sed -n 's/^android_code=//p' <<< "$config")
+[[ -n "$version" && -n "$code" ]]
+tag="v$version"
+code_tag="hf-android-code-$code"
+assets=(Hortencioflix-android.apk Hortencioflix-roku.zip release.json SHA256SUMS)
+(cd "$bundle" && sha256sum -c SHA256SUMS)
+
+work=$(mktemp -d "$RUNNER_TEMP/hf-publication.XXXXXXXX")
+cleanup() {
+  if [[ -d "$work/feed" ]]; then git worktree remove "$work/feed"; fi
+  rm -r "$work"
+}
+trap cleanup EXIT
+bash release/check-live.sh "$channel" "$work/previous" observe
+refs="$work/previous/refs.txt"
+if ! awk -v sha="$source_sha" '$2 == "refs/heads/main" && $1 == sha {found=1} END{exit !found}' "$refs"; then
+  echo "O main avançou durante a validação. Prepara um candidato para o HEAD atual." >&2
+  exit 1
+fi
+version_ref=$(awk -v ref="refs/tags/$tag" '$2 == ref {print $1}' "$refs")
+code_ref=$(awk -v ref="refs/tags/$code_tag" '$2 == ref {print $1}' "$refs")
+if [[ -n "$version_ref" || -n "$code_ref" ]]; then
+  # A failed publication can resume with the same CI bundle after the push.
+  [[ "$version_ref" == "$source_sha" && "$code_ref" == "$source_sha" ]]
+  published=$(cat "$work/previous/$feed.ref")
+  for asset in "${assets[@]}" release-notes.md; do
+    git show "$published:$asset" | cmp - "$bundle/$asset"
+  done
+else
+  observed=()
+  while read -r value; do observed+=(--published-code "$value"); done < "$work/previous/codes.txt"
+  python3 scripts/release.py check --channel "$channel" "${observed[@]}"
+  previous="$work/previous/$feed.ref"
+  if [[ ! -f "$previous" ]]; then previous="$work/previous/apk.ref"; fi
+  git worktree add --detach "$work/feed" "$(cat "$previous")"
+  for asset in "${assets[@]}" release-notes.md version.txt roku-version.txt; do
+    cp "$bundle/$asset" "$work/feed/$asset"
+    git -C "$work/feed" add "$asset"
+  done
+  git -C "$work/feed" -c user.name='GitHub Actions' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+    commit -m "Hortêncioflix $version ($source_sha)"
+  git tag "$tag" "$source_sha"
+  git tag "$code_tag" "$source_sha"
+  git -C "$work/feed" push --atomic origin "HEAD:refs/heads/$feed" "refs/tags/$tag" "refs/tags/$code_tag"
+fi
+
+if ! gh release view "$tag" --json isDraft > "$work/release.json"; then
+  flags=()
+  if [[ "$channel" == beta ]]; then flags+=(--prerelease); fi
+  gh release create "$tag" --verify-tag --draft --title "Hortêncioflix $version" \
+    --notes-file "$bundle/release-notes.md" "${flags[@]}"
+fi
+gh release view "$tag" --json isDraft,assets > "$work/release.json"
+draft=$(python3 -c 'import json,sys; print(str(json.load(sys.stdin)["isDraft"]).lower())' < "$work/release.json")
+for asset in "${assets[@]}"; do
+  if python3 -c 'import json,sys; sys.exit(not any(a["name"]==sys.argv[1] for a in json.load(sys.stdin)["assets"]))' "$asset" < "$work/release.json"; then
+    gh release download "$tag" --pattern "$asset" --dir "$work"
+    cmp "$work/$asset" "$bundle/$asset"
+  else
+    [[ "$draft" == true ]]
+    gh release upload "$tag" "$bundle/$asset"
+  fi
+done
+if [[ "$draft" == true ]]; then
+  gh release edit "$tag" --draft=false --latest="$latest"
+fi
