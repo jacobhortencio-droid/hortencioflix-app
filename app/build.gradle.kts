@@ -16,6 +16,10 @@ fun versionCodeFor(channel: String): Int = versionValue("android.$channel.versio
 }
 val releaseChannel = providers.gradleProperty("hfChannel").getOrElse("stable")
 require(releaseChannel in setOf("beta", "stable")) { "hfChannel deve ser beta ou stable" }
+val betaOrigin = if (releaseChannel == "beta") providers.gradleProperty("hfBetaOrigin").orElse("").get().trimEnd('/') else ""
+require(betaOrigin.isEmpty() || Regex("https://[a-z0-9-]+(?:\\.[a-z0-9-]+)+").matches(betaOrigin)) {
+    "hfBetaOrigin deve ser uma origem HTTPS sem caminho, query ou credenciais"
+}
 val floor = versionValue("android.distributedFloor").toInt()
 val betaCode = versionCodeFor("beta")
 val stableCode = versionCodeFor("stable")
@@ -39,6 +43,7 @@ android {
         versionCode = versionCodeFor(releaseChannel)
         versionName = versionValue("android.$releaseChannel.versionName")
         buildConfigField("String", "UPDATE_CHANNEL", "\"$releaseChannel\"")
+        buildConfigField("String", "BETA_ORIGIN", "\"$betaOrigin\"")
         buildConfigField("String", "BUILD_COMMIT", "\"$buildCommit\"")
     }
 

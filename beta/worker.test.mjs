@@ -44,6 +44,8 @@ test('missing, other and expired credentials are refused before contacting stora
     assert.equal((await fetch(apkPath, { headers: { Authorization: 'Bearer ' + 'cd'.repeat(32) } })).status, 401);
     env.BETA_DEVICES = JSON.stringify([{ digest: hash, expiresAt: Date.now() - 1 }]);
     assert.equal((await fetch(manifestPath, { headers: signed })).status, 401);
+    env.BETA_DEVICES = '[]';
+    assert.equal((await fetch(manifestPath, { headers: signed })).status, 401);
     env.BETA_DEVICES = '{invalid';
     assert.equal((await fetch(apkPath, { headers: signed })).status, 401);
     assert.deepEqual(reads, []);

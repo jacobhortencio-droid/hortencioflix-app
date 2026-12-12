@@ -1,6 +1,7 @@
 package com.hortencioflix.tv.data
 
 import android.content.Context
+import com.hortencioflix.tv.BuildConfig
 import com.hortencioflix.tv.R
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -11,15 +12,15 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.security.cert.CertificateFactory
 
-/** Origem pública fixa. O certificado corresponde à assinatura distribuída antes desta migração. */
+/** Origens de distribuição fixas na compilação e certificado autenticado dentro da app. */
 internal object ReleaseTransport {
     private const val REPO = "https://raw.githubusercontent.com/jacobhortencio-droid/hortencioflix-app/"
     private val client by lazy { Http.client.newBuilder().followRedirects(false).followSslRedirects(false).build() }
 
     fun latest(ctx: Context, channel: String): ReleaseManifest? {
-        val base = origin(channel) ?: return null
+        val origin = origin(channel, ctx) ?: return null
         return try {
-            val request = Request.Builder().url("${base}release.json")
+            val request = origin.request("release.json")
                 .header("Cache-Control", "no-cache").build()
             val envelope = client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
@@ -48,9 +49,11 @@ internal object ReleaseTransport {
         checkActive: () -> Unit = {},
         onProgress: (Int) -> Unit = {},
         resume: Boolean = false,
+        context: Context? = null,
     ): Boolean {
-        val base = origin(release.channel) ?: return false
-        return transfer(client, "$base${artifact.file}?release=${release.commit}", artifact, target, resume, checkActive, onProgress)
+        val origin = origin(release.channel, context) ?: return false
+        val request = origin.request("${artifact.file}?release=${release.commit}")
+        return transferRequest(client, request, artifact, target, resume, checkActive, onProgress)
     }
 
     internal fun transfer(
@@ -61,6 +64,16 @@ internal object ReleaseTransport {
         resume: Boolean,
         checkActive: () -> Unit = {},
         onProgress: (Int) -> Unit = {},
+    ): Boolean = transferRequest(client, Request.Builder().url(url), artifact, target, resume, checkActive, onProgress)
+
+    private fun transferRequest(
+        client: OkHttpClient,
+        request: Request.Builder,
+        artifact: ReleaseArtifact,
+        target: File,
+        resume: Boolean,
+        checkActive: () -> Unit,
+        onProgress: (Int) -> Unit,
     ): Boolean {
         return try {
             checkActive()
@@ -70,8 +83,7 @@ internal object ReleaseTransport {
                 target.delete()
                 offset = 0
             }
-            val request = Request.Builder().url(url)
-                .header("Accept-Encoding", "identity")
+            request.header("Accept-Encoding", "identity")
             if (offset > 0) request.header("Range", "bytes=$offset-")
             client.newCall(request.build()).execute().use { response ->
                 when {
@@ -130,8 +142,15 @@ internal object ReleaseTransport {
         }
     }
 
-    private fun origin(channel: String): String? = when (channel) {
-        "stable" -> "${REPO}apk/"
+    private class Origin(private val base: String, private val token: String? = null) {
+        fun request(resource: String) = Request.Builder().url(base + resource).apply {
+            token?.let { header("Authorization", "Bearer $it") }
+        }
+    }
+
+    private fun origin(channel: String, context: Context?): Origin? = when (channel) {
+        "stable" -> Origin("${REPO}apk/")
+        "beta" -> context?.let(BetaAccess::token)?.let { Origin("${BuildConfig.BETA_ORIGIN}/beta/", it) }
         else -> null
     }
 }

@@ -95,7 +95,7 @@ object Updater {
             val checkActive = { scope.ensureActive() }
             try {
                 staging(ctx).stage(release, onlyNew, checkActive) { partial ->
-                    ReleaseTransport.download(release, release.android, partial, checkActive, onPct, resume = true)
+                    ReleaseTransport.download(release, release.android, partial, checkActive, onPct, resume = true, context = ctx)
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -16,6 +16,8 @@ Este Worker é independente do Curador. Serve apenas o manifesto beta e o APK do
 
 A tabela da Cloudflare consultada indica 10 GB-mês de armazenamento Standard, 1 milhão de operações Classe A e 10 milhões Classe B na franquia mensal por conta. Um pedido de retoma usa até duas leituras R2. O R2 não cobra egress neste percurso. O plano Workers gratuito indica 100 mil pedidos por dia, partilhados com o restante tráfego da conta. Confirme o plano e o consumo reais antes de provisionar. [Preços R2](https://developers.cloudflare.com/r2/pricing/) · [Preços Workers](https://developers.cloudflare.com/workers/platform/pricing/)
 
+O cliente Android beta aceita a origem dedicada por `-PhfChannel=beta -PhfBetaOrigin=https://beta.dominio`. A origem faz parte da compilação e não contém segredo. Em **Definições → Acesso beta**, o participante regista o seu token individual. O Android recusa guardar a credencial se o Keystore não conseguir cifrá-la e mantém-na fora da cópia de segurança. O cliente recusa redirects e continua a autenticar o envelope e o APK. Uma pessoa que já instalou Stable 141 precisa de uma beta com código superior.
+
 ## Validação
 
-`node --test beta/worker.test.mjs` cobre autorização, expiração e revogação sem leitura do bucket, manifesto e APK, retoma e intervalo inválido. O ensaio workerd local com binding R2 confirmou uma consulta autenticada e HTTP 206 com os bytes esperados. Faltam configurar o alojamento real, ligar a inscrição do dispositivo Android à origem privada e ensaiar a atualização Beta com a chave original.
+`node --test beta/worker.test.mjs` cobre autorização, expiração e revogação sem leitura do bucket, manifesto e APK, retoma e intervalo inválido. O ensaio workerd local com binding R2 confirmou uma consulta autenticada e HTTP 206 com os bytes esperados. Faltam provisionar a conta real, publicar o primeiro envelope beta privado e ensaiar a inscrição e atualização num aparelho com a assinatura original.

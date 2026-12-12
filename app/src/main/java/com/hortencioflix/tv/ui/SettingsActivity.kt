@@ -540,6 +540,9 @@ class SettingsActivity : BaseActivity() {
 
         rows.add(header("Atualizações"))
         rows.add(Row("Procurar atualizações", "${BuildConfig.VERSION_NAME} · ${BuildConfig.UPDATE_CHANNEL} · ${BuildConfig.BUILD_COMMIT.take(12)}", tag = "update"))
+        if (com.hortencioflix.tv.data.BetaAccess.enabled) {
+            rows.add(Row("Acesso beta", "Registar ou remover a credencial deste dispositivo", tag = "betaAccess"))
+        }
         rows.add(Row("Histórico de versões", "Alterações por versão da Hortêncioflix", tag = "releaseHistory"))
         rows.add(Row("Roku: endereço IP", Prefs.str("rokuIp").ifEmpty { "Não definido — na Roku: Definições › Rede › Acerca de" }, tag = "rokuIp"))
         rows.add(Row("Roku: palavra-passe de programador", if (Prefs.str("rokuPass").isNotEmpty()) "Configurada" else "A que escolheste ao ativar o modo de programador", tag = "rokuPass"))
@@ -589,6 +592,21 @@ class SettingsActivity : BaseActivity() {
                 choiceDialog("Qualidade máxima", listOf("Sem limite", "4K", "1080p", "720p")) { Prefs.maxQuality = qs[it]; refresh() }
             }
             "update" -> Updater.checkNow(this)
+            "betaAccess" -> choiceDialog("Acesso beta", listOf("Registar dispositivo", "Remover credencial local")) { selection ->
+                if (selection == 0) {
+                    inputDialog("Credencial do dispositivo", "Código de acesso", "", password = true) { token ->
+                        lifecycleScope.launch {
+                            val saved = withContext(Dispatchers.IO) { com.hortencioflix.tv.data.BetaAccess.save(this@SettingsActivity, token.trim()) }
+                            toast(if (saved) "Credencial guardada." else "Não foi possível guardar a credencial com segurança.")
+                        }
+                    }
+                } else {
+                    lifecycleScope.launch {
+                        withContext(Dispatchers.IO) { com.hortencioflix.tv.data.BetaAccess.remove(this@SettingsActivity) }
+                        toast("Credencial local removida.")
+                    }
+                }
+            }
             "torboxRow" -> { Prefs.showTorboxRow = !Prefs.showTorboxRow; Prefs.put("lastSync", "0"); refresh() }
             "askResume" -> { Prefs.askResume = !Prefs.askResume; refresh() }
             "autoNext" -> { Prefs.autoNext = !Prefs.autoNext; refresh() }
