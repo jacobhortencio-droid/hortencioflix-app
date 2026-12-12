@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import struct
 import subprocess
 import tempfile
 import threading
@@ -252,6 +253,10 @@ class MobileEmulator:
         (self.output / f"{name}.png").write_bytes(png)
         return png
 
+    def screen_size(self):
+        # wm size reports the natural orientation even when the player rotates.
+        return struct.unpack(">II", self.adb("exec-out", "screencap", "-p")[16:24])
+
     def foreground(self, activity):
         target = ACTIVITY_PREFIX + activity
         lines = self.shell("dumpsys activity activities").splitlines()
@@ -279,8 +284,7 @@ class MobileEmulator:
         def bounds(node):
             return tuple(map(int, re.findall(r"\d+", node.attrib["bounds"])))
 
-        size = self.shell("wm size").strip().splitlines()[-1]
-        width, height = map(int, size.split()[-1].split("x"))
+        width, height = self.screen_size()
         for _ in range(3):
             self.shell(f"rm -f {TREE_FILE}; uiautomator dump {TREE_FILE}")
             raw = self.adb("exec-out", "cat", TREE_FILE)
@@ -298,6 +302,7 @@ class MobileEmulator:
                 self.capture("playback-controls")
                 return
             self.shell(f"input tap {width // 2} {height // 2}")
+            time.sleep(0.45)
         raise RuntimeError("The mobile player toolbar did not open.")
 
     def check_release_history(self):
@@ -309,8 +314,7 @@ class MobileEmulator:
         try:
             source = self.await_node("text1", "1.9.134", timeout=8)
         except RuntimeError:
-            size = self.shell("wm size").strip().splitlines()[-1]
-            width, height = map(int, size.split()[-1].split("x"))
+            width, height = self.screen_size()
             self.shell(f"input swipe {width // 2} {height * 2 // 3} {width // 2} {height // 3} 450")
             source = self.await_node("text1", "1.9.134")
         self.tap(source)
