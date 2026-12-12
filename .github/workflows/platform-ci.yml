@@ -113,6 +113,14 @@ jobs:
         with:
           name: Hortencioflix-Android-debug
           path: delivery
+      - name: Install media fixture generator
+        if: matrix.profile == 'mobile'
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
       - name: Install and open the APK in Android ${{ matrix.profile }}
         shell: bash
         env:
