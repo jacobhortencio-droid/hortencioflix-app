@@ -572,6 +572,7 @@ class IptvActivity : BaseActivity() {
         loader.visibility = View.GONE
         retry.visibility = View.GONE
         showingFavs = true
+        allGroups = emptyList()
         filterScope = ""
         preferredKind = null
         kindFilter = null
@@ -585,7 +586,6 @@ class IptvActivity : BaseActivity() {
             return
         }
         status.text = com.hortencioflix.tv.data.Text.plural(favs.size, "canal favorito", "canais favoritos")
-        allGroups = emptyList()
         setGroups(listOf(ChannelGroup("Favoritos", favs)))
         channelsView.post { channelsView.getChildAt(0)?.requestFocus() }
     }
@@ -604,6 +604,7 @@ class IptvActivity : BaseActivity() {
         status.text = "A carregar lista…"
         lastName = name
         lastUrl = url
+        allGroups = emptyList()
         retry.visibility = View.GONE
         setGroups(emptyList())
         loader.visibility = View.VISIBLE
@@ -753,9 +754,34 @@ class IptvActivity : BaseActivity() {
 
     private fun removeList() {
         val mine = Iptv.lists()
-        choiceDialog("Remover lista", mine.map { it.name }) {
-            Iptv.removeList(mine[it].url)
-            if (Prefs.str("iptvLast") == mine[it].url) { Prefs.remove("iptvLast"); listName.text = "" ; setGroups(emptyList()) }
+        choiceDialog("Remover lista", mine.map { it.name }) { index ->
+            val removed = mine.getOrNull(index) ?: return@choiceDialog
+            val action = IptvFilterSelection.onListRemoved(removed.url, lastUrl, Prefs.str("iptvLast"), showingFavs)
+            Iptv.removeList(removed.url)
+            if (action.clearRemembered) {
+                Prefs.remove("iptvLast")
+                Prefs.remove("iptvLastName")
+            }
+            if (lastUrl == removed.url) {
+                lastUrl = ""
+                lastName = ""
+            }
+            if (action.clearScreen) {
+                listJob?.cancel()
+                guideJob?.cancel()
+                filterJob?.cancel()
+                Epg.select("")
+                allGroups = emptyList()
+                filterScope = ""
+                preferredKind = null
+                preferredRegion = ""
+                setGroups(emptyList())
+                loader.visibility = View.GONE
+                retry.visibility = View.GONE
+                listName.text = ""
+                status.setText(R.string.iptv_choose_other_list)
+                findViewById<View>(R.id.btn_lists).requestFocus()
+            }
             toast("Lista removida")
         }
     }

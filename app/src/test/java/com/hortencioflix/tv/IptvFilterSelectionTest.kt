@@ -19,4 +19,19 @@ class IptvFilterSelectionTest {
     @Test fun doesNotRestoreAfterExplicitClear() {
         assertEquals("", IptvFilterSelection.activeRegion("", true, setOf("AO", "PT")))
     }
+
+    @Test fun removingTheOpenListCancelsTheScreenEvenBeforeItWasRemembered() {
+        assertEquals(IptvFilterSelection.Removal(false, true),
+            IptvFilterSelection.onListRemoved("B", "B", "A", false))
+    }
+
+    @Test fun removingThePreviouslyRememberedListDoesNotClearTheNewScreen() {
+        assertEquals(IptvFilterSelection.Removal(true, false),
+            IptvFilterSelection.onListRemoved("A", "B", "A", false))
+    }
+
+    @Test fun removingTheRememberedListDoesNotClearFavorites() {
+        assertEquals(IptvFilterSelection.Removal(true, false),
+            IptvFilterSelection.onListRemoved("A", "A", "A", true))
+    }
 }

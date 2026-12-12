@@ -36,3 +36,4 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Platform CI: acrescenta cenário mobile independente para validar filtros por lista após reprodução, arranque a frio e troca de lista.
 - Leitor Android em direto: Voltar regressa à lista; mantém-se o gesto explícito de mini-leitor. O botão visível tem descrição acessível e área de toque de 48 dp.
 - Catálogo Android: elimina a animação duplicada ao abrir detalhes e aplica a preferência de movimento também no painel de fontes.
+- TV ao vivo no Android: remover a lista aberta cancela o carregamento e limpa os dados no ecrã, sem fechar os favoritos nem interromper uma lista diferente.

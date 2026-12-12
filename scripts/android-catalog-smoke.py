@@ -430,6 +430,11 @@ def run_live_scenario(phone):
         phone.tap(phone.await_node("btn_lists"))
         phone.tap(phone.await_node("text1", "📋 " + LIVE_LISTS[key]))
 
+    def remove_list(key):
+        phone.tap(phone.await_node("btn_lists"))
+        phone.tap(phone.await_node("text1", "🗑 Remover uma lista"))
+        phone.tap(phone.await_node("text1", LIVE_LISTS[key]))
+
     def check_filters(key, region, kind, evidence):
         phone.await_node("list_name", LIVE_LISTS[key])
         country = LIVE_REGIONS[region]
@@ -462,6 +467,14 @@ def run_live_scenario(phone):
     check_filters("a", "AO", "Desporto", "a-restored")
     choose_list("b")
     check_filters("b", "PT", "Notícias", "b-restored")
+
+    remove_list("a")
+    check_filters("b", "PT", "Notícias", "b-after-removing-a")
+    remove_list("b")
+    phone.await_node("status", "Escolhe outra lista em «Listas».", evidence="b-removed")
+    tree = ET.parse(phone.output / "b-removed.xml")
+    if any(node.get("resource-id", "").endswith(":id/ch_name") for node in tree.iter("node")):
+        raise RuntimeError("Removed playlist still has channels on the screen.")
 
 
 def main():

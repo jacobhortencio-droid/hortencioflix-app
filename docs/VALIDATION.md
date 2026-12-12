@@ -154,3 +154,11 @@ Activity é recriada. Detalhes e painel de fontes respeitam agora a preferência
 de movimento já adotada no Início. Esta revisão reduz trabalho visual na
 transição, mas **não prova que as animações causaram o ANR**. Validar navegação
 e movimento normal/reduzido; comparar a estabilidade sem rebaixar as asserções.
+
+HF-03-02/19: remover uma M3U enquanto é carregada limpa o ecrã e cancela o
+carregamento e o guia. A lista antiga também é desligada do menu de grupos
+logo que a troca de lista começa. Remover uma lista diferente não limpa o
+ecrã atual, e remover a última lista conhecida não tira o utilizador dos
+Favoritos. O teste JVM cobre a decisão de limpar lista e/ou referência
+gravada. Acrescentado também o teste do emulador para remover uma lista alternada e depois a lista atual. A sequência de remover durante um carregamento lento ainda precisa
+de confirmação no emulador.
