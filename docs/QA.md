@@ -26,3 +26,9 @@ Curador: `node --check curador/worker.js`, `node --check curador/test.mjs`, `nod
 
 ## Modelo de registo por tarefa
 `HF-ID | SHA | ambiente | dispositivo | comando/caso | esperado | observado | resultado | evidência | risco residual | responsável`. Usar valores reais; não preencher antecipadamente. Baselines de desempenho devem ser medidos antes de definir números-alvo. Repetir medições em condições comparáveis.
+
+## Regressão de versões
+
+O CI executa `python3 -m unittest discover -s scripts/tests -p 'test_release*.py'` e os testes JVM de `ReleaseManifestTest`. Os testes Python usam um certificado temporário. Os testes JVM verificam adulteração, canal errado, código anterior ou repetido e promoção atómica após falha da transferência. O APK debug usa um identificador independente e os testes de arranque instalam esse APK em emuladores novos.
+
+Para publicar, o workflow manual confirma os códigos nos feeds públicos, verifica o APK com o certificado original, mede os pacotes e assina o envelope. A instalação entre versões stable e beta e a atualização local da Roku ainda requerem ensaios em aparelhos, com os certificados e permissões apropriados.

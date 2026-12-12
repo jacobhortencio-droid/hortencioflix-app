@@ -27,10 +27,6 @@ cleanup() {
 trap cleanup EXIT
 bash release/check-live.sh "$channel" "$work/previous" observe
 refs="$work/previous/refs.txt"
-if ! awk -v sha="$source_sha" '$2 == "refs/heads/main" && $1 == sha {found=1} END{exit !found}' "$refs"; then
-  echo "O main avançou durante a validação. Prepara um candidato para o HEAD atual." >&2
-  exit 1
-fi
 version_ref=$(awk -v ref="refs/tags/$tag" '$2 == ref {print $1}' "$refs")
 code_ref=$(awk -v ref="refs/tags/$code_tag" '$2 == ref {print $1}' "$refs")
 if [[ -n "$version_ref" || -n "$code_ref" ]]; then
@@ -41,6 +37,10 @@ if [[ -n "$version_ref" || -n "$code_ref" ]]; then
     git show "$published:$asset" | cmp - "$bundle/$asset"
   done
 else
+  if ! awk -v sha="$source_sha" '$2 == "refs/heads/main" && $1 == sha {found=1} END{exit !found}' "$refs"; then
+    echo "O main avançou durante a validação. Prepara um candidato para o HEAD atual." >&2
+    exit 1
+  fi
   observed=()
   while read -r value; do observed+=(--published-code "$value"); done < "$work/previous/codes.txt"
   python3 scripts/release.py check --channel "$channel" "${observed[@]}"
