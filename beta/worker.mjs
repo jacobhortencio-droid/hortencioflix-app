@@ -12,14 +12,14 @@ const refuse = (status, headers = {}) => new Response(null, {
 
 async function authorized(request, registry, now = Date.now()) {
     const match = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('Authorization') ?? '');
-    if (!match || typeof registry !== 'string' || registry.length > 16_384) return false;
+    if (!match || typeof registry !== 'string' || registry.length > 4_096) return false;
     let devices;
     try {
         devices = JSON.parse(registry);
     } catch {
         return false;
     }
-    if (!Array.isArray(devices) || devices.length > 100) return false;
+    if (!Array.isArray(devices) || devices.length > 32) return false;
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(match[1])));
     let allowed = 0;
     for (const device of devices) {
