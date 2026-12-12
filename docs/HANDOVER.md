@@ -77,3 +77,9 @@ gh workflow run build.yml --ref security/hortencioflix-recovery -f channel=stabl
 Consulte as verificações e os commits em [validação](VALIDATION.md#próximo-lote-de-implementação). Mantêm-se independentes os próximos testes de EPG e catch-up, a validação de dispositivos Roku, o desenho dos restantes ecrãs e a adversidade de rede nos leitores.
 
 A última subtarefa encerrada é HF-04-03a. O run `49005503875` comprova a distinção da disponibilidade e o vídeo H.264 renderizado. A seguir pode ser feito o ensaio a partir da instalação 1.9.137 do proprietário para 1.9.139. Para Live TV, validar a alternância entre dois canais da mesma lista e a margem de foco em Android TV ou Roku físico. O ensaio de catch-up precisa de uma fonte autorizada que anuncie explicitamente o arquivo e a sua janela de retenção.
+
+## Retoma de dc01525
+
+O candidato Stable 141 foi preparado a partir de `60c4baf`, com WebView diferida, histórico por versão, correções de compatibilidade e o certificado original. O candidato 139 ficou como piso operacional por ter sido disponibilizado para teste. O ensaio 141 é candidato apenas. [Execução 141](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49010029364)
+
+A beta privada tem Worker/R2 e cliente Android para credencial individual. Os quatro testes Node e o binding R2 local verificaram autorização e HTTP 206. O pipeline público continua fechado. Faltam uma conta Cloudflare com permissões de deploy e armazenamento, a inscrição de um participante de teste e a transferência assinada num aparelho. [Contrato e custos](../beta/README.md)

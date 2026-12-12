@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 12/12/2026** · A branch de continuidade atual é `security/hortencioflix-recovery`. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 5 tarefas e há 78 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
+**Atualização de 12/12/2026** · A branch de continuidade atual é `security/hortencioflix-recovery`. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 10 tarefas e há 73 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
 
 ## Execução
 
@@ -366,17 +366,17 @@ Prioridade base: **P0**. Dependências de fase: 01.
 **Gate de aceitação:** Artefactos identificados por SHA, assinatura e versão; nenhuma atualização destrutiva ou publicação não validada.
 
 - [x] **HF-16-01** · `CONCLUÍDO` · Auditar UpdateWorker e atualizador existente.
-- [ ] **HF-16-02** · `PARCIAL` · Manifesto de versões autenticado e verificável.
+- [x] **HF-16-02** · `CONCLUÍDO` · Manifesto de versões autenticado e verificável.
 - [ ] **HF-16-03** · `PARCIAL` · Atualização Android via canal permitido e confirmação do utilizador.
 - [ ] **HF-16-04** · `A-VALIDAR` · Atualização Roku por mecanismo suportado; distinguir ZIP de sideload e loja.
-- [ ] **HF-16-05** · `PARCIAL` · Verificação de checksum e certificado.
-- [ ] **HF-16-06** · `PARCIAL` · Preservar applicationId e assinatura original.
+- [x] **HF-16-05** · `CONCLUÍDO` · Verificação de checksum e certificado.
+- [x] **HF-16-06** · `CONCLUÍDO` · Preservar applicationId e assinatura original.
 - [ ] **HF-16-07** · `PARCIAL` · Histórico de alterações dentro da app.
 - [ ] **HF-16-08** · `PARCIAL` · Notas de versão e canais teste/estável.
 - [ ] **HF-16-09** · `PARCIAL` · Recuperação de falhas e rollback compatível.
 - [ ] **HF-16-10** · `PARCIAL` · Build reproduzível e dependências fixadas.
-- [ ] **HF-16-11** · `PARCIAL` · Gerar APK e ZIP com manifesto de evidências.
-- [ ] **HF-16-12** · `PARCIAL` · Não expor token GitHub privado na aplicação.
+- [x] **HF-16-11** · `CONCLUÍDO` · Gerar APK e ZIP com manifesto de evidências.
+- [x] **HF-16-12** · `CONCLUÍDO` · Não expor token GitHub privado na aplicação.
 - [ ] **HF-16-13** · `PARCIAL` · Validar versionCode monotónico em pipelines independentes.
 
 ## Fase 17 — Performance Engineering
