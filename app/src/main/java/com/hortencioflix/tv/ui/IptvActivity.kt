@@ -17,9 +17,12 @@ import com.hortencioflix.tv.data.Http
 import com.hortencioflix.tv.data.Iptv
 import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.Session
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -45,6 +48,8 @@ class IptvActivity : BaseActivity() {
     private lateinit var loader: View
     private var currentGroup: List<Channel> = emptyList()
     private var filterJob: kotlinx.coroutines.Job? = null
+    private var listJob: Job? = null
+    private var guideJob: Job? = null
     private var lastName = ""
     private var lastUrl = ""
     private var adultUnlocked = false
@@ -291,12 +296,11 @@ class IptvActivity : BaseActivity() {
         showChannels(found)
     }
 
-    private fun loadEpg(url: String) {
-        val epgUrl = Prefs.epgUrl.ifEmpty { Iptv.lastEpgUrl.ifEmpty { Iptv.xtreamEpg(url) } }
-        if (epgUrl.isEmpty() || url == ADDONS) return
-        lifecycleScope.launch {
-            val ok = withContext(Dispatchers.IO) { Epg.load(epgUrl) }
-            if (ok && lastUrl == url) {
+    private fun loadEpg(request: Epg.GuideRequest) {
+        if (request.url.isEmpty()) return
+        guideJob = lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) { Epg.load(request) }
+            if (ok) {
                 // redesenha só as linhas visíveis, sem saltar para o topo nem tapar a lista com um aviso
                 channelAdapter.notifyItemRangeChanged(0, channelAdapter.itemCount, "now")
                 if (status.text.isNotEmpty() && !status.text.contains("guia")) status.text = "${status.text}  ·  guia carregado"
@@ -547,6 +551,10 @@ class IptvActivity : BaseActivity() {
     }
 
     private fun showFavorites() {
+        listJob?.cancel()
+        guideJob?.cancel()
+        loader.visibility = View.GONE
+        retry.visibility = View.GONE
         showingFavs = true
         kindFilter = null
         regionFilter = ""
@@ -564,6 +572,9 @@ class IptvActivity : BaseActivity() {
     }
 
     private fun loadList(name: String, url: String) {
+        listJob?.cancel()
+        guideJob?.cancel()
+        if (lastUrl != url) Epg.select("")
         showingFavs = false
         kindFilter = null
         // o país escolhido fica guardado por lista (quem só quer os canais portugueses não escolhe de novo)
@@ -575,8 +586,12 @@ class IptvActivity : BaseActivity() {
         retry.visibility = View.GONE
         setGroups(emptyList())
         loader.visibility = View.VISIBLE
-        lifecycleScope.launch {
-            val ok = try { kotlinx.coroutines.withTimeoutOrNull(60_000) { loadListInner(name, url) } } finally { loader.visibility = View.GONE }
+        listJob = lifecycleScope.launch {
+            val ok = try {
+                kotlinx.coroutines.withTimeoutOrNull(60_000) { loadListInner(name, url) }
+            } finally {
+                if (isActive) loader.visibility = View.GONE
+            }
             if (ok == null) {
                 status.text = "A lista demorou demasiado a responder."
                 retry.visibility = View.VISIBLE
@@ -588,12 +603,18 @@ class IptvActivity : BaseActivity() {
     private suspend fun loadListInner(name: String, url: String) {
         run {
             var text: String? = null
-            val parsed: List<ChannelGroup>
+            val playlist: Iptv.Playlist
             if (url == ADDONS) {
-                val g = try { Addons.tvGroups() } catch (e: Exception) { emptyList() }
+                val g = try {
+                    Addons.tvGroups()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
                 val all = g.flatMap { it.channels }
-                parsed = if (g.size > 1) listOf(ChannelGroup("Todos", all)) + g else g
-                if (parsed.isEmpty()) {
+                playlist = Iptv.Playlist(if (g.size > 1) listOf(ChannelGroup("Todos", all)) + g else g, "")
+                if (playlist.groups.isEmpty()) {
                     status.text = "Não há add-ons de TV instalados (ou não responderam). Os add-ons de TV da tua conta Stremio aparecem aqui."
                     retry.visibility = View.VISIBLE
                     return
@@ -604,14 +625,14 @@ class IptvActivity : BaseActivity() {
                 val fresh = cache.exists() && System.currentTimeMillis() - cache.lastModified() < 6 * 3600_000L
                 text = if (fresh) withContext(Dispatchers.IO) { try { cache.readText() } catch (e: Exception) { null } } else null
                 var loadErr: String? = null
-                var netParsed: List<ChannelGroup>? = null
+                var netParsed: Iptv.Playlist? = null
                 if (text == null) {
                     status.text = "A carregar lista… (contas Xtream pela API, só os canais ao vivo)"
                     val res = withContext(Dispatchers.IO) { com.hortencioflix.tv.data.IptvLoader.load(url) }
                     if (res.m3uText != null && res.groups.isNotEmpty()) {
                         withContext(Dispatchers.IO) { try { cache.writeText(res.m3uText) } catch (e: Exception) {} }
                         text = res.m3uText
-                        netParsed = res.groups
+                        netParsed = Iptv.Playlist(res.groups, res.epgUrl)
                     } else {
                         loadErr = res.error
                         if (cache.exists()) {
@@ -621,13 +642,14 @@ class IptvActivity : BaseActivity() {
                     }
                 }
                 val t = text
-                parsed = netParsed ?: if (t == null) emptyList() else withContext(Dispatchers.Default) { Iptv.parse(t, 60000) }
-                if (parsed.isEmpty() && loadErr != null) {
+                playlist = netParsed ?: if (t == null) Iptv.Playlist(emptyList(), "") else withContext(Dispatchers.Default) { Iptv.parse(t, 60000) }
+                if (playlist.groups.isEmpty() && loadErr != null) {
                     status.text = loadErr
                     retry.visibility = View.VISIBLE
                     return
                 }
             }
+            val parsed = playlist.groups
             if (parsed.isEmpty()) {
                 status.text = if (text == null) "Não foi possível descarregar a lista (link inválido ou servidor em baixo)." else "A lista não tem canais reconhecidos."
                 retry.visibility = View.VISIBLE
@@ -638,9 +660,11 @@ class IptvActivity : BaseActivity() {
             val total = parsed.first().channels.size
             status.text = com.hortencioflix.tv.data.Text.plural(total, "canal", "canais") + if (touch) "" else "  ·  mantém OK premido para favoritos"
             allGroups = parsed
+            val epgUrl = if (url == ADDONS) "" else Prefs.epgUrl.ifEmpty { playlist.epgUrl.ifEmpty { Iptv.xtreamEpg(url) } }
+            val request = Epg.select(epgUrl)
             setGroups(parsed)
             findViewById<RecyclerView>(R.id.groups).post { findViewById<RecyclerView>(R.id.groups).getChildAt(0)?.requestFocus() }
-            loadEpg(url)
+            loadEpg(request)
         }
     }
 

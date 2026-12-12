@@ -94,10 +94,10 @@ object IptvLoader {
                 sb.append(x.liveUrl(id, ext)).append('\n')
             }
             val text = sb.toString()
-            val groups = Iptv.parse(text, 60000)
+            val (groups, epgUrl) = Iptv.parse(text, 60000)
             if (groups.isEmpty()) return Result(emptyList(), null, "A conta está ativa mas não tem canais ao vivo.")
             PlayLog.add("📺 Xtream: ${arr.length()} canais pela API" + (if (ua != Http.UA) " (identificação: ${ua.substringBefore('/')})" else "") + (if (expTxt.isNotEmpty()) " · conta até $expTxt" else ""))
-            return Result(groups, text, null, Iptv.lastEpgUrl)
+            return Result(groups, text, null, epgUrl)
         }
         return Result(emptyList(), null, lastErr)
     }
@@ -152,11 +152,11 @@ object IptvLoader {
                     }
                     if (kept == 0) { lastErr = "A lista não tem canais ao vivo reconhecidos."; return@use }
                     val text = out.toString()
-                    val groups = Iptv.parse(text, 60000)
+                    val (groups, epgUrl) = Iptv.parse(text, 60000)
                     if (groups.isNotEmpty()) {
                         rememberUa(url, ua)
                         if (ua != Http.UA) PlayLog.add("📺 Lista IPTV carregada com a identificação ${ua.substringBefore('/')}")
-                        return Result(groups, text, null, Iptv.lastEpgUrl)
+                        return Result(groups, text, null, epgUrl)
                     }
                 }
             } catch (e: java.net.UnknownHostException) {

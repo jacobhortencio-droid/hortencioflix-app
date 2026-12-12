@@ -42,13 +42,24 @@ http://s/sic.m3u8
 #EXTINF:-1 group-title="Notícias",CNN Portugal
 http://s/cnn.m3u8
 """
-        val groups = Iptv.parse(text)
-        assertEquals("http://epg.example/guide.xml.gz", Iptv.lastEpgUrl)
+        val (groups, epgUrl) = Iptv.parse(text)
+        assertEquals("http://epg.example/guide.xml.gz", epgUrl)
         assertEquals("Todos", groups[0].title)
         assertEquals(3, groups[0].channels.size)
         val gen = groups.first { it.title == "Generalistas" }
         assertEquals(2, gen.channels.size)
         assertEquals("rtp1.pt", gen.channels[0].tvgId)
+    }
+
+    @Test fun m3uKeepsEachGuideWithItsOwnPlaylist() {
+        val first = Iptv.parse("#EXTM3U x-tvg-url=\"https://first.example/guide.xml\"\n#EXTINF:-1,RTP\nhttps://first.example/live")
+        val second = Iptv.parse("#EXTM3U url-tvg=\"https://second.example/guide.xml,https://fallback.example/xml\"\n#EXTINF:-1,SIC\nhttps://second.example/live")
+        val withoutGuide = Iptv.parse("#EXTM3U\n#EXTINF:-1,Canal\nhttps://third.example/live")
+        assertEquals("https://first.example/guide.xml", first.epgUrl)
+        assertEquals("https://second.example/guide.xml", second.epgUrl)
+        assertEquals("", withoutGuide.epgUrl)
+        assertEquals("RTP", first.groups.single().channels.single().name)
+        assertEquals("SIC", second.groups.single().channels.single().name)
     }
 
     @Test fun xtreamEpgUrl() {
