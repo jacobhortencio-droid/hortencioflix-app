@@ -262,10 +262,13 @@ class MobileEmulator:
         (self.output / "ui-activities.txt").write_text(self.shell("dumpsys activity activities"))
         (self.output / "ui-logcat.txt").write_bytes(self.adb("logcat", "-d", "-b", "main,system,events", "-t", "2500"))
         # Input dispatch ANRs are not recorded in the crash buffer.
+        events = self.adb("logcat", "-d", "-b", "events", "-s", "am_anr", "am_crash", "wm_finish_activity", "wm_set_resumed_activity")
+        (self.output / "ui-events.txt").write_bytes(events)
+        (self.output / "ui-exit-info.txt").write_text(self.shell(f"dumpsys activity exit-info {PACKAGE}"))
         report = self.shell("dumpsys activity lastanr")
         (self.output / "ui-lastanr.txt").write_text(report)
 
-    def await_node(self, resource, text=None, *, prefix=False, evidence=None, timeout=45, container=None, optional=False):
+    def await_node(self, resource, text=None, *, prefix=False, evidence=None, timeout=45, container=None, activity=None):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
@@ -291,9 +294,10 @@ class MobileEmulator:
                         (self.output / f"{evidence}.xml").write_bytes(raw)
                         self.capture(evidence)
                     return node
+            if activity is not None and not self.foreground(activity):
+                self.save_ui_failure()
+                raise RuntimeError(f"{activity} left the foreground while waiting for {resource!r}.")
             time.sleep(0.5)
-        if optional:
-            return None
         self.save_ui_failure()
         raise RuntimeError(f"Timed out waiting for {resource!r} with text {text!r}.")
 
@@ -356,7 +360,7 @@ def run_scenario(phone):
     phone.tap(phone.await_node("hero_details", "Ver detalhes", evidence="home-metadata"))
 
     phone.tap(phone.await_node("btn_play", "Procurar fontes", evidence="details-unverified"))
-    phone.await_node("streams_title", "Nenhuma fonte encontrada", prefix=True, evidence="details-none")
+    phone.await_node("streams_title", "Nenhuma fonte encontrada", prefix=True, evidence="details-none", activity="DetailsActivity")
     if not phone.foreground("DetailsActivity"):
         raise RuntimeError("The metadata-only title advanced past the details screen.")
     phone.tap(phone.await_node("sources_close"))
@@ -386,10 +390,26 @@ def run_scenario(phone):
         phone.await_video_frame()
 
 
-def png_dimensions(png):
-    if len(png) < 24 or png[:8] != b"\x89PNG\r\n\x1a\n" or png[12:16] != b"IHDR":
-        raise RuntimeError("Android screenshot is not a PNG with an IHDR header.")
-    return int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")
+def leave_live_player(phone):
+    # Back can first dismiss the Media3 controls. Never accept a return to Home
+    # or a player left in the foreground as a successful return to live TV.
+    for _ in range(2):
+        if not phone.foreground("PlayerActivity"):
+            break
+        phone.shell("input keyevent KEYCODE_BACK")
+        deadline = time.monotonic() + 4
+        while time.monotonic() < deadline:
+            if phone.foreground("IptvActivity"):
+                return
+            if not phone.foreground("PlayerActivity"):
+                break
+            time.sleep(0.25)
+        # Allow a pending transition to settle before sending a second Back.
+        if phone.foreground("IptvActivity"):
+            return
+    phone.await_node("list_name", evidence="return-to-live", timeout=12)
+    if not phone.foreground("IptvActivity"):
+        raise RuntimeError("Back did not return playback to the live-TV screen.")
 
 
 def run_live_scenario(phone):
@@ -425,14 +445,7 @@ def run_live_scenario(phone):
     with phone.temporary_immersive_confirmation():
         phone.tap(channel)
         phone.await_video_frame()
-        # The mobile back button exits rather than entering picture-in-picture.
-        # Tap the centre to show controls if the initial overlay has timed out.
-        back = phone.await_node("btn_back", timeout=4, optional=True)
-        if back is None:
-            width, height = png_dimensions((phone.output / "playback.png").read_bytes())
-            phone.shell(f"input tap {width // 2} {height // 2}")
-            back = phone.await_node("btn_back", timeout=12)
-        phone.tap(back)
+        leave_live_player(phone)
     check_filters("a", "AO", "Desporto", "a-return-from-player")
 
     phone.shell(f"am force-stop {PACKAGE}")

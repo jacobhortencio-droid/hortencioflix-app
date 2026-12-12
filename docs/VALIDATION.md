@@ -129,3 +129,19 @@ Um cenário falhado não impede a execução do outro; ambos são exigidos no jo
 Os testes Python verificam os contratos HTTP/Range, os dados das listas e o
 seletor do chip de tipo. O resultado do emulador tem de ser recolhido do CI
 deste lote; sem equivalência automática para Android TV ou Roku.
+
+O [run de 7e7b5f3](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48987608205)
+confirmou filtros iniciais, carregamento da M3U e fotograma de TV ao vivo. A
+captura após a falha mostra vídeo sem comandos sobrepostos. O cenário parou
+antes do retorno e do arranque a frio. No catálogo, «Procurar fontes» foi
+localizado nos detalhes, mas o ecrã acabou em Início. O registo do sistema
+identificou um ANR de mudança de foco em MainActivity. Não permite identificar
+a operação que bloqueou a thread principal.
+
+Nesta iteração, a ação Android Voltar em direto fecha o leitor e regressa à
+lista, sem abrir implicitamente o mini-leitor. O gesto explícito de minimizar
+continua disponível, assim como o comportamento anterior de Voltar em VOD.
+O controlo visual recebeu descrição acessível e 48 dp. O teste usa Voltar
+real e exige que IptvActivity fique em primeiro plano. O teste de catálogo
+não reabre os detalhes por conta própria após falha e passa a recolher eventos
+e o histórico de saída do processo. Aceitação mobile continua dependente do CI.

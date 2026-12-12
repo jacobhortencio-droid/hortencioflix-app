@@ -86,6 +86,20 @@ class AndroidCatalogSmokeTests(unittest.TestCase):
             node = phone.await_node("row_title", "Desporto", container="types")
         self.assertEqual(node.get("selected"), "true")
 
+    def test_live_back_requires_iptv_not_the_home_screen(self):
+        phone = Mock()
+        phone.foreground.side_effect = lambda name: name == "PlayerActivity" and not phone.shell.called
+        with self.assertRaisesRegex(RuntimeError, "did not return playback"):
+            smoke.leave_live_player(phone)
+        phone.shell.assert_called_once_with("input keyevent KEYCODE_BACK")
+
+    def test_live_back_accepts_confirmed_iptv_foreground(self):
+        phone = Mock()
+        phone.foreground.side_effect = lambda name: name == ("IptvActivity" if phone.shell.called else "PlayerActivity")
+        smoke.leave_live_player(phone)
+        phone.shell.assert_called_once_with("input keyevent KEYCODE_BACK")
+        phone.await_node.assert_not_called()
+
     def test_frame_detector_still_rejects_a_dimmed_or_black_frame(self):
         for color, expected in (((41, 238, 58), True), ((28, 113, 29), False), ((0, 0, 0), False)):
             with self.subTest(color=color):

@@ -1298,10 +1298,9 @@ class PlayerActivity : BaseActivity() {
                 if (mode == 3) {
                     if (-dy > playerView.height * 0.25f) {
                         mode = 4
-                        if (pipSupported()) {
+                        if (pipSupported() && player?.isPlaying == true) {
                             playerView.hideController()
-                            @Suppress("DEPRECATION")
-                            onBackPressed()
+                            if (enterPip()) mainToFront()
                         }
                     }
                     return true
@@ -1877,7 +1876,8 @@ class PlayerActivity : BaseActivity() {
             playerView.hideController()
             return
         }
-        if (pipSupported() && player?.isPlaying == true && enterPip()) {
+        // Em direto, Voltar regressa aos canais. O gesto de minimizar continua a abrir PiP.
+        if (!Session.live && pipSupported() && player?.isPlaying == true && enterPip()) {
             mainToFront()
             return
         }
