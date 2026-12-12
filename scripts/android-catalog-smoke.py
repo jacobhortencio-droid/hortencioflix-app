@@ -173,6 +173,20 @@ class MobileEmulator:
         return self.adb("shell", "-T", f"run-as {PACKAGE} sh -c {shlex.quote(command)}", data=data)
 
     @contextlib.contextmanager
+    def confirmed_fullscreen(self):
+        # Android's one-time immersive tutorial dims the rendered pixels on fresh AVDs.
+        setting = "immersive_mode_confirmations"
+        original = self.shell(f"settings get secure {setting}").strip()
+        self.shell(f"settings put secure {setting} confirmed")
+        try:
+            yield
+        finally:
+            if original == "null":
+                self.shell(f"settings delete secure {setting}")
+            else:
+                self.shell(f"settings put secure {setting} {shlex.quote(original)}")
+
+    @contextlib.contextmanager
     def temporary_addons(self, port):
         self.shell(f"am force-stop {PACKAGE}")
         original = self.run_as_app(f"if [ -f {PREFS_FILE} ]; then cat {PREFS_FILE}; fi")
@@ -326,7 +340,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
         generate_video(video)
-        with serve_fixture(video) as port, phone.temporary_addons(port):
+        with serve_fixture(video) as port, phone.temporary_addons(port), phone.confirmed_fullscreen():
             run_scenario(phone)
     print("Android mobile: metadata-only, unreachable and playable catalogues verified. Decoded video frame captured.")
 
