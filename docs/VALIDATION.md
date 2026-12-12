@@ -18,7 +18,16 @@ O clone inicial estava limpo. A branch de trabalho é `security/hortencioflix-re
 | HF-16-01, HF-16-05, HF-16-06 | `d287039`, build Android | O atualizador verifica package ID, versionCode e o conjunto de assinantes da instalação. O APK só fica disponível após a validação. Testes com atualização de release e manifesto autenticado pendentes. |
 | HF-12-18, HF-16-06 | `origin/apk` em `92d4f5a`, `aapt` e `apksigner` do SDK 34 | O APK publicado é `com.hortencioflix.tv` 1.9.135, código 135, com certificado SHA-256 `16b673df3cac3770318df805a696998849419e876b0b3ed5c90c705f13b43e67`. O APK publicado e o APK debug local não contêm bibliotecas `.so`. Falta validação em loja e em dispositivos. |
 | HF-19-01, HF-19-06, HF-19-13 | `6c8ab7d`, Gradle 8.7, Java 17, SDK 34, npm audit | 34 testes Android em 9 suites. O lint passou de 20 para zero erros, com 261 avisos. O npm audit do compilador Roku não reportou vulnerabilidades na instalação consultada. O Curador continua a ter cobertura local e CI com mocks. |
-| HF-19-10 | Workflow Platform CI, matriz mobile e TV | O workflow instala o mesmo APK debug cujo SHA-256 foi verificado, confirma a atividade anunciada por cada launcher e regista arranque, crash log e captura do ecrã. Os emuladores Cloud por software não completaram o arranque. |
+| HF-19-10 | Workflow Platform CI, matriz mobile e TV | O workflow instala o mesmo APK debug cujo SHA-256 foi verificado, confirma a atividade anunciada por cada launcher e regista arranque, crash log e captura do ecrã. Os emuladores Cloud por software não completaram o arranque. O log do executor GitHub revelou uma divergência no diretório do AVD. Foi definido um diretório comum ao `avdmanager` e ao `emulator`, reconhecido no teste local de configuração. |
+
+## Artefactos verificados do commit `a7b495c`
+
+- O APK debug 1.9.116 foi descarregado novamente do CI. Confirmei SHA-256,
+  alinhamento, certificado de teste, package ID `com.hortencioflix.tv` e as
+  entradas dos launchers Android e Android TV. [Descarregar APK debug](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48937746922/artifacts/16600044003)
+- O ZIP Roku 0.22.2 foi descarregado novamente do CI. Confirmei SHA-256,
+  integridade, os scripts referenciados pelos 27 componentes e igualdade com o
+  pacote gerado localmente a partir do mesmo commit. [Descarregar ZIP Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48937746922/artifacts/16601505115)
 
 ## Limites para distribuição
 
