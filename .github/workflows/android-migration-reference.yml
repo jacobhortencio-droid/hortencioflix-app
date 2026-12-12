@@ -1,0 +1,49 @@
+name: Android migration reference
+
+on:
+  push:
+    branches: [security/hortencioflix-recovery]
+    paths:
+      - '.github/workflows/android-migration-reference.yml'
+      - 'scripts/android_migration.py'
+      - 'scripts/ci-migration-emulator.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  migration-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools build-tools;34.0.0 emulator system-images;android-34;google_apis;x86_64'
+      - name: Obtain the two signed reference APKs
+        run: |
+          mkdir -p reference
+          base=https://github.com/jacobhortencio-droid/hortencioflix-app/releases/download
+          curl --fail --retry 3 --location --proto '=https' --output reference/134.apk "$base/v1.9.134/app-release.apk"
+          curl --fail --retry 3 --location --proto '=https' --output reference/135.apk "$base/v1.9.135/app-release.apk"
+          sha256sum -c <<'CHECKSUMS'
+          00e9d1f6c79cf291f12e891c10c1863e5766fe60a1ce4c1d6432ecc680537caa  reference/134.apk
+          5ac608400b71a61f83a39e94c65cee8fa75a3c59c1f38c208f0eaceaa4ade41d  reference/135.apk
+          CHECKSUMS
+      - name: Verify data migration, accepted signer and rejected downgrade
+        run: |
+          bash scripts/ci-migration-emulator.sh python3 scripts/android_migration.py \
+            --serial emulator-5554 --channel stable --reference-history \
+            --baseline reference/134.apk --candidate reference/135.apk --output migration/reference.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-migration-reference
+          path: migration/
+          if-no-files-found: ignore

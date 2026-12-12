@@ -21,6 +21,28 @@ object SourcePicker {
     fun order(list: List<StreamItem>, hasDebrid: Boolean): List<StreamItem> =
         list.sortedWith(compareBy({ rank(it, hasDebrid) }, { -it.quality }))
 
+    /** Preserva a ordem da lista dentro de cada grupo e testa primeiro a fonte escolhida à mão. */
+    fun raceOrder(
+        streams: List<StreamItem>,
+        failed: Set<Int>,
+        current: Int,
+        excludeCurrent: Boolean,
+        preferred: Int? = null
+    ): List<Int> {
+        val available = streams.indices.filter { it !in failed && !(excludeCurrent && it == current) }
+        val deferredAddons = addonsWithRepeatedFailures(streams, failed + current)
+        val (ready, unverified) = available.partition { streams[it].cached }
+        val (healthy, deferred) = ready.partition { streams[it].addon !in deferredAddons }
+        val ordered = healthy + deferred + unverified
+        return if (preferred != null && preferred in streams.indices) {
+            listOf(preferred) + ordered.filter { it != preferred }
+        } else ordered
+    }
+
+    private fun addonsWithRepeatedFailures(streams: List<StreamItem>, tried: Set<Int>): Set<String> =
+        tried.mapNotNull { streams.getOrNull(it)?.addon }
+            .groupingBy { it }.eachCount().filterValues { it >= 2 }.keys
+
     /**
      * Índice da melhor fonte para a qualidade pedida (0 = a melhor de todas).
      * Sem a qualidade exata usa a mais próxima abaixo e, se não houver, a mais próxima acima.
@@ -47,8 +69,7 @@ object SourcePicker {
         if (rest.isEmpty()) return null
         // Um add-on que já falhou 2 vezes neste vídeo (ex.: links «⚡ prontos» que dão o vídeo de espera)
         // fica para o fim: não se percorrem as fontes dele uma a uma.
-        val tried = failed + current
-        val bad = tried.mapNotNull { streams.getOrNull(it)?.addon }.groupingBy { it }.eachCount().filterValues { it >= 2 }.keys
+        val bad = addonsWithRepeatedFailures(streams, failed + current)
         val pool = rest.filter { streams[it].addon !in bad }.ifEmpty { rest }
         val q = streams.getOrNull(current)?.quality ?: 0
         return pool.firstOrNull { streams[it].quality == q } ?: pool.first()

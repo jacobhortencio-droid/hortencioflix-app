@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="availability_open_details">Ver detalhes</string>
+    <string name="availability_search_sources">Procurar fontes</string>
+    <string name="availability_searching_sources">A procurar fontes…</string>
+    <string name="availability_view_sources">Ver fontes</string>
+    <string name="availability_retry_sources">Procurar novamente</string>
+    <string name="availability_retry_lookup">Repetir consulta</string>
+    <string name="availability_incomplete_sources">Não foi possível consultar todas as fontes</string>
+    <string name="availability_no_sources">Nenhuma fonte encontrada</string>
+    <string name="availability_pending_sources">As fontes encontradas ainda não estão prontas</string>
+    <string name="availability_play">▶ Ver</string>
+    <string name="availability_resume">▶ Continuar</string>
+    <string name="availability_search_popular">Populares para explorar</string>
+    <plurals name="availability_search_discovery_results">
+        <item quantity="one">%1$d título para «%2$s» · fontes nos detalhes</item>
+        <item quantity="other">%1$d títulos para «%2$s» · fontes nos detalhes</item>
+    </plurals>
+</resources>

@@ -2,12 +2,13 @@ package com.hortencioflix.tv.ui
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.widget.ImageView
-import android.widget.TextView
-import androidx.fragment.app.FragmentActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.hortencioflix.tv.App
 import com.hortencioflix.tv.R
 
@@ -25,7 +26,17 @@ class MainActivity : BaseActivity() {
                 supportFragmentManager.beginTransaction().replace(R.id.main_container, HomeFragment()).commit()
             }
         } else {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.statusBarColor = Color.TRANSPARENT
+            window.navigationBarColor = Color.TRANSPARENT
             setContentView(R.layout.activity_mobile)
+            val shell = findViewById<View>(R.id.mobile_shell)
+            ViewCompat.setOnApplyWindowInsetsListener(shell) { view, insets ->
+                val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+                insets
+            }
+            ViewCompat.requestApplyInsets(shell)
             setupNav()
             tab = savedInstanceState?.getString("tab") ?: "home"
             if (savedInstanceState == null) showTab(tab) else selectNav(tab)

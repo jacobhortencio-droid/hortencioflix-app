@@ -9,6 +9,8 @@ on:
       - 'roku/**'
       - '**/*.gradle.kts'
       - 'gradle.properties'
+      - 'release/**'
+      - 'scripts/**'
       - '.github/workflows/platform-ci.yml'
   pull_request:
     paths:
@@ -16,6 +18,8 @@ on:
       - 'roku/**'
       - '**/*.gradle.kts'
       - 'gradle.properties'
+      - 'release/**'
+      - 'scripts/**'
       - '.github/workflows/platform-ci.yml'
 
 permissions:
@@ -36,21 +40,156 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-          cache-read-only: true
+          cache-read-only: ${{ github.event_name != 'push' }}
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0"
-      - name: Android SDK
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
-      - name: Unit tests and debug compilation
-        run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
-      - name: Store test reports
+      - name: Android unit tests, lint and debug compilation
+        env:
+          HF_CI_MAVEN_MIRROR: '1'
+        run: gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --max-workers=3 --stacktrace
+      - name: Test signed distribution and migration tooling
+        run: python3 -m unittest discover -s scripts/tests
+      - name: Verify debug APK
+        run: |
+          mkdir -p delivery
+          cp app/build/outputs/apk/debug/app-debug.apk delivery/Hortencioflix-android-debug.apk
+          cd delivery
+          apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          aapt="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          apk=Hortencioflix-android-debug.apk
+          "$apksigner" verify --verbose --print-certs "$apk" > EVIDENCE.txt
+          "$aapt" dump badging "$apk" > apk-metadata.txt
+          grep -Fq "package: name='com.hortencioflix.tv.debug' " apk-metadata.txt
+          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -c -v 4 "$apk" > zipalign.txt
+          grep '^package:' apk-metadata.txt >> EVIDENCE.txt
+          printf 'Commit %s\nBuild debug · validação de assinatura e estrutura\n' "$(git rev-parse HEAD)" >> EVIDENCE.txt
+          sha256sum "$apk" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cd ..
+          python3 release/test-evidence.py android delivery
+      - name: Store verified debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hortencioflix-Android-debug
+          path: delivery/
+          if-no-files-found: error
+      - name: Store Android validation reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-unit-test-reports
-          path: app/build/test-results/testDebugUnitTest/
+          name: android-validation-reports
+          path: |
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
+          retention-days: 7
+
+  android-smoke:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: mobile
+            image: 'system-images;android-34;google_apis;x86_64'
+            device: pixel_5
+            launcher: LAUNCHER
+          - profile: tv
+            image: 'system-images;android-34;android-tv;x86'
+            device: tv_1080p
+            launcher: LEANBACK_LAUNCHER
+    steps:
+      - uses: actions/checkout@v4
+        if: matrix.profile == 'mobile'
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools emulator ${{ matrix.image }}'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Hortencioflix-Android-debug
+          path: delivery
+      - name: Install media fixture generator
+        if: matrix.profile == 'mobile'
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+      - name: Install and open the APK in Android ${{ matrix.profile }}
+        shell: bash
+        env:
+          IMAGE: ${{ matrix.image }}
+          DEVICE: ${{ matrix.device }}
+          LAUNCHER: ${{ matrix.launcher }}
+          PACKAGE: com.hortencioflix.tv.debug
+          COMPONENT: com.hortencioflix.tv.debug/com.hortencioflix.tv.ui.MainActivity
+        run: |
+          mkdir -p smoke
+          (cd delivery && sha256sum -c SHA256SUMS)
+          if [[ ! -c /dev/kvm ]]; then
+            echo 'O executor não disponibiliza /dev/kvm para o emulador Android.'
+            exit 1
+          fi
+          sudo chown "$(id -u)" /dev/kvm
+          export ANDROID_USER_HOME="$RUNNER_TEMP/hortencioflix-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd_path="$ANDROID_AVD_HOME/hortencioflix.avd"
+          printf 'no\n' | avdmanager create avd --force --name hortencioflix --package "$IMAGE" --device "$DEVICE" --path "$avd_path"
+          test -s "$avd_path/config.ini"
+          if [[ ! -f "$ANDROID_AVD_HOME/hortencioflix.ini" ]]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$avd_path" > "$ANDROID_AVD_HOME/hortencioflix.ini"
+          fi
+          export ADB_VENDOR_KEYS="$ANDROID_USER_HOME/adbkey"
+          adb keygen "$ADB_VENDOR_KEYS"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd hortencioflix -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > smoke/emulator.txt 2>&1 &
+          emulator_pid=$!
+          cleanup() {
+            result=$?
+            kill "$emulator_pid" 2>/dev/null || true
+            if [[ "$result" != 0 ]]; then tail -n 80 smoke/emulator.txt; fi
+          }
+          trap cleanup EXIT
+          for attempt in {1..90}; do
+            kill -0 "$emulator_pid"
+            if boot=$(timeout 5 adb -e shell getprop sys.boot_completed 2>/dev/null) && [[ "${boot//$'\r'/}" == 1 ]]; then break; fi
+            sleep 3
+          done
+          [[ "${boot//$'\r'/}" == 1 ]]
+          adb -e shell wm dismiss-keyguard
+          adb -e install -g delivery/Hortencioflix-android-debug.apk > smoke/install.txt
+          grep -Fx 'Success' smoke/install.txt
+          adb -e logcat -c
+          adb -e shell cmd package query-activities --components -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -p "$PACKAGE" > smoke/launcher.txt
+          grep -Fx "$COMPONENT" smoke/launcher.txt
+          adb -e shell am start -W -a android.intent.action.MAIN -c "android.intent.category.$LAUNCHER" -n "$COMPONENT" > smoke/launch.txt
+          grep -Fx 'Status: ok' smoke/launch.txt
+          if [[ "$LAUNCHER" == LEANBACK_LAUNCHER ]]; then
+            adb -e shell input keyevent KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT
+          fi
+          sleep 5
+          adb -e shell dumpsys activity activities > smoke/activities.txt
+          adb -e logcat -d -b crash > smoke/crashes.txt
+          adb -e exec-out screencap -p > smoke/home.png
+          grep -E '(topResumedActivity|mResumedActivity)' smoke/activities.txt | grep -F "$COMPONENT"
+          ! grep -F "Process: $PACKAGE," smoke/crashes.txt
+          if [[ "$LAUNCHER" == LAUNCHER ]]; then
+            python3 scripts/android-catalog-smoke.py --serial "$(adb -e get-serialno)" --output smoke/catalog
+          fi
+      - name: Store emulator results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-smoke-${{ matrix.profile }}
+          path: smoke/
           retention-days: 7
 
   roku:
@@ -63,8 +202,35 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: roku/package-lock.json
       - name: Validate BrightScript and SceneGraph
         working-directory: roku
         run: |
-          printf '%s\n' '{"rootDir":".","files":["manifest","source/**/*","components/**/*"],"createPackage":false}' > bsconfig.json
-          npx --yes brighterscript@0 --project bsconfig.json
+          npm ci --no-audit --no-fund
+          npm run validate
+      - name: Package and verify Roku sideload ZIP
+        run: |
+          mkdir -p delivery
+          zip=Hortencioflix-roku.zip
+          bash release/package-roku.sh "$PWD/delivery/$zip"
+          cd delivery
+          unzip -t "$zip" > zip-test.txt
+          unzip -p "$zip" manifest > roku-manifest.txt
+          test -n "$(unzip -p "$zip" source/main.brs)"
+          if unzip -Z1 "$zip" | grep -x 'source/seed.json'; then
+            echo 'O pacote inclui configurações pessoais'
+            exit 1
+          fi
+          grep -E '^(major|minor|build)_version=' roku-manifest.txt > EVIDENCE.txt
+          printf 'Commit %s\nBrighterScript 0.73.9 · sideload validado estaticamente\n' "$(git rev-parse HEAD)" >> EVIDENCE.txt
+          sha256sum "$zip" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cd ..
+          python3 release/test-evidence.py roku delivery
+      - name: Store verified Roku ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hortencioflix-Roku-sideload
+          path: delivery/
+          if-no-files-found: error

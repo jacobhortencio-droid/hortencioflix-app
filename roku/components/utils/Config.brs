@@ -1589,7 +1589,10 @@ function kbpsOf(gb as float, mtype as string) as integer
         if gb > 25 then return 0
         mins = 45
     end if
-    return Int(gb * 8000000 / (mins * 60))
+    kbps = gb * 8000000# / (mins * 60)
+    if kbps >= 2147483647# then return &h7fffffff
+    whole% = kbps
+    return whole%
 end function
 
 ' ---------- Saúde de cada add-on (ex.: as fontes «⚡ prontas» de um add-on dão sempre erro) ----------
@@ -1646,7 +1649,7 @@ sub lastSrcSave(videoId as string, s as object)
     if videoId = "" or s = invalid or Left(LCase(strOr(s.url)), 4) <> "http" then return
     o = lastSrcAll()
     if o.DoesExist(videoId) then o.Delete(videoId)
-    o[videoId] = { url: strOr(s.url), filename: strOr(s.filename), name: strOr(s.name), title: Left(strOr(s.title), 200), addon: strOr(s.addon), q: Int(numOr(s.q, 0)), headers: s.headers, at: nowEpoch() }
+    o[videoId] = { url: strOr(s.url), filename: strOr(s.filename), name: strOr(s.name), title: Left(strOr(s.title), 200), addon: strOr(s.addon), q: Int(numOr(s.q, 0)), headers: s.headers, gb: numOr(s.gb, 0), at: nowEpoch() }
     ' no máximo 40: tira os mais antigos
     while o.Count() > 40
         oldest = ""

@@ -41,6 +41,7 @@ sub init_x()
     m.top.observeField("focusedChild", "onFocusedChild")
 
     m.mode = "overview"
+    m.availability = "unknown"
     m.seasons = []
     m.flatEps = []
     m.curSeason = -1
@@ -122,9 +123,9 @@ sub setMode(mode as string)
     m.streamList.visible = (mode = "streams")
     if mode <> "loading" then showSpinner(false, "")
     if overview
-        m.hint.text = "OK escolher   ·   Baixo: Mais como este   ·   * opções   ·   Voltar"
+        updateAvailabilityHint()
     else if mode = "episodes"
-        m.hint.text = "OK: escolher fonte   ·   Play: reproduzir já (melhor fonte)   ·   Esquerda: temporadas   ·   Voltar"
+        m.hint.text = "OK: escolher fonte   ·   Play: procurar e tentar reproduzir   ·   Esquerda: temporadas   ·   Voltar"
     else
         m.hint.text = "OK reproduzir   ·   * recarregar fontes   ·   Voltar"
     end if
@@ -134,6 +135,10 @@ end sub
 
 sub onItem_x()
     it = m.top.item
+    cancelLoading()
+    m.availability = "unknown"
+    m.prefetching = false
+    m.preId = ""
     m.metaName = strOr(it.name)
     m.title.text = m.metaName
     m.posterUrl = strOr(it.poster)
@@ -296,9 +301,9 @@ sub onMeta_x(event as object)
         buildSeasons(res.meta.videos)
         m.targetEp = findTargetEpisode()
     end if
-    renderButtons()
     ' procura já as fontes do que «Ver» vai abrir, para arrancar sem espera
     if it.type = "movie" or m.targetEp <> invalid then prefetch(m.targetEp)
+    renderButtons()
 end sub
 
 function nowSecs() as integer
@@ -426,27 +431,30 @@ sub renderButtons()
     resumeId = strOr(it.id)
     if m.targetEp <> invalid then resumeId = m.targetEp.id
     resume = findResume(resumeId, strOr(it.id))
-    if it.type = "series" and m.targetEp <> invalid
+    if m.availability = "confirmed" and it.type = "series" and m.targetEp <> invalid
         if resume > 30 or m.targetEp.id <> m.flatEps[0].id
             labels.Push("Continuar " + m.targetEp.label)
         else
             labels.Push("Reproduzir " + m.targetEp.label)
         end if
         m.btnActions.Push("play")
-        labels.Push("Episódios")
-        m.btnActions.Push("episodes")
-        labels.Push("Escolher fonte")
-        m.btnActions.Push("sources")
-    else
+    else if m.availability = "confirmed"
         if resume > 30
             labels.Push("Continuar (" + formatTime(resume) + ")")
         else
             labels.Push("Reproduzir")
         end if
         m.btnActions.Push("play")
-        labels.Push("Escolher fonte")
-        m.btnActions.Push("sources")
     end if
+    if it.type = "series" and m.targetEp <> invalid
+        labels.Push("Episódios")
+        m.btnActions.Push("episodes")
+    end if
+    sourceLabel = "Consultar fontes"
+    if m.availability = "confirmed" then sourceLabel = "Escolher fonte"
+    if m.availability = "unavailable" then sourceLabel = "Voltar a procurar"
+    labels.Push(sourceLabel)
+    m.btnActions.Push("sources")
     if m.people.text <> ""
         labels.Push("Elenco")
         m.btnActions.Push("cast")
@@ -461,8 +469,18 @@ sub renderButtons()
         end if
     end if
     m.buttons.buttons = labels
-    if m.mode = "overview" then focusOn(m.buttons)
+    if m.mode = "overview"
+        updateAvailabilityHint()
+    end if
     maybeAutoPlay()
+end sub
+
+sub updateAvailabilityHint()
+    label = "Disponibilidade por confirmar"
+    if m.availability = "checking" then label = "A verificar disponibilidade…"
+    if m.availability = "confirmed" then label = "Fontes encontradas"
+    if m.availability = "unavailable" then label = "Sem fonte elegível"
+    m.hint.text = label + "   ·   OK escolher   ·   * opções   ·   Voltar"
 end sub
 
 ' «Enviar para a TV» (a partir do telemóvel): começa logo a reproduzir, com o episódio pedido
@@ -496,7 +514,9 @@ end sub
 
 sub onButton_x()
     if m.btnActions = invalid then return
-    action = m.btnActions[m.buttons.buttonSelected]
+    selected = m.buttons.buttonSelected
+    if selected < 0 or selected >= m.btnActions.Count() then return
+    action = m.btnActions[selected]
     it = m.top.item
     if action = "play"
         startQuick(m.targetEp)
@@ -504,7 +524,7 @@ sub onButton_x()
         showEpisodes()
     else if action = "sources"
         m.fromEpisodes = false
-        loadStreams(m.targetEp)
+        loadStreams(m.targetEp, true)
     else if action = "cast"
         openCastMenu()
     else if action = "libAdd" or action = "libRemove"
@@ -714,6 +734,8 @@ sub fetchStreams(ep as dynamic)
     m.currentEp = ep
     id = it.id
     if ep <> invalid then id = ep.id
+    if isOverviewVideo(id) then m.availability = "checking"
+    m.requestVideoId = id
     m.streams = []
     m.subs = []
     m.subsDone = false
@@ -723,6 +745,11 @@ sub fetchStreams(ep as dynamic)
     m.subTask = startAddonTask({ kind: "subtitles", type: it.type, id: id }, "onSubs")
 end sub
 
+function isOverviewVideo(id as string) as boolean
+    if m.targetEp <> invalid then return m.targetEp.id = id
+    return m.top.item.type <> "series" and m.top.item.id = id
+end function
+
 function epLabel(ep as dynamic) as string
     if ep = invalid then return ""
     t = " — " + ep.label
@@ -730,7 +757,11 @@ function epLabel(ep as dynamic) as string
     return t
 end function
 
-sub loadStreams(ep as dynamic)
+sub loadStreams(ep as dynamic, allowExisting = false as boolean)
+    id = m.top.item.id
+    if ep <> invalid then id = ep.id
+    reuse = allowExisting and m.prefetching and m.preId = id and nowSecs() - m.preAt < 600
+    if m.streamsDone and m.availability <> "confirmed" then reuse = false
     m.quick = false
     m.prefetching = false
     setMode("loading")
@@ -738,6 +769,10 @@ sub loadStreams(ep as dynamic)
     m.section.text = m.sectionBase
     m.section.visible = true
     showSpinner(true, "A procurar fontes nos add-ons…")
+    if reuse
+        if m.streamsDone then showStreamList(m.lastRes)
+        return
+    end if
     fetchStreams(ep)
 end sub
 
@@ -801,6 +836,10 @@ sub onStreams_x(event as object)
     if m.streams = invalid then m.streams = []
     m.streamsDone = true
     m.lastRes = res
+    if isOverviewVideo(m.requestVideoId)
+        m.availability = streamAvailability(m.streams, res.queryComplete = true)
+        if m.mode = "overview" then renderButtons()
+    end if
     if m.prefetching and not m.quick then return
     if m.quick
         quickFromResult(res)
@@ -808,6 +847,14 @@ sub onStreams_x(event as object)
     end if
     showStreamList(res)
 end sub
+
+function streamAvailability(streams as object, queryComplete as boolean) as string
+    for each stream in streams
+        if stream.cached = true and stream.risky <> true then return "confirmed"
+    end for
+    if queryComplete and streams.Count() = 0 then return "unavailable"
+    return "unknown"
+end function
 
 sub quickFromResult(res as object)
     if m.quick
@@ -937,6 +984,7 @@ sub showStreamList(res as object)
     setMode("streams")
     if m.streams.Count() = 0
         msg = "Nenhuma fonte reproduzível encontrada."
+        if res.queryComplete <> true then msg = "Não foi possível confirmar a disponibilidade. Tenta procurar novamente."
         if numOr(res.filtered, 0) > 0 then msg = msg + Chr(10) + Int(res.filtered).ToStr() + " fontes escondidas pelos filtros (qualidade, cache, DV/AV1) — muda em Definições."
         if numOr(res.skipped, 0) > 0 then msg = msg + Chr(10) + Int(res.skipped).ToStr() + " fontes ignoradas (torrent direto ou links externos)."
         if cfgRead("torboxKey", "") = "" then msg = msg + Chr(10) + "Dica: define a chave TorBox em Definições."
@@ -1317,6 +1365,7 @@ sub cancelLoading()
     m.streamTask = invalid
     m.subTask = invalid
     m.quick = false
+    if m.availability = "checking" then m.availability = "unknown"
 end sub
 
 function onKeyEvent_x(key as string, press as boolean) as boolean
@@ -1337,8 +1386,11 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
             focusOn(m.buttons)
             return true
         else if key = "play" and m.buttons.isInFocusChain()
-            ' tecla ▶ do comando: começa já (a melhor fonte)
-            startQuick(m.targetEp)
+            if m.availability = "confirmed"
+                startQuick(m.targetEp)
+            else
+                loadStreams(m.targetEp, true)
+            end if
             return true
         end if
         return false
@@ -1356,6 +1408,7 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
             return true
         else if key = "back"
             setMode("overview")
+            renderButtons()
             focusOn(m.buttons)
             return true
         end if

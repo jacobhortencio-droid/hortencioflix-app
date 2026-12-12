@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Sincronização na nuvem (pelo teu servidor de Fontes curadas): «Continuar a ver», vistos e acabados ficam
@@ -16,11 +17,12 @@ import java.util.concurrent.TimeUnit
 object CloudSync {
     private val client by lazy { Http.client.newBuilder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).callTimeout(20, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build() }
     @Volatile private var lastAt = 0L
-    @Volatile private var running = false
+    private val running = AtomicBoolean()
 
     fun enabled() = Prefs.str("cloudSync", "1") == "1" && Prefs.str("curatorUrl").startsWith("https://")
 
     /** Código secreto da casa (criado uma vez; passa para a Roku na sincronização local). */
+    @Synchronized
     fun id(): String {
         var id = Prefs.str("cloudSyncId")
         if (id.length < 20) {
@@ -43,10 +45,9 @@ object CloudSync {
     /** Bloqueante (chamar fora da thread principal). force = ignora o intervalo mínimo de 20 s. */
     fun sync(force: Boolean = false): String {
         if (!enabled()) return "Sincronização na nuvem desligada (precisa do servidor de Fontes curadas)."
-        val now = System.currentTimeMillis()
-        if (running || (!force && now - lastAt < 20_000)) return "Já sincronizado."
-        running = true
+        if (!running.compareAndSet(false, true)) return "Já sincronizado."
         try {
+            if (!force && System.currentTimeMillis() - lastAt < 20_000) return "Já sincronizado."
             val body = JSONObject()
                 .put("device", "android")
                 .put("progress", Prefs.progressList())
@@ -81,7 +82,7 @@ object CloudSync {
         } catch (e: Exception) {
             return "Sem ligação ao servidor (${e.javaClass.simpleName})."
         } finally {
-            running = false
+            running.set(false)
         }
     }
 

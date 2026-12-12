@@ -1,12 +1,15 @@
 package com.hortencioflix.tv.data
 
 import android.content.Context
+import android.util.Xml
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.xmlpull.v1.XmlPullParser
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
@@ -15,7 +18,7 @@ import java.util.concurrent.TimeUnit
  * modo de programador da própria Roku (http://IP-da-Roku, utilizador «rokudev»).
  */
 object RokuUpdater {
-    private const val BASE = "https://raw.githubusercontent.com/jacobhortencio-droid/hortencioflix-app/apk/"
+    private const val MAX_ECP_RESPONSE = 256 * 1024
 
     val configured get() = Prefs.str("rokuIp").isNotEmpty() && Prefs.str("rokuPass").isNotEmpty()
 
@@ -24,77 +27,105 @@ object RokuUpdater {
             .callTimeout(120, TimeUnit.SECONDS).followRedirects(false).build()
     }
 
-    private fun gh(): Map<String, String> {
-        val t = Prefs.str("ghToken")
-        return if (t.isEmpty()) emptyMap() else mapOf("Authorization" to "token $t")
-    }
+    // Uma resposta ECP válida sem o canal dev representa uma primeira instalação.
+    // Uma resposta indisponível impede a substituição, pois a versão não foi confirmada.
+    private data class Installed(val version: String?)
 
-    /** Versão publicada da app Roku (ex.: «0.7.3»), ou null. */
-    fun latest(): String? = Http.getStringH(BASE + "roku-version.txt?t=" + System.currentTimeMillis() / 60000, gh())?.trim()?.ifEmpty { null }
-
-    /** Versão instalada na Roku (canal de programador), pelo protocolo de controlo da Roku (porta 8060). */
-    fun installed(ip: String): String? = try {
-        val req = Request.Builder().url("http://$ip:8060/query/apps").build()
-        lan.newCall(req).execute().use { r ->
-            val xml = r.body?.string() ?: return null
-            Regex("<app id=\"dev\"[^>]*version=\"([^\"]+)\"").find(xml)?.groupValues?.get(1)
+    private fun installed(ip: String): Installed? = try {
+        val request = Request.Builder().url("http://$ip:8060/query/apps").build()
+        lan.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return null
+            val xml = response.body?.byteStream()?.readBounded(MAX_ECP_RESPONSE) ?: return null
+            val parser = Xml.newPullParser()
+            parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
+            parser.setInput(xml.inputStream(), "UTF-8")
+            var version: String? = null
+            var apps = false
+            while (true) {
+                when (parser.nextToken()) {
+                    XmlPullParser.END_DOCUMENT -> break
+                    XmlPullParser.DOCDECL -> return null
+                    XmlPullParser.START_TAG -> when {
+                        parser.depth == 1 -> {
+                            if (parser.name != "apps") return null
+                            apps = true
+                        }
+                        parser.depth == 2 && parser.name == "app" &&
+                            parser.getAttributeValue(null, "id") == "dev" -> {
+                            if (version != null) return null
+                            version = parser.getAttributeValue(null, "version") ?: return null
+                            if (ReleaseManifest.compareRokuVersions(version, version) == null) return null
+                        }
+                    }
+                }
+            }
+            if (apps) Installed(version) else null
         }
-    } catch (e: Exception) { null }
+    } catch (_: Exception) { null }
 
-    /** A Roku está a mostrar a Hortêncioflix neste momento? (não atualizar a meio de um filme) */
-    fun inUse(ip: String): Boolean = try {
+    /** A Roku está a mostrar a Hortêncioflix neste momento? */
+    private fun inUse(ip: String): Boolean? = try {
         val req = Request.Builder().url("http://$ip:8060/query/active-app").build()
-        lan.newCall(req).execute().use { r -> (r.body?.string() ?: "").contains("id=\"dev\"") }
-    } catch (e: Exception) { false }
-
-    fun newer(a: String, b: String?): Boolean {
-        if (b == null) return true
-        val x = a.split('.').map { it.toIntOrNull() ?: 0 }
-        val y = b.split('.').map { it.toIntOrNull() ?: 0 }
-        for (i in 0 until maxOf(x.size, y.size)) {
-            val d = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
-            if (d != 0) return d > 0
-        }
-        return false
-    }
-
-    private fun download(ctx: Context): File? = try {
-        val f = File(ctx.cacheDir, "roku-update.zip")
-        val rb = Request.Builder().url(BASE + "Hortencioflix-roku.zip?t=" + System.currentTimeMillis() / 60000)
-        for ((k, v) in gh()) rb.header(k, v)
-        Http.client.newCall(rb.build()).execute().use { r ->
+        lan.newCall(req).execute().use { r ->
             if (!r.isSuccessful) return null
-            r.body?.byteStream()?.use { i -> f.outputStream().use { o -> i.copyTo(o) } } ?: return null
+            r.body?.byteStream()?.readBounded(MAX_ECP_RESPONSE)?.toString(Charsets.UTF_8)?.contains("id=\"dev\"")
         }
-        // um zip começa sempre por «PK»
-        if (f.length() < 1000 || f.inputStream().use { it.read() != 'P'.code }) { f.delete(); null } else f
-    } catch (e: Exception) { null }
+    } catch (_: Exception) { null }
 
     private fun md5(s: String) = MessageDigest.getInstance("MD5").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
     /** Resultado legível para mostrar ao utilizador. */
     class Outcome(val ok: Boolean, val message: String)
 
-    /** Descarrega a versão nova e envia-a para a Roku. */
+    /** Instala um ZIP de sideload autenticado do canal estável da Roku. */
+    @Synchronized
     fun update(ctx: Context, force: Boolean = false): Outcome {
         val ip = Prefs.str("rokuIp").trim()
         val pass = Prefs.str("rokuPass")
         if (ip.isEmpty() || pass.isEmpty()) return Outcome(false, "Falta o IP da Roku ou a palavra-passe de programador.")
-        val want = latest() ?: return Outcome(false, "Não foi possível ler a versão publicada (verifica o token GitHub).")
-        val have = installed(ip)
-        if (!force && !newer(want, have)) return Outcome(true, "A Roku já tem a versão mais recente ($have).")
-        if (inUse(ip)) {
-            // Fecha a Hortêncioflix na Roku (tecla Início pelo controlo de rede) antes de a substituir.
-            if (!force && Prefs.str("rokuAutoRunning") == "1") return Outcome(false, "A Hortêncioflix está aberta na Roku; fica para depois.")
-            try { lan.newCall(Request.Builder().url("http://$ip:8060/keypress/Home").post(ByteArray(0).toRequestBody(null)).build()).execute().close() } catch (e: Exception) {}
-            Thread.sleep(2500)
+        val release = ReleaseTransport.latest(ctx, "stable")
+            ?: return Outcome(false, "O canal estável está indisponível ou aguarda uma publicação assinada.")
+        val want = release.roku.version
+        val have = installed(ip) ?: return Outcome(false, "Não foi possível confirmar a versão instalada na Roku.")
+        if (!release.canUpdateRoku(have.version)) return Outcome(true, "A versão instalada na Roku é ${have.version}.")
+
+        val zip = try { File.createTempFile("roku-update-", ".zip", ctx.cacheDir) } catch (_: IOException) {
+            return Outcome(false, "Não foi possível preparar o ficheiro de atualização da Roku.")
         }
-        val zip = download(ctx) ?: return Outcome(false, "Falhou a transferência da versão Roku.")
         return try {
-            val r = install(ip, pass, zip)
-            PlayLog.add((if (r.ok) "🔄 Roku atualizada para $want" else "🔄 Roku: ") + if (r.ok) "" else r.message)
-            if (r.ok) Prefs.put("rokuInstalled", want)
-            if (r.ok) Outcome(true, "Roku atualizada para a versão $want.") else r
+            if (!ReleaseTransport.download(release, release.roku, zip) || !release.roku.matchesRokuVersion(zip)) {
+                return Outcome(false, "Falhou a transferência ou a verificação da versão Roku.")
+            }
+            val now = installed(ip) ?: return Outcome(false, "Não foi possível reconfirmar a versão instalada na Roku.")
+            if (!release.canUpdateRoku(now.version)) return Outcome(true, "A versão instalada na Roku é ${now.version}.")
+            val active = inUse(ip) ?: return Outcome(false, "Não foi possível confirmar se a Roku está a reproduzir.")
+            if (active) {
+                if (!force && Prefs.str("rokuAutoRunning") == "1") {
+                    return Outcome(false, "A Hortêncioflix está aberta na Roku; fica para depois.")
+                }
+                try {
+                    lan.newCall(Request.Builder().url("http://$ip:8060/keypress/Home")
+                        .post(ByteArray(0).toRequestBody(null)).build()).execute().use {
+                        if (!it.isSuccessful) return Outcome(false, "Não foi possível sair da app na Roku.")
+                    }
+                    Thread.sleep(2500)
+                } catch (_: IOException) {
+                    return Outcome(false, "Não foi possível sair da app na Roku.")
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return Outcome(false, "Atualização da Roku interrompida.")
+                }
+            }
+
+            val result = install(ip, pass, zip)
+            if (result.ok) {
+                Prefs.put("rokuInstalled", want)
+                PlayLog.add("🔄 Roku atualizada para $want")
+                Outcome(true, "Roku atualizada para a versão $want.")
+            } else {
+                PlayLog.add("🔄 Roku: ${result.message}")
+                result
+            }
         } finally {
             zip.delete()
         }
@@ -126,7 +157,7 @@ object RokuUpdater {
             val opaque = field("opaque")
             if (opaque.isNotEmpty()) auth += ", opaque=\"$opaque\""
             lan.newCall(Request.Builder().url(url).header("Authorization", auth).post(body()).build()).execute().use { r ->
-                val html = r.body?.string() ?: ""
+                val html = r.body?.byteStream()?.readBounded(MAX_ECP_RESPONSE)?.toString(Charsets.UTF_8).orEmpty()
                 when {
                     r.code == 401 -> Outcome(false, "Palavra-passe de programador da Roku errada.")
                     html.contains("Success", true) || html.contains("Identical to previous version", true) -> Outcome(true, "Instalado.")

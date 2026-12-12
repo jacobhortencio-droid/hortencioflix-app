@@ -4,6 +4,7 @@ import org.json.JSONObject
 
 object Iptv {
     data class Source(val name: String, val url: String)
+    data class Playlist(val groups: List<ChannelGroup>, val epgUrl: String)
 
     /** Listas públicas e legais (canais em sinal aberto). */
     val PUBLIC = listOf(
@@ -28,29 +29,24 @@ object Iptv {
 
     private val attr = Regex("([a-zA-Z0-9-]+)=\"([^\"]*)\"")
 
-    /** Link do guia EPG indicado no cabeçalho da última lista lida (url-tvg / x-tvg-url). */
-    @Volatile var lastEpgUrl: String = ""
-
     /** Link XMLTV para uma lista Xtream (get.php → xmltv.php). */
-    fun xtreamEpg(listUrl: String): String =
-        if (listUrl.contains("/get.php", true)) listUrl.substringBefore("/get.php") + "/xmltv.php?" + listUrl.substringAfter("?").split("&")
-            .filter { it.startsWith("username=") || it.startsWith("password=") }.joinToString("&") else ""
+    fun xtreamEpg(listUrl: String): String = Xtream.fromListUrl(listUrl)?.xmltvUrl().orEmpty()
 
-    fun parse(text: String, maxChannels: Int = 6000): List<ChannelGroup> {
+    fun parse(text: String, maxChannels: Int = 6000): Playlist {
         val groups = LinkedHashMap<String, ArrayList<Channel>>()
         var name = ""
         var logo = ""
         var group = ""
         var tvgId = ""
         var total = 0
-        lastEpgUrl = ""
+        var epgUrl = ""
         for (raw in text.lineSequence()) {
             val line = raw.trim()
             if (line.isEmpty()) continue
             if (line.startsWith("#EXTM3U", true)) {
                 for (m in attr.findAll(line)) {
                     val k = m.groupValues[1].lowercase()
-                    if ((k == "url-tvg" || k == "x-tvg-url") && m.groupValues[2].isNotEmpty()) lastEpgUrl = m.groupValues[2].split(",").first().trim()
+                    if ((k == "url-tvg" || k == "x-tvg-url") && m.groupValues[2].isNotEmpty()) epgUrl = m.groupValues[2].substringBefore(',').trim()
                 }
             } else if (line.startsWith("#EXTINF", true)) {
                 val comma = line.lastIndexOf(',')
@@ -78,7 +74,7 @@ object Iptv {
         }
         val out = groups.entries.sortedBy { it.key.lowercase() }.map { ChannelGroup(it.key, it.value) }
         val all = out.flatMap { it.channels }
-        return if (out.size > 1) listOf(ChannelGroup("Todos", all)) + out else out
+        return Playlist(if (out.size > 1) listOf(ChannelGroup("Todos", all)) + out else out, epgUrl)
     }
 
     /** Listas guardadas: [{"n":nome,"u":url}] */

@@ -6,7 +6,11 @@ local.properties
 
 # definições pessoais (chaves) nunca vão para o repositório
 roku/source/seed.json
+roku/node_modules/
+roku/out/
 
 # chave de assinatura do APK: guardada como segredo do GitHub (KEYSTORE_B64)
 *.jks
 *.keystore
+
+__pycache__/

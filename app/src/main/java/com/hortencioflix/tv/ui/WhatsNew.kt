@@ -3,6 +3,7 @@ package com.hortencioflix.tv.ui
 import android.app.Activity
 import com.hortencioflix.tv.BuildConfig
 import com.hortencioflix.tv.data.Prefs
+import org.json.JSONArray
 
 /** «O que há de novo» — aparece uma vez depois de cada atualização. */
 object WhatsNew {
@@ -87,15 +88,46 @@ object WhatsNew {
         "HDR: indicação no leitor se o vídeo e o ecrã são HDR10, HLG ou Dolby Vision"
     )
 
+    private data class Entry(val code: Int, val version: String, val changes: List<String>) {
+        fun text() = version + "\n" + changes.joinToString("\n") { "•  $it" }
+    }
+
+    private fun entries(a: Activity): List<Entry> {
+        val data = a.assets.open("history.json").bufferedReader().use { JSONArray(it.readText()) }
+        return (0 until data.length()).mapNotNull { index ->
+            val item = data.getJSONObject(index)
+            val code = item.getInt("versionCode")
+            val channel = item.getString("channel")
+            val visible = BuildConfig.DEBUG ||
+                (code <= BuildConfig.VERSION_CODE && (channel == "stable" || channel == BuildConfig.UPDATE_CHANNEL))
+            if (!visible) return@mapNotNull null
+            val changes = item.getJSONArray("changes")
+            Entry(code, item.getString("version"), (0 until changes.length()).map(changes::getString))
+        }.sortedByDescending { it.code }
+    }
+
+    fun show(a: Activity) {
+        val history = entries(a).map(Entry::text) +
+            ("Histórico até 1.9.135\n" + NOTES.joinToString("\n") { "•  $it" })
+        a.dialog().setTitle("Histórico de versões")
+            .setMessage(history.joinToString("\n\n"))
+            .setPositiveButton("Fechar", null)
+            .show()
+    }
+
     fun maybeShow(a: Activity) {
+        if (BuildConfig.DEBUG) return
         val last = Prefs.str("seenVersion", "0").toIntOrNull() ?: 0
         val cur = BuildConfig.VERSION_CODE
+        if (last >= cur) return
         Prefs.put("seenVersion", cur.toString())
-        if (last == 0 || last >= cur) return
+        if (last == 0) return
+        val changes = entries(a).filter { it.code > last }
+        if (changes.isEmpty()) return
         a.window.decorView.postDelayed({
             if (a.isFinishing) return@postDelayed
             a.dialog().setTitle("Novidades da versão ${BuildConfig.VERSION_NAME}")
-                .setMessage(NOTES.joinToString("\n\n") { "•  $it" })
+                .setMessage(changes.joinToString("\n\n", transform = Entry::text))
                 .setPositiveButton("Fixe!", null)
                 .show()
         }, 1600)

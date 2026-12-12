@@ -43,3 +43,10 @@ Atualizada a 14/11/2026 (Android 1.9.134 · Roku 0.22.2 · servidor 1.5.1).
 - [x] Definições redesenhadas, barra de navegação única, e-mails mascarados.
 - [x] Áudio e legendas por título (Android).
 - [x] Roku 0.22.2: contas Xtream pela conta, categoria a categoria se a lista inteira falhar.
+
+## Continuidade de engenharia
+
+O [Master Roadmap](MASTER_ROADMAP.md) acompanha os IDs HF e os estados de trabalho.
+As verificações por plataforma e os artefactos estão no [registo de validação](docs/VALIDATION.md).
+
+A separação dos canais e os resultados de cada frente estão registados nos [critérios de validação do lote](docs/VALIDATION.md#versionamento-e-integração-do-lote-seguinte). As funções de produção continuam sujeitas a ensaios com o certificado original e em aparelhos.

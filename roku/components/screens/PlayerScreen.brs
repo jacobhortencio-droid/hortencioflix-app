@@ -202,6 +202,8 @@ sub onMedia_x()
     if not m.fromRetry
         m.autoTries = 0
         m.addonFails = {}
+        m.triedAlts = {}
+        m.startPos = 0
         m.lightTried = false
         m.qdropDeclined = false
         resetEpisodeState()
@@ -380,7 +382,6 @@ sub onSubsReady_x(event as object)
             m.lateSubs = false
             curPos = m.startPos
             if m.started then curPos = Int(m.video.position)
-            m.fromRetry = true
             startPlayback(curPos, tracks)
             showOsd("Legendas prontas")
         end if
@@ -428,6 +429,7 @@ end sub
 
 sub startPlayback(curPos as integer, tracks as object)
     md = m.md
+    m.startPos = curPos
     c = CreateObject("roSGNode", "ContentNode")
     c.url = md.url
     c.title = strOr(md.title)
@@ -1160,7 +1162,6 @@ sub onErrorClose_x()
         dlg.close = true
     end if
     if action = "retry"
-        m.fromRetry = true
         startPlayback(Int(m.lastPos), m.curTracks)
     else if action = "next"
         tryNextSource()
@@ -1205,6 +1206,7 @@ sub onResolved_x(event as object)
     md.streamName = s.name
     md.alts = alts
     md.altIndex = 0
+    m.triedAlts = {}
     m.md = md
     if isLive()
         startPlayback(0, [])
@@ -1221,9 +1223,7 @@ sub onResolved(event as object)
 end sub
 
 function hasAltSource() as boolean
-    alts = m.md.alts
-    if alts = invalid or type(alts) <> "roArray" then return false
-    return nextAltIndex() < alts.Count()
+    return nextAltIndex() >= 0
 end function
 
 ' O Torrentio devolve um vídeo curto («TORRENT DOWNLOADING TO DEBRID») quando o torrent ainda não está no debrid
@@ -1245,7 +1245,7 @@ end sub
 sub sourceFailed(why as string)
     if m.started then saveLocal(false)
     ' caiu a meio: a próxima fonte continua no mesmo ponto, sem perguntar
-    if m.started and m.video.position > 30 then m.qualResume = Int(m.video.position)
+    if m.started and m.video.position > 0 then m.qualResume = Int(m.video.position)
     clearGuard()
     scoreCurrent(-3)
     logEvent("Fonte falhou (" + why + "): " + cleanText(strOr(m.md.streamName)))
@@ -1290,57 +1290,32 @@ sub sourceNotReady()
     m.top.getScene().dialog = dlg
 end sub
 
-' Próxima fonte: prefere a mesma resolução da que falhou
-' Próxima fonte pronta (nunca uma «download»), de preferência com a mesma resolução
 function nextAltIndex() as integer
-    cur = Int(numOr(m.md.altIndex, 0))
-    nxt = cur + 1
-    alts = m.md.alts
-    if alts = invalid or type(alts) <> "roArray" or nxt >= alts.Count() then return nxt
-    cq = 0
-    if alts[cur] <> invalid and alts[cur].q <> invalid then cq = Int(numOr(alts[cur].q, 0))
-    ' um add-on que já falhou 2 vezes neste vídeo fica para o fim (não se percorrem as fontes dele uma a uma)
-    for rnd = 0 to 1
-        if cq > 0
-            for j = nxt to alts.Count() - 1
-                if altReady(alts[j]) and altOk(alts[j], rnd) and alts[j].q <> invalid and Int(numOr(alts[j].q, 0)) = cq then return j
-            end for
-        end if
-        for j = nxt to alts.Count() - 1
-            if altReady(alts[j]) and altOk(alts[j], rnd) then return j
-        end for
-    end for
-    return alts.Count()
-end function
-
-function altOk(a as object, rnd as integer) as boolean
-    if rnd > 0 or m.addonFails = invalid then return true
-    k = strOr(a.addon)
-    if k = "" then return true
-    return Int(numOr(m.addonFails[k], 0)) < 2
+    return playbackAlternativeIndex(m.md.alts, Int(numOr(m.md.altIndex, 0)), m.triedAlts, m.addonFails)
 end function
 
 sub noteAddonFail()
     alts = m.md.alts
     i = Int(numOr(m.md.altIndex, 0))
-    if alts = invalid or type(alts) <> "roArray" or i >= alts.Count() or alts[i] = invalid then return
+    if i < 0 or i >= alts.Count() or type(alts[i]) <> "roAssociativeArray" then return
     k = strOr(alts[i].addon)
     if k = "" then return
     if m.addonFails = invalid then m.addonFails = {}
     m.addonFails[k] = Int(numOr(m.addonFails[k], 0)) + 1
 end sub
 
-function altReady(a as object) as boolean
-    if a = invalid then return false
-    if a.cached = invalid then return true
-    return a.cached
-end function
-
-sub tryNextSource()
+sub tryNextSource(countProviderFailure = true as boolean)
     if not hasAltSource() then return
-    if m.started then saveLocal(false)
-    noteAddonFail()
+    if m.started
+        saveLocal(false)
+        if not isLive() and m.video.position > 0 then m.qualResume = Int(m.video.position)
+    else if not isLive() and m.qualResume <= 0
+        m.qualResume = m.startPos
+    end if
+    if countProviderFailure then noteAddonFail()
     i = nextAltIndex()
+    current = Int(numOr(m.md.altIndex, 0))
+    m.triedAlts[current.ToStr()] = true
     s = m.md.alts[i]
     md = m.md
     md.url = s.url
@@ -1433,6 +1408,7 @@ sub onQualityStreams_x(event as object)
     md.streamName = s.name
     md.alts = alts
     md.altIndex = 0
+    m.triedAlts = {}
     m.started = false
     m.fromRetry = true
     m.top.media = md
@@ -1766,7 +1742,6 @@ sub applySubPath(path as string)
         end if
     end for
     m.forceTrack = path
-    m.fromRetry = true
     startPlayback(Int(m.video.position), tracks)
     showOsd("Legendas: " + fmtOffset(m.subOffset))
 end sub
@@ -2047,7 +2022,7 @@ sub onMenuSelected_x()
             else if action = "next"
                 playNext()
             else if action = "alt"
-                tryNextSource()
+                tryNextSource(false)
             else if action = "info"
                 showTechInfo()
             else if action = "minimize"

@@ -6,42 +6,67 @@ import org.xmlpull.v1.XmlPullParser
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.text.SimpleDateFormat
+import java.time.DateTimeException
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.ResolverStyle
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
 
 /** Guia de programação (XMLTV): «Agora» e «A seguir» por canal. */
 object Epg {
-    data class Prog(val start: Long, val end: Long, val title: String) { var desc: String = "" }
+    data class Prog(val start: Long, val end: Long, val title: String, val desc: String = "")
 
-    private val byId = ConcurrentHashMap<String, List<Prog>>()
-    private val nameToId = ConcurrentHashMap<String, String>()
-    @Volatile var loadedUrl: String = ""
-        private set
+    internal class GuideRequest(val url: String)
+    private data class Guide(val programmes: Map<String, List<Prog>>, val names: Map<String, String>, val loadedAt: Long)
+    private data class Selection(val request: GuideRequest, val guide: Guide?)
+    @Volatile private var active = Selection(GuideRequest(""), null)
 
-    val isLoaded: Boolean get() = byId.isNotEmpty()
+    private val timestamp = Regex("([0-9]{12}(?:[0-9]{2})?)(?:\\s*([+-][0-9]{2}:?[0-9]{2}|UTC|GMT|BST|Z))?")
+    private val dateFormat = DateTimeFormatter.ofPattern("uuuuMMddHHmmss", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT)
+
+    val isLoaded: Boolean get() = active.guide?.programmes?.isNotEmpty() == true
+
+    /** Uma resposta anterior não pode substituir a seleção atual, mesmo ao reabrir o mesmo URL. */
+    @Synchronized
+    internal fun select(url: String): GuideRequest {
+        val selection = active
+        return GuideRequest(url).also { request ->
+            active = Selection(request, selection.guide.takeIf { selection.request.url == url })
+        }
+    }
 
     fun norm(s: String): String = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{Mn}+"), "")
         .replace(Regex("\\b(hd|fhd|uhd|4k|sd|h265|hevc|\\(backup\\))\\b"), "")
         .replace(Regex("[^a-z0-9]"), "")
 
-    private fun parseTime(s: String): Long {
-        val t = s.trim()
-        for (f in listOf("yyyyMMddHHmmss Z", "yyyyMMddHHmmss")) {
-            try { return SimpleDateFormat(f, Locale.US).parse(t)?.time ?: continue } catch (e: Exception) {}
+    internal fun parseTime(value: String): Long? {
+        val match = timestamp.matchEntire(value.trim()) ?: return null
+        val (digits, suffix) = match.destructured
+        return try {
+            val offset = when (suffix) {
+                "", "UTC", "GMT", "Z" -> ZoneOffset.UTC
+                "BST" -> ZoneOffset.ofHours(1)
+                else -> ZoneOffset.of(suffix)
+            }
+            LocalDateTime.parse(digits.padEnd(14, '0'), dateFormat).toInstant(offset).toEpochMilli()
+        } catch (_: DateTimeException) {
+            null
         }
-        return 0
     }
 
     /** Descarrega e lê o XMLTV. Bloqueante (chamar em Dispatchers.IO). */
-    fun load(url: String, headers: Map<String, String> = emptyMap()): Boolean {
-        if (url.isEmpty()) return false
-        if (url == loadedUrl && isLoaded) return true
+    internal fun load(request: GuideRequest, headers: Map<String, String> = emptyMap()): Boolean {
+        val selection = active
+        if (request.url.isEmpty() || selection.request !== request) return false
+        val now = System.currentTimeMillis()
+        if (selection.guide?.let { now - it.loadedAt in 0L until 60 * 60_000L } == true) return true
         return try {
-            val rb = Request.Builder().url(url).header("User-Agent", "Hortencioflix-Android/1.0")
+            val rb = Request.Builder().url(request.url).header("User-Agent", "Hortencioflix-Android/1.0")
             for ((k, v) in headers) rb.header(k, v)
-            Http.client.newCall(rb.build()).execute().use { r ->
+            val guide = Http.client.newCall(rb.build()).execute().use { r ->
                 if (!r.isSuccessful) return false
                 val body = r.body ?: return false
                 var input: InputStream = BufferedInputStream(body.byteStream())
@@ -49,20 +74,23 @@ object Epg {
                 val b1 = input.read(); val b2 = input.read()
                 input.reset()
                 if (b1 == 0x1f && b2 == 0x8b) input = GZIPInputStream(input)
-                parse(input)
+                input.use { parse(it, now) }
             }
-            loadedUrl = url
-            isLoaded
+            synchronized(this) {
+                if (active.request !== request || guide.programmes.isEmpty()) return false
+                active = Selection(request, guide)
+                true
+            }
         } catch (e: Exception) {
             false
         }
     }
 
-    private fun parse(input: InputStream) {
-        val now = System.currentTimeMillis()
+    private fun parse(input: InputStream, now: Long): Guide {
         val from = now - 3 * 3600_000L
         val to = now + 14 * 3600_000L
         val tmp = HashMap<String, ArrayList<Prog>>()
+        val names = HashMap<String, String>()
         val p = Xml.newPullParser()
         p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
         p.setInput(input, null)
@@ -70,46 +98,56 @@ object Epg {
         var progChannel = ""
         var start = 0L
         var stop = 0L
-        var inProg = false
-        var last: Prog? = null
-        var ev = p.eventType
-        while (ev != XmlPullParser.END_DOCUMENT) {
-            if (ev == XmlPullParser.START_TAG) {
+        var title = ""
+        var description = ""
+        var validProgramme = false
+        while (p.next() != XmlPullParser.END_DOCUMENT) {
+            if (p.eventType == XmlPullParser.START_TAG) {
+                if (p.depth == 1 && p.name != "tv") throw IllegalArgumentException("Guia XMLTV inválido")
                 when (p.name) {
-                    "channel" -> curChannel = p.getAttributeValue(null, "id") ?: ""
-                    "display-name" -> if (curChannel.isNotEmpty()) {
+                    "channel" -> if (p.depth == 2) curChannel = p.getAttributeValue(null, "id").orEmpty()
+                    "display-name" -> if (p.depth == 3 && curChannel.isNotEmpty()) {
                         val n = norm(p.nextText() ?: "")
-                        if (n.isNotEmpty()) nameToId.putIfAbsent(n, curChannel.lowercase())
+                        if (n.isNotEmpty()) names.putIfAbsent(n, curChannel.lowercase())
                     }
-                    "programme" -> {
+                    "programme" -> if (p.depth == 2) {
                         progChannel = (p.getAttributeValue(null, "channel") ?: "").lowercase()
-                        last = null
-                        start = parseTime(p.getAttributeValue(null, "start") ?: "")
-                        stop = parseTime(p.getAttributeValue(null, "stop") ?: "")
-                        inProg = stop > from && start < to
+                        title = ""
+                        description = ""
+                        val parsedStart = parseTime(p.getAttributeValue(null, "start").orEmpty())
+                        val parsedStop = parseTime(p.getAttributeValue(null, "stop").orEmpty())
+                        validProgramme = progChannel.isNotEmpty() && parsedStart != null && parsedStop != null &&
+                            parsedStop > parsedStart && parsedStop > from && parsedStart < to
+                        start = parsedStart ?: 0L
+                        stop = parsedStop ?: 0L
                     }
-                    "title" -> if (inProg) {
-                        val title = p.nextText() ?: ""
-                        val pr = Prog(start, stop, title)
-                        tmp.getOrPut(progChannel) { ArrayList() }.add(pr)
-                        last = pr
-                        inProg = false
+                    "title" -> if (p.depth == 3 && validProgramme && title.isEmpty()) {
+                        title = p.nextText().orEmpty().trim()
                     }
-                    "desc" -> last?.let { pr -> if (pr.desc.isEmpty()) pr.desc = (p.nextText() ?: "").trim().take(400) }
+                    "desc" -> if (p.depth == 3 && validProgramme && description.isEmpty()) {
+                        description = p.nextText().orEmpty().trim().take(400)
+                    }
                 }
-            } else if (ev == XmlPullParser.END_TAG && p.name == "channel") {
-                curChannel = ""
+            } else if (p.eventType == XmlPullParser.END_TAG && p.depth == 2) {
+                when (p.name) {
+                    "channel" -> curChannel = ""
+                    "programme" -> {
+                        if (validProgramme && title.isNotEmpty()) {
+                            tmp.getOrPut(progChannel) { ArrayList() }.add(Prog(start, stop, title, description))
+                        }
+                        validProgramme = false
+                    }
+                }
             }
-            ev = p.next()
         }
-        byId.clear()
-        for ((k, v) in tmp) byId[k] = v.sortedBy { it.start }
+        return Guide(tmp.mapValues { (_, entries) -> entries.sortedBy { it.start } }, names, now)
     }
 
     private fun progs(ch: Channel): List<Prog>? {
-        if (ch.tvgId.isNotEmpty()) byId[ch.tvgId.lowercase()]?.let { return it }
-        val id = nameToId[norm(ch.name)] ?: return null
-        return byId[id]
+        val guide = active.guide ?: return null
+        if (ch.tvgId.isNotEmpty()) guide.programmes[ch.tvgId.lowercase()]?.let { return it }
+        val id = guide.names[norm(ch.name)] ?: return null
+        return guide.programmes[id]
     }
 
     /** Programas de um canal que tocam entre «from» e «to» (para a grelha). */
@@ -119,12 +157,11 @@ object Epg {
 
     /** (agora, a seguir) para um canal. */
     fun nowNext(ch: Channel): Pair<Prog?, Prog?> {
-        val list = progs(ch) ?: return null to null
-        val t = System.currentTimeMillis()
-        val i = list.indexOfFirst { it.start <= t && it.end > t }
-        if (i < 0) return null to list.firstOrNull { it.start > t }
-        return list[i] to list.getOrNull(i + 1)
+        return nowNext(progs(ch).orEmpty(), System.currentTimeMillis())
     }
+
+    internal fun nowNext(programmes: List<Prog>, time: Long): Pair<Prog?, Prog?> =
+        programmes.firstOrNull { it.start <= time && it.end > time } to programmes.firstOrNull { it.start > time }
 
     fun hhmm(ms: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(ms))
 

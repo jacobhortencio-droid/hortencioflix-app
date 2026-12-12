@@ -18,6 +18,7 @@ import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.HomeData
 import com.hortencioflix.tv.data.MetaItem
 import com.hortencioflix.tv.data.Prefs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -139,10 +140,17 @@ class SearchActivity : BaseActivity() {
     }
 
     private suspend fun search(q: String) {
+        if (lastQuery != q) results = emptyList()
         lastQuery = q
         progress.visibility = View.VISIBLE
-        status.visibility = View.GONE
-        results = try { Addons.searchMerged(q) } catch (e: Exception) { emptyList() }
+        render()
+        results = try {
+            Addons.searchMerged(q)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
         progress.visibility = View.GONE
         render()
         grid.animateIn()
@@ -160,11 +168,15 @@ class SearchActivity : BaseActivity() {
                 e.add(ChipsRow(rec))
             }
             val pop = popular.filter { pass(it) }
-            if (pop.isNotEmpty()) { e.add("Populares agora"); e.addAll(pop) }
+            if (pop.isNotEmpty()) { e.add(getString(R.string.availability_search_popular)); e.addAll(pop) }
         } else {
             val list = results.filter { pass(it) }
-            status.visibility = View.VISIBLE
-            status.text = if (list.isEmpty() && progress.visibility != View.VISIBLE) "Sem resultados para «$lastQuery». Tenta outro título ou o nome original." else "${list.size} resultados para «$lastQuery»"
+            status.visibility = if (progress.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            status.text = if (list.isEmpty()) {
+                "Sem resultados para «$lastQuery». Tenta outro título ou o nome original."
+            } else {
+                resources.getQuantityString(R.plurals.availability_search_discovery_results, list.size, list.size, lastQuery)
+            }
             e.addAll(list)
         }
         adapter.entries = e

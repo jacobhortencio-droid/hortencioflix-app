@@ -31,11 +31,13 @@ import com.hortencioflix.tv.data.Session
 import com.hortencioflix.tv.data.Stremio
 import com.hortencioflix.tv.data.StreamItem
 import com.hortencioflix.tv.data.SubtitleItem
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -100,10 +102,12 @@ class DetailsActivity : BaseActivity() {
     private var seasons: List<Int> = emptyList()
     private var currentSeason = -1
     private var videoId = ""
-    private var streams: List<StreamItem> = emptyList()
+    private var streamLookup = Addons.StreamLookup(emptyList())
+    private val streams: List<StreamItem> get() = streamLookup.streams
     private var infos: List<SourceInfo> = emptyList()
     private var subs: List<SubtitleItem> = emptyList()
     private var streamsFor = ""
+    private var checkingSourcesFor: String? = null
     private var loadJob: Job? = null
     private var autoPlayed = false
     /** Filtros ativos: grupo → valores (ex.: "img" → {"dv","hdr10p"}, "q" → {"4K"}). OU no grupo, E entre grupos. */
@@ -165,7 +169,7 @@ class DetailsActivity : BaseActivity() {
         seasonsView.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         seasonsView.adapter = seasonAdapter
 
-        episodeAdapter = EpisodeAdapter({ ep -> loadStreams(ep.id, autoPlay = false) }, { ep -> episodeMenu(ep) })
+        episodeAdapter = EpisodeAdapter({ ep -> loadStreams(ep.id) }, { ep -> episodeMenu(ep) })
         episodesView.layoutManager = LinearLayoutManager(this)
         episodesView.adapter = episodeAdapter
 
@@ -181,8 +185,15 @@ class DetailsActivity : BaseActivity() {
         filtersView.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         filtersView.adapter = filterAdapter
 
-        btnPlay.setOnClickListener { quickPlay() }
-        findViewById<View>(R.id.btn_sources).setOnClickListener { loadStreams(currentVideo(), autoPlay = false) }
+        btnPlay.setOnClickListener {
+            val video = currentVideo()
+            when (availabilityFor(video)) {
+                TitleAvailability.READY -> quickPlay()
+                TitleAvailability.CHECKING -> Unit
+                else -> loadStreams(video)
+            }
+        }
+        findViewById<View>(R.id.btn_sources).setOnClickListener { loadStreams(currentVideo()) }
         findViewById<View>(R.id.sources_close).setOnClickListener { hideSources() }
         btnLib.setOnClickListener { toggleLibrary() }
         btnLib.visibility = if (Stremio.loggedIn) View.VISIBLE else View.GONE
@@ -194,6 +205,7 @@ class DetailsActivity : BaseActivity() {
             setOnClickListener { sendToTv() }
         }
         desc.setOnClickListener { desc.maxLines = if (desc.maxLines == 3) 50 else 3 }
+        updatePlayButton()
         updateLibButton()
         btnPlay.requestFocus()
         entrance()
@@ -216,10 +228,12 @@ class DetailsActivity : BaseActivity() {
     }
 
     private fun showPanel() {
-        if (sourcesPanel.visibility == View.VISIBLE) return
-        sourcesPanel.visibility = View.VISIBLE
-        sourcesPanel.alpha = 0f
-        sourcesPanel.translationY = dp(60).toFloat()
+        sourcesPanel.animate().cancel()
+        if (sourcesPanel.visibility != View.VISIBLE) {
+            sourcesPanel.visibility = View.VISIBLE
+            sourcesPanel.alpha = 0f
+            sourcesPanel.translationY = dp(60).toFloat()
+        }
         sourcesPanel.animate().alpha(1f).translationY(0f).setDuration(300).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     }
 
@@ -526,14 +540,25 @@ class DetailsActivity : BaseActivity() {
         return ordered.first().id
     }
 
+    private fun availabilityFor(video: String): TitleAvailability =
+        TitleAvailability.forVideo(video, streamsFor, checkingSourcesFor, streamLookup)
+
     private fun updatePlayButton() {
         if (!::meta.isInitialized) return
-        val v = currentVideo()
-        val res = Prefs.resumeFor(v, meta.id)
-        val ep = episodes.firstOrNull { it.id == v }
-        val label = StringBuilder(if (res > 0) "▶  Continuar" else "▶  Ver")
+        val video = currentVideo()
+        val availability = availabilityFor(video)
+        val resume = if (availability == TitleAvailability.READY) Prefs.resumeFor(video, meta.id) else 0L
+        val ep = episodes.firstOrNull { it.id == video }
+        val label = StringBuilder(getString(when (availability) {
+            TitleAvailability.UNVERIFIED -> R.string.availability_search_sources
+            TitleAvailability.CHECKING -> R.string.availability_searching_sources
+            TitleAvailability.READY -> if (resume > 0) R.string.availability_resume else R.string.availability_play
+            TitleAvailability.OPTIONS -> R.string.availability_view_sources
+            TitleAvailability.NO_SOURCES -> R.string.availability_retry_sources
+            TitleAvailability.LOOKUP_FAILED -> R.string.availability_retry_lookup
+        }))
         if (ep != null) label.append("  ").append(ep.label)
-        if (res > 0) label.append("  ·  ").append(formatTime(res))
+        if (resume > 0) label.append("  ·  ").append(formatTime(resume))
         btnPlay.text = label.toString()
     }
 
@@ -550,7 +575,7 @@ class DetailsActivity : BaseActivity() {
         }
     }
 
-    /** «Ver»: abre já o leitor — a escolha da fonte acontece lá, em segundo plano. */
+    /** Também recebe a intenção explícita de autoplay de «Continuar a ver». */
     private fun quickPlay() {
         val v = currentVideo()
         if (streamsFor == v && streams.isNotEmpty() && SourcePicker.hasReady(streams)) {
@@ -571,51 +596,67 @@ class DetailsActivity : BaseActivity() {
     private fun hideSources() {
         sourcesPanel.animate().alpha(0f).translationY(dp(60).toFloat()).setDuration(220).withEndAction { sourcesPanel.visibility = View.GONE }.start()
         loadJob?.cancel()
+        checkingSourcesFor = null
+        updatePlayButton()
         btnPlay.requestFocus()
     }
 
-    private fun loadStreams(vid: String, autoPlay: Boolean) {
-        videoId = vid
-        updatePlayButton()
+    private fun loadStreams(vid: String) {
+        val availability = availabilityFor(vid)
+        if (availability == TitleAvailability.CHECKING) return
         loadJob?.cancel()
+        videoId = vid
+        checkingSourcesFor = vid
+        updatePlayButton()
         val ep = episodes.firstOrNull { it.id == vid }
         val label = titleView.text.toString() + (if (ep != null) "  ·  ${ep.label}" else "")
         streamsTitle.text = label
-        if (autoPlay) { sourcesPanel.visibility = View.GONE; btnPlay.text = "A procurar fontes…" } else showPanel()
+        showPanel()
         streamsLoading.visibility = View.VISIBLE
         sourceAdapter.update(emptyList())
         filterAdapter.update(emptyList())
         filters.clear()
         notice = ""
         val type = meta.type
+        val fresh = availability == TitleAvailability.NO_SOURCES || (streamsFor == vid && streamLookup.incomplete)
         loadJob = lifecycleScope.launch {
-            val subsJob = async { try { Addons.subtitles(type, vid) } catch (e: Exception) { emptyList() } }
-            val list = try { Addons.streams(type, vid) } catch (e: Exception) { emptyList() }
+            val subsJob = async {
+                try {
+                    Addons.subtitles(type, vid)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    emptyList()
+                }
+            }
+            val lookup = try {
+                Addons.streamLookup(type, vid, fresh = fresh)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Addons.StreamLookup(emptyList(), incomplete = true)
+            }
             subs = subsJob.await()
-            streams = list
+            ensureActive()
+            val list = lookup.streams
+            streamLookup = lookup
             infos = list.map { SourceParser.parse(it) }
             streamsFor = vid
+            checkingSourcesFor = null
+            updatePlayButton()
             applyPinned()
             streamsLoading.visibility = View.GONE
+            val status = when {
+                lookup.incomplete -> R.string.availability_incomplete_sources
+                list.isEmpty() -> R.string.availability_no_sources
+                !SourcePicker.hasReady(list) -> R.string.availability_pending_sources
+                else -> null
+            }
+            if (status != null) streamsTitle.text = "${getString(status)}\n$label"
             if (list.isEmpty()) {
-                streamsTitle.text = "$label\nNenhuma fonte encontrada"
-                if (Prefs.stremioAddons().isEmpty() && Addons.list().isEmpty())
+                if (!lookup.incomplete && Addons.list().isEmpty())
                     toast("Sem fontes: liga a conta Stremio ou instala um add-on de fontes nas Definições.")
-                else if (!Prefs.hasDebrid())
-                    toast("Sem fontes diretas. Para torrents precisas de um serviço debrid (TorBox, Real-Debrid…) — configura-o nas Definições.")
                 return@launch
-            }
-            if (autoPlay && list.isNotEmpty()) {
-                // o leitor testa as melhores fontes e começa pela primeira que é mesmo um vídeo
-                sourcesPanel.visibility = View.GONE
-                play(0, auto = true)
-                return@launch
-            }
-            if (autoPlay) {
-                // Nenhuma fonte está pronta no debrid: não tocar o vídeo «downloading to debrid».
-                updatePlayButton()
-                showPanel()
-                streamsTitle.text = "$label\nAinda nenhuma fonte está pronta no teu serviço debrid. Escolhe uma (⬇) para o TorBox a descarregar — avisamos-te quando estiver pronta."
             }
             renderSources()
             streamsView.animateIn()
@@ -705,7 +746,7 @@ class DetailsActivity : BaseActivity() {
         chip("aud", "51", "Som 5.1+")
         chip("cached", "1", "⚡ Em cache")
         chip("compat", "1", "✅ Compatíveis")
-        if (streams.count { FG.sizeGb(VR.text(it)) > 0 } > 1) {
+        if (streams.count { FG.sizeGb(it) > 0 } > 1) {
             chips.add(Row((if (sortMode == "big") "● " else "") + "↓ Maior primeiro", tag = "sort:big"))
             chips.add(Row((if (sortMode == "small") "● " else "") + "↑ Mais leve primeiro", tag = "sort:small"))
         }
@@ -718,7 +759,7 @@ class DetailsActivity : BaseActivity() {
         val entries = ArrayList<Any>()
         if (notice.isNotEmpty()) entries.add(notice)
         var lastQ = ""
-        val sizeOf = { i: Int -> FG.sizeGb(VR.text(streams[i])) }
+        val sizeOf = { i: Int -> FG.sizeGb(streams[i]) }
         val idx = streams.indices.filter { passes(it) }.let { l ->
             when (sortMode) {
                 "big" -> l.sortedWith(compareBy<Int>({ order.indexOf(infos[it].quality) }, { -sizeOf(it) }))

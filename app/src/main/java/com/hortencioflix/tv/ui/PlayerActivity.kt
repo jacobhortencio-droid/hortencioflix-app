@@ -28,10 +28,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import com.hortencioflix.tv.App
@@ -40,6 +42,8 @@ import coil.load
 import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.Http
 import com.hortencioflix.tv.data.PlayLog
+import com.hortencioflix.tv.data.PlaybackRetry
+import com.hortencioflix.tv.data.PlaybackStartup
 import com.hortencioflix.tv.data.SourceStats
 import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.SourcePicker
@@ -96,6 +100,7 @@ class PlayerActivity : BaseActivity() {
     private var controlsVisible = false
     private var loadStartedAt = 0L
     private var reachedReady = false
+    private val playbackStartup = PlaybackStartup()
     private var zapToken = 0
     private var chStreams: List<com.hortencioflix.tv.data.StreamItem> = emptyList()
     private var chStreamIdx = 0
@@ -103,7 +108,8 @@ class PlayerActivity : BaseActivity() {
     private var nextCancelled = false
     private var nextCountdown = -1
     private var subDelayMs = 0L
-    private var netRetries = 0
+    private val playbackRetry = PlaybackRetry()
+    private var pendingNetworkRetry: Runnable? = null
     private var pausedAt = 0L
     // Saída para segundo plano sem mini-leitor: o leitor fica em pausa e retoma no mesmo ponto ao voltar
     private var bgAt = 0L
@@ -244,6 +250,20 @@ class PlayerActivity : BaseActivity() {
         if (Prefs.audioLang.isNotEmpty()) b.setPreferredAudioLanguage(Prefs.audioLang)
         p.trackSelectionParameters = b.build()
 
+        p.addAnalyticsListener(object : AnalyticsListener {
+            private val window = Timeline.Window()
+
+            override fun onRenderedFirstFrame(eventTime: AnalyticsListener.EventTime, output: Any, renderTimeMs: Long) {
+                if (eventTime.mediaPeriodId == null || eventTime.windowIndex !in 0 until eventTime.timeline.windowCount) return
+                val mediaId = eventTime.timeline.getWindow(eventTime.windowIndex, window).mediaItem.mediaId
+                val ms = playbackStartup.firstFrame(mediaId, renderTimeMs) ?: return
+                if (!Session.live && SourcePicker.looksLikePlaceholder(
+                        Session.streams.getOrNull(streamIndex), p.duration, Session.meta?.type.orEmpty()
+                    )
+                ) return
+                PlayLog.add("Primeiro fotograma: $ms ms desde o pedido ao leitor")
+            }
+        })
         p.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) onEnded()
@@ -271,7 +291,8 @@ class PlayerActivity : BaseActivity() {
                         if (saved != 0L && origSubs.isNotEmpty()) handler.post { reloadSubtitles(origSubs, saved) }
                     }
                     reachedReady = true
-                    netRetries = 0
+                    playbackRetry.reset()
+                    cancelNetworkRecovery()
                     hideLoading()
                 } else if (state == Player.STATE_BUFFERING && reachedReady && !Session.live) {
                     noteRebuffer()
@@ -282,6 +303,7 @@ class PlayerActivity : BaseActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                playbackStartup.cancel()
                 handleError(error)
             }
 
@@ -354,6 +376,9 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun startPlayback() {
+        playbackStartup.cancel()
+        playbackRetry.reset()
+        cancelNetworkRecovery()
         appliedDelayFor = ""
         failedSources.clear()
         reachedLong = false
@@ -417,15 +442,8 @@ class PlayerActivity : BaseActivity() {
     /** Link final do debrid já obtido no teste (link original → final): o leitor usa-o e não pede outro. */
     private val resolved = HashMap<String, String>()
 
-    /** Ordem das candidatas: as prontas por ordem de preferência, depois as «por descarregar» (às vezes já estão). */
-    private fun candidates(excludeCurrent: Boolean): List<Int> {
-        val all = Session.streams.indices.filter { it !in failedSources && !(excludeCurrent && it == streamIndex) }
-        // um add-on que já falhou 2 vezes neste vídeo vai para o fim
-        val bad = (failedSources + streamIndex).mapNotNull { Session.streams.getOrNull(it)?.addon }.groupingBy { it }.eachCount().filterValues { it >= 2 }.keys
-        val (ready, later) = all.partition { Session.streams[it].cached }
-        val (r1, r2) = ready.partition { Session.streams[it].addon !in bad }
-        return r1 + r2 + later
-    }
+    private fun candidates(excludeCurrent: Boolean, preferred: Int? = null): List<Int> =
+        SourcePicker.raceOrder(Session.streams, failedSources, streamIndex, excludeCurrent, preferred)
 
     /**
      * Testa as melhores fontes em paralelo (só 1 byte de cada) e toca a primeira que é mesmo um filme.
@@ -433,12 +451,11 @@ class PlayerActivity : BaseActivity() {
      */
     private fun raceAndPlay(startMs: Long, excludeCurrent: Boolean, strictFirst: Boolean = false) {
         val type = Session.meta?.type ?: "movie"
-        val order = candidates(excludeCurrent).let { c ->
-            // escolhida à mão: é essa a primeira a testar, seja qual for o estado
-            if (strictFirst && Session.streamIndex in Session.streams.indices) listOf(Session.streamIndex) + c.filter { it != Session.streamIndex } else c
-        }
+        val preferred = if (strictFirst) Session.streamIndex else null
+        val order = candidates(excludeCurrent, preferred)
         if (order.isEmpty()) { noSourceLeft(); return }
         racing?.cancel()
+        playbackStartup.cancel()
         beginLoad(if (failedSources.isEmpty()) "A escolher a melhor fonte…" else "A procurar outra fonte…")
         loadStartedAt = 0   // a corrida tem o seu próprio limite de tempo
         racing = lifecycleScope.launch {
@@ -779,6 +796,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun beginLoad(text: String) {
+        cancelNetworkRecovery()
         loadStartedAt = System.currentTimeMillis()
         reachedReady = false
         showLoading(text)
@@ -918,6 +936,7 @@ class PlayerActivity : BaseActivity() {
     private fun playStream(index: Int, startMs: Long) {
         val p = player ?: return
         val s = Session.streams.getOrNull(index) ?: return
+        if (index != streamIndex) playbackRetry.reset()
         streamIndex = index
         Session.streamIndex = index
         // Se a app morrer a meio do arranque desta fonte, no próximo arranque ela fica marcada como má.
@@ -948,9 +967,7 @@ class PlayerActivity : BaseActivity() {
             else -> tb.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(iso2(Prefs.subLang))
         }
         p.trackSelectionParameters = tb.build()
-        p.setMediaSource(source(playUrl, s.headers, b.build()), startMs)
-        p.prepare()
-        p.playWhenReady = true
+        prepareMedia(p, b, playUrl, s.headers, startMs)
         val meta = Session.meta
         val ep = Session.episodes.firstOrNull { it.id == Session.videoId }
         val q = qualityLabel(s.quality)
@@ -973,6 +990,7 @@ class PlayerActivity : BaseActivity() {
         Prefs.put("lastChannel", ch.url)
         Prefs.addRecentChannel(ch)
         val token = ++zapToken
+        playbackStartup.cancel()
         // o nome aparece uma vez só (no cartão do canal), sem as etiquetas técnicas coladas
         val zapName = com.hortencioflix.tv.data.ChannelName.of(ch.name)
         beginLoad("A sintonizar…")
@@ -1007,10 +1025,15 @@ class PlayerActivity : BaseActivity() {
         val p = player ?: return
         val b = MediaItem.Builder().setUri(url)
         if (url.contains(".m3u8", true) || triedHls) b.setMimeType(MimeTypes.APPLICATION_M3U8)
-        p.setMediaSource(source(url, headers, b.build()))
+        prepareMedia(p, b, url, headers, C.TIME_UNSET)
+        loadStartedAt = System.currentTimeMillis()
+    }
+
+    private fun prepareMedia(p: ExoPlayer, item: MediaItem.Builder, url: String, headers: Map<String, String>, startMs: Long) {
+        val mediaId = playbackStartup.start(android.os.SystemClock.elapsedRealtime())
+        p.setMediaSource(source(url, headers, item.setMediaId(mediaId).build()), startMs)
         p.prepare()
         p.playWhenReady = true
-        loadStartedAt = System.currentTimeMillis()
     }
 
     private fun liveFail(msg: String) {
@@ -1022,6 +1045,7 @@ class PlayerActivity : BaseActivity() {
 
     /** Fonte demorou demasiado sem começar. */
     private fun onTimeout() {
+        playbackStartup.cancel()
         loadStartedAt = 0
         if (Session.live) {
             if (chStreamIdx + 1 < chStreams.size) {
@@ -1030,10 +1054,11 @@ class PlayerActivity : BaseActivity() {
             } else liveFail("O canal não respondeu.")
             return
         }
-        if (streamIndex + 1 < Session.streams.size) {
-            failedSources.add(streamIndex)
+        if (failedSources.add(streamIndex)) {
             SourceStats.fail(Session.streams.getOrNull(streamIndex))
             PlayLog.add("⌛ ${PlayLog.label(Session.streams.getOrNull(streamIndex))} — não respondeu a tempo")
+        }
+        if (candidates(excludeCurrent = true).isNotEmpty()) {
             raceAndPlay(player?.currentPosition ?: 0L, excludeCurrent = true)
         } else {
             hideLoading()
@@ -1065,8 +1090,17 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    private fun cancelNetworkRecovery() {
+        pendingNetworkRetry?.let(handler::removeCallbacks)
+        pendingNetworkRetry = null
+        handler.removeCallbacks(netCheck)
+        netWaitPos = -1L
+    }
+
     private fun waitForNetwork(pos: Long) {
         if (netWaitPos >= 0) return
+        cancelNetworkRecovery()
+        loadStartedAt = 0L
         netWaitPos = pos
         if (!Session.live) saveProgress(false)
         showLoading("Sem ligação à Internet — continuo sozinho quando voltar.")
@@ -1108,13 +1142,30 @@ class PlayerActivity : BaseActivity() {
         }
         val netErr = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
             error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
-        if (netErr && netRetries < 3) {
-            // Falha de ligação (não da fonte): tenta a mesma fonte, na mesma posição, antes de mudar.
-            netRetries++
-            showLoading("Sem ligação — a tentar de novo ($netRetries/3)…")
-            handler.postDelayed({ if (!isFinishing && !isDestroyed) playStream(streamIndex, pos) }, 3000L)
-            return
+        if (netErr) {
+            if (pendingNetworkRetry != null) return
+            val delay = playbackRetry.nextDelayMs()
+            if (delay != null) {
+                // A reconexão pertence à fonte que falhou e mantém a posição desse instante.
+                val index = streamIndex
+                val videoId = Session.videoId
+                val source = Session.streams.getOrNull(index)
+                loadStartedAt = 0L
+                showLoading("Sem ligação — a tentar de novo (${playbackRetry.attempts}/${playbackRetry.limit})…")
+                val retry = Runnable {
+                    pendingNetworkRetry = null
+                    if (!isFinishing && !isDestroyed && !Session.live && Session.videoId == videoId &&
+                        streamIndex == index && Session.streams.getOrNull(index) == source
+                    ) {
+                        if (networkUp()) playStream(index, pos) else waitForNetwork(pos)
+                    }
+                }
+                pendingNetworkRetry = retry
+                handler.postDelayed(retry, delay)
+                return
+            }
         }
+        cancelNetworkRecovery()
         failedSources.add(streamIndex)
         Prefs.remove("playGuard")
         PlayLog.add("❌ ${PlayLog.label(Session.streams.getOrNull(streamIndex))} — ${error.errorCodeName}: ${(error.cause?.message ?: error.message).orEmpty()}")
@@ -1586,13 +1637,13 @@ class PlayerActivity : BaseActivity() {
                 .firstOrNull()   // a primeira que cabe (já vem ordenada pela preferência)
             if (light != null) {
                 rebuffers.clear()
-                val lk = (com.hortencioflix.tv.data.NetSpeed.sourceKbps(Session.streams[light], type) + 500) / 1000
+                val lk = (com.hortencioflix.tv.data.NetSpeed.sourceKbps(Session.streams[light], type) + 500L) / 1000
                 val go = {
                     PlayLog.add("📉 Muitas pausas — a mudar para uma cópia ${qualityLabel(curSrc.quality)} mais leve (~$lk Mbps)")
                     playStream(light, player?.currentPosition ?: 0L)
                 }
                 if (Prefs.str("qualAuto", "ask") == "auto") { toast("A Internet não chega para esta cópia — a mudar para uma mais leve"); go() }
-                else glassChoice("A Internet não chega para esta cópia (~${(need + 500) / 1000} Mbps)", listOf("Mudar para ${qualityLabel(curSrc.quality)} mais leve (~$lk Mbps) — sem pausas", "Manter esta cópia")) { i ->
+                else glassChoice("A Internet não chega para esta cópia (~${(need + 500L) / 1000} Mbps)", listOf("Mudar para ${qualityLabel(curSrc.quality)} mais leve (~$lk Mbps) — sem pausas", "Manter esta cópia")) { i ->
                     if (i == 0) go() else qualDropDeclined = true
                 }
                 return
@@ -1752,6 +1803,8 @@ class PlayerActivity : BaseActivity() {
 
     // ---------- Teclas ----------
 
+    // Mantém o encaminhamento normal do Activity para as teclas que o leitor não consome.
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(event)
         val controls = playerView.isControllerFullyVisible
@@ -1848,6 +1901,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun exit() {
+        cancelNetworkRecovery()
         recordBandwidth()
         if (!Session.live) { saveProgress(false); com.hortencioflix.tv.data.CloudSync.syncQuietly(force = true) }
         Prefs.remove("playSession")

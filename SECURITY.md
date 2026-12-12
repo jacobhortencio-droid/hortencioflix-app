@@ -1,0 +1,37 @@
+# Segurança — política proposta e pendências
+
+## Alterações verificadas na branch de trabalho
+
+- O preflight de sincronização inclui expressamente `Authorization`. O Android
+  recusa redirecionamentos no cliente de sincronização. A política efetiva de
+  redirecionamento de `roUrlTransfer` continua por confirmar em hardware.
+- O atualizador Android compara o pacote, o código da versão e os certificados
+  com a app instalada antes de promover a transferência temporária e de sugerir
+  um APK previamente guardado. A distribuição de teste usa assinatura debug.
+- A validação Roku usa BrighterScript 0.73.9 com dependências npm fixadas por
+  lockfile. O ZIP de teste é feito a partir de ficheiros versionados e verificado
+  quanto à ausência de `source/seed.json`.
+
+Não tratar este ficheiro como auditoria certificada. Aplicar least privilege, HTTPS com validação de certificado/host, secrets fora de código, logs, URLs e artefactos; tokens por dispositivo, expiração, rotação, revogação, autorização de perfil; validação de entrada e saída, limites e rate limiting; backup cifrado, exportação redigida, retenção e eliminação.
+
+## Modelo de ameaças
+Atacantes externos, add-ons hostis, fornecedores comprometidos, dispositivos na LAN, utilizadores com perfil restrito, credenciais vazadas e ações CI comprometidas. Ativos: tokens TorBox/Stremio, listas Xtream com credenciais, segredo cloud, histórico, PIN, perfis, assinatura APK e dados pessoais.
+
+## Controlo e verificação
+- SSRF: bloquear hosts privados/reservados, IPs canónicos, esquemas e redirects perigosos; resolver DNS/rebinding com política de egress verificável, incluindo IPv6 e mudanças de resolução. Validar URLs finais antes de uso; não presumir que filtro sintático basta.
+- Curador: limites de bytes, paralelismo, timeout e cancelamento; quotas globais por identidade/origem; cache isolado por utilizador/configuração, sem segredos em respostas públicas. Rever `addonName` e cache de URLs parametrizados.
+- Sync: bearer atual é segredo de casa, não autenticação por dispositivo. Não implementar claim anónimo de ID. Proteger contra acesso cruzado, revogação, replay, race, falha KV e tombstones. Usar migração versionada sem perda de histórico.
+- LAN: código 4 dígitos e HTTP são frágeis; limitar tentativas, usar emparelhamento autenticado, proteger transferência de configurações e segredo. Avaliar suporte TLS/criptografia no hardware.
+- TorBox: API upstream pode exigir token em query; manter no limite de confiança do servidor, redigir logs, evitar permalinks com API key ao cliente. Confirmar contrato e alternativa legítima. Não usar a IP do cliente sem necessidade, consentimento/base aplicável e avaliação de privacidade.
+- Android/Roku: armazenamento seguro conforme capacidade, componentes exportados mínimos, validação de deep links, evitar WebView insegura, permissões mínimas e sem desativação de TLS. Não confiar em dados do fornecedor.
+- CI: sem credenciais de release no workflow de teste, actions e dependências fixadas após verificação, artefactos com hash e assinatura; não modificar signing key nem publicar de branch experimental.
+- Direitos: apenas fontes, downloads, gravações, DRM e APIs autorizados; respeitar termos, licenças e limites. Sem proxy/relay de terceiros usando aparelho do utilizador.
+
+## Testes obrigatórios
+URLs privadas e redirects, credenciais ausentes/malformadas, abuso de PIN, isolamento de perfis/cache, corpo excessivo, 429/503, corrupção e concorrência de armazenamento, redaction, falhas de rede, token expirado/revogado e migração legado. Testar em ambiente próprio, sem sondar sistemas terceiros não autorizados.
+
+## Autenticidade de atualizações
+
+Os feeds públicos `apk` e `apk-beta` transportam um envelope assinado com RSA-SHA256 e o certificado do APK distribuído originalmente. Android fixa esse certificado, valida o canal, associado ao SHA do commit, e mede os bytes e o SHA-256 do pacote antes de o disponibilizar para instalação. O APK também tem de corresponder ao identificador, código da versão e aos signatários instalados. O atualizador Roku verifica o pacote recebido com o mesmo certificado antes da transferência local e exige progressão da versão. O emparelhamento e o transporte LAN de programador continuam a exigir validação separada.
+
+A edição anterior pode ler o manifesto antigo de texto durante a transição. A edição nova exige a publicação inicial do envelope assinado e usa a instalação normal do Android, que preserva os dados para a mesma identidade e assinatura.

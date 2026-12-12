@@ -17,6 +17,7 @@ import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.RokuUpdater
 import com.hortencioflix.tv.ui.MainActivity
 import com.hortencioflix.tv.ui.Updater
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -41,16 +42,17 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         try {
-            val v = Updater.latest()
-            if (v != null && v > BuildConfig.VERSION_CODE && Prefs.str("updSkip") != v.toString() && Prefs.str("updReady") != v.toString()) {
-                val f = Updater.fetch(ctx, v)
-                if (f != null) {
-                    Prefs.put("updReady", v.toString())
-                    Prefs.put("updReadyName", Updater.latestName)
-                    notify(ctx, 1101, "Nova versão da Hortêncioflix pronta", "Versão ${Updater.latestName.ifEmpty { "nº $v" }} descarregada — toca para instalar.")
-                }
+            val release = Updater.latest(ctx)
+            if (release != null && release.canUpdateAndroid(BuildConfig.VERSION_CODE) &&
+                Prefs.str("updSkip") != release.androidVersionCode.toString() &&
+                Updater.fetch(ctx, release, onlyNew = true) != null
+            ) {
+                notify(ctx, 1101, "Nova versão da Hortêncioflix pronta",
+                    "Versão ${release.android.version} descarregada. Toca para instalar.")
             }
-        } catch (e: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
         if (Prefs.str("rokuAuto") == "1" && RokuUpdater.configured) {
             Prefs.put("rokuAutoRunning", "1")

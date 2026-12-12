@@ -1,0 +1,50 @@
+# Arquitetura — baseline e evolução proposta
+
+## Contratos confirmados na branch de trabalho
+
+- O Curador aceita `/sync` por Bearer. O preflight de sincronização anuncia
+  `Authorization`, `Content-Type`, GET e POST. A rota legada permanece disponível
+  na configuração atual, para permitir migração coordenada.
+- A interface SceneGraph carrega os scripts externos pelos URI `pkg:/components/…`.
+  A ordem original dos imports e as declarações de callbacks permanecem iguais.
+- A validação das plataformas produz um APK debug comum a Android e Android TV
+  e um ZIP de instalação manual para Roku. A verificação inclui identidade,
+  assinatura do APK, estrutura do ZIP e SHA-256. O workflow de distribuição
+  continua separado.
+
+## Atual (observação histórica a reconfirmar)
+Android Kotlin/XML/Views/Leanback, Media3/OkHttp, WorkManager; Roku SceneGraph/BrightScript, Tasks de rede e nó Video; Curador Cloudflare Worker JavaScript, Cache API e KV SYNC. Clientes mantêm estado e integrações locais; Worker agrega fontes e sincronização. Não pressupor que toda a IPTV passa pelo Worker. Android usa sincronização LAN Roku porta 8889 e cloud; ECP é outra interface e não deve ser confundida. PlayerActivity e PlayerScreen concentram responsabilidades; contêm seleção, race, timeout, failover, legendas e prefetch já parcialmente implementados.
+
+## Alvo incremental
+```
+Android mobile / Android TV / Roku
+  | contratos de capacidade e fonte, sessão, progresso, erros
+  +-- adaptadores nativos de UI e reprodução
+  +-- domínio local: biblioteca, perfis, cache e preferências
+  +-- API Curador (quando necessário)
+       +-- Source / Catalog / LiveTV / Subtitle
+       +-- Sync / Device / Security
+       +-- Discovery / QoE / Operations
+       +-- Cache/KV (dados tolerantes a eventual consistency)
+       +-- D1 ou Durable Objects (só com ADR e necessidade comprovada)
+```
+Estes são limites conceptuais, não serviços existentes ou obrigação de microserviços. Evitar duplicar estado e lógica. Manter contratos versionados e fixtures partilhados. Não enviar credenciais de um fornecedor a outro. Fontes são objetos normalizados com identidade de conteúdo/edição, protocolo, atributos conhecidos/desconhecidos, expiração, requisitos de codec/áudio, headers autorizados e diagnósticos redigidos. Negociação de capacidades não deve assumir que codec isolado garante reprodução.
+
+## ADRs iniciais
+- ADR-01: preservar arquitetura nativa e modernizar incrementalmente. Compose for TV é opção avaliada por ecrã, não migração mandatória; AndroidView pode ser legítimo se justificado.
+- ADR-02: seleção de fontes determinística primeiro; ranking QoE opcional após métricas. Não trocar edições incompatíveis nem retomar no ponto errado. Fallback limitado e cancelável.
+- ADR-03: autenticação Bearer transitória com mesmo segredo de casa, migrar para identidade de conta/dispositivo, não permitir claim inseguro de ID existente. Rollout compatível e revogação depois de migração.
+- ADR-04: KV para cache e estado tolerante; avaliar consistência, custos e migração antes de D1/DO. Não prometer consistência forte a KV nem custo zero a DO.
+- ADR-05: prebuffer só com orçamento, intenção e capacidade; cancelar em mudança de foco. Nunca descarregar automaticamente fontes não autorizadas.
+- ADR-06: manter release CI separado da validação; artefactos debug não substituem instalação principal.
+- ADR-07: não impor uma janela catch-up por defeito sem evidência do fornecedor. Tratar unidade, timezone, DST, lacunas e duração zero como dados ambíguos.
+- ADR-08: metadata e discovery distinguem disponibilidade real de sugestões externas. Não prometer reprodução sem fonte.
+
+## Contratos e testes
+Documentar esquemas efetivos por versão após inspeção; criar testes de contrato com fixtures de Android/Roku/Worker. Isolar parsers, ranking, playback state machine, políticas de retry, sincronização, armazenamento, telemetria e UI. Migrar em etapas com testes de regressão e feature flags onde úteis.
+
+## Versões e distribuição
+
+`release/versions.properties` fornece versões ao Gradle e à ferramenta de distribuição. Beta e stable partilham o applicationId e o certificado distribuído, e reservam códigos no mesmo espaço. Debug usa `com.hortencioflix.tv.debug` e uma chave de teste para instalação independente. Roku mantém a própria sequência e recusa reutilizar uma versão se o conteúdo do ZIP mudou. CI associa os artefactos ao SHA efetivamente compilado.
+
+A execução manual no ramo principal valida um candidato assinado. A publicação usa avanço normal do ramo da distribuição e a reserva atómica da etiqueta do código e da etiqueta da versão. O APK e ZIP, as notas da versão e o envelope autenticado são registados no mesmo commit do feed. A operação de publicação pode retomar com o mesmo candidato já validado se a criação da release GitHub tiver sido interrompida.

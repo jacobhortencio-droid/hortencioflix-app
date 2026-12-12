@@ -53,7 +53,7 @@ object IptvLoader {
     // ---------- Xtream (API) ----------
 
     private fun xtreamLive(x: Xtream, listUrl: String): Result {
-        val base = "${x.server}/player_api.php?username=${Addons.enc(x.user)}&password=${Addons.enc(x.pass)}"
+        val base = x.api()
         var lastErr = "O servidor não respondeu."
         for (ua in candidates(listUrl)) {
             val h = mapOf("User-Agent" to ua)
@@ -91,13 +91,13 @@ object IptvLoader {
                 val group = cats[o.optString("category_id")] ?: "Outros"
                 sb.append("#EXTINF:-1 tvg-id=\"").append(o.optString("epg_channel_id").replace("\"", "")).append("\" tvg-logo=\"")
                     .append(o.optString("stream_icon").replace("\"", "")).append("\" group-title=\"").append(group.replace("\"", "'")).append("\",").append(name).append('\n')
-                sb.append(x.server).append("/live/").append(x.user).append('/').append(x.pass).append('/').append(id).append('.').append(ext).append('\n')
+                sb.append(x.liveUrl(id, ext)).append('\n')
             }
             val text = sb.toString()
-            val groups = Iptv.parse(text, 60000)
+            val (groups, epgUrl) = Iptv.parse(text, 60000)
             if (groups.isEmpty()) return Result(emptyList(), null, "A conta está ativa mas não tem canais ao vivo.")
             PlayLog.add("📺 Xtream: ${arr.length()} canais pela API" + (if (ua != Http.UA) " (identificação: ${ua.substringBefore('/')})" else "") + (if (expTxt.isNotEmpty()) " · conta até $expTxt" else ""))
-            return Result(groups, text, null, Iptv.lastEpgUrl)
+            return Result(groups, text, null, epgUrl)
         }
         return Result(emptyList(), null, lastErr)
     }
@@ -152,11 +152,11 @@ object IptvLoader {
                     }
                     if (kept == 0) { lastErr = "A lista não tem canais ao vivo reconhecidos."; return@use }
                     val text = out.toString()
-                    val groups = Iptv.parse(text, 60000)
+                    val (groups, epgUrl) = Iptv.parse(text, 60000)
                     if (groups.isNotEmpty()) {
                         rememberUa(url, ua)
                         if (ua != Http.UA) PlayLog.add("📺 Lista IPTV carregada com a identificação ${ua.substringBefore('/')}")
-                        return Result(groups, text, null, Iptv.lastEpgUrl)
+                        return Result(groups, text, null, epgUrl)
                     }
                 }
             } catch (e: java.net.UnknownHostException) {

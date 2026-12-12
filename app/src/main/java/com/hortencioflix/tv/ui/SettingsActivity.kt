@@ -539,8 +539,8 @@ class SettingsActivity : BaseActivity() {
         rows.add(Row("Limpar cache", "Catálogos e imagens guardados para abrir mais depressa", tag = "clearCache"))
 
         rows.add(header("Atualizações"))
-        rows.add(Row("Procurar atualizações", "Versão instalada: ${BuildConfig.VERSION_NAME} — a app verifica sozinha todos os dias e deixa a versão nova descarregada", tag = "update"))
-        rows.add(Row("Token GitHub para atualizações", if (Prefs.str("ghToken").isNotEmpty()) "Configurado" else "Necessário enquanto o repositório for privado", tag = "ghtoken"))
+        rows.add(Row("Procurar atualizações", "${BuildConfig.VERSION_NAME} · ${BuildConfig.UPDATE_CHANNEL} · ${BuildConfig.BUILD_COMMIT.take(12)}", tag = "update"))
+        rows.add(Row("Histórico de versões", "Alterações por versão da Hortêncioflix", tag = "releaseHistory"))
         rows.add(Row("Roku: endereço IP", Prefs.str("rokuIp").ifEmpty { "Não definido — na Roku: Definições › Rede › Acerca de" }, tag = "rokuIp"))
         rows.add(Row("Roku: palavra-passe de programador", if (Prefs.str("rokuPass").isNotEmpty()) "Configurada" else "A que escolheste ao ativar o modo de programador", tag = "rokuPass"))
         rows.add(Row("Roku: código de sincronização", Prefs.str("rokuSyncCode").ifEmpty { "Vê na Roku: Definições › Sincronizar com a app Android" }, tag = "rokuSyncCode"))
@@ -605,11 +605,7 @@ class SettingsActivity : BaseActivity() {
                 } catch (e: Exception) {}
                 toast("Cache limpa")
             }
-            "ghtoken" -> inputDialog("Token GitHub (só leitura)", "github_pat_…", Prefs.str("ghToken"), password = true) {
-                Prefs.put("ghToken", it)
-                refresh()
-                if (it.isNotEmpty()) Updater.checkNow(this)
-            }
+            "releaseHistory" -> WhatsNew.show(this)
             "homeLayout" -> homeLayoutDialog()
             "qualAuto" -> choiceDialog("Rede lenta: baixar a qualidade", listOf("Perguntar (padrão)", "Mudar sozinha", "Nunca")) {
                 Prefs.put("qualAuto", listOf("ask", "auto", "off")[it]); refresh()

@@ -388,6 +388,11 @@ end function
 function loadStreams(addons as object, mtype as string, id as string, prefs as object) as object
     bases = supportingAddons(addons, "stream", mtype, id)
     data = invalid
+    queryComplete = true
+    for each b in addons
+        manifest = getManifest(b)
+        if manifest = invalid or type(manifest.resources) <> "roArray" then queryComplete = false
+    end for
     ' Fontes curadas: um só pedido ao teu servidor junta tudo (e confirma no TorBox o que está pronto);
     ' se falhar ou vier vazio, pede a cada add-on como antes
     cur = sOr(prefs.curator)
@@ -430,6 +435,8 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
                     end for
                 else if d0.streams.Count() = 0
                     failed = viaServer
+                else
+                    queryComplete = false
                 end if
                 if d0.streams.Count() > 0
                     nb.Push("curador")
@@ -511,10 +518,12 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
                 if isStr(s.addon) and s.addon <> "" then addonName = s.addon
                 if isStr(s.url) and LCase(Left(s.url, 4)) = "http"
                     filename = ""
+                    videoSize = 0#
                     headers = []
                     bh = s.behaviorHints
                     if bh <> invalid and type(bh) = "roAssociativeArray"
-                        filename = sOr(bh.filename)
+                        if isStr(bh.filename) then filename = bh.filename
+                        videoSize = fltPositiveByteCount(bh.videoSize)
                         if bh.proxyHeaders <> invalid and type(bh.proxyHeaders) = "roAssociativeArray" and bh.proxyHeaders.request <> invalid
                             for each hk in bh.proxyHeaders.request
                                 v = bh.proxyHeaders.request[hk]
@@ -531,7 +540,9 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
                     dub = audioDub(label + " " + detail + " " + filename)
                     full = label + " " + detail + " " + filename
                     rng = videoRange(full)
-                    item = { heavy: false, addon: addonName, name: label, title: detail, url: s.url, filename: filename, headers: headers, q: q, cached: not uncached, risky: risky, debrid: rxDeb.IsMatch(label), dub: dub, range: rng, src: srcKind(full), atmos: rxAtmos.IsMatch(full), lossless: rxLossless.IsMatch(full), surround: rxSurround.IsMatch(full), gb: fltSizeGb(full), lang: langMatch(full, langTokens) or dubMatches(dub, dubPref) }
+                    if videoSize = 0# then videoSize = fltPositiveByteCount(s.bytes)
+                    if videoSize > 0# then gb! = videoSize / 1000000000# else gb! = fltSizeGb(full)
+                    item = { heavy: false, addon: addonName, name: label, title: detail, url: s.url, filename: filename, headers: headers, q: q, cached: not uncached, risky: risky, debrid: rxDeb.IsMatch(label), dub: dub, range: rng, src: srcKind(full), atmos: rxAtmos.IsMatch(full), lossless: rxLossless.IsMatch(full), surround: rxSurround.IsMatch(full), gb: gb!, lang: langMatch(full, langTokens) or dubMatches(dub, dubPref) }
                     if maxQ > 0 and q > maxQ
                         filtered = filtered + 1
                     else if cachedOnly and uncached
@@ -550,6 +561,8 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
                     skipped = skipped + 1
                 end if
             end for
+        else
+            queryComplete = false
         end if
     end for
     ' add-ons que têm falhado (ex.: «⚡ prontas» que dão sempre erro): as fontes deles vão para depois das outras
@@ -576,7 +589,7 @@ function loadStreams(addons as object, mtype as string, id as string, prefs as o
     good = fltPinnedFirst(good, prefs.pinFilters, prefs.caps)
     good.Append(rankDebrid(riskyList, hasDebrid))
     good.Append(rankDebrid(later, hasDebrid))
-    return { ok: true, streams: good, skipped: skipped, filtered: filtered, total: total }
+    return { ok: true, streams: good, skipped: skipped, filtered: filtered, total: total, queryComplete: queryComplete }
 end function
 
 function urlKey(url as string) as string
@@ -1817,7 +1830,10 @@ function srcKbps(gb as float, mtype as string) as integer
         if gb > 25 then return 0
         mins = 45
     end if
-    return Int(gb * 8000000 / (mins * 60))
+    kbps = gb * 8000000# / (mins * 60)
+    if kbps >= 2147483647# then return &h7fffffff
+    whole% = kbps
+    return whole%
 end function
 
 ' Mantém a ordem (incluindo o idioma preferido primeiro) mas, dentro de cada idioma, as que cabem na ligação vêm antes
