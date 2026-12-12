@@ -7,7 +7,7 @@ on:
         description: Canal de distribuição
         type: choice
         options: [beta, stable]
-        default: stable
+        default: beta
       publish:
         description: Publicar após validar o candidato
         type: boolean
