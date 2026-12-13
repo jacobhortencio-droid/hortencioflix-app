@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Em desenvolvimento — recuperação e sondagem de fontes
+
+- Android: pedidos HTTP da corrida cancelados ao terminar a sessão, ao atingir o orçamento ou ao escolher a fonte. Limite de três chamadas por corrida e de oito candidatos.
+- Android: distinguir manifestos HLS de vídeos de espera, conservar a indicação HLS em URLs sem extensão e não marcar respostas temporárias como falhas definitivas. Pré-aquecimento limitado a 256 KiB.
+- Roku: sondagem HEAD sem transferir corpos completos para memória, classificação HLS e recuperação de sondagens inconclusivas. Novos casos unitários Android e BrightScript.
+- Código em validação: não representa nova Stable nem ensaio em aparelho Roku.
+
 ## Em desenvolvimento — sincronização e integridade de histórico
 
 - Android: snapshot do perfil principal para LAN e cloud; não aplicar respostas após mudança de perfil ou edição concorrente; gerar identificador cloud antes da captura LAN.

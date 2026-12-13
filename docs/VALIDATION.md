@@ -1,5 +1,13 @@
 # Validação da recuperação em 12/12/2026
 
+## Integridade de sincronização — 13/12/2026
+
+Commit `de018c8`: os quatro jobs do [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740905) passaram, incluindo Android mobile/TV e validação Roku. O [runtime Android–Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740794) e o [sideload](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740795) também passaram. São ensaios automatizados e fixtures, não prova de execução em Roku física. A escrita LAN v1 deixou de ser aceite no novo código; requer atualização coordenada.
+
+## Sondagem de reprodução — lote em validação
+
+A base anterior revelou chamadas de corrida fora do ciclo de vida, rejeição de playlists HLS pequenas e risco de transferências Roku quando Range é ignorado. O novo lote inclui regressões JVM e BrightScript para HLS, respostas temporárias, vídeos curtos e limite de leitura. A execução da nova árvore e os ensaios físicos estão por confirmar.
+
 ## Compatibilidade Android–Roku e restauro
 
 A comparação da tag `v1.9.150` (`47d7d36`) com o HEAD inicial `3593931` confirmou que os quatro commits de normalização estavam presentes apenas na continuidade. Comparei o handler `handleSync` do código Roku 0.22.2 (`fa47ef0`) com o do ZIP público Roku 0.22.6. É o mesmo código para `/sync.json` e `/sync` na porta 8889, com resposta JSON v1. O ensaio Android usa esse formato, respostas ECP de referência e um instalador Digest simulado. [CI Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49132741745)

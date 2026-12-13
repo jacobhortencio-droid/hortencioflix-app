@@ -943,13 +943,13 @@ end sub
 sub quickLaunchFrom(chosen as integer, strict as boolean)
     m.quick = false
     m.raceStrict = strict
-    ' Corrida: testa as melhores fontes ao mesmo tempo (1 byte cada) e toca a primeira que é mesmo vídeo.
+    ' Corrida de HEAD: verifica cabeçalhos sem transferir o ficheiro; o leitor confirma a reprodução.
     ' As prontas primeiro; as «por descarregar» também entram (às vezes já estão no debrid).
     if m.raceBad = invalid then m.raceBad = {}
     cands = []
     m.raceIdx = []
     if chosen >= 0 and chosen < m.streams.Count()
-        cands.Push({ url: m.streams[chosen].url, headers: m.streams[chosen].headers })
+        cands.Push({ url: m.streams[chosen].url, headers: m.streams[chosen].headers, debrid: m.streams[chosen].debrid = true })
         m.raceIdx.Push(chosen)
     end if
     for rnd = 0 to 1
@@ -957,7 +957,7 @@ sub quickLaunchFrom(chosen as integer, strict as boolean)
             x = m.streams[i]
             isReady = (x.cached = true)
             if i <> chosen and cands.Count() < 6 and ((rnd = 0 and isReady) or (rnd = 1 and not isReady)) and not m.raceBad.DoesExist(strOr(x.url))
-                cands.Push({ url: x.url, headers: x.headers })
+                cands.Push({ url: x.url, headers: x.headers, debrid: x.debrid = true })
                 m.raceIdx.Push(i)
             end if
         end for
@@ -983,30 +983,27 @@ sub onRace(event as object)
         if m.raceTask = invalid or not event.getRoSGNode().isSameNode(m.raceTask) then return
         res = event.getData()
         showSpinner(false, "")
-        timeouts = 0
         if res.failed <> invalid
             for each f in res.failed
                 i = m.raceIdx[f.i]
                 if i <> invalid and i < m.streams.Count()
                     m.raceBad[strOr(m.streams[i].url)] = true
-                    if strOr(f.why) <> "não respondeu a tempo" then addonHealthChange(strOr(m.streams[i].addon), -3)
+                    addonHealthChange(strOr(m.streams[i].addon), -3)
                     logEvent("Fonte testada: " + cleanText(strOr(m.streams[i].name)) + " — " + strOr(f.why))
                 end if
-                if strOr(f.why) = "não respondeu a tempo" then timeouts = timeouts + 1
             end for
         end if
         if res.pick <> invalid and res.pick >= 0
             if boolOr(m.raceStrict) and res.pick > 0 then logEvent("A fonte escolhida não tem o vídeo pronto — a tocar outra")
             raceStart(m.raceIdx[res.pick])
-        else if res.failed <> invalid and res.failed.Count() > timeouts
-            ' todas as testadas deram vídeo de espera ou erro: mostra a lista para escolher (ou pedir ao TorBox)
+        else if res.uncertain <> invalid and res.uncertain.Count() > 0
+            ' HEAD pode estar bloqueado ou não responder; tentar a primeira fonte inconclusiva.
+            raceStart(m.raceIdx[res.uncertain[0]])
+        else
             setMode("overview")
             m.fromEpisodes = false
             showStreamList(m.lastRes)
-            setStatus("Testei as melhores fontes e nenhuma tem o vídeo pronto (o debrid dá o vídeo de espera). Escolhe outra, ou uma «download» para o TorBox descarregar.")
-        else
-            ' só lentas: tenta a primeira como antes
-            raceStart(m.raceIdx[0])
+            setStatus("Nenhuma das fontes verificadas respondeu com vídeo. Escolhe outra fonte ou repete a consulta.")
         end if
     catch e
         reportCrash("DetailsScreen.onRace", e)

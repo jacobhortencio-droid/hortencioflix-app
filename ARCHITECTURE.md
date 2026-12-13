@@ -63,3 +63,8 @@ O catálogo distingue os metadados da disponibilidade da fonte. Home e pesquisa 
 Os filtros e a ordem da biblioteca Android são preferências locais por perfil. A biblioteca continua a usar o catálogo da conta configurada e o progresso do perfil ativo.
 
 A pesquisa Android usa os catálogos configurados que declaram suporte a pesquisa. Uma edição cancela a consulta anterior e limpa os seus resultados da interface. O identificador do vídeo e a fonte ativa delimitam cada ajuste de legendas. Os ficheiros ajustados ficam numa pasta temporária por operação, substituída após preparar as novas faixas.
+
+
+### Sondagem de reprodução (HF-02-03/04/07/08/22)
+
+A corrida Android pertence à coroutine da sessão; as chamadas OkHttp são canceladas com o ciclo de vida e a escolha. O resultado conserva a indicação HLS validada por prefixo e tipo. A Roku usa HEAD como sinal preliminar, sem armazenar o corpo do vídeo. Respostas inconclusivas não provam indisponibilidade; o leitor continua a ser a verificação efetiva. A heurística de tamanho só se aplica a fontes debrid. A equivalência de edições e a medição de primeira imagem continuam sujeitas a validação própria.

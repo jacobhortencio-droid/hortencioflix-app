@@ -417,6 +417,8 @@ class PlayerActivity : BaseActivity() {
         channelLookup?.cancel()
         appliedDelayFor = ""
         failedSources.clear()
+        resolved.clear()
+        verifiedHls.clear()
         reachedLong = false
         postPlayDone = false
         qualDropDeclined = false
@@ -481,12 +483,13 @@ class PlayerActivity : BaseActivity() {
     private var racing: kotlinx.coroutines.Job? = null
     /** Link final do debrid já obtido no teste (link original → final): o leitor usa-o e não pede outro. */
     private val resolved = HashMap<String, String>()
+    private val verifiedHls = HashSet<String>()
 
     private fun candidates(excludeCurrent: Boolean, preferred: Int? = null): List<Int> =
         SourcePicker.raceOrder(Session.streams, failedSources, streamIndex, excludeCurrent, preferred)
 
     /**
-     * Testa as melhores fontes em paralelo (só 1 byte de cada) e toca a primeira que é mesmo um filme.
+     * Verifica as melhores fontes em paralelo com sondagem limitada e cancelável.
      * As que dão vídeo de espera, erro ou não respondem ficam marcadas e nunca chegam ao leitor.
      */
     private fun raceAndPlay(startMs: Long, excludeCurrent: Boolean, strictFirst: Boolean = false) {
@@ -499,11 +502,13 @@ class PlayerActivity : BaseActivity() {
         playbackStartup.cancel()
         beginLoad(if (failedSources.isEmpty()) "A escolher a melhor fonte…" else "A procurar outra fonte…")
         loadStartedAt = 0   // a corrida tem o seu próprio limite de tempo
+        val streams = Session.streams.toList()
+        val videoId = Session.videoId
         racing = lifecycleScope.launch {
-            val pk = SourceRace.pick(Session.streams, order, type, strictFirst = strictFirst) { msg -> if (!isFinishing) showLoading(msg) }
-            if (isFinishing || isDestroyed) return@launch
+            val pk = SourceRace.pick(streams, order, type, strictFirst = strictFirst) { msg -> if (!isFinishing) showLoading(msg) }
+            if (isFinishing || isDestroyed || Session.videoId != videoId || Session.streams != streams) return@launch
             for ((i, c) in pk.failed) {
-                if (failedSources.add(i)) {
+                if (!c.uncertain && failedSources.add(i)) {
                     SourceStats.fail(Session.streams.getOrNull(i))
                     PlayLog.add("🔎 ${PlayLog.label(Session.streams.getOrNull(i))} — ${c.verdict} (${c.ms} ms)")
                 }
@@ -513,13 +518,15 @@ class PlayerActivity : BaseActivity() {
                 val s = Session.streams[pk.index]
                 // usa já o link final do debrid (evita pedir o link duas vezes = arranque mais rápido)
                 if (c.finalUrl != s.url && s.headers.isEmpty() && c.finalUrl.startsWith("http")) resolved[s.url] = c.finalUrl
+                if (c.hls) verifiedHls.add(s.url) else verifiedHls.remove(s.url)
                 if (strictFirst && pk.index != order.first()) toast("A fonte escolhida não tem o vídeo pronto — a tocar outra igual")
                 PlayLog.add("✔ ${PlayLog.label(s)} — escolhida em ${c.ms} ms" + (if (c.sizeBytes > 0) String.format(" · %.1f GB", c.sizeBytes / 1073741824.0) else ""))
                 startWithMatchedSubs(pk.index, startMs)
-            } else if (pk.failed.size < order.size || pk.failed.values.all { it.verdict == "não respondeu a tempo" }) {
-                // sem certezas (lentas): tenta a primeira como antes
-                startWithMatchedSubs(order.firstOrNull { it !in failedSources } ?: order.first(), startMs)
-            } else noSourceLeft()
+            } else {
+                // A sondagem inconclusiva não prova que a fonte falhou; não voltar a uma falha confirmada.
+                val fallback = order.firstOrNull { i -> i !in failedSources && pk.failed[i]?.uncertain != false }
+                if (fallback != null) startWithMatchedSubs(fallback, startMs) else noSourceLeft()
+            }
         }
     }
 
@@ -1045,7 +1052,7 @@ class PlayerActivity : BaseActivity() {
         if (!Session.archivedProgramme) Prefs.put("playGuard", Addons.sourceSignature(s))
         val playUrl = resolved.remove(s.url) ?: s.url
         val b = MediaItem.Builder().setUri(playUrl)
-        if (hasHlsPlaylistPath(playUrl)) b.setMimeType(MimeTypes.APPLICATION_M3U8)
+        if (hasHlsPlaylistPath(playUrl) || s.url in verifiedHls) b.setMimeType(MimeTypes.APPLICATION_M3U8)
         val mem = if (Session.archivedProgramme) null else TrackMemory.get(Session.meta?.id)
         val subtitlePreference = mem?.sub.orEmpty().ifEmpty { Prefs.subLang }
         if (Prefs.subLang != "off" || subtitlePreference != "off") {
@@ -2216,6 +2223,8 @@ class PlayerActivity : BaseActivity() {
         resetDisplayMode()
         handler.removeCallbacksAndMessages(null)
         subtitleReload?.cancel()
+        racing?.cancel()
+        matchingSubtitles?.cancel()
         player?.release()
         player = null
         shiftedSubtitleDir?.deleteRecursively()

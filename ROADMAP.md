@@ -57,3 +57,6 @@ O novo lote integrou a validação de publicação e migração, a recuperação
 
 
 Lote de integridade de sincronização (HF-08-04/05): escrita LAN v2, isolamento do perfil principal e proteção contra respostas antigas, com regressões adicionadas. Validação CI e hardware pendentes; detalhes no Master Roadmap e Handover.
+
+
+O lote de sondagem de fontes (HF-02-03/04/07/08/19/22 e HF-05-10) acrescenta cancelamento, limites de rede, classificação HLS e recuperação de resultados inconclusivos em Android/Roku. Validação em CI e dispositivos necessária.

@@ -2014,11 +2014,38 @@ function speedTest() as object
 end function
 
 ' ---------- Corrida de fontes ----------
-' Testa várias fontes ao mesmo tempo pedindo 1 byte (o debrid segue para o ficheiro) e lê o tamanho total:
-' um filme tem centenas de MB; o vídeo de espera do debrid tem poucos. Escolhe a primeira (pela ordem) que é
-' mesmo vídeo; se uma mais abaixo passar e as de cima continuarem caladas 2,5 s, fica com essa.
+' HEAD evita que um servidor que ignore Range transfira um filme inteiro para a memória da Task.
+' Respostas inconclusivas ficam disponíveis para a tentativa de reprodução; não são falhas confirmadas.
 
-function raceCheck(msg as object, mtype as string) as object
+function raceProbeStatus(code as integer, ct as string, total as dynamic, mtype as string, debrid as boolean, url as string) as object
+    ct = LCase(ct)
+    if code <= 0 or code = 403 or code = 405 or code = 408 or code = 429 or code = 501 or code = 503 or (code >= 300 and code < 400)
+        return { ok: false, uncertain: true, why: "sondagem inconclusiva" }
+    end if
+    if code < 200 or code > 299 or code = 204 then return { ok: false, uncertain: false, why: "HTTP " + code.ToStr() }
+    mime = ct
+    sep = Instr(1, mime, ";")
+    if sep > 0 then mime = Left(mime, sep - 1)
+    mime = mime.Trim()
+    if mime = "application/vnd.apple.mpegurl" or mime = "application/x-mpegurl" or mime = "audio/mpegurl" or mime = "audio/x-mpegurl"
+        return { ok: true, uncertain: false, why: "playlist HLS", size: total }
+    end if
+    path = LCase(url)
+    sep = Instr(1, path, "?")
+    if sep > 0 then path = Left(path, sep - 1)
+    sep = Instr(1, path, "#")
+    if sep > 0 then path = Left(path, sep - 1)
+    if Right(path, 5) = ".m3u8" then return { ok: false, uncertain: true, why: "playlist a confirmar" }
+    if Left(ct, 5) = "text/" or Instr(1, ct, "json") > 0 or Instr(1, ct, "html") > 0 then return { ok: false, uncertain: false, why: "página de erro" }
+    if total = 0 then return { ok: false, uncertain: false, why: "resposta vazia" }
+    minB = 0
+    if mtype = "movie" then minB = 60 * 1048576
+    if mtype = "series" or mtype = "anime" then minB = 30 * 1048576
+    if debrid and total > 0 and total < minB then return { ok: false, uncertain: false, why: "vídeo de espera (" + Int(total / 1048576).ToStr() + " MB)" }
+    return { ok: true, uncertain: false, why: "ok", size: total }
+end function
+
+function raceCheck(msg as object, mtype as string, candidate as object) as object
     code = msg.GetResponseCode()
     ct = ""
     total = -1
@@ -2035,17 +2062,11 @@ function raceCheck(msg as object, mtype as string) as object
             if lk = "content-length" and code = 200 and total < 0 then total = Val(sOr(hdrs[k]))
         end for
     end if
-    minB = 0
-    if mtype = "movie" then minB = 60 * 1048576
-    if mtype = "series" or mtype = "anime" then minB = 30 * 1048576
-    if code < 200 or code > 299 then return { ok: false, why: "HTTP " + code.ToStr() }
-    if Left(ct, 5) = "text/" or Instr(1, ct, "json") > 0 or Instr(1, ct, "html") > 0 then return { ok: false, why: "página de erro" }
-    if total > 0 and total < minB then return { ok: false, why: "vídeo de espera (" + Int(total / 1048576).ToStr() + " MB)" }
-    return { ok: true, why: "ok", size: total }
+    return raceProbeStatus(code, ct, total, mtype, candidate.debrid = true, sOr(candidate.url))
 end function
 
 function raceSources(cands as dynamic, mtype as string, strict = false as boolean) as object
-    out = { ok: true, pick: -1, failed: [] }
+    out = { ok: true, pick: -1, failed: [], uncertain: [] }
     if cands = invalid or type(cands) <> "roArray" or cands.Count() = 0 then return out
     port = CreateObject("roMessagePort")
     xs = {}
@@ -2059,7 +2080,6 @@ function raceSources(cands as dynamic, mtype as string, strict = false as boolea
         doneAt.Push(-1)
         x = newXfer(sOr(cands[i].url))
         x.SetMessagePort(port)
-        x.AddHeader("Range", "bytes=0-0")
         hs = cands[i].headers
         if hs <> invalid and type(hs) = "roArray"
             for each h in hs
@@ -2067,10 +2087,10 @@ function raceSources(cands as dynamic, mtype as string, strict = false as boolea
                 if p > 1 then x.AddHeader(Left(h, p - 1), Mid(h, p + 1))
             end for
         end if
-        if x.AsyncGetToString()
+        if x.AsyncHead()
             xs[x.GetIdentity().ToStr()] = { x: x, i: i }
         else
-            res[i] = { ok: false, why: "não arrancou" }
+            res[i] = { ok: false, uncertain: true, why: "não arrancou" }
             doneAt[i] = 0
         end if
     end for
@@ -2080,7 +2100,7 @@ function raceSources(cands as dynamic, mtype as string, strict = false as boolea
             k = msg.GetSourceIdentity().ToStr()
             if xs.DoesExist(k)
                 i = xs[k].i
-                res[i] = raceCheck(msg, mtype)
+                res[i] = raceCheck(msg, mtype, cands[i])
                 doneAt[i] = t.TotalMilliseconds()
                 xs.Delete(k)
             end if
@@ -2108,8 +2128,11 @@ function raceSources(cands as dynamic, mtype as string, strict = false as boolea
         xs[k].x.AsyncCancel()
     end for
     for i = 0 to n - 1
-        if res[i] <> invalid and not res[i].ok then out.failed.Push({ i: i, why: res[i].why })
-        if res[i] = invalid and out.pick < 0 then out.failed.Push({ i: i, why: "não respondeu a tempo" })
+        if res[i] = invalid
+            out.uncertain.Push(i)
+        else if not res[i].ok
+            if res[i].uncertain = true then out.uncertain.Push(i) else out.failed.Push({ i: i, why: res[i].why })
+        end if
     end for
     out.tested = n
     return out

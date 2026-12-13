@@ -48,9 +48,12 @@ object Http {
      */
     fun warm(url: String, headers: Map<String, String>) {
         try {
-            val b = Request.Builder().url(url).header("User-Agent", UA).header("Range", "bytes=0-262143")
+            val b = Request.Builder().url(url).header("User-Agent", UA)
             for ((k, v) in headers) b.header(k, v)
-            warmClient.newCall(b.build()).execute().use { r -> r.body?.byteStream()?.let { s -> val buf = ByteArray(65536); while (s.read(buf) > 0) {} } }
+            b.header("Range", "bytes=0-262143").header("Accept-Encoding", "identity")
+            warmClient.newCall(b.build()).execute().use { r ->
+                if (r.isSuccessful) r.body?.byteStream()?.let { drainWarmup(it) }
+            }
         } catch (e: Exception) {
         }
     }

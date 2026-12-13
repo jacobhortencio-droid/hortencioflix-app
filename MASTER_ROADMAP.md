@@ -524,3 +524,9 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 ### Lote de integridade de sincronização — 13/12/2026
 
 - **HF-08-04/05, HF-01-15, HF-07-03, HF-19-01/10** · Implementação no código: sincronização LAN v2 obrigatória para escritas, captura do perfil principal e geração no Android, recusa de respostas cloud obsoletas nas duas plataformas, identificação cloud inicializada antes da captura LAN e limites no formato de episódios. A fixture antiga que esperava escrita v1 foi substituída por cenários negativos e positivos v2. Estados principais permanecem PARCIAL: validar o CI deste commit, firmware real, alterações concorrentes e tombstones; não contabilizar como concluídos apenas por código gravado.
+
+
+### Lote de reprodução e resiliência — 13/12/2026
+
+- **HF-08-04/05, HF-01-15, HF-19-01/10** · O commit `de018c8` passou Platform CI (Android compilação/lint/JVM, emulador mobile e TV, Roku estático), runtime Android–Roku/restauro com fixtures e sideload. [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740905) · [Runtime](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740794) · [Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740795). Mantém-se PARCIAL devido a hardware, tombstones e consistência distribuída.
+- **HF-02-03/04/07/08/19/22, HF-05-10, HF-19-01** · Novo código limita e cancela sondagens Android, distingue HLS e respostas inconclusivas, reduz o risco de consumo de memória Roku com HEAD e limita o pré-aquecimento Android. Acrescentados testes unitários e fixtures BrightScript. Estados principais continuam PARCIAL até CI, reprodução em aparelhos e restantes critérios.

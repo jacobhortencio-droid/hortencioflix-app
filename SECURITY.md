@@ -53,3 +53,8 @@ Antes da publicação, o CI autentica o manifesto, verifica os ficheiros e exige
 Em Android, os QR de ligação Stremio e Trakt são gerados no dispositivo. O código temporário Stremio que integra a URL deixa de ser enviado a um serviço de geração de imagens. O ecrã conserva a ligação e o código legíveis para introdução manual. A geração local não altera os endpoints do fornecedor.
 
 Os diagnósticos Android de reprodução conservam o domínio de URLs de origem e removem credenciais, caminhos, parâmetros e fragmentos quando gravam novas entradas. URLs completas também são redigidas ao consultar o histórico. A alteração ainda está na branch de continuidade e não limpa conteúdos de diagnósticos já guardados.
+
+
+### Limites da sondagem de fontes
+
+A corrida Android limita candidatos, concorrência e prefixo de manifesto; cancela chamadas HTTP pendentes. A leitura de pré-aquecimento não excede 256 KiB entregues à aplicação. A sondagem Roku passa a HEAD para evitar que respostas que ignorem Range carreguem ficheiros completos em memória. O código não altera políticas de autenticação dos fornecedores, redirecionamentos ou assinatura de distribuição. Falta validar comportamento dos servidores reais e firmware Roku; não equivale a um limite global de rede.

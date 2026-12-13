@@ -1,6 +1,10 @@
 # Handover do Hortêncioflix
 
-## Lote de integridade 13/12/2026 (em validação)
+## Lote de sondagem de fontes — 13/12/2026 (em validação)
+
+O commit anterior `de018c8` passou [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740905), [runtime Android–Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740794) e [sideload](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740795). O novo lote corrige cancelamento de chamadas concorrentes Android, classificação HLS, aquecimento limitado e sondagem Roku via HEAD. Validar os novos testes e reprodução HLS/MP4 em hardware antes de publicar. Não substituir a Stable 1.9.152 nem o ZIP público.
+
+## Lote de integridade 13/12/2026 (validação automatizada aprovada)
 
 Base `9d0e744`: Platform CI e sideload passaram, mas o [runtime Android–Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49163437358) falhou em RokuBackupRuntime.exerciseLegacySync porque a fixture esperava escrita v1. O lote substitui essa expectativa por v2, protege respostas LAN/cloud contra alterações locais, rejeita escritas v1 na Roku e limita a expansão de episódios. Validar o novo CI e o ensaio em Roku física; não publicar nem alterar assinatura.
 
