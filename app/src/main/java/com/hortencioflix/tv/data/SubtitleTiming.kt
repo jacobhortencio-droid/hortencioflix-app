@@ -6,6 +6,15 @@ private const val TIMESTAMP = "(?:[0-9]{1,6}:)?[0-5][0-9]:[0-5][0-9][,.][0-9]{3}
 private val cueTiming = Regex("^([ \\t]*)($TIMESTAMP)([ \\t]+-->[ \\t]+)($TIMESTAMP)(?=[ \\t\\r]|$)", RegexOption.MULTILINE)
 private val timestampSeparators = Regex("[:,.]")
 
+internal fun subtitleUrlIsVtt(url: String): Boolean {
+    val path = url.substringBefore('?').substringBefore('#')
+    return when {
+        path.endsWith(".vtt", ignoreCase = true) -> true
+        path.endsWith(".srt", ignoreCase = true) -> false
+        else -> url.contains(".vtt", ignoreCase = true)
+    }
+}
+
 /** Shift SRT and WebVTT cue timing lines, leaving the body and cue settings intact. */
 internal fun shiftSubtitleCues(text: String, delayMs: Long): String = cueTiming.replace(text) { cue ->
     val (indent, start, arrow, end) = cue.destructured

@@ -1,11 +1,20 @@
 package com.hortencioflix.tv
 
 import com.hortencioflix.tv.data.shiftSubtitleCues
+import com.hortencioflix.tv.data.subtitleUrlIsVtt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
 class SubtitleTimingTest {
+    @Test fun preservesProviderUrlsWithAnExtensionInTheQuery() {
+        assertTrue(subtitleUrlIsVtt("https://media.example/subtitles?file=dialogue.vtt"))
+        assertTrue(subtitleUrlIsVtt("https://media.example/dialogue.VTT?access=fixture"))
+        assertFalse(subtitleUrlIsVtt("https://media.example/dialogue.srt?referer=other.vtt"))
+    }
+
     @Test fun shiftsSrtTimestampsWithAsciiDigitsAndPreservesTheDialogue() {
         val before = Locale.getDefault()
         try {
