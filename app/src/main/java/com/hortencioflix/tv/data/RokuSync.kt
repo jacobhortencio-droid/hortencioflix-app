@@ -27,7 +27,8 @@ object RokuSync {
         if (running) return Result(true, "Já está a sincronizar.")
         running = true
         try {
-            val base = "http://${Prefs.str("rokuIp").trim()}:8889"
+            val host = RokuAddress.host(Prefs.str("rokuIp")) ?: return Result(false, "Indica um endereço IPv4 local válido da Roku.")
+            val base = "http://$host:8889"
             val k = Prefs.str("rokuSyncCode").trim()
             val remote = try {
                 lan.newCall(Request.Builder().url("$base/sync.json?k=$k").build()).execute().use { r ->
