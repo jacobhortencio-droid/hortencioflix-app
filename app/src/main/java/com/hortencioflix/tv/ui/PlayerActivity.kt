@@ -50,6 +50,9 @@ import com.hortencioflix.tv.data.SourcePicker
 import com.hortencioflix.tv.data.SourceRace
 import com.hortencioflix.tv.data.Session
 import com.hortencioflix.tv.data.Stremio
+import com.hortencioflix.tv.data.SubFinder
+import com.hortencioflix.tv.data.MetaItem
+import com.hortencioflix.tv.data.SubtitleItem
 import com.hortencioflix.tv.data.TrackMemory
 import com.hortencioflix.tv.data.hasHlsPlaylistPath
 import com.hortencioflix.tv.data.shiftSubtitleCues
@@ -784,6 +787,21 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    /** Resolve a direct provider ID to a canonical subtitle identity, never a video source. */
+    private suspend fun directSubtitles(meta: MetaItem, videoId: String, all: Boolean): List<SubtitleItem> {
+        val ep = Session.episodes.firstOrNull { it.id == videoId }
+        val found = withContext(Dispatchers.IO) {
+            withTimeoutOrNull(9000) { SubFinder.find(meta.name, meta.type, ep?.season, ep?.episode) }
+        } ?: return emptyList()
+        if (!all) return found.subs
+        val parsed = com.hortencioflix.tv.data.FileName.parse(meta.name)
+        val season = ep?.season ?: parsed?.season
+        val episode = ep?.episode ?: parsed?.episode
+        if (found.type == "series" && (season == null || episode == null)) return found.subs
+        val canonicalId = if (found.type == "series") "${found.imdb}:$season:$episode" else found.imdb
+        return (found.subs + Addons.allSubtitles(found.type, canonicalId)).distinctBy { it.url }
+    }
+
     private fun moreSubtitles() {
         if (Session.archivedProgramme) return
         val meta = Session.meta ?: return
@@ -791,7 +809,9 @@ class PlayerActivity : BaseActivity() {
         toast("A procurar legendas…")
         lifecycleScope.launch {
             val all = try {
-                Addons.allSubtitles(meta.type, videoId)
+                if (Session.directStream != null || meta.id.startsWith("xtv:") || meta.id.startsWith("xts:") || meta.id.startsWith("iptv:"))
+                    directSubtitles(meta, videoId, all = true)
+                else Addons.allSubtitles(meta.type, videoId)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -1650,7 +1670,14 @@ class PlayerActivity : BaseActivity() {
             val direct = Session.directStream
             val pre = if (direct == null && prefetchFor == next) prefetched else null
             val streams = pre?.first ?: if (direct != null) listOfNotNull(direct(next)) else try { Addons.streams(meta.type, next) } catch (e: Exception) { emptyList() }
-            val subs = pre?.second ?: if (direct != null) emptyList() else try { Addons.subtitles(meta.type, next) } catch (e: Exception) { emptyList() }
+            val subs = pre?.second ?: try {
+                if (direct != null) directSubtitles(meta, next, all = false)
+                else Addons.subtitles(meta.type, next)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
             loadingNext = false
             if (streams.isEmpty()) {
                 showOsd("Sem fontes para o próximo episódio.", 6000)
