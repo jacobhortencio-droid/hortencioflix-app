@@ -42,6 +42,10 @@ sub run_x()
         res = downloadSubtitles(req.items)
     else if kind = "m3u"
         res = loadM3u(req.url)
+    else if kind = "directvod"
+        res = loadM3u(req.url, true)
+    else if kind = "directepisodes"
+        res = loadDirectEpisodes(req.url, req.seriesId)
     else if kind = "segments"
         res = loadSegments(req.id, req.type)
     else if kind = "probe"
@@ -840,12 +844,13 @@ function fixIptvUrl(url as string) as string
     return url
 end function
 
-function loadM3u(url as string) as object
+function loadM3u(url as string, vodOnly = false as boolean) as object
     apiErr = ""
     ' Conta Xtream (link get.php): pela API, só os canais ao vivo — o «m3u_plus» traz milhares de filmes e séries
     ' (dezenas de MB) e a Roku não o consegue carregar
     lu = LCase(url)
     if Instr(1, lu, "get.php") > 0 and Instr(1, lu, "username=") > 0
+        if vodOnly then return loadDirectXtream(url)
         xr = loadXtreamLive(url)
         if xr.ok or xr.fatal = true then return xr
         apiErr = sOr(xr.error)
@@ -901,11 +906,16 @@ function loadM3u(url as string) as object
             end if
         else if Left(line, 7) = "#EXTGRP" and pending <> invalid
             pending.group = Mid(line, 9).Trim()
-        else if line <> "" and Left(line, 1) <> "#" and pending <> invalid and (Instr(1, line, "/movie/") > 0 or Instr(1, line, "/series/") > 0)
-            ' filmes e séries de contas Xtream ficam de fora (só canais ao vivo)
-            pending = invalid
         else if line <> "" and Left(line, 1) <> "#" and pending <> invalid
+            media = directVodKind(line, pending.name)
+            validUrl = Left(LCase(line), 7) = "http://" or Left(LCase(line), 8) = "https://"
+            if (vodOnly and validUrl and media <> "") or (not vodOnly and media = "")
             g = pending.group
+            if vodOnly
+                prefix = "Filmes"
+                if media = "series" then prefix = "Séries"
+                if g <> "" then g = prefix + " · " + g else g = prefix
+            end if
             if g = "" then g = "Sem categoria"
             ' iptv-org usa "Categoria;Outra" — fica a primeira
             sc = Instr(1, g, ";")
@@ -920,8 +930,15 @@ function loadM3u(url as string) as object
             num = total
             if pending.chno <> "" then num = Int(Val(pending.chno))
             channel = { name: name, logo: pending.logo, url: fixIptvUrl(line), tid: pending.tid, num: num }
-            if pending.archive <> invalid then channel.archive = pending.archive
+            if vodOnly
+                channel.mediaType = media
+                channel.url = line
+                channel.num = 0
+            else if pending.archive <> invalid
+                channel.archive = pending.archive
+            end if
             groups[g].Push(channel)
+            end if
             pending = invalid
             if total >= 15000 then exit for
         end if
@@ -930,7 +947,9 @@ function loadM3u(url as string) as object
     for each g in order
         out.Push({ title: g, channels: groups[g] })
     end for
-    return { ok: total > 0, url: url, groups: out, total: total, epgUrl: epgUrl, error: "A lista não tem canais." }
+    message = "A lista não tem canais."
+    if vodOnly then message = "A lista não tem filmes ou episódios reconhecidos."
+    return { ok: total > 0, url: url, groups: out, total: total, epgUrl: epgUrl, partial: total >= 15000, error: message }
 end function
 
 ' ---------- TV ao vivo via add-ons Stremio ----------
@@ -2261,4 +2280,171 @@ function axStr(v as dynamic) as string
     if t = "roInt" or t = "Integer" or t = "LongInteger" or t = "roLongInteger" then return v.ToStr()
     if t = "roFloat" or t = "Float" or t = "Double" or t = "roDouble" then return Int(v).ToStr()
     return ""
+end function
+
+
+' Direct VOD, separate from live TV. No provider URL is sent to subtitle services.
+function directVodKind(url as string, title as string) as string
+    path = LCase(url.Split("?")[0].Split("#")[0])
+    if Instr(1, path, "/live/") > 0 then return ""
+    if Instr(1, path, "/series/") > 0 then return "series"
+    if Instr(1, path, "/movie/") > 0 then return "movie"
+    ext = CreateObject("roRegex", "\.(mp4|mkv|avi|mov|m4v|wmv|webm)$", "i")
+    if not ext.IsMatch(path) then return ""
+    ep = CreateObject("roRegex", "(^|[^a-z0-9])([st][0-9]{1,3}[ ._-]*e[0-9]{1,4}|[0-9]{1,3}x[0-9]{1,4})([^a-z0-9]|$)", "i")
+    if ep.IsMatch(title) then return "series"
+    return "movie"
+end function
+
+function directAccount(url as string) as dynamic
+    at = Instr(1, LCase(url), "/get.php?")
+    if at <= 1 then return invalid
+    srv = Left(url, at - 1)
+    if Left(LCase(srv), 7) <> "http://" and Left(LCase(srv), 8) <> "https://" then return invalid
+    user = qsParam(url, "username")
+    pass = qsParam(url, "password")
+    if user = "" or pass = "" then return invalid
+    esc = CreateObject("roUrlTransfer")
+    u = esc.Escape(user)
+    p = esc.Escape(pass)
+    return { srv: srv, u: u, p: p, api: srv + "/player_api.php?username=" + u + "&password=" + p }
+end function
+
+function directNumericId(value as dynamic) as string
+    id = axStr(value)
+    if Len(id) = 0 or Len(id) > 32 then return ""
+    if not CreateObject("roRegex", "^[0-9]+$", "").IsMatch(id) then return ""
+    return id
+end function
+
+function directExtension(value as dynamic) as string
+    ext = LCase(axStr(value))
+    if not CreateObject("roRegex", "^[a-z0-9]{1,16}$", "").IsMatch(ext) then return ""
+    return ext
+end function
+
+function directGet(account as object, url as string, action as string) as object
+    for each ua in iptvUaList(url)
+        reply = httpGetUA(account.api + "&action=" + action, ua, 30000)
+        if reply.ok
+            if Len(reply.body) > 12000000 then return { ok: false, error: "Catálogo demasiado grande para esta Roku." }
+            data = ParseJson(reply.body)
+            if data <> invalid
+                iptvUaRemember(url, ua)
+                return { ok: true, data: data }
+            end if
+        else if reply.code = 401 or reply.code = 403 or reply.code = 404
+            return { ok: false, error: iptvHttpErr(reply.code) }
+        end if
+    end for
+    return { ok: false, error: "Não foi possível carregar o catálogo." }
+end function
+
+function loadDirectXtream(url as string) as object
+    acc = directAccount(url)
+    if acc = invalid then return { ok: false, error: "Conta Xtream inválida." }
+    out = []
+    total = 0
+    partial = false
+    for each mt in ["movie", "series"]
+        categoryAction = "get_vod_categories"
+        streamAction = "get_vod_streams"
+        prefix = "Filmes"
+        if mt = "series"
+            categoryAction = "get_series_categories"
+            streamAction = "get_series"
+            prefix = "Séries"
+        end if
+        cats = {}
+        rc = directGet(acc, url, categoryAction)
+        if rc.ok and type(rc.data) = "roArray"
+            for each c in rc.data
+                if type(c) = "roAssociativeArray"
+                    cid = directNumericId(c.category_id)
+                    if cid <> "" then cats[cid] = sOr(c.category_name)
+                end if
+            end for
+        end if
+        result = directGet(acc, url, streamAction)
+        if result.ok and type(result.data) = "roArray"
+            groups = {}
+            order = []
+            seen = {}
+            count = 0
+            for each item in result.data
+                if count >= 6000
+                    partial = true
+                    exit for
+                end if
+                if type(item) = "roAssociativeArray"
+                    id = directNumericId(item.stream_id)
+                    ext = directExtension(item.container_extension)
+                    logo = sOr(item.stream_icon)
+                    if mt = "series"
+                        id = directNumericId(item.series_id)
+                        logo = sOr(item.cover)
+                    end if
+                    title = sOr(item.name)
+                    if id <> "" and title <> "" and not seen.DoesExist(id) and (mt = "series" or ext <> "")
+                        seen[id] = true
+                        cid = directNumericId(item.category_id)
+                        group = prefix
+                        if cats.DoesExist(cid) and cats[cid] <> "" then group = prefix + " · " + cats[cid]
+                        if not groups.DoesExist(group)
+                            groups[group] = []
+                            order.Push(group)
+                        end if
+                        ch = { name: Left(title, 512), logo: logo, mediaType: mt, url: "", num: 0 }
+                        if mt = "series"
+                            ch.seriesId = id
+                        else
+                            ch.url = acc.srv + "/movie/" + acc.u + "/" + acc.p + "/" + id + "." + ext
+                        end if
+                        groups[group].Push(ch)
+                        total = total + 1
+                        count = count + 1
+                    end if
+                end if
+            end for
+            for each group in order
+                out.Push({ title: group, channels: groups[group] })
+            end for
+        else
+            partial = true
+        end if
+    end for
+    return { ok: total > 0, groups: out, total: total, partial: partial, error: "Sem filmes ou séries disponíveis. Confirma a conta Xtream." }
+end function
+
+function loadDirectEpisodes(url as string, seriesId as dynamic) as object
+    acc = directAccount(url)
+    id = directNumericId(seriesId)
+    if acc = invalid or id = "" then return { ok: false, error: "Série indisponível." }
+    res = directGet(acc, url, "get_series_info&series_id=" + id)
+    if not res.ok or type(res.data) <> "roAssociativeArray" then return { ok: false, error: "Não foi possível carregar os episódios." }
+    seasons = res.data.episodes
+    if type(seasons) <> "roAssociativeArray" then return { ok: false, error: "Sem episódios." }
+    out = []
+    seen = {}
+    for each key in seasons
+        entries = seasons[key]
+        season = directNumericId(key)
+        if type(entries) = "roArray" and season <> ""
+            for each e in entries
+                if out.Count() >= 3000 then exit for
+                if type(e) = "roAssociativeArray"
+                    eid = directNumericId(e.id)
+                    ext = directExtension(e.container_extension)
+                    ep = directNumericId(e.episode_num)
+                    if eid <> "" and ext <> "" and ep <> "" and not seen.DoesExist(eid)
+                        seen[eid] = true
+                        label = "T" + season + "E" + ep
+                        out.Push({ name: label + " · " + Left(sOr(e.title), 512), marker: label, mediaType: "series", num: 0, logo: "", url: acc.srv + "/series/" + acc.u + "/" + acc.p + "/" + eid + "." + ext })
+                    end if
+                end if
+            end for
+        end if
+        if out.Count() >= 3000 then exit for
+    end for
+    return { ok: out.Count() > 0, channels: out, partial: out.Count() >= 3000, error: "Sem episódios disponíveis." }
 end function

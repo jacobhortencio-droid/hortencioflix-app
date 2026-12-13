@@ -3,6 +3,9 @@
 
 sub init_x()
     m.gridOn = false
+    m.vodMode = false
+    m.episodeTask = invalid
+    m.episodeTitle = ""
     hdr = m.top.findNode("header")
     if hdr <> invalid then hdr.color = accentColor()
     m.header = m.top.findNode("header")
@@ -166,6 +169,9 @@ end sub
 sub selectSource(i as integer)
     if m.task <> invalid then m.task.unobserveField("result")
     if m.groupTask <> invalid then m.groupTask.unobserveField("result")
+    if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
+    m.episodeTask = invalid
+    m.episodeTitle = ""
     m.task = invalid
     m.groupTask = invalid
     resetGuide()
@@ -180,7 +186,9 @@ sub selectSource(i as integer)
     m.view = []
     m.curGroupKey = ""
     m.channelsList.content = invalid
+    if src.kind = "addon" then m.vodMode = false
     m.header.text = "TV ao vivo · " + src.n
+    if m.vodMode then m.header.text = "Filmes e séries · " + src.n
     if src.kind = "addon"
         for each g in src.groups
             m.groups.Push({ title: g.title, url: g.url, channels: invalid })
@@ -194,7 +202,7 @@ sub selectSource(i as integer)
     end if
     cache = invalid
     if m.global.hasField("iptvLast") then cache = m.global.iptvLast
-    if cache <> invalid and strOr(cache.url) = src.u and cache.result <> invalid
+    if not m.vodMode and cache <> invalid and strOr(cache.url) = src.u and cache.result <> invalid
         onParsed(cache.result)
         return
     end if
@@ -202,13 +210,15 @@ sub selectSource(i as integer)
     renderGroups(0)
     m.status.text = "A carregar «" + src.n + "»…" + Chr(10) + "Listas grandes podem demorar alguns segundos."
     m.loadingUrl = src.u
-    m.task = startAddonTask({ kind: "m3u", url: m.loadingUrl }, "onLoaded")
+    kind = "m3u"
+    if m.vodMode then kind = "directvod"
+    m.task = startAddonTask({ kind: kind, url: m.loadingUrl }, "onLoaded")
 end sub
 
 sub onLoaded_x(event as object)
     if m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
     res = event.getData()
-    if res.ok
+    if res.ok and not m.vodMode
         if not m.global.hasField("iptvLast") then m.global.addField("iptvLast", "assocarray", false)
         m.global.iptvLast = { url: m.loadingUrl, result: res }
     end if
@@ -233,9 +243,11 @@ sub onParsed(res as object)
     end if
     m.status.text = ""
     m.groups = res.groups
+    m.vodPartial = res.partial = true
     m.epgUrl = ""
     if m.cur >= 0 and m.cur < m.sources.Count() then m.epgUrl = strOr(m.sources[m.cur].e)
     if m.epgUrl = "" then m.epgUrl = strOr(res.epgUrl)
+    if m.vodMode then m.epgUrl = ""
     if LCase(Right(m.epgUrl, 3)) = ".gz" then m.epgUrl = ""
     updateSummary()
     m.curGroupKey = ""
@@ -257,6 +269,10 @@ sub updateSummary()
     else
         txt = total.ToStr() + " canais em " + m.groups.Count().ToStr() + " categorias"
     end if
+    if m.vodMode
+        txt = total.ToStr() + " títulos em " + m.groups.Count().ToStr() + " categorias"
+        if m.vodPartial = true then txt = txt + " (parcial)"
+    end if
     m.summary.text = txt + "   ·   fonte " + (m.cur + 1).ToStr() + " de " + m.sources.Count().ToStr()
 end sub
 
@@ -265,15 +281,17 @@ end sub
 sub renderGroups(focusIdx as integer)
     labels = ["» Listas e add-ons de TV"]
     m.groupMap = [{ k: "lists" }]
-    labels.Push("Pesquisar canal…")
+    label = "Pesquisar canal…"
+    if m.vodMode then label = "Pesquisar título…"
+    labels.Push(label)
     m.groupMap.Push({ k: "search" })
     favs = getFavs()
-    if favs.Count() > 0
+    if not m.vodMode and favs.Count() > 0
         labels.Push("Favoritos (" + favs.Count().ToStr() + ")")
         m.groupMap.Push({ k: "fav" })
     end if
     rec = getRecents()
-    if rec.Count() > 0
+    if not m.vodMode and rec.Count() > 0
         labels.Push("Vistos recentemente")
         m.groupMap.Push({ k: "recent" })
     end if
@@ -320,6 +338,9 @@ sub showGroupAt(idx as integer)
     key = e.k
     if e.k = "g" then key = "g" + e.i.ToStr()
     if key = m.curGroupKey then return
+    if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
+    m.episodeTask = invalid
+    m.episodeTitle = ""
     m.curGroupKey = key
     m.status.text = ""
     if e.k = "fav"
@@ -396,7 +417,12 @@ sub showChannels(list as object)
         if ch.num <> invalid and ch.num > 0 then t = ch.num.ToStr() + "   " + t
         c.title = t
         c.HDPosterUrl = strOr(ch.logo)
-        c.description = nowText(ch)
+        if m.vodMode
+            c.description = "Reprodução direta"
+            if ch.seriesId <> invalid then c.description = "Abrir episódios"
+        else
+            c.description = nowText(ch)
+        end if
         if favSet.DoesExist(strOr(ch.url)) then c.shortDescriptionLine2 = "fav"
         if m.offline.DoesExist(strOr(ch.url)) then c.shortDescriptionLine1 = "off"
     end for
@@ -555,7 +581,7 @@ sub scheduleGuideRefresh()
 end sub
 
 sub onChannelFocused_x()
-    scheduleGuideRefresh()
+    if not m.vodMode then scheduleGuideRefresh()
 end sub
 sub onChannelFocused()
     try
@@ -571,6 +597,7 @@ function guideChannelIndex() as integer
 end function
 
 sub updateEpg_x()
+    if m.vodMode then return
     idx = guideChannelIndex()
     if idx < 0 or idx >= m.view.Count() then return
     loadXmlGuideForView()
@@ -675,7 +702,11 @@ sub onGroupSelected_x()
     else if e.k = "locked"
         askPin()
     else if e.k = "search"
-        askText("Pesquisar canal", "Nome (ou parte do nome) do canal", "", "search")
+        if m.vodMode
+            askText("Pesquisar título", "Nome do filme ou série", "", "search")
+        else
+            askText("Pesquisar canal", "Nome (ou parte do nome) do canal", "", "search")
+        end if
     else
         showGroupAt(idx)
         if m.view.Count() > 0 then focusOn(m.channelsList)
@@ -699,6 +730,9 @@ sub runSearch(q as string)
             end for
         end if
     end for
+    if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
+    m.episodeTask = invalid
+    m.episodeTitle = ""
     m.curGroupKey = "search"
     showChannels(found)
     if found.Count() = 0
@@ -718,6 +752,24 @@ end sub
 sub playChannelAt(idx as integer)
     if idx < 0 or idx >= m.view.Count() then return
     ch = m.view[idx]
+    if m.vodMode
+        if isKidProfile() or (adultLocked() and isAdultText(strOr(ch.name))) then return
+        if not directSourceCurrent()
+            showMessage("Fonte indisponível", "A lista foi removida. Reabre a fonte.")
+            return
+        end if
+        if ch.seriesId <> invalid
+            if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
+            m.episodeTitle = strOr(ch.name)
+            m.status.text = "A carregar episódios…"
+            m.episodeTask = startAddonTask({ kind: "directepisodes", url: m.sources[m.cur].u, seriesId: ch.seriesId }, "onDirectEpisodes")
+        else if strOr(ch.url) <> ""
+            query = strOr(ch.name)
+            if m.episodeTitle <> "" then query = m.episodeTitle + " " + strOr(ch.marker)
+            m.top.playRequest = { url: ch.url, title: query, format: guessStreamFormat(ch.url, ""), headers: [], kind: "vod", subtitles: [], autoSubFind: true, subQuery: query, metaId: "", videoId: "" }
+        end if
+        return
+    end if
     addRecent(ch)
     if isVodUrl(strOr(ch.url))
         m.top.playRequest = { url: ch.url, title: ch.name, format: guessStreamFormat(ch.url, ""), headers: [], kind: "vod", subtitles: [], autoSubFind: true, subQuery: ch.name, metaId: "", videoId: "" }
@@ -799,6 +851,12 @@ sub openListsMenu()
     if m.waitingTv
         items.Push("   (a procurar add-ons de TV…)")
         m.menuActions.Push("none")
+    end if
+    if m.cur >= 0 and m.cur < m.sources.Count() and m.sources[m.cur].kind = "m3u" and not isKidProfile()
+        label = "Filmes e séries desta lista"
+        if m.vodMode then label = "Voltar aos canais ao vivo"
+        items.Push(label)
+        m.menuActions.Push("toggleVod")
     end if
     items.Push("+ Bases públicas gratuitas (iptv-org, Free-TV)")
     m.menuActions.Push("public")
@@ -1106,6 +1164,12 @@ sub onMenuSelected_x()
         if Left(action, 3) = "src"
             closeMenu()
             selectSource(Int(Val(Mid(action, 4))))
+        else if action = "toggleVod"
+            closeMenu()
+            if not isKidProfile()
+                m.vodMode = not m.vodMode
+                selectSource(m.cur)
+            end if
         else if action = "public"
             openPublicMenu()
         else if action = "tvdir"
@@ -1211,7 +1275,7 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
     if not press then return false
     if m.gridOn = true then return gridKey(key)
     if key = "options"
-        if m.channelsList.hasFocus()
+        if m.channelsList.hasFocus() and not m.vodMode
             openChannelMenu()
         else
             openListsMenu()
@@ -1225,7 +1289,11 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         focusOn(m.groupsList)
         return true
     else if key = "back" and m.channelsList.hasFocus()
-        ' Voltar na lista de canais vai primeiro às categorias (não sai logo da TV ao vivo)
+        if m.vodMode and m.episodeTitle <> ""
+            m.episodeTitle = ""
+            m.curGroupKey = ""
+            showGroupAt(m.groupsList.itemFocused)
+        end if
         focusOn(m.groupsList)
         return true
     else if key = "play" and m.channelsList.hasFocus()
@@ -1523,5 +1591,39 @@ sub onGridDialogClose()
         m.top.setFocus(true)
     catch e
         reportCrash("IptvScreen.onGridDialogClose", e)
+    end try
+end sub
+
+
+function directSourceCurrent() as boolean
+    if m.cur < 0 or m.cur >= m.sources.Count() then return false
+    url = strOr(m.sources[m.cur].u)
+    if url = "" then return false
+    for each source in getIptvLists()
+        if strOr(source.u) = url then return true
+    end for
+    return false
+end function
+
+sub onDirectEpisodes(event as object)
+    try
+        if m.episodeTask = invalid then return
+        node = event.getRoSGNode()
+        if not node.isSameNode(m.episodeTask) then return
+        node.unobserveField("result")
+        m.episodeTask = invalid
+        if not m.vodMode or isKidProfile() or not directSourceCurrent() then return
+        result = event.getData()
+        if type(result) <> "roAssociativeArray" then return
+        if result.ok and type(result.channels) = "roArray"
+            m.status.text = ""
+            showChannels(result.channels)
+            focusOn(m.channelsList)
+        else
+            m.episodeTitle = ""
+            m.status.text = "Não foi possível carregar os episódios."
+        end if
+    catch e
+        reportCrash("IptvScreen.onDirectEpisodes", e)
     end try
 end sub
