@@ -6,6 +6,8 @@ A comparação da tag `v1.9.150` (`47d7d36`) com o HEAD inicial `3593931` confir
 
 O Android agora distingue o registo Roku das preferências Android. A cópia Android v2 inclui perfis secundários. O formato Android v1 continua legível. As definições ausentes na cópia são conservadas. Em Android 14, o PR #7 aprovou uma cópia cifrada com reposição de histórico e progresso, um perfil local mantido fora da cópia, uma sincronização v1 simulada e casos do instalador Digest. Falta verificar o seletor de ficheiros com uma cópia afetada do proprietário. [Ensaio do PR](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49132754770)
 
+HF-08-09. O APK de teste exato do PR #7 também passou no percurso de Definições em emulador Android 14. As ações de colar e escolher um ficheiro pelo seletor de documentos restauraram uma cópia Android v1 de teste, com reposição da preferência de áudio. [Execução](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49135096286) · [Capturas](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49135096286/artifacts/16685391016)
+
 O HTML real de `ServerTask.brs` foi renderizado em Chromium a 390 × 844. A página final apresenta etiquetas persistentes, ligação direta ao restauro, seleção do JSON e validação do código antes da submissão. O ensaio usou uma cópia de teste no navegador e as verificações de rotas correram no interpretador BrightScript. A gravação no registo, a cena na televisão e a ligação ao dispositivo aguardam hardware. [Antes](evidence/roku-web/before.webp) · [Depois](evidence/roku-web/after.webp) · [Restauro](evidence/roku-web/restore-after.webp)
 
 HF-03-12 e HF-12-06. O painel de TV ao vivo de `821e7ce` usa o horário do programa para mostrar o título, o progresso e a emissão seguinte. O interpretador confirmou a transição, a lacuna entre programas e a expiração do guia. A validação BrighterScript passou. O leitor e a animação por comando aguardam Roku físico. O ZIP 0.22.8 de sideload sem assinatura tem SHA-256 `481d94702ca6a53aa1099846396cac80d099464611a9bce8ada1daa17c2051ac`, confirmado após descarga. [ZIP Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49133104913/artifacts/16683624347)
@@ -13,6 +15,8 @@ HF-03-12 e HF-12-06. O painel de TV ao vivo de `821e7ce` usa o horário do progr
 ### Stable 1.9.152 publicada
 
 O PR #7 passou os seis checks e entrou em `aa58e1a` com a mesma árvore. O APK público tem o identificador `com.hortencioflix.tv`, código 152, certificado original e SHA-256 `29ae559ef8e6fe0ff9f3d4cae34add7f6cdb1589038927d6f255f1ee3d2e1f46`. A migração assinada e a atualização isolada passaram. O manifesto público é idêntico ao candidato. O ZIP público manteve os mesmos bytes da Roku 0.22.6. [Distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49134128198) · [Release](https://github.com/jacobhortencio-droid/hortencioflix-app/releases/tag/v1.9.152)
+
+HF-16-03, HF-16-05, HF-16-06, HF-16-08 e HF-16-13. O ensaio pós-publicação em Android 14 instalou a Stable 1.9.150, semeou os dados de teste em dois perfis e usou o feed público. A aplicação anunciou a 1.9.152, transferiu o APK com o SHA-256 esperado e abriu o instalador Android. A nova versão arrancou com os dados dos dois perfis preservados. [Execução](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49135324321) · [Evidências](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49135324321/artifacts/16685446534)
 
 ## Detalhes e gravações Roku 0.22.7
 
