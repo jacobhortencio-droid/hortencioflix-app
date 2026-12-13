@@ -160,3 +160,9 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - EPG Android: tipografia, foco e contraste, emissão atual em âmbar, recorte geométrico sem interseções de alvos e sem alterar horários originais.
 - Ligação Android–Roku em passos, código ocultado no menu geral Roku; cartazes e movimento com reciclagem e poupança de energia.
 - Testes: lógica pura verificada localmente em Kotlin (6 cenários e 10 000 janelas aleatórias), casos JUnit e smoke reforçado para verificar o CTA visível e acionável em paisagem. CI e capturas reais do novo lote pendentes. Sem publicação Stable.
+
+
+### Desenvolvimento — Cinema Web
+- Portal Roku responsivo com fontes, serviços, atualizações e cópias de segurança, navegação por secções, foco visível e aviso HTTP.
+- Carrossel Android: resolução do holder atual, reaplicação ao anexar e limpeza de imagens ao reciclar. Marca bicolor no cabeçalho.
+- Fixtures Web integradas no Platform CI. PNG de distribuição e logotipo definitivo permanecem pendentes.

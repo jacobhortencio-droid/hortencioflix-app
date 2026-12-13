@@ -72,3 +72,6 @@ A Biblioteca mobile limpa resultados do perfil anterior ao detetar mudança de p
 ### Cinema — emparelhamento
 
 A lista geral da Roku deixa de mostrar o código de sincronização; o diálogo explícito continua a apresentá-lo ao proprietário. O guia Android usa o código guardado apenas para aferir configuração e invoca descoberta/diagnóstico existentes. Não altera autenticação, permissões, assinatura ou distribuição; a segurança do protocolo não é ampliada por esta alteração de apresentação. A validação física permanece pendente.
+
+
+Portal Roku: aviso explícito de HTTP local, confirmação de restauro no cliente (não constitui autorização adicional), CSP e código de sessão preservados. Fixtures verificam a ausência do código no HTML e o escape de mensagens. Não foram alterados os protocolos de autenticação.

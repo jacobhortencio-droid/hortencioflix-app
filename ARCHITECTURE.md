@@ -82,3 +82,6 @@ A ficha Android usa links para conteúdo real com scroll nativo e preferência d
 ## Cinema: adaptação e geometria
 
 `CinemaHeroLayout` decide a variante editorial com largura, altura, orientação e escala tipográfica, sem dependência de views. `EpgGridGeometry` recorta intervalos no horizonte de três horas, preserva os tempos originais para reprodução, elimina sobreposições visuais e limita coordenadas à largura. A barra mobile tem recursos `layout-land` e consulta o inset do IME quando disponível. O guia Roku reutiliza descoberta, endereço, código e diagnóstico existentes, sem novo protocolo. Cartazes cancelam carregamentos ao reciclar; animações editoriais respeitam poupança de energia e acessibilidade.
+
+
+O portal de configuração Roku mantém as rotas POST e o código de sessão, usando CSS local e secções sem dependências. O carrossel mobile resolve o holder pelo índice atual e reaplica a seleção ao anexar o holder.

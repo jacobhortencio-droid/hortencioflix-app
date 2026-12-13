@@ -83,3 +83,7 @@ Android: atalhos para secções existentes da ficha (Sinopse, Episódios, Relaci
 ## Cinema — layouts de altura limitada
 
 Home: em retrato e paisagem, o destaque antecede os atalhos; os controlos antecedem a sinopse. Em paisagem baixa a composição usa duas colunas quando a largura permite, omite texto secundário e conserva a ação; a barra inferior apresenta ícone e legenda em linha. Escala tipográfica grande força controlos empilhados. EPG Android: blocos de 60/70 dp, contraste âmbar/noite, contornos de foco, geometria sem sobreposições; o marcador corresponde ao instante de atualização. O diálogo de ligação Roku orienta rede, endereço, código e diagnóstico. Validar screenshots de execução; não equivale a aprovação de hardware nem a substituição de recursos gráficos de distribuição.
+
+
+## Portal local Cinema
+Paleta Cinema, cartões responsivos, links de secção, foco acessível, restauração com confirmação explícita e aviso de transporte HTTP. Sem recursos remotos. Cabeçalho Android com nome bicolor; marca raster original preservada. Validar em navegador e Roku física.

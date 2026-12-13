@@ -234,6 +234,8 @@ jobs:
           grep -Fx 'PASS_SUBTITLE_CANDIDATES' subtitle-candidates-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/ServerTask.brs tests/SyncRevisionTest.brs | tee sync-revision-results.txt
           grep -Fx 'PASS_SYNC_REVISION' sync-revision-results.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/ServerTask.brs tests/BackupWebTest.brs | tee backup-web-results.txt
+          grep -Fx 'PASS_BACKUP_WEB' backup-web-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Http.brs components/utils/AddonTask.brs tests/SourceProbeTest.brs | tee source-probe-results.txt
           grep -Fx 'PASS_SOURCE_PROBE' source-probe-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Http.brs components/utils/AddonTask.brs tests/XtreamGuideTest.brs | tee xtream-guide-results.txt

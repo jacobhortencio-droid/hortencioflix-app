@@ -380,6 +380,17 @@ class MobileHomeFragment : Fragment() {
     }
 
     private fun bindMasthead(root: View) {
+        val brand = root.findViewById<TextView>(R.id.hero_brand)
+        val label = getString(R.string.app_name)
+        val word = android.text.SpannableString(label)
+        val suffix = label.indexOf("flix", ignoreCase = true)
+        if (suffix >= 0) {
+            val color = if (Prefs.themeMode == "light") brand.context.themeColor(R.attr.hfAccent)
+                else ContextCompat.getColor(brand.context, R.color.cinema_amber)
+            word.setSpan(android.text.style.ForegroundColorSpan(color), suffix, suffix + 4,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        brand.text = word
         val avatar = root.findViewById<TextView>(R.id.hero_profile)
         val name = Prefs.currentProfile().name
         avatar.text = name.trim().take(1).uppercase().ifEmpty { "P" }
@@ -636,10 +647,25 @@ class MobileHomeFragment : Fragment() {
         }
 
         override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+            super.onViewAttachedToWindow(holder)
             if (holder is HeroVH) {
                 heroHolder = holder
+                hero.getOrNull(heroIndex)?.let(holder::bind)
                 scheduleRotation()
             }
+        }
+
+        override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+            if (holder is HeroVH) {
+                holder.stopMotion()
+                holder.image.dispose()
+                holder.image.setImageDrawable(null)
+                if (heroHolder === holder) {
+                    heroHolder = null
+                    handler.removeCallbacks(rotate)
+                }
+            }
+            super.onViewRecycled(holder)
         }
     }
 
@@ -705,7 +731,13 @@ class MobileHomeFragment : Fragment() {
         if (hero.size < 2) return
         heroControlledByUser = true
         heroIndex = (heroIndex + dir + hero.size) % hero.size
-        heroHolder?.bind(hero[heroIndex])
+        val holder = rowsView?.findViewHolderForAdapterPosition(0) as? HeroVH
+        if (holder != null) {
+            heroHolder = holder
+            holder.bind(hero[heroIndex])
+        } else {
+            adapter.notifyItemChanged(0)
+        }
         scheduleRotation()
     }
 
