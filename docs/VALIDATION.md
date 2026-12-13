@@ -2,7 +2,7 @@
 
 ## Compatibilidade Android–Roku e restauro
 
-A comparação da tag `v1.9.150` (`47d7d36`) com o HEAD inicial `3593931` confirmou que os quatro commits de normalização estavam presentes apenas na continuidade. O ZIP Roku público 0.22.6 usa `/sync.json` e `/sync` na porta 8889, com resposta JSON v1. O ensaio Android usa esse formato, respostas ECP de referência e um instalador Digest simulado. [CI Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49132741745)
+A comparação da tag `v1.9.150` (`47d7d36`) com o HEAD inicial `3593931` confirmou que os quatro commits de normalização estavam presentes apenas na continuidade. Comparei o handler `handleSync` do código Roku 0.22.2 (`fa47ef0`) com o do ZIP público Roku 0.22.6. É o mesmo código para `/sync.json` e `/sync` na porta 8889, com resposta JSON v1. O ensaio Android usa esse formato, respostas ECP de referência e um instalador Digest simulado. [CI Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49132741745)
 
 O Android agora distingue o registo Roku das preferências Android. A cópia Android v2 inclui perfis secundários. O formato Android v1 continua legível. As definições ausentes na cópia são conservadas. Em Android 14, o PR #7 aprovou uma cópia cifrada com reposição de histórico e progresso, um perfil local mantido fora da cópia, uma sincronização v1 simulada e casos do instalador Digest. Falta verificar o seletor de ficheiros com uma cópia afetada do proprietário. [Ensaio do PR](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49132754770)
 
