@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Filters.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/StreamAvailability.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/DetailsScreen.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x101018FF" />
@@ -59,6 +60,9 @@
         <HfLoader id="spinner" translation="[112,498]" visible="false" />
         <Label id="status" translation="[112,512]" width="1590" wrap="true" maxLines="2"
             font="font:MediumSystemFont" color="0xE3D9E7FF" />
+        <ButtonGroup id="retrySources" translation="[112,650]" buttons='["Recarregar fontes"]'
+            minWidth="340" maxWidth="520" iconUri="" focusedIconUri="" visible="false"
+            textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont" />
         <Label id="hint" translation="[112,1007]" width="1680" height="42" font="font:SmallSystemFont" color="0xE3D9E7FF" />
         <Animation id="bgFade" duration="0.3" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="backdrop.opacity" />

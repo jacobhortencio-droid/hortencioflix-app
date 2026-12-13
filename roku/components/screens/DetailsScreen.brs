@@ -22,6 +22,7 @@ sub init_x()
     m.streamList = m.top.findNode("streams")
     m.spinner = m.top.findNode("spinner")
     m.status = m.top.findNode("status")
+    m.retrySources = m.top.findNode("retrySources")
     m.hint = m.top.findNode("hint")
     m.menu = m.top.findNode("menu")
     m.bgFade = m.top.findNode("bgFade")
@@ -39,6 +40,7 @@ sub init_x()
     m.epList.observeField("itemFocused", "onEpisodeFocused")
     m.epList.observeField("itemSelected", "onEpisodeSelected")
     m.streamList.observeField("itemSelected", "onStreamSelected")
+    m.retrySources.observeField("buttonSelected", "onRetrySources")
     m.menu.observeField("selected", "onMenuSelected")
     m.menu.observeField("cancelled", "closeMenu")
     m.top.observeField("focusedChild", "onFocusedChild")
@@ -127,6 +129,7 @@ sub setMode(mode as string)
     m.seasonsList.visible = (mode = "episodes")
     m.epList.visible = (mode = "episodes")
     m.streamList.visible = (mode = "streams")
+    m.retrySources.visible = false
     if mode <> "loading" then showSpinner(false, "")
     if overview
         updateAvailabilityHint()
@@ -486,7 +489,8 @@ sub renderButtons()
     end if
     sourceLabel = "Consultar fontes"
     if m.availability = "confirmed" then sourceLabel = "Escolher fonte"
-    if m.availability = "unavailable" then sourceLabel = "Voltar a procurar"
+    if m.availability = "unavailable" or m.availability = "incomplete" then sourceLabel = "Voltar a procurar"
+    if m.availability = "options" then sourceLabel = "Ver opções"
     labels.Push(sourceLabel)
     m.btnActions.Push("sources")
     if m.people.text <> ""
@@ -514,6 +518,8 @@ sub updateAvailabilityHint()
     if m.availability = "checking" then label = "A verificar disponibilidade…"
     if m.availability = "confirmed" then label = "Fontes encontradas"
     if m.availability = "unavailable" then label = "Sem fonte elegível"
+    if m.availability = "incomplete" then label = "Consulta incompleta"
+    if m.availability = "options" then label = "Disponibilidade ainda por confirmar"
     m.hint.text = label + "   ·   OK escolher   ·   * opções   ·   Voltar"
 end sub
 
@@ -871,7 +877,8 @@ sub onStreams_x(event as object)
     m.streamsDone = true
     m.lastRes = res
     if isOverviewVideo(m.requestVideoId)
-        m.availability = streamAvailability(m.streams, res.queryComplete = true)
+        hidden = m.allStreams.Count() - m.streams.Count() + Int(numOr(res.filtered, 0))
+        m.availability = streamAvailability(m.streams, res.queryComplete = true, hidden)
         if m.mode = "overview" then renderButtons()
     end if
     if m.prefetching and not m.quick then return
@@ -881,14 +888,6 @@ sub onStreams_x(event as object)
     end if
     showStreamList(res)
 end sub
-
-function streamAvailability(streams as object, queryComplete as boolean) as string
-    for each stream in streams
-        if stream.cached = true and stream.risky <> true then return "confirmed"
-    end for
-    if queryComplete and streams.Count() = 0 then return "unavailable"
-    return "unknown"
-end function
 
 sub quickFromResult(res as object)
     if m.quick
@@ -1017,18 +1016,22 @@ end sub
 sub showStreamList(res as object)
     setMode("streams")
     if m.streams.Count() = 0
-        msg = "Nenhuma fonte reproduzível encontrada."
-        if res.queryComplete <> true then msg = "Não foi possível confirmar a disponibilidade. Tenta procurar novamente."
-        if numOr(res.filtered, 0) > 0 then msg = msg + Chr(10) + Int(res.filtered).ToStr() + " fontes escondidas pelos filtros (qualidade, cache, DV/AV1) — muda em Definições."
-        if numOr(res.skipped, 0) > 0 then msg = msg + Chr(10) + Int(res.skipped).ToStr() + " fontes ignoradas (torrent direto ou links externos)."
-        if cfgRead("torboxKey", "") = "" then msg = msg + Chr(10) + "Dica: define a chave TorBox em Definições."
-        setStatus(msg)
+        hidden = Int(numOr(res.filtered, 0))
+        if m.allStreams <> invalid then hidden = hidden + m.allStreams.Count()
+        state = streamAvailability(m.streams, res.queryComplete = true, hidden)
+        m.section.text = m.sectionBase
+        m.streamList.visible = false
+        m.retrySources.visible = true
+        m.hint.text = "OK recarregar   ·   * opções   ·   Voltar"
+        setStatus(emptySourceMessage(state))
+        focusOn(m.retrySources)
         return
     end if
     setStatus("")
     if strOr(m.fltNotice) <> "" then setStatus(m.fltNotice)
     extra = ""
-    if numOr(res.filtered, 0) > 0 then extra = "   ·   " + Int(res.filtered).ToStr() + " escondidas pelos filtros"
+    if res.queryComplete <> true then extra = "   ·   consulta parcial"
+    if numOr(res.filtered, 0) > 0 then extra = extra + "   ·   " + Int(res.filtered).ToStr() + " escondidas pelos filtros"
     cnt = m.streams.Count().ToStr()
     if m.allStreams <> invalid
         if m.allStreams.Count() <> m.streams.Count() then cnt = cnt + " de " + m.allStreams.Count().ToStr()
@@ -1090,6 +1093,14 @@ sub showStreamList(res as object)
     end for
     m.streamList.content = root
     focusOn(m.streamList)
+end sub
+
+sub onRetrySources()
+    try
+        if m.mode = "streams" and m.retrySources.visible then loadStreams(m.currentEp)
+    catch e
+        reportCrash("DetailsScreen.onRetrySources", e)
+    end try
 end sub
 
 sub onStreamSelected_x()

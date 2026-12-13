@@ -599,6 +599,8 @@ def run_scenario(phone):
     phone.tap(phone.await_node("poster_fallback", TITLES["offline"]))
     phone.tap(phone.await_node("btn_play", "Procurar fontes"))
     phone.await_node("streams_title", "Não foi possível consultar todas as fontes", prefix=True, evidence="details-unreachable")
+    phone.tap(phone.await_node("sources_retry", "Repetir consulta", evidence="details-recovery"))
+    phone.await_node("streams_title", "Não foi possível consultar todas as fontes", prefix=True)
     phone.tap(phone.await_node("sources_close"))
     phone.await_node("btn_play", "Repetir consulta")
     phone.shell("input keyevent KEYCODE_BACK")
