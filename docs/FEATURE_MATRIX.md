@@ -12,7 +12,8 @@ Legenda: **O** observado no código/roadmap histórico (pode estar incompleto); 
 | Legendas matching e atraso | O/V | O/V | O/P | O/V |
 | Live TV e listas M3U/Xtream | O | O/V | O/V | V |
 | Filtros país/tipo e agrupamento canal | O | O/V | P | V |
-| EPG em grelha, catch-up | P | P | P | C |
+| EPG em grelha | Android 14 emulador | Android TV 1080p emulador | Validação estática e fixtures interpretadas | C |
+| Catch-up com capacidade confirmada da fonte | P | P | P | C |
 | Zapping e qualidade por canal | O/P | O/P | V/P | — |
 | Catálogo real de fontes e dedup | O/V | O/V | O/V | O/V |
 | Stremio e TorBox | O/V | O/V | O/V | O |
@@ -25,7 +26,7 @@ Legenda: **O** observado no código/roadmap histórico (pode estar incompleto); 
 | Watch Next/Engage | — | C/P | — | C/P |
 | ECP, deep links e voz | C/P | C/P | C/P | — |
 | Design premium e motion | P | P | P | — |
-| Atualização e histórico de versões | O/V/P | O/V/P | O/V/P | C |
+| Atualização Stable na aplicação e histórico de versões | Stable 1.9.144 publicada, instalação pela app em Android 14 | O/V | O/V/P | C |
 | QoE e diagnóstico | O/V/P | O/V/P | O/V/P | P |
 | Watch Party e discovery semântico | C/P | C/P | C/P | C/P |
 
@@ -46,3 +47,5 @@ o [roadmap original](../ROADMAP.md). O estado dos testes consta do [registo de v
 | Marca e UX (10–12) | Android Views/XML, Leanback, `MobileNav` e recursos de tema. Roku SceneGraph, widgets de foco e modo ambiente, `main.brs` com `roInput`. | Validação visual, acessibilidade, foco, margens e compatibilidade em hardware. |
 | Descoberta, Companion e alertas (13–15) | Recomendações em `Addons`/Roku `HomeScreen`, envio para TV em `RokuRemote`, `EpisodeWorker` e `TorboxWatchWorker`. | Consentimento, controlo autenticado, custo e cobertura dos cenários. |
 | Desempenho e operações (17–19) | Android `DiagnosticsActivity`, `PlayLog`, `SourceStats`; Roku `DiagnosticsScreen` e `Crash`; Curador tem testes Node e workflows independentes. | Métricas comparáveis, carga, cobertura E2E e QA nas três plataformas. |
+
+A atualização Stable passou nos percursos 1.9.135 → 1.9.144 pelo feed público e 1.9.144 → 1.9.10144 em emulador isolado. O Roku 0.22.7 consulta o guia curto Xtream quando não há dados XMLTV, com validação estática e de parsing. O aparelho Roku e o fornecedor real continuam a ser condições de aceitação do guia. [Validação](VALIDATION.md)

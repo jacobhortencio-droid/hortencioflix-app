@@ -2,6 +2,8 @@
 
 Atualizada a 14/11/2026 (Android 1.9.134 · Roku 0.22.2 · servidor 1.5.1).
 
+A lista histórica abaixo mantém a referência original. O estado atual de cada tarefa está no [Master Roadmap](MASTER_ROADMAP.md). A distribuição pública Android está na [Stable 1.9.144](https://github.com/jacobhortencio-droid/hortencioflix-app/releases/tag/v1.9.144).
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as
