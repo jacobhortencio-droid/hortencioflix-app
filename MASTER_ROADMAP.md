@@ -508,3 +508,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-16-03/05/06/09/13 e HF-19-09** · A Stable 1.9.148 foi publicada de `60015b5` após migração 146 → 148 e atualização isolada aprovadas. O feed autenticado anuncia 148. A continuidade reserva Beta 149 e Stable 150. [Validação](docs/VALIDATION.md#stable-19148-publicada)
 
 - **HF-16-03 e HF-19-09** · O ensaio 146 → 148 pelo feed público passou em Android 14 e preservou os dados dos dois perfis. A confirmação física do proprietário continua documentada para a 1.9.146. [Evidências](docs/VALIDATION.md#stable-19148-publicada)
+
+- **HF-04-03 e HF-11-05** · O ensaio Android confirmou os estados de pesquisa parcial com títulos e consulta inconclusiva sem títulos. A confirmação do percurso Roku continua por fazer em aparelho. [Capturas Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49114147660/artifacts/16676735628)
