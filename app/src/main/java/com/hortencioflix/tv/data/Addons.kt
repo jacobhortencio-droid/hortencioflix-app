@@ -236,22 +236,47 @@ object Addons {
 
     fun isXtreamHomeRow(title: String): Boolean = title == XTREAM_MOVIES_ROW || title == XTREAM_SERIES_ROW
 
+    /** Independent catalog policies. Unknown values retain the hybrid default. */
+    fun vodSource(type: String): String = Prefs.str(if (type == "series") "vodSourceSeries" else "vodSourceMovie", "hybrid")
+        .takeIf { it in setOf("hybrid", "xtream", "addons") } ?: "hybrid"
+
+    fun allowsVod(type: String, direct: Boolean): Boolean {
+        if (type != "movie" && type != "series") return true
+        if (Prefs.isKids) return !direct
+        return if (direct) vodSource(type) != "addons" else vodSource(type) != "xtream"
+    }
+
+    fun filterVodRows(rows: List<Pair<String, List<MetaItem>>>): List<Pair<String, List<MetaItem>>> {
+        val accounts = if (Prefs.isKids) emptySet() else Iptv.lists()
+            .mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
+        return rows.mapNotNull { (title, items) ->
+            val allowed = items.filter { item ->
+                val direct = item.id.startsWith("xtv:") || item.id.startsWith("xts:")
+                allowsVod(item.type, direct) && (!direct || item.id.split(':').getOrNull(1) in accounts)
+            }
+            if (allowed.isEmpty()) null else title to allowed
+        }
+    }
+
     /** Bound work per account and keep direct-provider failures isolated from add-ons. */
     private suspend fun xtreamHomeRows(): List<Pair<String, List<MetaItem>>> = withContext(Dispatchers.IO) {
         if (Prefs.isKids) return@withContext emptyList()
+        val useMovies = allowsVod("movie", true)
+        val useSeries = allowsVod("series", true)
+        if (!useMovies && !useSeries) return@withContext emptyList()
         val accounts = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url) }.distinctBy { it.accountId }
         val movies = ArrayList<MetaItem>()
         val series = ArrayList<MetaItem>()
         for (account in accounts) {
             coroutineContext.ensureActive()
             try {
-                movies.addAll(account.vod(null).asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
+                if (useMovies && movies.size < 60) movies.addAll(account.vod(null).asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
             } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             coroutineContext.ensureActive()
             try {
-                series.addAll(account.series(null).asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
+                if (useSeries && series.size < 60) series.addAll(account.series(null).asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
             } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-            if (movies.size >= 60 && series.size >= 60) break
+            if ((!useMovies || movies.size >= 60) && (!useSeries || series.size >= 60)) break
         }
         if (Prefs.isKids) return@withContext emptyList()
         listOf(XTREAM_MOVIES_ROW to movies.distinctBy { it.id }.take(60),
@@ -288,7 +313,7 @@ object Addons {
                 val type = c.optString("type")
                 val cid = c.optString("id")
                 if (type.isEmpty() || cid.isEmpty() || isTvType(type)) continue
-                if (Prefs.isCatalogHidden(catalogKey(b, type, cid))) continue
+                if (!allowsVod(type, false) || Prefs.isCatalogHidden(catalogKey(b, type, cid))) continue
                 var title = c.optString("name", cid).ifEmpty { cid } + " · " + typeLabel(type)
                 if (!first) title = man.optString("name", "") + " — " + title
                 val job = title to "$b/catalog/$type/${pathId(cid)}.json"
@@ -301,12 +326,12 @@ object Addons {
             async(Dispatchers.IO) { title to metas(Http.getJson(url)) }
         }.awaitAll().filter { it.second.isNotEmpty() }
         // Ficheiros do TorBox (nomes de torrents): reconhecer títulos ou esconder.
-        direct.await() + res.mapNotNull { (title, items) ->
+        filterVodRows(direct.await() + res.mapNotNull { (title, items) ->
             val isFiles = title.contains("torbox", true) && main.none { it.first == title }
             if (!isFiles) title to items
             else if (!Prefs.showTorboxRow) null
             else "TorBox · os meus ficheiros" to FileName.enrich(items)
-        }
+        })
     }
 
     /** Canais dos add-ons de TV do Stremio: um grupo por catálogo. */
