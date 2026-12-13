@@ -451,3 +451,6 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-03-09/12/22 e HF-12-02/06** · Grelha Roku orientada ao comando em `31dcbc4`. BrighterScript e seis casos da seleção temporal passaram. O ZIP de teste 0.22.7 passou a verificação de integridade. Capturas, foco e desempenho no aparelho mantêm-se pendentes. [Validação](docs/VALIDATION.md)
 
 - **HF-03-09/12/22** · Lote complementar `045310d`. O guia consulta a programação curta Xtream para o canal focado e mantém respostas e erros isolados por lista. Fixtures e validação estática aprovadas. Catch-up e ensaio com fornecedor e hardware permanecem pendentes.
+
+- **HF-03-09/12/22 e HF-11-04/HF-12-02** · Guia Android `15a9707` e `ef13adc`. A janela horária, os controlos e o programa em foco têm áreas próprias. A versão debug passou compilação e lint. Falta a revisão visual e do comando com dados reais em mobile e Android TV.
+- **HF-16-03/09/13** · PR #3 integrado em `3207b8d` após cinco checks aprovados. O ciclo de atualização assinado é condição da publicação. [Execução de distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49057479506)

@@ -125,3 +125,7 @@ O PR #3 integra o gate de atualização da Stable num AVD offline. Consultar os 
 O lote Roku `31dcbc4` redesenhou a grelha e corrigiu a retenção do foco e a seleção temporal. Passou o compilador e os casos de seleção em interpretador. O próximo ensaio usa um aparelho Roku com listas XMLTV autorizadas para rever o foco do comando, a disposição do texto, os horários e o acesso direto à emissão. [Evidências](VALIDATION.md)
 
 O complemento `045310d` liga o guia ao EPG Xtream quando o canal não tem dados XMLTV. Usa uma consulta do canal em foco, retém os resultados por quinze minutos e limita a repetição após falha. Usar o ZIP de teste deste commit para o próximo ensaio Roku com fornecedor autorizado.
+
+O PR #3 foi integrado em `main` em `3207b8d` com os checks aprovados. A distribuição Stable 144 foi iniciada e só publica após os dois ensaios assinados. O ensaio legado 135 → 144 está guardado em `test/stable-144-postflight-prepared` (`8842a03`). Depois de o APK oficial estar disponível, enviar esse commit para `test/stable-144-in-app` para executar o teste de rede e instalação. [Execução de distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49057479506)
+
+O guia Android inclui cabeçalho próprio de TV, controlos que mantêm espaço em mobile e recuperação da janela temporal em mudanças de configuração. O APK debug do commit `ef13adc` compilou e passou lint. Na revisão visual, verificar canais sem guia, foco inicial, mudança de janela e tamanho de letra.

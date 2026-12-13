@@ -5,8 +5,9 @@
 - Android. Corrige o parser do manifesto no runtime Android e muda a descoberta Stable para `release-v2.json`. Mantém o APK e os ficheiros usados pelos clientes legados.
 - Distribuição. A publicação passa pelo ensaio de atualização na aplicação num emulador isolado, com transferência interrompida, validação do certificado e verificação dos dados após a instalação.
 
-## Em desenvolvimento — Roku 0.22.7
+## Em desenvolvimento — guia Android e Roku 0.22.7
 
+- Android. O guia separa a janela horária dos controlos. Em Android TV, o foco identifica o programa, o canal e a hora. O guia conserva a janela e o filtro após mudanças de configuração.
 - TV ao vivo. A grelha destaca o canal e o programa selecionados, apresenta a sinopse e a hora no cabeçalho e conserva o horário ao mudar de canal. O botão Play abre a emissão diretamente. A grelha retém o foco até o utilizador regressar à lista. Quando falta programação XMLTV para o canal, consulta o guia curto da conta Xtream quando disponível.
 
 ## Candidato Stable 1.9.143 e Roku 0.22.6
