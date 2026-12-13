@@ -182,7 +182,7 @@ Prioridade base: **P1**. Dependências de fase: 02,05.
 - [ ] **HF-06-02** · `A-VALIDAR` · Legendas incorporadas e externas.
 - [ ] **HF-06-03** · `A-VALIDAR` · SRT, WebVTT e formatos adicionais por plataforma.
 - [ ] **HF-06-04** · `A-VALIDAR` · Normalizar encoding, idioma e variante.
-- [ ] **HF-06-05** · `A-VALIDAR` · Atraso, tamanho, cor, fundo e posição.
+- [ ] **HF-06-05** · `PARCIAL` · Atraso, tamanho, cor, fundo e posição.
 - [ ] **HF-06-06** · `PARCIAL` · Preferências áudio/legendas por título em Roku e Android.
 - [ ] **HF-06-07** · `A-VALIDAR` · Seleção automática de faixas e dobragem.
 - [ ] **HF-06-08** · `A-VALIDAR` · AAC estéreo de recurso quando disponível.
@@ -474,7 +474,7 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-11-13 e HF-19-03** · `4daf069` corrigiu rótulos Voltar, alvos de toque, imagens redundantes e textos pequenos. Compilação e lint local aprovados. Os ensaios TalkBack e de letra ampliada mantêm-se abertos.
 - **HF-03-13 e HF-11-05** · A reprodução de gravações M3U usa a origem declarada, mantém a URL em memória e apresenta um erro específico do arquivo. Em `6ba2bc2`, o teste da Biblioteca arranca de novo após o ensaio de Definições. [Ensaio Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49083144470)
 
-- **HF-06-04/06** · `63073bb` aplica o atraso às marcações SRT e WebVTT sem alterar o texto. Dois testes JVM passaram, incluindo horário curto WebVTT, localidade árabe, preservação de configurações e limite inferior. Falta a captura da faixa externa em reprodução no Android.
+- **HF-06-03/05** · `63073bb` aplica o atraso às marcações SRT e WebVTT sem alterar o texto. Dois testes JVM passaram, incluindo horário curto WebVTT, localidade árabe, preservação de configurações e limite inferior. Falta a captura da faixa externa em reprodução no Android.
 
 - **HF-16-03/05/06/09/13 e HF-19-09/15** · Stable 1.9.146 publicada de `ce273da`. O candidato passou a migração 144 → 146 e o ciclo isolado 146 → 10146. O feed autenticado anuncia o código correto e preserva os ficheiros legados. Próximos códigos reservados: Beta 147 e Stable 148. O ensaio no feed público é acompanhado em [validação](docs/VALIDATION.md#stable-19146-publicada).
 - **HF-11-09/14** · `48edcb4` respeita redução de movimento na barra de navegação. A compilação Kotlin passou. Verificação visual, TalkBack e medição de desempenho continuam pendentes.

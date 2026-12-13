@@ -1,4 +1,8 @@
-# Handover — estado conhecido em 11/12/2026
+# Handover do Hortêncioflix
+
+## Retoma em 13/12/2026
+
+A Stable publicada é 1.9.146 (`ce273da`). A branch de continuidade é `security/hortencioflix-recovery`, com piso 146 e reservas 147 Beta e 148 Stable. A revisão seguinte centra-se na Biblioteca e no arquivo Android, nas legendas externas durante a reprodução e na grelha Roku 0.22.7 em aparelho. Os resultados da publicação e os ensaios pendentes estão no [registo atual](VALIDATION.md#stable-19146-publicada) e no [fim deste handover](#lote-editorial-e-stable-19146).
 
 ## Continuidade em 12/12/2026
 
