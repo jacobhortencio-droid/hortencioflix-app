@@ -1,0 +1,47 @@
+name: Android archive playback check
+
+on:
+  push:
+    branches: [test/android-archive-in-app]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  archive:
+    if: github.repository == 'jacobhortencio-droid/hortencioflix-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools emulator system-images;android-34;google_apis;x86_64'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49083144470
+          name: Hortencioflix-Android-debug
+          path: delivery
+      - name: Check the existing revision and prepare FFmpeg
+        run: |
+          printf '%s  %s\n' a8d7d824891352ca48e98b3a9e04cf247442520482e55e5ac309efe916354267 delivery/Hortencioflix-android-debug.apk | sha256sum -c -
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - name: Play the provider's recording and inspect saved data
+        run: |
+          bash scripts/ci-migration-emulator.sh bash -e -c '
+            adb -s emulator-5554 install -g delivery/Hortencioflix-android-debug.apk
+            python3 scripts/android-catalog-smoke.py --archive-only --serial emulator-5554 --output migration
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-archive-playback
+          path: migration/
+          if-no-files-found: ignore
