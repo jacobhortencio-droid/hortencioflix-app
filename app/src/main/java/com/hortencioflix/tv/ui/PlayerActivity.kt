@@ -416,6 +416,10 @@ class PlayerActivity : BaseActivity() {
             playChannel(Session.channelIndex)
             return
         }
+        if (Session.archivedProgramme) {
+            playStream(Session.streamIndex, 0L)
+            return
+        }
         if (Session.pending) { resolvePending(); return }
         loadSegments()
         val start = Session.startAt
@@ -747,6 +751,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun moreSubtitles() {
+        if (Session.archivedProgramme) return
         val meta = Session.meta ?: return
         val videoId = Session.videoId
         toast("A procurar legendas…")
@@ -1090,6 +1095,10 @@ class PlayerActivity : BaseActivity() {
     private fun onTimeout() {
         playbackStartup.cancel()
         loadStartedAt = 0
+        if (Session.archivedProgramme) {
+            archiveUnavailable()
+            return
+        }
         if (Session.live) {
             if (chStreamIdx + 1 < chStreams.size) {
                 chStreamIdx++
@@ -1207,6 +1216,10 @@ class PlayerActivity : BaseActivity() {
             }
         }
         cancelNetworkRecovery()
+        if (Session.archivedProgramme) {
+            archiveUnavailable()
+            return
+        }
         failedSources.add(streamIndex)
         Prefs.remove("playGuard")
         PlayLog.add("❌ ${PlayLog.label(Session.streams.getOrNull(streamIndex))} — ${error.errorCodeName}: ${(error.cause?.message ?: error.message).orEmpty()}")
@@ -1244,6 +1257,10 @@ class PlayerActivity : BaseActivity() {
     private fun sourceEmpty(resumeAt: Long) {
         val p = player ?: return
         p.stop()
+        if (Session.archivedProgramme) {
+            archiveUnavailable()
+            return
+        }
         Prefs.remove("playGuard")
         PlayLog.add("⚠ ${PlayLog.label(Session.streams.getOrNull(streamIndex))} — " + (if (resumeAt > 0) "parou a meio (${resumeAt / 60000} min)" else "terminou sem tocar (link vazio ou expirado)"))
         SourceStats.fail(Session.streams.getOrNull(streamIndex))
@@ -1260,6 +1277,17 @@ class PlayerActivity : BaseActivity() {
                 "\n\nVê os detalhes em Definições › Diagnóstico › Últimas reproduções.")
             .setPositiveButton("Escolher fonte") { _, _ -> chooseSource() }
             .setNegativeButton("Sair") { _, _ -> exit() }
+            .show()
+    }
+
+    private fun archiveUnavailable() {
+        loadStartedAt = 0L
+        player?.stop()
+        hideLoading()
+        dialog().setTitle(R.string.epg_recording_unavailable)
+            .setMessage(R.string.epg_recording_unavailable_message)
+            .setPositiveButton(android.R.string.ok) { _, _ -> exit() }
+            .setOnCancelListener { exit() }
             .show()
     }
 
@@ -1826,7 +1854,7 @@ class PlayerActivity : BaseActivity() {
         }
         if (type == C.TRACK_TYPE_TEXT) {
             labels.add("🎨  Aspeto das legendas…"); actions.add { subtitleLook() }
-            if (!Session.live) {
+            if (!Session.live && !Session.archivedProgramme) {
                 labels.add("⏱  Atraso (${subDelayMs / 1000f} s)…"); actions.add { subtitleDelay() }
                 labels.add("🔎  Procurar mais legendas…"); actions.add { moreSubtitles() }
             }

@@ -27,6 +27,7 @@ class ProgrammeArchiveTest {
         assertNull(ProgrammeArchive.fromPlaylist("append", "2", template))
         assertNull(ProgrammeArchive.fromPlaylist("default", "", template))
         assertNull(ProgrammeArchive.fromPlaylist("default", "2", "file:///tmp/{utc}/{duration}"))
+        assertNull(ProgrammeArchive.fromPlaylist("default", "2", "https:archive.example/{utc}/{duration}"))
         assertNull(ProgrammeArchive.fromPlaylist("default", "2", "https://archive.example/{utc}/{other}"))
         assertNull(ProgrammeArchive.fromPlaylist("default", "2", "https://archive.example/{utc}/{duration}/{other}"))
     }

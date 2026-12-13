@@ -415,6 +415,9 @@ def rendered_player_controls(png):
 
 
 def check_library_filter(phone):
+    # The preceding release-history scenario leaves a modal open above Settings.
+    phone.shell(f"am force-stop {PACKAGE}")
+    phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
     phone.tap(phone.await_node("nav_library"))
     phone.await_node("library_grid")
     phone.tap(phone.await_node(None, "Séries"))

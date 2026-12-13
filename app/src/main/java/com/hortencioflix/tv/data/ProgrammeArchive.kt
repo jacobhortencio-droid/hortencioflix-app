@@ -9,6 +9,8 @@ class ProgrammeArchive private constructor(private val days: Int, private val te
         fun fromPlaylist(mode: String, days: String, template: String): ProgrammeArchive? {
             if (!mode.equals("default", ignoreCase = true)) return null
             val retention = days.toIntOrNull()?.takeIf { it > 0 } ?: return null
+            if (!template.startsWith("https://", ignoreCase = true) &&
+                !template.startsWith("http://", ignoreCase = true)) return null
             if ("{utc}" !in template || ("{duration}" !in template && "{utcend}" !in template)) return null
             val archive = ProgrammeArchive(retention, template)
             return archive.takeIf { it.resolve(1_800_000, 3_600_000) != null }
