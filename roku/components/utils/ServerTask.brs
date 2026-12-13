@@ -202,7 +202,7 @@ function applyForm(f as object) as string
             setUserAddons(list)
         end if
         m.top.changed = "addon"
-        return "Add-on adicionado: " + u
+        return "Add-on guardado."
     else if field = "m3u"
         u = sv(f.v)
         if LCase(Left(u, 4)) <> "http" then return "O URL da lista deve começar por http:// ou https://"
