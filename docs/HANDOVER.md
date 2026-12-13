@@ -161,3 +161,5 @@ Stable 1.9.146 publicada de `ce273da` após os gates assinados. O feed `apk` em 
 Na branch de continuidade, a navegação Android em `48edcb4` usa a redução de movimento dos ecrãs editoriais e termina a animação anterior ao mudar rapidamente de separador. A compilação Kotlin passou. Rever em Android com escalas de animação desativadas e em navegação assistida.
 
 A Biblioteca Android manteve o filtro após reiniciar e permitiu repô-lo no emulador. O ensaio direcionado `49084019058` renderizou a gravação M3U em Android 14 com o mesmo APK e verificou que o endereço não passou para as preferências. A próxima confirmação de arquivo usa um fornecedor autorizado, com os horários e a retenção reais. [Capturas](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49083144470/artifacts/16663222953) · [Arquivo em emulador](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49084019058)
+
+Os QR Stremio e Trakt são gerados localmente desde `360e712`. A compilação debug e o teste JVM de leitura passaram. Verificar o fluxo completo com contas de teste autorizadas e a leitura por câmara.

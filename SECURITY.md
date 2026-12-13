@@ -39,3 +39,7 @@ A Stable 1.9.144 consulta `release-v2.json`. O endereço `apk/release.json` perm
 No lote seguinte, o Curador passou a devolver HTTP 503 para registos de sincronização estruturalmente inválidos, preservando o KV. Reenvios idênticos deixam de reescrever a data de atualização. O endpoint de reprodução descarta URLs fora da política HTTPS, incluindo ligações em cache, e propaga o primeiro 429 TorBox com `Retry-After` validado. Os testes foram executados com respostas simuladas e com workerd/KV local. Autorização por aparelho, revogação, resolução DNS vinculada a uma política de egress e concorrência entre escritores continuam abertas.
 
 Antes da publicação, o CI autentica o manifesto, verifica os ficheiros e exige a migração e a atualização assinada pela própria app num emulador descartável. A branch de recuperação pode gerar candidatos com `publish=false`. [Distribuição Stable 1.9.144](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49057479506)
+
+## Códigos QR de ligação de contas
+
+Em Android, os QR de ligação Stremio e Trakt são gerados no dispositivo. O código temporário Stremio que integra a URL deixa de ser enviado a um serviço de geração de imagens. O ecrã conserva a ligação e o código legíveis para introdução manual. A geração local não altera os endpoints do fornecedor.

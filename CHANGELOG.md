@@ -11,6 +11,7 @@
 - Biblioteca Android. Filtros e ordenação são lembrados por perfil. O ecrã indica quando falta ligação, quando o filtro está vazio e como voltar a tentar.
 - Android. O guia permite ver programas terminados se a lista M3U indicar o endereço e a retenção da gravação.
 - Android. O ajuste de tempo das legendas SRT e WebVTT preserva o diálogo e funciona independentemente do idioma do dispositivo. As ações Voltar em catálogos e listas são anunciadas pelo leitor de ecrã.
+- Definições Android. Os códigos QR de ligação Stremio e Trakt são gerados no dispositivo.
 - Roku. A grelha mantém a seleção em programas sobrepostos. As teclas de avanço e recuo navegam por janelas e a repetição regressa ao horário atual.
 
 ## Stable 1.9.144
