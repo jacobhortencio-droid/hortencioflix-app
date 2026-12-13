@@ -89,7 +89,8 @@ def exercise(avd, args, baseline, candidate, directory):
                      f'{PACKAGE_NAME}.test/{PACKAGE_NAME}.ReleaseManifestInstrumentation', timeout=180)
     (DIAGNOSTICS / 'isolated-update-runtime.txt').write_bytes(result)
     lines = result.splitlines()
-    if not {b'PASS_ANDROID_UPDATE_CYCLE', b'INSTRUMENTATION_CODE: -1'}.issubset(lines):
+    markers = {b'PASS_ANDROID_UPDATE_CYCLE', b'INSTRUMENTATION_RESULT: stream=PASS_ANDROID_UPDATE_CYCLE'}
+    if markers.isdisjoint(lines) or b'INSTRUMENTATION_CODE: -1' not in lines:
         raise release.ReleaseError(f'Falhou o teste Android da transferência: {result.decode(errors="replace")}')
 
     avd.launch()
