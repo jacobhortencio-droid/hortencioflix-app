@@ -408,7 +408,11 @@ class MobileEmulator:
     def open_track_menu(self, label):
         # The Options key opens the same choices without waiting for the transient toolbar.
         self.shell("input keyevent KEYCODE_MENU")
-        self.await_node(None, "Opções")
+        try:
+            self.await_node(None, "Opções", timeout=8)
+        except RuntimeError:
+            self.shell("input keyevent KEYCODE_INFO")
+            self.await_node(None, "Opções")
         self.tap(self.await_node(None, label))
 
     def check_external_subtitles(self):
@@ -447,14 +451,25 @@ class MobileEmulator:
     def check_audio_preference(self):
         self.open_track_menu("Áudio")
         self.tap(self.await_node(None, "Inglês", prefix=True, evidence="audio-tracks"))
-        self.open_track_menu("Áudio")
-        self.await_node(None, "✓ Inglês", prefix=True, evidence="audio-selected")
-        prefs = ET.fromstring(self.run_as_app(f"cat {PREFS_FILE}"))
-        audio = prefs.find("./string[@name='audioLang']")
-        memory = prefs.find("./string[@name='trackMem']")
-        selected = json.loads(memory.text).get("hf-test-playable", {}).get("a") if memory is not None and memory.text else None
+        deadline = time.monotonic() + 15
+        selected = None
+        while time.monotonic() < deadline:
+            prefs = ET.fromstring(self.run_as_app(f"cat {PREFS_FILE}"))
+            audio = prefs.find("./string[@name='audioLang']")
+            memory = prefs.find("./string[@name='trackMem']")
+            selected = json.loads(memory.text).get("hf-test-playable", {}).get("a") if memory is not None and memory.text else None
+            if selected in {"eng", "en"}:
+                break
+            time.sleep(0.5)
         if audio is None or audio.text != "por" or selected not in {"eng", "en"}:
             raise RuntimeError("Selecting a title's audio track changed the profile default or failed to persist.")
+        (self.output / "audio-remembered.json").write_text(json.dumps({
+            "profileAudio": audio.text, "titleAudio": selected,
+        }))
+        self.await_node("player_view")
+        self.open_track_menu("Áudio")
+        self.await_node(None, "✓ Inglês", prefix=True, evidence="audio-selected")
+        self.shell("input keyevent KEYCODE_BACK")
         print("Android mobile: selected English audio and preserved the profile's Portuguese default.", flush=True)
 
 
