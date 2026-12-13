@@ -35,9 +35,13 @@ sub run_x()
                 if srv.isReadable()
                     c = srv.accept()
                     if c <> invalid
-                        c.setMessagePort(port)
-                        c.notifyReadable(true)
-                        conns[c.getID().ToStr()] = { s: c, buf: "" }
+                        if conns.Count() >= 8
+                            c.close()
+                        else
+                            c.setMessagePort(port)
+                            c.notifyReadable(true)
+                            conns[c.getID().ToStr()] = { s: c, buf: "", at: nowEpoch() }
+                        end if
                     end if
                 end if
             else
@@ -67,6 +71,15 @@ sub run_x()
                 end if
             end if
         end if
+        expired = []
+        now = nowEpoch()
+        for each k in conns
+            if now - conns[k].at > 20 then expired.Push(k)
+        end for
+        for each k in expired
+            conns[k].s.close()
+            conns.Delete(k)
+        end for
     end while
     for each k in conns
         conns[k].s.close()
@@ -127,7 +140,7 @@ end function
 function httpResponse(code as string, ctype as string, body as string, extra as string) as string
     crlf = Chr(13) + Chr(10)
     ' Len conta caracteres; o corpo pode ter acentos (UTF-8), por isso não enviamos Content-Length
-    return "HTTP/1.1 " + code + crlf + "Content-Type: " + ctype + crlf + "Cache-Control: no-store" + crlf + extra + "Connection: close" + crlf + crlf + body
+    return "HTTP/1.1 " + code + crlf + "Content-Type: " + ctype + crlf + "Cache-Control: no-store" + crlf + "X-Content-Type-Options: nosniff" + crlf + "Referrer-Policy: no-referrer" + crlf + extra + "Connection: close" + crlf + crlf + body
 end function
 
 function handleRequest(buf as string) as string
@@ -301,13 +314,14 @@ function handleSync(method as string, path as string, query as string, buf as st
     end if
     m.syncBad = 0
     if path = "/sync.json"
+        if method <> "GET" then return httpResponse("405 Method Not Allowed", "application/json", "", "Allow: GET" + Chr(13) + Chr(10))
         d = { ok: true, v: 1, app: "hortencioflix-roku", version: appVersion(), progress: getProgress(), watched: cfgJsonArray(pkey("watched")), done: cfgJsonArray(pkey("doneRecent")), iptvLists: getIptvLists(), iptvFav: getFavs(), addons: getUserAddons() }
         return httpResponse("200 OK", "application/json; charset=utf-8", FormatJson(d), "")
     end if
     if method <> "POST" then return httpResponse("405 Method Not Allowed", "text/plain", "", "")
     he = Instr(1, buf, Chr(13) + Chr(10) + Chr(13) + Chr(10))
     d = ParseJson(Mid(buf, he + 4))
-    if d = invalid then return httpResponse("400 Bad Request", "application/json", "{" + Chr(34) + "ok" + Chr(34) + ":false}", "")
+    if type(d) <> "roAssociativeArray" then return httpResponse("400 Bad Request", "application/json", "{" + Chr(34) + "ok" + Chr(34) + ":false}", "")
     if d.progress <> invalid and type(d.progress) = "roArray" then cfgWrite(pkey("progress"), FormatJson(firstN(d.progress, 12)))
     if d.watched <> invalid and type(d.watched) = "roArray" then cfgWrite(pkey("watched"), FormatJson(firstN(d.watched, 25)))
     if d.iptvLists <> invalid and type(d.iptvLists) = "roArray" then cfgWrite("iptvLists", FormatJson(firstN(d.iptvLists, 15)))
@@ -362,7 +376,7 @@ function handleSync(method as string, path as string, query as string, buf as st
                 total = total + Len(a)
             end if
         end for
-        if keep.Count() > 0 then setUserAddons(keep)
+        if keep.Count() > 0 or d.addons.Count() = 0 then setUserAddons(keep)
     end if
     m.top.changed = "sync"
     return httpResponse("200 OK", "application/json", "{" + Chr(34) + "ok" + Chr(34) + ":true}", "")
@@ -371,7 +385,8 @@ end function
 function firstN(arr as object, n as integer) as object
     out = []
     for each x in arr
-        if out.Count() < n then out.Push(x)
+        if out.Count() >= n then exit for
+        out.Push(x)
     end for
     return out
 end function
