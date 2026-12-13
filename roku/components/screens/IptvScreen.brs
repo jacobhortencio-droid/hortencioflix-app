@@ -45,7 +45,7 @@ sub init()
 end sub
 
 sub onFocusedChild_x()
-    if m.top.hasFocus()
+    if m.top.hasFocus() and not m.gridOn
         if m.menu.visible
             m.menu.setFocus(true)
         else
@@ -478,8 +478,11 @@ sub loadXmlGuideForView()
     seen = {}
     seen.SetModeCaseSensitive()
     first = m.channelsList.itemFocused
-    if m.gridOn then first = m.gridRow
-    first = first - 10
+    if m.gridOn then
+        first = m.gridTop
+    else
+        first = first - 10
+    end if
     if first < 0 then first = 0
     for i = first to m.view.Count() - 1
         tid = strOr(m.view[i].tid)
@@ -1214,7 +1217,6 @@ end function
 
 sub openGrid()
     if m.view = invalid or m.view.Count() = 0 then return
-    loadXmlGuideForView()
     m.gridOn = true
     m.gridRow = m.channelsList.itemFocused
     if m.gridRow < 0 then m.gridRow = 0
@@ -1228,6 +1230,7 @@ sub openGrid()
     m.grid = CreateObject("roSGNode", "Group")
     m.top.appendChild(m.grid)
     renderGrid()
+    loadXmlGuideForView()
     m.top.setFocus(true)
 end sub
 
@@ -1279,42 +1282,58 @@ sub renderGrid()
         g.removeChildIndex(0)
     end while
     accent = accentColor()
-    gridRect(g, 0, 0, 1920, 1080, "0x0B0B0FF5")
-    gridLabel(g, 60, 40, 600, 60, "Guia TV", accent, "font:LargeBoldSystemFont")
-    gridLabel(g, 380, 40, 1200, 60, hhmm(m.gridStart) + " – " + hhmm(m.gridStart + 3 * 3600) + "      ◀ ▶ mudar de programa / hora   ·   OK ver   ·   ↩ voltar", "0x9C9CABFF", "font:SmallSystemFont")
+    gridRect(g, 0, 0, 1920, 1080, "0x0B0B11FF")
+    gridRect(g, 56, 45, 5, 70, accent)
+    gridLabel(g, 76, 49, 260, 54, "Guia TV", "0xF6F3F5FF", "font:LargeBoldSystemFont")
     x0 = 380
     tw = 1480
-    for i = 0 to 5
-        gridLabel(g, x0 + i * Int(tw / 6), 120, 200, 40, hhmm(m.gridStart + i * 1800), "0x9C9CABFF", "font:SmallestSystemFont")
-    end for
-    rows = 8
-    rh = 100
-    y0 = 170
+    rows = 7
+    rh = 96
+    y0 = 251
     if m.gridRow < m.gridTop then m.gridTop = m.gridRow
     if m.gridRow >= m.gridTop + rows then m.gridTop = m.gridRow - rows + 1
     now = nowEpoch()
     wEnd = m.gridStart + 3 * 3600
+    ch = m.view[m.gridRow]
+    focused = gridProgs(ch)
+    m.gridCol = guideSlotAt(focused, m.gridAtTime)
+    focusTitle = "Programação indisponível"
+    focusTime = ""
+    focusInfo = "Prime Play para ver a emissão deste canal."
+    if m.gridCol >= 0
+        programme = focused[m.gridCol]
+        focusTitle = cleanText(programme.t)
+        focusTime = hhmm(programme.s) + " – " + hhmm(programme.e)
+        if programme.s <= now and programme.e > now then focusTime = "EM DIRETO   •   " + focusTime
+        focusInfo = cleanText(strOr(programme.d))
+    end if
+    gridLabel(g, x0, 44, 1470, 48, focusTitle, "0xF6F3F5FF", "font:LargeBoldSystemFont")
+    gridLabel(g, 76, 105, 276, 55, cleanText(ch.name), "0xDAD4DAFF", "font:SmallBoldSystemFont")
+    gridLabel(g, x0, 94, 1460, 36, focusTime, "0xE9ADB7FF", "font:SmallBoldSystemFont")
+    gridLabel(g, x0, 137, 1460, 51, focusInfo, "0xB9B5BFFF", "font:SmallSystemFont")
+    gridRect(g, 56, 199, 1804, 1, "0x4C4350FF")
+    for i = 0 to 5
+        x = x0 + Int(i * tw / 6)
+        gridLabel(g, x, 205, 200, 39, hhmm(m.gridStart + i * 1800), "0xB9B5BFFF", "font:SmallestSystemFont")
+        gridRect(g, x, 245, 1, rows * rh, "0x302B38FF")
+    end for
+    gridLabel(g, 76, 966, 1774, 43, "◀ ▶ Horário     ↑ ↓ Canal     OK Detalhes / ver     Play Emissão     Voltar Grelha de canais", "0xB9B5BFFF", "font:SmallSystemFont")
     for r = 0 to rows - 1
         idx = m.gridTop + r
         if idx >= m.view.Count() then exit for
         ch = m.view[idx]
         y = y0 + r * rh
         sel = (idx = m.gridRow)
-        nameColor = "0xF2F2F5FF"
-        if sel then nameColor = accent
-        gridLabel(g, 60, y, 300, rh - 8, cleanText(ch.name), nameColor, "font:SmallSystemFont")
+        nameColor = "0xDBD8E0FF"
+        if sel then nameColor = "0xFFFFFFFF"
+        rail = "0x191721FF"
+        if sel then rail = "0x331C29FF"
+        gridRect(g, 56, y, 308, rh - 8, rail)
+        if sel then gridRect(g, 56, y, 4, rh - 8, accent)
+        gridLabel(g, 76, y, 270, rh - 8, cleanText(ch.name), nameColor, "font:SmallBoldSystemFont")
         progs = gridProgs(ch)
-        if sel
-            ' coluna escolhida = programa que passa na hora em foco
-            if m.gridCol < 0 or m.gridCol >= progs.Count()
-                m.gridCol = 0
-                for j = 0 to progs.Count() - 1
-                    if progs[j].s <= m.gridAtTime and progs[j].e > m.gridAtTime then m.gridCol = j
-                end for
-            end if
-        end if
         if progs.Count() = 0
-            bg = "0x16161DFF"
+            bg = "0x191721FF"
             if sel then gridRect(g, x0 - 3, y - 3, tw + 6, rh - 2, "0xFFFFFFFF")
             gridRect(g, x0, y, tw, rh - 8, bg)
             gridLabel(g, x0 + 16, y, tw - 32, rh - 8, "Sem guia — OK para ver o canal", "0x9C9CABFF", "font:SmallSystemFont")
@@ -1329,9 +1348,12 @@ sub renderGrid()
                 bw = Int((e - s) * tw / (3 * 3600)) - 6
                 if bw < 8 then bw = 8
                 live = pr.s <= now and pr.e > now
-                color = "0x16161DFF"
-                if live then color = "0x5A1A24FF"
-                if sel and j = m.gridCol then gridRect(g, bx - 3, y - 3, bw + 6, rh - 2, "0xFFFFFFFF")
+                color = "0x211E2BFF"
+                if live then color = "0x502431FF"
+                if sel and j = m.gridCol
+                    color = "0x623746FF"
+                    gridRect(g, bx - 3, y - 3, bw + 6, rh - 2, "0xFFF0F4FF")
+                end if
                 gridRect(g, bx, y, bw, rh - 8, color)
                 if bw > 40 then gridLabel(g, bx + 12, y, bw - 20, rh - 8, cleanText(pr.t) + Chr(10) + hhmm(pr.s), "0xF2F2F5FF", "font:SmallestSystemFont")
             end for
@@ -1351,9 +1373,10 @@ function gridKey(key as string) as boolean
     ch = m.view[m.gridRow]
     progs = gridProgs(ch)
     if key = "up" or key = "down"
+        row = m.gridRow
         if key = "up" and m.gridRow > 0 then m.gridRow = m.gridRow - 1
         if key = "down" and m.gridRow + 1 < m.view.Count() then m.gridRow = m.gridRow + 1
-        m.gridCol = -1
+        if row = m.gridRow then return true
         renderGrid()
         loadXmlGuideForView()
         return true
@@ -1361,7 +1384,8 @@ function gridKey(key as string) as boolean
     if key = "right"
         if m.gridCol + 1 < progs.Count()
             m.gridCol = m.gridCol + 1
-            m.gridAtTime = progs[m.gridCol].s + 60
+            m.gridAtTime = progs[m.gridCol].s
+            if m.gridAtTime < m.gridStart then m.gridAtTime = m.gridStart
         else if m.gridStart < nowEpoch() + 4 * 3600
             m.gridStart = m.gridStart + 3600
             m.gridAtTime = m.gridStart + 60
@@ -1373,13 +1397,20 @@ function gridKey(key as string) as boolean
     if key = "left"
         if m.gridCol > 0
             m.gridCol = m.gridCol - 1
-            m.gridAtTime = progs[m.gridCol].s + 60
+            m.gridAtTime = progs[m.gridCol].s
+            if m.gridAtTime < m.gridStart then m.gridAtTime = m.gridStart
         else if m.gridStart > nowEpoch() - 2 * 3600
             m.gridStart = m.gridStart - 3600
             m.gridAtTime = m.gridStart + 3 * 3600 - 60
             m.gridCol = -1
         end if
         renderGrid()
+        return true
+    end if
+    if key = "play"
+        row = m.gridRow
+        closeGrid()
+        playChannelAt(row)
         return true
     end if
     if key = "OK"
