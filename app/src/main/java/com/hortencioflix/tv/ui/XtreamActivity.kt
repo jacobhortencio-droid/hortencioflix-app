@@ -5,6 +5,15 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.text.TextWatcher
+import android.text.Editable
+import android.text.InputType
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import java.text.Normalizer
+import java.util.Locale
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -39,6 +48,20 @@ class XtreamActivity : BaseActivity() {
     private lateinit var progress: View
     private lateinit var empty: TextView
     private var cellWidth = 0
+    private lateinit var grid: RecyclerView
+    private lateinit var search: EditText
+    private lateinit var count: TextView
+    private var searchJob: Job? = null
+    private var generation = 0
+    private var loadingCatalog = false
+    private var catalog: List<MetaItem> = emptyList()
+    private var filtered: List<MetaItem> = emptyList()
+    private var shown = 0
+    private val pageSize = 60
+
+    private fun normalize(text: String): String =
+        Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).trim()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,7 +73,7 @@ class XtreamActivity : BaseActivity() {
         findViewById<View>(R.id.back).setOnClickListener { finish() }
         progress = findViewById(R.id.progress)
         empty = findViewById(R.id.empty)
-        val grid = findViewById<RecyclerView>(R.id.grid)
+        grid = findViewById(R.id.grid)
         val dm = resources.displayMetrics
         val avail = dm.widthPixels - dp(24)
         val span = maxOf(3, avail / dp(((if (dm.widthPixels > dm.heightPixels) 140 else 120) * Prefs.posterScale()).toInt()))
@@ -60,6 +83,35 @@ class XtreamActivity : BaseActivity() {
         lm.spanSizeLookup = adapter.spanLookup(span)
         grid.layoutManager = lm
         grid.adapter = adapter
+        val root = grid.parent.parent as LinearLayout
+        search = EditText(this).apply {
+            hint = "Pesquisar neste catálogo"
+            contentDescription = "Pesquisar filmes ou séries"
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine(true)
+            textSize = 16f
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        count = TextView(this).apply {
+            textSize = 12f
+            setPadding(dp(16), dp(2), dp(16), dp(4))
+        }
+        val position = root.indexOfChild(grid.parent as View)
+        root.addView(search, position, LinearLayout.LayoutParams(-1, -2).apply {
+            marginStart = dp(16)
+            marginEnd = dp(16)
+        })
+        root.addView(count, position + 1, LinearLayout.LayoutParams(-1, -2))
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { filterCatalog() }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        grid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                if (dy >= 0 && lm.findLastVisibleItemPosition() >= shown - span * 2) appendPage()
+            }
+        })
 
         typesAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, row ->
             val selected = row.tag as String
@@ -93,6 +145,13 @@ class XtreamActivity : BaseActivity() {
 
     private fun loadCatalog(refreshCategories: Boolean = false) {
         job?.cancel()
+        searchJob?.cancel()
+        val request = ++generation
+        loadingCatalog = true
+        catalog = emptyList()
+        filtered = emptyList()
+        shown = 0
+        count.text = "A carregar catálogo…"
         chips()
         progress.visibility = View.VISIBLE
         empty.visibility = View.GONE
@@ -107,10 +166,52 @@ class XtreamActivity : BaseActivity() {
             }
             val category = cat?.id?.takeIf { it.isNotBlank() }
             val items = withContext(Dispatchers.IO) { if (movies) xt.vod(category) else xt.series(category) }
+            if (request != generation) return@launch
             progress.visibility = View.GONE
-            adapter.entries = ArrayList<Any>(items)
-            if (items.isEmpty()) { empty.text = "Sem conteúdo nesta categoria (ou a conta não inclui filmes/séries)."; empty.visibility = View.VISIBLE }
+            loadingCatalog = false
+            catalog = items
+            filterCatalog()
         }
+    }
+
+    private fun filterCatalog() {
+        searchJob?.cancel()
+        if (loadingCatalog) return
+        val request = generation
+        val query = normalize(search.text.toString())
+        val snapshot = catalog
+        searchJob = lifecycleScope.launch {
+            if (query.isNotEmpty()) delay(220)
+            val matches = withContext(Dispatchers.Default) {
+                if (query.isEmpty()) snapshot else {
+                    val tokens = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
+                    snapshot.filter { item ->
+                        val name = normalize(item.name)
+                        tokens.all { name.contains(it) }
+                    }
+                }
+            }
+            if (request != generation) return@launch
+            filtered = matches
+            shown = 0
+            adapter.entries = emptyList()
+            grid.scrollToPosition(0)
+            empty.text = if (query.isEmpty()) "Sem conteúdo nesta categoria. Experimenta outra categoria." else "Não foram encontrados títulos para esta pesquisa."
+            empty.visibility = if (matches.isEmpty()) View.VISIBLE else View.GONE
+            appendPage()
+        }
+    }
+
+    private fun appendPage() {
+        if (loadingCatalog || shown >= filtered.size) {
+            if (!loadingCatalog) count.text = "$shown de ${filtered.size} títulos"
+            return
+        }
+        val end = minOf(shown + pageSize, filtered.size)
+        val page = filtered.subList(shown, end).toList()
+        shown = end
+        adapter.appendEntries(page)
+        count.text = "$shown de ${filtered.size} títulos"
     }
 
     private fun onItem(m: MetaItem) {
