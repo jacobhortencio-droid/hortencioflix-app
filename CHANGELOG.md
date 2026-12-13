@@ -7,7 +7,7 @@
 
 ## Em desenvolvimento — Roku 0.22.7
 
-- TV ao vivo. A grelha destaca o canal e o programa selecionados, apresenta a sinopse e a hora no cabeçalho e conserva o horário ao mudar de canal. O botão Play abre a emissão diretamente. A grelha retém o foco até o utilizador regressar à lista.
+- TV ao vivo. A grelha destaca o canal e o programa selecionados, apresenta a sinopse e a hora no cabeçalho e conserva o horário ao mudar de canal. O botão Play abre a emissão diretamente. A grelha retém o foco até o utilizador regressar à lista. Quando falta programação XMLTV para o canal, consulta o guia curto da conta Xtream quando disponível.
 
 ## Candidato Stable 1.9.143 e Roku 0.22.6
 

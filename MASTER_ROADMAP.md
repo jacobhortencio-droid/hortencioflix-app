@@ -449,3 +449,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-16-03/05/06/09/13** · P0. O PR #3 preserva o protocolo legado, separa o índice do manifesto corrigido e acrescenta o gate Android com a chave original. O caminho antigo continua suspenso. O percurso Stable mantém-se parcial até validação no emulador e verificação do feed público. [PR #3](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/3)
 - **HF-03-09/12/22 e HF-12-02/06** · Grelha Roku orientada ao comando em `31dcbc4`. BrighterScript e seis casos da seleção temporal passaram. O ZIP de teste 0.22.7 passou a verificação de integridade. Capturas, foco e desempenho no aparelho mantêm-se pendentes. [Validação](docs/VALIDATION.md)
+
+- **HF-03-09/12/22** · Lote complementar `045310d`. O guia consulta a programação curta Xtream para o canal focado e mantém respostas e erros isolados por lista. Fixtures e validação estática aprovadas. Catch-up e ensaio com fornecedor e hardware permanecem pendentes.
