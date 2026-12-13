@@ -4,7 +4,10 @@ package com.hortencioflix.tv.data
 object SubFinder {
     data class Found(val imdb: String, val type: String, val title: String, val poster: String, val subs: List<SubtitleItem>)
 
-    private val cache = HashMap<String, Found>()
+    private const val CACHE_LIMIT = 128
+    private val cache = object : LinkedHashMap<String, Found>(CACHE_LIMIT, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Found>?): Boolean = size > CACHE_LIMIT
+    }
 
     /**
      * [raw] é o nome como aparece na lista (ex.: «Grimcutty (2022)» ou «Serie.S01E02.1080p»).
@@ -18,18 +21,30 @@ object SubFinder {
         val e = episode ?: p?.episode
         val type = forceType ?: if (s != null) "series" else "movie"
         val key = "$type|${Epg.norm(title)}|${p?.year ?: 0}|${s ?: 0}|${e ?: 0}"
-        cache[key]?.let { return it }
+        synchronized(cache) { cache[key] }?.let { return it }
+        if (type == "series" && (s == null || e == null || s < 0 || e < 1)) return null
         val found = Addons.metas(Http.getJson("${Addons.CINEMETA}/catalog/$type/top/search=${Addons.enc(title)}.json"), 10)
         val norm = Epg.norm(title)
-        val best = found.firstOrNull { f -> p?.year != null && f.info.startsWith(p.year.toString()) && Epg.norm(f.name) == norm }
-            ?: found.firstOrNull { f -> Epg.norm(f.name) == norm }
-            ?: found.firstOrNull { f -> p?.year != null && f.info.startsWith(p.year.toString()) }
-            ?: found.firstOrNull()
-            ?: return null
+        // A title or year alone must not silently select an unrelated film.
+        val matching = found.filter { f ->
+            f.id.matches(Regex("tt[0-9]+")) && Epg.norm(f.name) == norm
+        }
+        val best = if (p?.year != null) {
+            matching.singleOrNull { f -> f.info.startsWith(p.year.toString()) }
+        } else {
+            matching.singleOrNull()
+        }
+        best ?: return null
         val vid = if (type == "series" && s != null && e != null) "${best.id}:$s:$e" else best.id
-        val subs = try { Addons.subtitles(type, vid) } catch (x: Exception) { emptyList() }
+        val subs = try {
+            Addons.subtitles(type, vid)
+        } catch (x: kotlinx.coroutines.CancellationException) {
+            throw x
+        } catch (_: Exception) {
+            emptyList()
+        }
         val out = Found(best.id, type, best.name, best.poster, subs)
-        if (subs.isNotEmpty()) cache[key] = out
+        if (subs.isNotEmpty()) synchronized(cache) { cache[key] = out }
         return out
     }
 }
