@@ -478,3 +478,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-16-03/05/06/09/13 e HF-19-09/15** · Stable 1.9.146 publicada de `ce273da`. Passaram a migração 144 → 146, o ciclo isolado 146 → 10146 e a instalação 144 → 146 pela aplicação usando o feed público. Os dados dos dois perfis foram preservados. O feed mantém os ficheiros legados. Próximos códigos reservados: Beta 147 e Stable 148. [Evidências](docs/VALIDATION.md#stable-19146-publicada)
 - **HF-11-09/14** · `48edcb4` respeita redução de movimento na barra de navegação. A compilação Kotlin passou. Verificação visual, TalkBack e medição de desempenho continuam pendentes.
+
+- **HF-11-05 e HF-08** · Filtro e reposição da Biblioteca passaram em Android mobile após reinício do processo. A aceitação do conjunto inclui ainda diferentes perfis e as outras superfícies. [Evidência do filtro](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49083144470/artifacts/16663222953)
