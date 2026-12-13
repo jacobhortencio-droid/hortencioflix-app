@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="248dp"
+    android:layout_height="276dp"
     android:background="@color/hf_brand_ink"
     android:clickable="true"
     android:focusable="true"
@@ -36,7 +36,7 @@
             android:fontFamily="@font/hf_display"
             android:maxLines="2"
             android:textColor="#FFF8EE"
-            android:textSize="27sp" />
+            android:textSize="30sp" />
 
         <TextView
             android:id="@+id/spotlight_description"
@@ -45,7 +45,7 @@
             android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="#E5DDE0"
+            android:textColor="@color/cinema_text"
             android:textSize="15sp" />
 
         <TextView
@@ -54,7 +54,7 @@
             android:layout_marginTop="15dp"
             android:fontFamily="@font/hf_display"
             android:text="@string/availability_open_details"
-            android:textColor="@color/hf_brand_amber"
+            android:textColor="@color/cinema_amber"
             android:textSize="16sp" />
     </LinearLayout>
 </FrameLayout>

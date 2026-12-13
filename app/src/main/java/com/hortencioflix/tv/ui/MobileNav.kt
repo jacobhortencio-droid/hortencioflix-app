@@ -33,10 +33,13 @@ object MobileNav {
     fun attach(a: Activity, current: String, onLocal: ((String) -> Boolean)? = null) {
         val root = a.findViewById<View?>(R.id.nav_root) ?: return
         if (isTv(a)) { root.visibility = View.GONE; return }
+        val active = if (com.hortencioflix.tv.data.Prefs.accent == 0 && com.hortencioflix.tv.data.Prefs.themeMode != "light")
+            androidx.core.content.ContextCompat.getColor(a, R.color.cinema_amber) else a.themeColor(R.attr.hfAccent)
         val tint = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
-            intArrayOf(a.themeColor(R.attr.hfAccent), a.themeColor(R.attr.hfMuted))
+            intArrayOf(active, a.themeColor(R.attr.hfMuted))
         )
+        a.findViewById<View?>(R.id.nav_indicator)?.backgroundTintList = ColorStateList.valueOf(active)
         for ((key, id) in ids) {
             val v = a.findViewById<View?>(id) ?: continue
             val (icon, label) = defs.getValue(key)

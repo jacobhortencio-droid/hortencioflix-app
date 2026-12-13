@@ -24,7 +24,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import coil.load
-import coil.transform.RoundedCornersTransformation
+import coil.dispose
 import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.HomeData
@@ -54,8 +54,10 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         }
     }
 
-    fun bind(m: MetaItem, cellWidth: Int, onClick: (MetaItem) -> Unit, onLong: ((MetaItem) -> Unit)? = null) {
+    fun bind(m: MetaItem, cellWidth: Int, onClick: (MetaItem) -> Unit, onLong: ((MetaItem) -> Unit)? = null, panoramic: Boolean = false) {
         val ctx = itemView.context
+        val motion = ctx.allowsEditorialMotion()
+        if (!motion) itemView.stateListAnimator = null
         if (cellWidth > 0) {
             val lp = itemView.layoutParams
             lp.width = cellWidth - ctx.dp(8)
@@ -66,10 +68,10 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         } else {
             val k = com.hortencioflix.tv.data.Prefs.posterScale()
             val lp = itemView.layoutParams
-            lp.width = ctx.dp((112 * k).toInt())
+            lp.width = ctx.dp(((if (panoramic) 224 else 124) * k).toInt())
             itemView.layoutParams = lp
             val flp = frame.layoutParams
-            flp.height = ctx.dp((168 * k).toInt())
+            flp.height = ctx.dp(((if (panoramic) 126 else 186) * k).toInt())
             frame.layoutParams = flp
         }
         val shownName = m.name.takeIf { it.isNotBlank() && it != "null" } ?: "Sem título"
@@ -80,11 +82,10 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         val b = listOfNotNull(q, rating?.let { "★ $it" }).joinToString(" ")
         badge.text = b
         badge.visibility = if (b.isEmpty()) View.GONE else View.VISIBLE
+        image.dispose()
         image.setImageDrawable(null)
-        if (m.poster.isNotEmpty()) image.load(m.poster) {
-            crossfade(true)
-            transformations(RoundedCornersTransformation(ctx.dp(8).toFloat()))
-        }
+        val art = if (panoramic) m.background.ifBlank { m.poster } else m.poster
+        if (art.isNotEmpty()) image.load(art) { crossfade(if (motion) 180 else 0) }
         if (m.progress > 0f) {
             progress.visibility = View.VISIBLE
             progress.progress = (m.progress * 100).toInt().coerceAtLeast(3)
@@ -226,11 +227,12 @@ class MetaGridAdapter(
 }
 
 class PosterAdapter(private var items: List<MetaItem>, private val onLong: ((MetaItem) -> Unit)? = null, private val onClick: (MetaItem) -> Unit) : RecyclerView.Adapter<PosterVH>() {
+    var panoramic = false
     fun update(list: List<MetaItem>) { items = list; notifyDataSetChanged() }
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         PosterVH(LayoutInflater.from(parent.context).inflate(R.layout.item_poster, parent, false))
     override fun getItemCount() = items.size
-    override fun onBindViewHolder(h: PosterVH, position: Int) = h.bind(items[position], 0, onClick, onLong)
+    override fun onBindViewHolder(h: PosterVH, position: Int) = h.bind(items[position], 0, onClick, onLong, panoramic)
 }
 
 /** Pergunta se quer retirar o título de «Continuar a ver». */
@@ -652,7 +654,7 @@ class MobileHomeFragment : Fragment() {
                     continueItems = continueItems.filter { it.id != m.id }
                     adapter.rebuild()
                 }
-            }) { openMeta(it, play = resumeOnTap()) } else if (t == NEW_EPS) PosterAdapter(items) { openMeta(it) } else PosterAdapter(items) { openMeta(it) }
+            }) { openMeta(it, play = resumeOnTap()) }.apply { panoramic = true } else if (t == NEW_EPS) PosterAdapter(items) { openMeta(it) } else PosterAdapter(items) { openMeta(it) }
             list.scrollToPosition(0)
         }
     }
@@ -686,7 +688,7 @@ class MobileHomeFragment : Fragment() {
                 if (width <= 0) return@addOnLayoutChangeListener
                 val ctx = view.context
                 val wide = width >= ctx.dp(680)
-                val height = (width * .53f).toInt().coerceIn(ctx.dp(156), ctx.dp(260))
+                val height = (width * .64f).toInt().coerceIn(ctx.dp(172), ctx.dp(300))
                 val orientation = if (wide) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
                 if (composition.orientation != orientation) {
                     composition.orientation = orientation
@@ -739,7 +741,7 @@ class MobileHomeFragment : Fragment() {
                 marginStart = if (wide) ctx.dp(8) else 0
             }
             row.setPadding(0, if (wide) ctx.dp(8) else 0, 0, 0)
-            title.textSize = if (wide) 24f else 30f
+            title.textSize = if (wide) 26f else 32f
             title.maxLines = if (wide) 2 else 3
             desc.maxLines = if (wide) 2 else 3
         }

@@ -13,8 +13,11 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:background="?attr/hfPanel">
+        android:layout_height="64dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        android:layout_marginBottom="5dp"
+        android:background="@drawable/cinema_nav">
 
         <!-- indicador do separador ativo: uma «pílula» por trás do ícone -->
         <View

@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape><gradient android:angle="315" android:startColor="#451B31" android:centerColor="#281629" android:endColor="#100F19" /></shape>
-    </item>
-    <item android:gravity="bottom" android:height="1dp">
-        <shape><solid android:color="#705247" /></shape>
-    </item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+<gradient android:angle="315" android:startColor="#30465D" android:centerColor="@color/cinema_surface" android:endColor="@color/cinema_night" />
+</shape>

@@ -2,4 +2,11 @@
 <resources>
     <color name="hf_brand_ink">#0F1014</color>
     <color name="hf_brand_amber">#FFC55A</color>
+    <color name="cinema_night">#0B1019</color>
+    <color name="cinema_surface">#131D2B</color>
+    <color name="cinema_raised">#1D2A3A</color>
+    <color name="cinema_amber">#FFC16B</color>
+    <color name="cinema_coral">#DF5356</color>
+    <color name="cinema_text">#F5F2ED</color>
+    <color name="cinema_muted">#B8C5D3</color>
 </resources>

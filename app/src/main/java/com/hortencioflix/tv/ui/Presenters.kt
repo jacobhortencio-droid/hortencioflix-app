@@ -20,7 +20,7 @@ class CardPresenter : Presenter() {
         val ctx = parent.context
         val card = ImageCardView(ctx)
         card.isFocusable = true
-        card.setMainImageDimensions(ctx.dp(150), ctx.dp(225))
+        card.setMainImageDimensions(ctx.dp(156), ctx.dp(234))
         card.setInfoAreaBackgroundColor(ctx.themeColor(R.attr.hfPanel))
         return ViewHolder(card)
     }
@@ -35,12 +35,13 @@ class CardPresenter : Presenter() {
             m.videoId.isNotEmpty() && m.videoId != m.id -> "Continuar"
             else -> if (m.type == "series") "Série" else if (m.type == "movie") "Filme" else m.type
         }
-        if (m.poster.isNotEmpty()) card.mainImageView.load(m.poster) { crossfade(true) }
+        if (m.poster.isNotEmpty()) card.mainImageView.load(m.poster) { crossfade(if (card.context.allowsEditorialMotion()) 180 else 0) }
         else card.mainImage = ContextCompat.getDrawable(card.context, R.drawable.banner)
     }
 
     override fun onUnbindViewHolder(viewHolder: ViewHolder) {
         val card = viewHolder.view as ImageCardView
+        card.mainImageView.dispose()
         card.mainImage = null
     }
 }

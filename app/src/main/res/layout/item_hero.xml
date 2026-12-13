@@ -42,12 +42,17 @@
         android:id="@+id/hero_composition"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/cinema_card"
+        android:clipToOutline="true"
         android:orientation="vertical">
 
         <FrameLayout
             android:id="@+id/hero_stage"
             android:layout_width="match_parent"
-            android:layout_height="224dp"
+            android:layout_height="256dp"
             android:background="@drawable/hero_projection"
             android:clipChildren="true">
 
@@ -91,7 +96,7 @@
                 android:ellipsize="end"
                 android:fontFamily="@font/hf_body"
                 android:maxLines="2"
-                android:textColor="@color/hf_brand_amber"
+                android:textColor="@color/cinema_amber"
                 android:textSize="13sp" />
 
             <TextView
@@ -103,7 +108,7 @@
                 android:fontFamily="@font/hf_display"
                 android:maxLines="3"
                 android:textColor="#FFF5EC"
-                android:textSize="30sp"
+                android:textSize="32sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -115,7 +120,7 @@
                 android:fontFamily="@font/hf_body"
                 android:lineSpacingExtra="2dp"
                 android:maxLines="3"
-                android:textColor="#DDD2D9"
+                android:textColor="#B8C5D3"
                 android:textSize="14sp" />
 
             <LinearLayout
@@ -132,6 +137,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/hero_primary"
+                    android:backgroundTint="@null"
                     android:drawableEnd="@drawable/ic_chevron"
                     android:drawablePadding="12dp"
                     android:drawableTint="#201016"
@@ -161,7 +167,7 @@
                         android:background="@drawable/hero_page_button"
                         android:contentDescription="@string/home_previous_hero"
                         android:src="@drawable/ic_back"
-                        android:tint="@color/hf_brand_amber" />
+                        android:tint="@color/cinema_amber" />
 
                     <TextView
                         android:id="@+id/hero_position"
@@ -169,7 +175,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:minWidth="48dp"
-                        android:textColor="#DDD2D9"
+                        android:textColor="#B8C5D3"
                         android:textSize="13sp" />
 
                     <ImageButton
@@ -180,7 +186,7 @@
                         android:background="@drawable/hero_page_button"
                         android:contentDescription="@string/home_next_hero"
                         android:src="@drawable/ic_chevron"
-                        android:tint="@color/hf_brand_amber" />
+                        android:tint="@color/cinema_amber" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
