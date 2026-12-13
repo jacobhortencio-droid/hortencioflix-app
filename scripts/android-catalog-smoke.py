@@ -459,7 +459,7 @@ def run_guide(emulator):
         emulator.await_node(None, "Jornal Horizonte", prefix=True, evidence="guide-forward")
         if emulator.tv:
             emulator.shell("input keyevent KEYCODE_DPAD_DOWN")
-            emulator.capture("guide-directional")
+            emulator.await_node(None, " · ", contains=True, evidence="guide-directional")
         emulator.tap(emulator.await_node(None, "Agora"))
         emulator.await_node(None, "Emissão Horizonte", prefix=True)
     print("Android: XMLTV guide opened, advanced an hour and returned to the current programme.")
