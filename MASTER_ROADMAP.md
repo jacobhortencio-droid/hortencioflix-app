@@ -492,3 +492,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-06-06 e HF-08** · `5d82cb0` guarda faixa e atraso por perfil. O perfil principal mantém os dados anteriores. A faixa escolhida durante a reprodução deixa a preferência geral do perfil disponível para outros títulos. O teste Android seleciona inglês num título com áudio português por omissão. [PR #5](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/5)
 - **HF-02-03/04/07 e HF-06-01** · `5cf4024` cancela a resolução anterior quando o leitor muda de sessão. O resultado de legendas por ficheiro só se aplica ao vídeo e à fonte que o originaram. Falta aceitar a troca rápida no emulador.
+
+- **HF-01-11 e HF-18** · `349763f` elimina credenciais, caminhos e parâmetros de URLs nos diagnósticos de reprodução Android. Dois casos JVM e lint passaram. O tratamento de outros pontos de diagnóstico e a revisão em dispositivo mantêm-se em aberto.

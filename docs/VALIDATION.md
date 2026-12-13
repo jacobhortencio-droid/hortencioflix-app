@@ -284,3 +284,5 @@ Os modelos visuais externos anteriormente enviados continuam indisponíveis nos 
 O PR #5 prepara Android 1.9.148 e conserva o mesmo conteúdo Roku 0.22.6 da distribuição pública. A publicação depende do CI, da revisão das capturas e dos gates assinados. [PR #5](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/5)
 
 O commit de desenvolvimento `5cf4024` passou nove testes JVM direcionados de início de reprodução, reconexão e legendas e lint Android sem erros. A troca de título durante pedidos concorrentes ainda precisa de ser verificada no runtime. O gerador de fixture do PR #5 foi verificado por `ffprobe` e produz H.264 com duas faixas AAC identificadas como português e inglês.
+
+O commit `349763f` passou dois testes JVM de redação de endereços nos diagnósticos de reprodução e lint Android sem erros. Os casos cobrem credenciais embutidas, parâmetros de acesso, fragmentos e ligações sem servidor.

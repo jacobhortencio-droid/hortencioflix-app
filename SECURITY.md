@@ -43,3 +43,5 @@ Antes da publicação, o CI autentica o manifesto, verifica os ficheiros e exige
 ## Códigos QR de ligação de contas
 
 Em Android, os QR de ligação Stremio e Trakt são gerados no dispositivo. O código temporário Stremio que integra a URL deixa de ser enviado a um serviço de geração de imagens. O ecrã conserva a ligação e o código legíveis para introdução manual. A geração local não altera os endpoints do fornecedor.
+
+Os diagnósticos Android de reprodução conservam o domínio de URLs de origem e removem credenciais, caminhos, parâmetros e fragmentos quando gravam novas entradas. URLs completas também são redigidas ao consultar o histórico. A alteração ainda está na branch de continuidade e não limpa conteúdos de diagnósticos já guardados.
