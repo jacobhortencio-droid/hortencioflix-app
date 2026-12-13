@@ -1,5 +1,6 @@
 package com.hortencioflix.tv.ui
 
+import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -49,18 +50,37 @@ class ActionPresenter : Presenter() {
     override fun onCreateViewHolder(parent: ViewGroup): ViewHolder {
         val ctx = parent.context
         val tv = TextView(ctx)
-        tv.layoutParams = ViewGroup.LayoutParams(ctx.dp(200), ctx.dp(90))
+        tv.layoutParams = ViewGroup.LayoutParams(ctx.dp(168), ctx.dp(88))
         tv.isFocusable = true
         tv.isClickable = true
         tv.gravity = Gravity.CENTER
-        tv.textSize = 18f
-        tv.setTextColor(ctx.themeColor(R.attr.hfText))
-        tv.setBackgroundResource(R.drawable.item_bg)
+        tv.textSize = 16f
+        tv.typeface = androidx.core.content.res.ResourcesCompat.getFont(ctx, R.font.hf_body)
+        tv.maxLines = 1
+        tv.ellipsize = android.text.TextUtils.TruncateAt.END
+        tv.setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(12))
+        tv.compoundDrawablePadding = ctx.dp(6)
+        tv.compoundDrawableTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.hf_brand_amber))
+        tv.setTextColor(0xFFFFF5EC.toInt())
+        tv.setBackgroundResource(R.drawable.hero_page_button)
         return ViewHolder(tv)
     }
 
     override fun onBindViewHolder(viewHolder: ViewHolder, item: Any?) {
-        (viewHolder.view as TextView).text = (item as? ActionItem)?.title ?: ""
+        val action = item as? ActionItem ?: return
+        val icon = when (action.key) {
+            "search" -> R.drawable.ic_search
+            "live" -> R.drawable.ic_live
+            "explore" -> R.drawable.ic_explore
+            "torbox" -> R.drawable.ic_download
+            "settings" -> R.drawable.ic_settings
+            "reload" -> R.drawable.ic_sync
+            else -> R.drawable.ic_chevron
+        }
+        (viewHolder.view as TextView).apply {
+            text = action.title
+            setCompoundDrawablesRelativeWithIntrinsicBounds(0, icon, 0, 0)
+        }
     }
 
     override fun onUnbindViewHolder(viewHolder: ViewHolder) {}
