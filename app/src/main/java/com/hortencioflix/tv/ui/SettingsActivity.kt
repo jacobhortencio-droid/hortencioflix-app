@@ -480,6 +480,28 @@ class SettingsActivity : BaseActivity() {
         inputDialog("Endereço da Roku", "IPv4 ou endereço da página de configuração", Prefs.str("rokuIp"), onOk = ::selectRokuAddress)
     }
 
+    private fun openXtreamCatalog() {
+        if (Prefs.isKids) return
+        val lists = Prefs.iptvLists()
+        val accounts = (0 until lists.length()).mapNotNull { i ->
+            val item = lists.optJSONObject(i) ?: return@mapNotNull null
+            val url = item.optString("u")
+            if (com.hortencioflix.tv.data.Xtream.fromListUrl(url) == null) return@mapNotNull null
+            item.optString("n").ifBlank { "Conta Xtream ${i + 1}" } to url
+        }.distinctBy { it.second }
+        if (accounts.isEmpty()) {
+            toast("Adiciona primeiro uma conta Xtream nas listas de TV ao vivo.")
+            return
+        }
+        if (accounts.size == 1) {
+            XtreamActivity.open(this, accounts[0].second, accounts[0].first)
+        } else {
+            choiceDialog("Escolher conta Xtream", accounts.map { it.first }) { i ->
+                accounts.getOrNull(i)?.let { XtreamActivity.open(this, it.second, it.first) }
+            }
+        }
+    }
+
     private fun debridMenu() {
         val keys = listOf("torbox", "realdebrid", "alldebrid", "premiumize", "debridlink", "offcloud")
         val names = listOf("TorBox", "Real-Debrid", "AllDebrid", "Premiumize", "Debrid-Link", "Offcloud")
@@ -602,6 +624,7 @@ class SettingsActivity : BaseActivity() {
         if (Prefs.torboxKey.isNotEmpty()) rows.add(Row("TorBox · os meus downloads", "Ver, reproduzir, apagar e adicionar magnets", tag = "torboxList"))
 
         rows.add(header("Conteúdo"))
+        if (!Prefs.isKids) rows.add(Row("Filmes e séries Xtream", "Abrir o catálogo da tua lista e reproduzir diretamente, sem Debrid; legendas externas disponíveis", tag = "xtreamVod"))
         rows.add(Row("Add-ons", "${Addons.list().size} em uso (${Prefs.stremioAddons().size} da conta Stremio) — ativar, ordenar, configurar e escolher catálogos", tag = "addons"))
         rows.add(Row("Ficheiros do TorBox no Início", onOff(Prefs.showTorboxRow), tag = "torboxRow"))
 
@@ -699,6 +722,7 @@ class SettingsActivity : BaseActivity() {
             }
             "posterSize" -> choiceDialog("Tamanho dos posters", listOf("Pequeno", "Normal", "Grande").mapIndexed { i, n -> (if (i == Prefs.posterSize) "● " else "") + n }) { Prefs.posterSize = it; refresh() }
             "debrid" -> debridMenu()
+            "xtreamVod" -> openXtreamCatalog()
             "trakt" -> traktMenu()
             "notify" -> { Prefs.notifyEpisodes = !Prefs.notifyEpisodes; com.hortencioflix.tv.EpisodeWorker.schedule(this); refresh() }
             "dataSaver" -> { Prefs.dataSaver = !Prefs.dataSaver; refresh() }
