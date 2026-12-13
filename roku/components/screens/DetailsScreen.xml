@@ -14,43 +14,57 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/DetailsScreen.brs" />
     <children>
+        <Rectangle width="1920" height="1080" color="0x101018FF" />
         <Poster id="backdrop" width="1920" height="1080" loadDisplayMode="scaleToZoom" opacity="0" />
         <Poster uri="pkg:/images/grad_left.png" width="1920" height="1080" />
         <Poster uri="pkg:/images/grad_bottom.png" width="1920" height="1080" />
 
-        <Poster id="logoImg" translation="[100,90]" width="700" height="190" loadDisplayMode="scaleToFit" visible="false" />
-        <Label id="title" translation="[100,150]" width="1300" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
-        <Label id="info" translation="[100,310]" width="1500" font="font:SmallSystemFont" color="0xC8CAD0FF" />
-        <Label id="desc" translation="[100,356]" width="1050" wrap="true" maxLines="4" font="font:SmallSystemFont" color="0xE6E7EAFF" />
-        <Label id="people" translation="[100,520]" width="1300" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0x9A9DA6FF" />
+        <Rectangle translation="[112,65]" width="76" height="4" color="0xFFC55AFF" />
+        <Poster id="logoImg" translation="[112,92]" width="700" height="172" loadDisplayMode="scaleToFit" visible="false" />
+        <Label id="title" translation="[112,108]" width="1020" height="152" wrap="true" maxLines="2"
+            vertAlign="center" font="font:LargeBoldSystemFont" color="0xFFF8EFFF" />
+        <Label id="info" translation="[112,278]" width="1060" height="46" font="font:SmallBoldSystemFont" color="0xFFC55AFF" />
+        <Label id="desc" translation="[112,340]" width="966" height="158" wrap="true" maxLines="4"
+            font="font:SmallSystemFont" color="0xF1E9F1FF" />
+        <Label id="people" translation="[112,514]" width="966" height="78" wrap="true" maxLines="2"
+            font="font:SmallSystemFont" color="0xD4CBDCFF" />
 
-        <ButtonGroup id="buttons" translation="[100,610]" layoutDirection="horiz" itemSpacings="[12]" minWidth="200" maxWidth="360"
+        <Group id="actionDock">
+            <Rectangle translation="[80,600]" width="1760" height="102" color="0x1B1B25ED" />
+            <Rectangle translation="[80,600]" width="4" height="102" color="0xFFC55AFF" />
+        </Group>
+        <ButtonGroup id="buttons" translation="[112,620]" layoutDirection="horiz" itemSpacings="[14]" minWidth="200" maxWidth="340"
             iconUri="" focusedIconUri="" textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont" />
-        <RowList id="more" translation="[100,730]" itemComponentName="PosterItem" numRows="1"
-            itemSize="[1720,320]" rowItemSize="[[160,240]]" rowItemSpacing="[[20,0]]" showRowLabel="[true]"
-            rowLabelOffset="[[0,12]]" drawFocusFeedback="false" rowLabelColor="0xE6E7EAFF"
+        <RowList id="more" translation="[112,719]" itemComponentName="PosterItem" numRows="1"
+            itemSize="[1680,267]" rowItemSize="[[144,216]]" rowItemSpacing="[[20,0]]" showRowLabel="[true]"
+            rowLabelOffset="[[0,12]]" drawFocusFeedback="false" rowLabelColor="0xE3D9E7FF"
             rowFocusAnimationStyle="floatingFocus" visible="false" />
 
-        <Label id="section" translation="[100,430]" width="1700" font="font:MediumBoldSystemFont" color="0xE50914FF" visible="false" />
-        <LabelList id="seasons" translation="[100,500]" itemSize="[250,56]" numRows="9" visible="false"
-            vertFocusAnimationStyle="floatingFocus" color="0xC8CAD0FF" focusedColor="0x0F1014FF"
+        <Group id="selectionPane" visible="false">
+            <Rectangle translation="[80,390]" width="1760" height="607" color="0x1B1B25F6" />
+            <Rectangle translation="[80,390]" width="1760" height="3" color="0xFFC55AFF" />
+            <Rectangle id="seasonDivider" translation="[428,486]" width="2" height="478" color="0x514557FF" visible="false" />
+        </Group>
+        <Label id="section" translation="[112,421]" width="1680" height="48"
+            font="font:MediumBoldSystemFont" color="0xFFF8EFFF" visible="false" />
+        <LabelList id="seasons" translation="[112,492]" itemSize="[286,54]" numRows="9" visible="false"
+            vertFocusAnimationStyle="floatingFocus" color="0xE3D9E7FF" focusedColor="0x0F1014FF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
-        <LabelList id="episodes" translation="[380,500]" itemSize="[1440,56]" numRows="9" visible="false"
-            vertFocusAnimationStyle="floatingFocus" color="0xE6E7EAFF" focusedColor="0x0F1014FF"
+        <LabelList id="episodes" translation="[454,492]" itemSize="[1346,54]" numRows="9" visible="false"
+            vertFocusAnimationStyle="floatingFocus" color="0xE3D9E7FF" focusedColor="0x0F1014FF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
-        <MarkupList id="streams" translation="[100,496]" itemComponentName="StreamItem" itemSize="[1720,96]"
-            itemSpacing="[0,6]" numRows="5" visible="false" vertFocusAnimationStyle="floatingFocus" />
+        <MarkupList id="streams" translation="[112,486]" itemComponentName="StreamItem" itemSize="[1680,90]"
+            itemSpacing="[0,8]" numRows="5" visible="false" vertFocusAnimationStyle="floatingFocus" />
 
-        <HfLoader id="spinner" translation="[100,500]" visible="false" />
-        <Label id="status" translation="[100,520]" width="1700" wrap="true" font="font:MediumSystemFont" color="0xC8CAD0FF" />
-        <Label id="hint" translation="[100,1030]" width="1720" font="font:SmallestSystemFont" color="0x6E717AFF" />
-        <Animation id="bgFade" duration="0.6" easeFunction="outQuad">
+        <HfLoader id="spinner" translation="[112,498]" visible="false" />
+        <Label id="status" translation="[112,512]" width="1590" wrap="true" maxLines="2"
+            font="font:MediumSystemFont" color="0xE3D9E7FF" />
+        <Label id="hint" translation="[112,1007]" width="1680" height="42" font="font:SmallSystemFont" color="0xE3D9E7FF" />
+        <Animation id="bgFade" duration="0.3" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="backdrop.opacity" />
         </Animation>
-        <!-- «Visualização rápida»: a imagem de fundo ganha vida com um movimento lento de câmara (a Roku não toca trailers do YouTube) -->
-        <Animation id="bgDrift" duration="24" repeat="true" easeFunction="inOutQuad">
-            <Vector2DFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[[1.0,1.0],[1.12,1.12],[1.0,1.0]]" fieldToInterp="backdrop.scale" />
-            <Vector2DFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[[0,0],[-60,-24],[0,0]]" fieldToInterp="backdrop.translation" />
+        <Animation id="bgDrift" duration="8" easeFunction="outQuad">
+            <Vector2DFieldInterpolator key="[0.0,1.0]" keyValue="[[1.0,1.0],[1.045,1.045]]" fieldToInterp="backdrop.scale" />
         </Animation>
         <MenuPanel id="menu" />
     </children>

@@ -38,10 +38,10 @@ def png(path, image):
     ASSETS[path] = stream.getvalue()
 
 
-def mark(size):
+def mark(size, facets=FACETS):
     canvas = Image.new("RGBA", (size * 4, size * 4))
     draw = ImageDraw.Draw(canvas)
-    for color, points in FACETS:
+    for color, points in facets:
         draw.polygon([(round(x * size * .04), round(y * size * .04)) for x, y in points], fill=color)
     return canvas.resize((size, size), Image.Resampling.LANCZOS)
 
@@ -187,6 +187,8 @@ def generate():
     ASSETS[ANDROID / "drawable/ic_launcher_fg.xml"] = vector(False)
     ASSETS[ANDROID / "drawable/ic_launcher_mono.xml"] = vector(True)
     png(ANDROID / "drawable-xxhdpi/logo_mark.png", mark(288))
+    png(ANDROID / "drawable-xxhdpi/logo_mark_left.png", mark(288, FACETS[:2]))
+    png(ANDROID / "drawable-xxhdpi/logo_mark_right.png", mark(288, FACETS[2:]))
     png(ANDROID / "drawable-xxhdpi/logo_wordmark.png", wordmark(611, 100))
     png(ANDROID / "drawable-xhdpi/banner.png", lockup(320, 180))
     png(ANDROID / "drawable-xxhdpi/banner.png", lockup(640, 360))
@@ -198,6 +200,8 @@ def generate():
     png(ROKU / "splash_hd.png", lockup(1280, 720))
     png(ROKU / "splash_fhd.png", lockup(1920, 1080))
     png(ROKU / "intro_logo.png", mark(400))
+    png(ROKU / "intro_logo_left.png", mark(400, FACETS[:2]))
+    png(ROKU / "intro_logo_right.png", mark(400, FACETS[2:]))
     png(ROKU / "intro_glow.png", glow(700))
     png(ROKU / "home_menu_focus.9.png", menu_background(AMBER))
     png(ROKU / "home_menu_footprint.9.png", menu_background("#2A2225"))

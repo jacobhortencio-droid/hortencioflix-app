@@ -1335,6 +1335,7 @@ function loadXmlEpg(url as string, ids as object) as object
     lu = LCase(url)
     if Right(lu, 3) = ".gz" then return { ok: false, error: "O guia está comprimido (.gz) — a Roku não o consegue abrir." }
     want = {}
+    want.SetModeCaseSensitive()
     for each i in ids
         want[i] = true
     end for
@@ -1344,6 +1345,7 @@ function loadXmlEpg(url as string, ids as object) as object
     if Len(body) > 12000000 then return { ok: false, error: "O guia é demasiado grande para a Roku." }
     now = CreateObject("roDateTime").AsSeconds()
     guide = {}
+    guide.SetModeCaseSensitive()
     p = Instr(1, body, "<programme ")
     count = 0
     scanned = 0
@@ -1360,7 +1362,7 @@ function loadXmlEpg(url as string, ids as object) as object
         if block <> ""
             st = xmltvTime(xmlAttr(tag, "start"))
             en = xmltvTime(xmlAttr(tag, "stop"))
-            if en > now and st < now + 6 * 3600
+            if st > 0 and en > st and en > now and st < now + 6 * 3600
                 t1 = Instr(1, block, "<title")
                 title = ""
                 if t1 > 0
@@ -1382,6 +1384,9 @@ function loadXmlEpg(url as string, ids as object) as object
         end if
         p = Instr(q, body, "<programme ")
     end while
+    for each channelId in guide
+        guide[channelId].SortBy("s")
+    end for
     return { ok: true, guide: guide }
 end function
 

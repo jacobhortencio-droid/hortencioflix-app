@@ -24,3 +24,11 @@ A primeira implementação tem um monograma próprio, marca tipográfica, ícone
 O destaque Android TV usa a imagem disponível da fonte com faixa de leitura escura, título de até duas linhas e ação «Ver detalhes». O contorno âmbar indica foco sem depender de uma mudança de escala. A imagem é carregada apenas para o único título destacado. O mobile mantém uma apresentação própria para toque.
 
 No leitor mobile, título e contexto ocupam a primeira linha. Uma fila até 500 dp alinha as ações com o título e mantém alvos de 48 dp. Em Android TV, o cabeçalho recua dentro da área segura e o comando mantém as ações no menu do leitor. Na Roku, o miniguia põe a emissão atual à esquerda e a navegação pelos canais adjacentes à direita. Em listas de um só canal, mantém apenas a emissão atual.
+
+## Catálogo Roku 0.22.7
+
+A página inicial separa a navegação, o destaque cinematográfico e as filas. O comando pode passar das filas para «Ver detalhes» e continuar até ao menu. «Ver detalhes» abre o título em foco e mantém a confirmação de disponibilidade no ecrã seguinte. Pesquisa trabalha em dois painéis, com teclado e recentes à esquerda e resultados à direita. O painel de resultados indica a posição do foco e ignora respostas de pesquisas substituídas. A filmografia usa a largura disponível sem mostrar a coluna do teclado.
+
+Nos detalhes, o destaque e o grupo de ações cedem lugar a um painel específico quando o espectador escolhe temporadas, episódios ou fontes. A animação introdutória usa um único movimento curto de aproximação. «Reduzir movimento no catálogo» desliga as novas transições e o pulso de carregamento dos ecrãs abrangidos.
+
+Os modelos anteriores do proprietário não estavam acessíveis. A documentação Roku devolveu 403 neste ambiente. O exemplo oficial SceneGraph serviu de referência para listas nativas e foco por comando. O layout e os recursos deste lote são do Hortêncioflix. Confirmar margens, navegação e animações em aparelho Roku antes de fechar HF-12-01/02/05. [Roku SceneGraph Master Sample](https://github.com/rokudev/scenegraph-master-sample)

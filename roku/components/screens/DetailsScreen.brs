@@ -12,6 +12,9 @@ sub init_x()
     m.desc = m.top.findNode("desc")
     m.people = m.top.findNode("people")
     m.buttons = m.top.findNode("buttons")
+    m.actionDock = m.top.findNode("actionDock")
+    m.selectionPane = m.top.findNode("selectionPane")
+    m.seasonDivider = m.top.findNode("seasonDivider")
     m.more = m.top.findNode("more")
     m.section = m.top.findNode("section")
     m.seasonsList = m.top.findNode("seasons")
@@ -101,10 +104,10 @@ sub showSpinner(spinOn as boolean, text as string)
     m.spinner.visible = spinOn
     if spinOn
         m.spinner.control = "start"
-        m.status.translation = [190, 535]
+        m.status.translation = [202, 512]
     else
         m.spinner.control = "stop"
-        m.status.translation = [100, 520]
+        m.status.translation = [112, 512]
     end if
     setStatus(text)
 end sub
@@ -116,6 +119,9 @@ sub setMode(mode as string)
     m.desc.visible = overview
     m.people.visible = overview
     m.buttons.visible = overview
+    m.actionDock.visible = overview
+    m.selectionPane.visible = not overview
+    m.seasonDivider.visible = mode = "episodes"
     m.more.visible = overview and m.more.content <> invalid
     m.section.visible = not overview
     m.seasonsList.visible = (mode = "episodes")
@@ -136,19 +142,41 @@ end sub
 sub onItem_x()
     it = m.top.item
     cancelLoading()
+    if m.metaTask <> invalid then m.metaTask.unobserveField("result")
+    if m.moreTask <> invalid then m.moreTask.unobserveField("result")
+    m.metaTask = invalid
+    m.moreTask = invalid
     m.availability = "unknown"
     m.prefetching = false
     m.preId = ""
     m.metaName = strOr(it.name)
     m.title.text = m.metaName
+    m.title.visible = true
+    m.logoImg.visible = false
+    m.info.text = ""
+    m.desc.text = ""
+    m.people.text = ""
+    m.more.content = invalid
+    m.bgFade.control = "stop"
+    m.bgDrift.control = "stop"
+    m.backdrop.opacity = 0
+    m.backdrop.scale = [1,1]
     m.posterUrl = strOr(it.poster)
     bg = strOr(it.bg)
     if bg = "" then bg = metahubBg(strOr(it.id))
     if bg = "" then bg = m.posterUrl
-    m.backdrop.uri = bg
+    if m.backdrop.uri = bg and m.backdrop.loadStatus = "ready"
+        onBgLoaded_x()
+    else
+        m.backdrop.uri = bg
+    end if
     logo = strOr(it.logo)
     if logo = "" then logo = metahubLogo(strOr(it.id))
-    m.logoImg.uri = logo
+    if m.logoImg.uri = logo and m.logoImg.loadStatus = "ready"
+        onLogoLoaded_x()
+    else
+        m.logoImg.uri = logo
+    end if
     setMode("overview")
     m.buttons.buttons = ["A carregar…"]
     focusOn(m.buttons)
@@ -164,8 +192,12 @@ end sub
 
 sub onBgLoaded_x()
     if m.backdrop.loadStatus = "ready"
-        m.bgFade.control = "start"
-        if cfgRead("trailerAuto", "1") = "1" then m.bgDrift.control = "start"
+        if cfgRead("reduceMotion", "0") = "1"
+            m.backdrop.opacity = 1
+        else
+            m.bgFade.control = "start"
+            if cfgRead("trailerAuto", "1") = "1" then m.bgDrift.control = "start"
+        end if
     end if
 end sub
 sub onBgLoaded()
@@ -182,10 +214,10 @@ sub onLogoLoaded_x()
         bh = m.logoImg.bitmapHeight
         if bw > 0 and bh > 0
             sc = 700 / bw
-            if 190 / bh < sc then sc = 190 / bh
+            if 172 / bh < sc then sc = 172 / bh
             m.logoImg.width = Int(bw * sc)
             m.logoImg.height = Int(bh * sc)
-            m.logoImg.translation = [100, 90 + Int((190 - bh * sc) / 2)]
+            m.logoImg.translation = [112, 92 + Int((172 - bh * sc) / 2)]
         end if
         m.logoImg.visible = true
         m.title.visible = false
@@ -223,6 +255,7 @@ function joinNames(arr as dynamic, maxN as integer) as string
 end function
 
 sub onMeta_x(event as object)
+    if m.metaTask = invalid or not event.getRoSGNode().isSameNode(m.metaTask) then return
     res = event.getData()
     storeManifests(res)
     it = m.top.item
@@ -341,6 +374,7 @@ sub loadMoreLikeThis(meta as object)
 end sub
 
 sub onMore_x(event as object)
+    if m.moreTask = invalid or not event.getRoSGNode().isSameNode(m.moreTask) then return
     res = event.getData()
     if res.items = invalid or res.items.Count() = 0 then return
     m.moreRow = { title: "Mais como este", items: res.items }

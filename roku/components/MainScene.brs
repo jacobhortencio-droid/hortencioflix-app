@@ -88,7 +88,7 @@ sub init_x()
     if nowEpoch() - Int(Val(cfgRead("netKbpsAt", "0"))) > 6 * 3600 then m.spdTask = startAddonTask({ kind: "speedtest" }, "onSpeedTest")
 
     ' abertura animada (pode ser desligada nas Definições)
-    if cfgRead("introAnim", "1") = "1" and not boolOr(m.restored)
+    if cfgRead("introAnim", "1") = "1" and cfgRead("reduceMotion", "0") <> "1" and not boolOr(m.restored)
         m.intro = CreateObject("roSGNode", "IntroScreen")
         m.intro.observeField("done", "onIntroDone")
         m.top.appendChild(m.intro)

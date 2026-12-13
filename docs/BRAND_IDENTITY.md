@@ -42,3 +42,7 @@ As fontes Poppins Bold e Medium já presentes na aplicação incluem o copyright
 ## Verificação visual
 
 O lote cobre os recursos de marca Android, Android TV e Roku, a abertura acessível e a respetiva documentação. A verificação dos recursos pode ser feita com a regeneração, a validação estática Roku e a inspeção da montagem que reúne os PNG de distribuição. O comportamento visual em dispositivo, a leitura por tecnologia de assistência, a intensidade do som na TV e a certificação Roku requerem ensaios de execução.
+
+## Revelação das faces no próximo lote
+
+A abertura usa a geometria original do H em duas camadas. As faces coral e âmbar aproximam-se em diagonais opostas, compõem o símbolo e só depois dão lugar ao traço de projeção e ao nome. A composição de Android TV fica maior que a do telefone, limitada pela altura disponível. No Roku, a opção de reduzir movimento desativa também a abertura animada, mantendo o ecrã estático do sistema. As camadas são recursos locais gerados pelo mesmo script e mantêm o orçamento temporal de 1,12 s no Android e 1,16 s no Roku.

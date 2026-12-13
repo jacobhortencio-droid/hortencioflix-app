@@ -146,6 +146,8 @@ sub render_x()
         m.actions.Push("ambientMin")
         items.Push("Fundo animado na página do título: " + yesNo(cfgRead("trailerAuto", "1")))
         m.actions.Push("trailerAuto")
+        items.Push("Reduzir movimento na abertura e no catálogo: " + yesNo(cfgRead("reduceMotion", "0")))
+        m.actions.Push("reduceMotion")
         items.Push("Tema de cor: " + themeName())
         m.actions.Push("theme")
         st = "Escuro"
@@ -285,8 +287,8 @@ sub onSelected_x()
     else if action = "postPlay" or action = "trailerAuto"
         cycle(action, ["1", "0"], "1")
         render()
-    else if action = "autoSkip"
-        cycle("autoSkip", ["0", "1"], "0")
+    else if action = "autoSkip" or action = "reduceMotion"
+        cycle(action, ["0", "1"], "0")
         render()
     else if action = "introAnim"
         cycle("introAnim", ["1", "0"], "1")

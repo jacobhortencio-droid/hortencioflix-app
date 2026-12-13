@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_add_favorite">Adicionar aos favoritos</string>
+    <string name="channel_remove_favorite">Remover dos favoritos</string>
+    <string name="channel_is_favorite">Canal favorito</string>
+</resources>

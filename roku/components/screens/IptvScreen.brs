@@ -33,9 +33,7 @@ sub init_x()
     m.loadingGroup = -1
     m.offline = {}
     m.epgCache = {}
-    m.xmlGuide = {}
-    m.xmlLoaded = {}
-    m.epgUrl = ""
+    resetGuide()
     m.focusTarget = m.groupsList
 end sub
 sub init()
@@ -156,6 +154,7 @@ function sourceIndex(key as string) as integer
 end function
 
 sub showEmpty()
+    resetGuide()
     m.header.text = "TV ao vivo"
     m.summary.text = ""
     m.groups = []
@@ -166,6 +165,11 @@ sub showEmpty()
 end sub
 
 sub selectSource(i as integer)
+    if m.task <> invalid then m.task.unobserveField("result")
+    if m.groupTask <> invalid then m.groupTask.unobserveField("result")
+    m.task = invalid
+    m.groupTask = invalid
+    resetGuide()
     if i < 0 or i >= m.sources.Count()
         showEmpty()
         return
@@ -234,8 +238,6 @@ sub onParsed(res as object)
     if m.cur >= 0 and m.cur < m.sources.Count() then m.epgUrl = strOr(m.sources[m.cur].e)
     if m.epgUrl = "" then m.epgUrl = strOr(res.epgUrl)
     if LCase(Right(m.epgUrl, 3)) = ".gz" then m.epgUrl = ""
-    m.xmlGuide = {}
-    m.xmlLoaded = {}
     updateSummary()
     m.curGroupKey = ""
     renderGroups(firstGroupIndex())
@@ -454,28 +456,68 @@ function nowText(ch as object) as string
     return ""
 end function
 
+sub resetGuide()
+    if m.xmlTask <> invalid then m.xmlTask.unobserveField("result")
+    if m.epgTask <> invalid then m.epgTask.unobserveField("result")
+    m.xmlTask = invalid
+    m.epgTask = invalid
+    m.epgUrl = ""
+    m.xmlGuide = {}
+    m.xmlGuide.SetModeCaseSensitive()
+    m.xmlLoaded = {}
+    m.xmlLoaded.SetModeCaseSensitive()
+    m.xmlRetryAfter = 0
+    m.epgLabel.text = ""
+end sub
+
 sub loadXmlGuideForView()
-    if m.epgUrl = "" or m.curGroupKey = "" or m.xmlLoaded.DoesExist(m.curGroupKey) then return
+    if m.epgUrl = "" or m.curGroupKey = "" or m.xmlTask <> invalid then return
+    now = nowEpoch()
+    if now < m.xmlRetryAfter then return
     ids = []
-    for each ch in m.view
-        tid = strOr(ch.tid)
-        if tid <> "" and ids.Count() < 300 then ids.Push(tid)
+    seen = {}
+    seen.SetModeCaseSensitive()
+    first = m.channelsList.itemFocused
+    if m.gridOn then first = m.gridRow
+    first = first - 10
+    if first < 0 then first = 0
+    for i = first to m.view.Count() - 1
+        tid = strOr(m.view[i].tid)
+        if tid <> "" and not seen.DoesExist(tid) and numOr(m.xmlLoaded[tid], 0) <= now
+            ids.Push(tid)
+            seen[tid] = true
+            if ids.Count() = 300 then exit for
+        end if
     end for
     if ids.Count() = 0 then return
-    m.xmlLoaded[m.curGroupKey] = true
+    m.xmlRequestIds = ids
+    m.xmlRequestGroup = m.curGroupKey
     m.xmlTask = startAddonTask({ kind: "epgxml", url: m.epgUrl, ids: ids }, "onXmlGuide")
 end sub
 
 sub onXmlGuide_x(event as object)
+    if m.xmlTask = invalid or not event.getRoSGNode().isSameNode(m.xmlTask) then return
     res = event.getData()
-    if not res.ok
-        logEvent("EPG: " + strOr(res.error))
+    m.xmlTask = invalid
+    if res = invalid or not res.ok
+        m.xmlRetryAfter = nowEpoch() + 30
+        logEvent("EPG: falhou a consulta XMLTV")
         return
     end if
-    for each k in res.guide
-        m.xmlGuide[k] = res.guide[k]
+    expiry = nowEpoch() + 900
+    for each id in m.xmlRequestIds
+        m.xmlLoaded[id] = expiry
+        if res.guide.DoesExist(id)
+            m.xmlGuide[id] = res.guide[id]
+        else
+            m.xmlGuide.Delete(id)
+        end if
     end for
     annotateView()
+    idx = m.channelsList.itemFocused
+    if idx >= 0 and idx < m.view.Count() then showEpgPanel(m.view[idx])
+    if m.gridOn then renderGrid()
+    if m.xmlRequestGroup <> m.curGroupKey then loadXmlGuideForView()
 end sub
 sub onXmlGuide(event as object)
     try
@@ -510,6 +552,7 @@ end sub
 sub updateEpg_x()
     idx = m.channelsList.itemFocused
     if idx < 0 or idx >= m.view.Count() then return
+    loadXmlGuideForView()
     ch = m.view[idx]
     url = strOr(ch.url)
     if not m.epgCache.DoesExist(url)
@@ -1312,6 +1355,7 @@ function gridKey(key as string) as boolean
         if key = "down" and m.gridRow + 1 < m.view.Count() then m.gridRow = m.gridRow + 1
         m.gridCol = -1
         renderGrid()
+        loadXmlGuideForView()
         return true
     end if
     if key = "right"
