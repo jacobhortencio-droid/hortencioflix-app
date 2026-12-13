@@ -468,3 +468,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-03-13** · Android reconhece gravações M3U com retenção e URL declaradas por canal. Apresenta a ação apenas para programas terminados dentro da janela. Quatro casos de gravação e oito de parsing passaram. O teste de reprodução em Android usa uma gravação sintética. Xtream e Roku continuam pendentes.
 - **HF-11-11/13** · A primeira captura em paisagem mostrou os controlos do destaque fora da área visível. O ajuste junta a ação e a mudança de título na mesma fila em ecrãs largos, com alvos de 48 dp. [Diagnóstico](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49080949645/artifacts/16662273134)
+
+- **HF-11-01/03/11/13, HF-12-02/04 e HF-19-10** · PR #4 em `ce273da`. Capturas em Android mobile e Android TV, incluindo paisagem, validação da seleção e foco direcional. Mantêm-se abertas a revisão em aparelhos, as escalas de letra e as restantes superfícies. [Capturas e resultados](docs/VALIDATION.md#lote-editorial-android-e-atalhos-do-guia-roku)
