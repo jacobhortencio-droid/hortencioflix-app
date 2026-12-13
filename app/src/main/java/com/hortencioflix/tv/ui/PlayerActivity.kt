@@ -306,7 +306,6 @@ class PlayerActivity : BaseActivity() {
                         if (saved != 0L && origSubs.isNotEmpty()) handler.post { reloadSubtitles(origSubs, saved) }
                     }
                     reachedReady = true
-                    playbackRetry.reset()
                     cancelNetworkRecovery()
                     hideLoading()
                 } else if (state == Player.STATE_BUFFERING && reachedReady && !Session.live) {
@@ -318,6 +317,7 @@ class PlayerActivity : BaseActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                if (!Session.live) playbackRetry.onPlayingChanged(false, android.os.SystemClock.elapsedRealtime())
                 playbackStartup.cancel()
                 handleError(error)
             }
@@ -331,6 +331,7 @@ class PlayerActivity : BaseActivity() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!Session.live) playbackRetry.onPlayingChanged(isPlaying, android.os.SystemClock.elapsedRealtime())
                 if (!Session.live && reachedReady) scrobble(if (isPlaying) "start" else "pause")
                 updatePip()
             }
