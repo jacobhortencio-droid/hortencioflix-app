@@ -230,3 +230,8 @@ Os estados de Pesquisa parcial passaram no ensaio Android `49114147660`. O lote 
 ## Retoma do lote Cinema — catálogo e gestão
 
 Base d2de182: [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49171794686) com job Roku aprovado, incluindo Xtream; [sideload](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49171794566) aprovado. Android em execução na consulta inicial. Novo lote cobre Detalhes, Biblioteca, Pesquisa e Definições. Verificar HEAD, CI e capturas; não publicar nem mudar assinatura.
+
+
+## Retoma Cinema — responsividade, Guia TV, ligação Roku
+
+Base `2a65854`: [Platform CI 49172547995](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49172547995), Android JVM/lint/build e Roku aprovados, mobile falhou ao mudar para o segundo destaque; TV ainda em execução na última consulta. [Sideload 49172547950](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49172547950) aprovado. Base `d2de182`: mobile falhou no botão Ver detalhes em paisagem (run 49171794686). Este lote corrige disposição e reforça smoke sem suprimir falhas, melhora EPG e guia Roku. Duas classes Kotlin verificadas localmente com hashes iguais aos blobs e harness independente: 6 cenários, 10 000 janelas aleatórias; modelo Epg.Prog isolado, não Android/Gradle. Verificar HEAD, CI, capturas e hardware. Não publicar nem mudar assinatura.

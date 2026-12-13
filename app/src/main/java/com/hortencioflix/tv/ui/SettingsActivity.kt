@@ -476,6 +476,28 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    private fun showRokuConnectionGuide() {
+        val hasAddress = RokuAddress.host(Prefs.str("rokuIp")) != null
+        val hasCode = RokuSync.validCode(Prefs.str("rokuSyncCode"))
+        val steps = listOf(
+            "1. Rede local — abre a Hortêncioflix na Roku e confirma que os aparelhos estão na mesma rede.",
+            "2. Endereço da Roku — " + if (hasAddress) "configurado. Podes alterar em Definições." else "procura a Roku na rede ou introduz o IPv4 manualmente.",
+            "3. Código de sincronização — " + if (hasCode) "configurado." else "na Roku, abre Definições › Sincronizar com a app Android.",
+            "4. Testa a ligação antes de sincronizar. A palavra-passe de programador só é necessária para atualizações."
+        )
+        val guide = dialog().setTitle("Ligar a Roku").setMessage(steps.joinToString("\n\n"))
+            .setNegativeButton("Fechar", null)
+        when {
+            !hasAddress -> guide.setPositiveButton("Encontrar Roku") { _, _ -> findRoku() }
+                .setNeutralButton("Endereço manual") { _, _ -> enterRokuAddress() }
+            !hasCode -> guide.setPositiveButton("Introduzir código") { _, _ -> handle("rokuSyncCode") }
+                .setNeutralButton("Alterar endereço") { _, _ -> enterRokuAddress() }
+            else -> guide.setPositiveButton("Testar ligação") { _, _ -> handle("rokuDiagnose") }
+                .setNeutralButton("Alterar endereço") { _, _ -> enterRokuAddress() }
+        }
+        guide.show()
+    }
+
     private fun enterRokuAddress() {
         inputDialog("Endereço da Roku", "IPv4 ou endereço da página de configuração", Prefs.str("rokuIp"), onOk = ::selectRokuAddress)
     }
@@ -721,6 +743,7 @@ class SettingsActivity : BaseActivity() {
             rows.add(Row("Acesso beta", "Registar ou remover a credencial deste dispositivo", tag = "betaAccess"))
         }
         rows.add(Row("Histórico de versões", "Alterações por versão da Hortêncioflix", tag = "releaseHistory"))
+        rows.add(Row("Ligar a Roku", if (RokuSync.configured) "Endereço e código configurados — testar ligação" else "Configuração guiada em quatro passos", tag = "rokuGuide"))
         rows.add(Row("Roku: endereço IP", Prefs.str("rokuIp").ifEmpty { "Não definido — na Roku: Definições › Rede › Acerca de" }, tag = "rokuIp"))
         rows.add(Row("Encontrar a Roku", "Procurar aparelhos na rede local", tag = "rokuDiscover"))
         rows.add(Row("Testar a ligação à Roku", "Versão instalada, sincronização e instalador", tag = "rokuDiagnose"))
@@ -840,6 +863,7 @@ class SettingsActivity : BaseActivity() {
                     toast(if (ok) "Enviado para a TV." else "A Roku não respondeu — confirma o endereço IP.")
                 }
             }
+            "rokuGuide" -> showRokuConnectionGuide()
             "rokuIp" -> enterRokuAddress()
             "rokuDiscover" -> findRoku()
             "rokuDiagnose" -> {

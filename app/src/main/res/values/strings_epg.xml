@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="epg_title">Guia TV</string>
+    <string name="epg_channel_heading">Canais</string>
+    <string name="epg_live_programme">Em direto</string>
+    <string name="epg_no_schedule">Sem programação — OK para ver o canal</string>
+    <string name="epg_legend">Em direto · linha do horário atual</string>
     <string name="epg_previous_hour">← 1 h</string>
     <string name="epg_now">Agora</string>
     <string name="epg_next_hour">1 h →</string>

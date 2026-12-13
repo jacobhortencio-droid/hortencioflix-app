@@ -153,3 +153,10 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Android: links funcionais de secção, cartões de episódios/fontes, cancelamento de imagens e prefetch obsoleto, Biblioteca com contexto e contagens, Pesquisa e Definições harmonizadas.
 - Roku: Pesquisa e histórico, foco de episódios/fontes, progresso percentual na Biblioteca e Definições com painel contextual.
 - Smoke ampliado para Biblioteca e Sinopse. CI integral e capturas físicas pendentes; sem publicação Stable.
+
+
+### Desenvolvimento — Cinema, responsividade e Guia TV
+- Home: destaque antes dos atalhos e controlos antes da sinopse, variante compacta em paisagem, preservação da seleção; navegação inferior horizontal de 52 dp em paisagem e deteção de IME via insets.
+- EPG Android: tipografia, foco e contraste, emissão atual em âmbar, recorte geométrico sem interseções de alvos e sem alterar horários originais.
+- Ligação Android–Roku em passos, código ocultado no menu geral Roku; cartazes e movimento com reciclagem e poupança de energia.
+- Testes: lógica pura verificada localmente em Kotlin (6 cenários e 10 000 janelas aleatórias), casos JUnit e smoke reforçado para verificar o CTA visível e acionável em paisagem. CI e capturas reais do novo lote pendentes. Sem publicação Stable.

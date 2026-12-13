@@ -46,17 +46,25 @@ object MobileNav {
             v.findViewById<ImageView>(R.id.nav_icon).apply { setImageResource(icon); imageTintList = tint }
             v.findViewById<TextView>(R.id.nav_label).apply { text = label; setTextColor(tint) }
             v.contentDescription = label
+            if (!a.allowsEditorialMotion()) v.stateListAnimator = null
             v.setOnClickListener { if (onLocal?.invoke(key) != true) go(a, key) }
         }
         select(a, current, animate = false)
         // com o teclado aberto a barra esconde-se (senão ficava a flutuar por cima do teclado)
         val content = a.findViewById<View>(android.R.id.content)
-        content.viewTreeObserver.addOnGlobalLayoutListener {
-            val r = android.graphics.Rect()
-            content.getWindowVisibleDisplayFrame(r)
-            val keyboard = content.rootView.height - r.bottom > a.dp(140)
-            val want = if (keyboard) View.GONE else View.VISIBLE
-            if (root.visibility != want) root.visibility = want
+        // One observer per inflated navigation root, even when the selected tab is rebound.
+        if (root.getTag(R.id.nav_root) != true) {
+            root.setTag(R.id.nav_root, true)
+            content.viewTreeObserver.addOnGlobalLayoutListener {
+                val insets = androidx.core.view.ViewCompat.getRootWindowInsets(content)
+                val keyboard = insets?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) ?: run {
+                    val frame = android.graphics.Rect()
+                    content.getWindowVisibleDisplayFrame(frame)
+                    content.rootView.height - frame.bottom > a.dp(140)
+                }
+                val want = if (keyboard) View.GONE else View.VISIBLE
+                if (root.visibility != want) root.visibility = want
+            }
         }
     }
 
@@ -81,7 +89,12 @@ object MobileNav {
             }
             if (ind != null) v.post {
                 if (!v.isSelected) return@post
-                val x = v.left + (v.width - ind.width) / 2f
+                val landscape = a.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                val indicatorWidth = if (landscape) (v.width - a.dp(8)).coerceIn(1, a.dp(144)) else a.dp(56).coerceAtMost(v.width.coerceAtLeast(1))
+                if (ind.layoutParams.width != indicatorWidth) {
+                    ind.layoutParams = ind.layoutParams.apply { width = indicatorWidth }
+                }
+                val x = v.left + (v.width - indicatorWidth) / 2f
                 ind.animate().cancel()
                 if (motion) ind.animate().translationX(x).setDuration(210).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
                 else ind.translationX = x

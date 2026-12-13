@@ -325,7 +325,9 @@ class DetailsActivity : BaseActivity() {
             link.setOnClickListener {
                 val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.scroll)
                 if (target.visibility != View.VISIBLE) return@setOnClickListener
-                val y = (target.top - dp(12)).coerceAtLeast(0)
+                val bounds = android.graphics.Rect(0, 0, target.width, target.height)
+                scroll.offsetDescendantRectToMyCoords(target, bounds)
+                val y = (bounds.top - dp(12)).coerceAtLeast(0)
                 if (allowsEditorialMotion()) scroll.smoothScrollTo(0, y) else scroll.scrollTo(0, y)
             }
         }

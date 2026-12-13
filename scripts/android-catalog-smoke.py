@@ -560,8 +560,27 @@ def capture_home_landscape(phone):
         while time.monotonic() < deadline:
             width, height = phone.screen_size()
             if width > height:
-                phone.await_node("hero_details", "Ver detalhes")
+                details = phone.await_node("hero_details", "Ver detalhes")
+                phone.await_node("hero_previous")
+                phone.await_node("hero_next")
                 phone.await_node("hero_position", "2 / 2", evidence="home-landscape")
+                nav = phone.await_node("nav_home")
+                left, top, right, bottom = map(int, re.findall(r"\d+", details.attrib["bounds"]))
+                _, nav_top, _, _ = map(int, re.findall(r"\d+", nav.attrib["bounds"]))
+                if not (0 <= left < right <= width and 0 <= top < bottom <= nav_top):
+                    raise RuntimeError("The landscape hero action overlaps the navigation or falls outside the screen.")
+                if details.get("enabled") != "true" or details.get("clickable") != "true":
+                    raise RuntimeError("The landscape hero action is not actionable.")
+                densities = re.findall(r"\d+", phone.shell("wm density"))
+                if densities and bottom - top < int(40 * int(densities[-1]) / 160):
+                    raise RuntimeError("The landscape hero action is vertically clipped.")
+                phone.tap(details)
+                phone.await_node("details_back", evidence="home-landscape-details")
+                if not phone.foreground("DetailsActivity"):
+                    raise RuntimeError("The landscape hero action did not open details.")
+                phone.shell("input keyevent KEYCODE_BACK")
+                phone.await_node("hero_title", "Segundo destaque de teste")
+                phone.await_node("hero_position", "2 / 2")
                 return
             time.sleep(0.4)
         raise RuntimeError("The mobile emulator did not rotate to landscape.")
@@ -580,7 +599,10 @@ def run_scenario(phone):
     phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
     phone.await_node("hero_profile")
     phone.await_node("hero_title", TITLES["metadata"])
-    phone.tap(phone.await_node("hero_next"))
+    next_hero = phone.await_node("hero_next", evidence="home-portrait-controls")
+    if next_hero.get("clickable") != "true" or next_hero.get("enabled") != "true":
+        raise RuntimeError("The portrait hero carousel action is not actionable.")
+    phone.tap(next_hero)
     phone.await_node("hero_title", "Segundo destaque de teste")
     phone.await_node("hero_position", "2 / 2", evidence="home-metadata-next")
     capture_home_landscape(phone)

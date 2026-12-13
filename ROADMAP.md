@@ -66,3 +66,6 @@ Guia de TV ao vivo (HF-03-09/10/11/12): normalização do guia curto, fila/cache
 
 
 Cinema: Detalhes, Pesquisa, Biblioteca e Definições (HF-11-03/05/06/08/13/14, HF-12-02/05). Código e regressões ampliados; aceitação visual e hardware ainda abertos.
+
+
+Cinema: lote de estabilização visual com Home responsiva, EPG, navegação compacta e guia de ligação Roku. Prioridade de aceitação: confirmar regressões mobile em retrato/paisagem, foco e reprodução de arquivo. Testes locais de lógica passaram; integração e hardware abertos.

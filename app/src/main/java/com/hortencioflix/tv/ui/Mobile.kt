@@ -50,7 +50,7 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
 
     init {
         v.setOnFocusChangeListener { view, f ->
-            title.setTextColor(view.context.themeColor(if (f) R.attr.hfText else R.attr.hfMuted))
+            title.setTextColor(view.context.themeColor(if (f) R.attr.hfFocus else R.attr.hfText))
         }
     }
 
@@ -74,6 +74,7 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
             flp.height = ctx.dp(((if (panoramic) 126 else 186) * k).toInt())
             frame.layoutParams = flp
         }
+        title.setTextColor(ctx.themeColor(if (itemView.hasFocus()) R.attr.hfFocus else R.attr.hfText))
         val shownName = m.name.takeIf { it.isNotBlank() && it != "null" } ?: "Sem título"
         title.text = shownName
         fallback.text = shownName
@@ -86,18 +87,24 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         image.setImageDrawable(null)
         val art = if (panoramic) m.background.ifBlank { m.poster } else m.poster
         if (art.isNotEmpty()) image.load(art) { crossfade(if (motion) 180 else 0) }
-        if (m.progress > 0f) {
-            progress.visibility = View.VISIBLE
-            progress.progress = (m.progress * 100).toInt().coerceAtLeast(3)
-        } else {
-            progress.visibility = View.GONE
-        }
-        if (m.progress > 0f && m.info.isNotEmpty()) {
+        val watched = m.progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+        progress.progress = (watched * 100).toInt()
+        progress.visibility = if (watched > 0f) View.VISIBLE else View.GONE
+        if (watched > 0f && m.info.isNotEmpty()) {
             sub.text = m.info
             sub.visibility = View.VISIBLE
         } else sub.visibility = View.GONE
         itemView.setOnClickListener { onClick(m) }
         if (onLong != null) itemView.setOnLongClickListener { onLong(m); true } else itemView.setOnLongClickListener(null)
+    }
+
+    fun recycle() {
+        image.dispose()
+        image.setImageDrawable(null)
+        itemView.setOnClickListener(null)
+        itemView.setOnLongClickListener(null)
+        progress.progress = 0
+        progress.visibility = View.GONE
     }
 }
 
@@ -237,6 +244,11 @@ class MetaGridAdapter(
             is MetaItem -> (holder as PosterVH).bind(e, cellWidth(), onClick, onLong)
         }
     }
+
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        if (holder is PosterVH) holder.recycle()
+        super.onViewRecycled(holder)
+    }
 }
 
 class PosterAdapter(private var items: List<MetaItem>, private val onLong: ((MetaItem) -> Unit)? = null, private val onClick: (MetaItem) -> Unit) : RecyclerView.Adapter<PosterVH>() {
@@ -246,6 +258,10 @@ class PosterAdapter(private var items: List<MetaItem>, private val onLong: ((Met
         PosterVH(LayoutInflater.from(parent.context).inflate(R.layout.item_poster, parent, false))
     override fun getItemCount() = items.size
     override fun onBindViewHolder(h: PosterVH, position: Int) = h.bind(items[position], 0, onClick, onLong, panoramic)
+    override fun onViewRecycled(holder: PosterVH) {
+        holder.recycle()
+        super.onViewRecycled(holder)
+    }
 }
 
 /** Pergunta se quer retirar o título de «Continuar a ver». */
@@ -286,6 +302,8 @@ internal enum class HomeCatalogueStatus {
 internal fun Context.allowsEditorialMotion(): Boolean {
     val accessibility = getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
     if (accessibility?.isTouchExplorationEnabled == true) return false
+    val power = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+    if (power?.isPowerSaveMode == true) return false
     return if (Build.VERSION.SDK_INT >= 26) android.animation.ValueAnimator.areAnimatorsEnabled()
     else android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
 }
@@ -558,8 +576,8 @@ class MobileHomeFragment : Fragment() {
         private fun firstSection() = top() + (if (hasNotice()) 1 else 0) + (if (hasPlaceholder()) 1 else 0)
 
         override fun getItemViewType(position: Int) = when {
-            position == 0 -> 2
-            hasHero() && position == 1 -> 0
+            hasHero() && position == 0 -> 0
+            position == top() - 1 -> 2
             hasNotice() && position == top() -> 3
             hasPlaceholder() && position == top() + 1 -> 4
             else -> 1
@@ -702,8 +720,7 @@ class MobileHomeFragment : Fragment() {
     private inner class HeroVH(v: View) : RecyclerView.ViewHolder(v) {
         private val controls: android.widget.LinearLayout = v.findViewById(R.id.hero_dots)
         private val position: TextView = v.findViewById(R.id.hero_position)
-        private var lastWide: Boolean? = null
-        private var lastInline: Boolean? = null
+        private var lastMode: CinemaHeroLayout.Mode? = null
 
         init {
             val composition: android.widget.LinearLayout = v.findViewById(R.id.hero_composition)
@@ -713,28 +730,22 @@ class MobileHomeFragment : Fragment() {
                 val width = right - left
                 if (width <= 0) return@addOnLayoutChangeListener
                 val ctx = view.context
-                val wide = width >= ctx.dp(680)
-                val height = (width * .58f).toInt().coerceIn(ctx.dp(160), ctx.dp(280))
-                val orientation = if (wide) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
-                if (composition.orientation != orientation) {
-                    composition.orientation = orientation
-                    if (wide) {
-                        stage.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.08f)
-                        editorial.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    } else {
-                        stage.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height)
-                        editorial.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    }
-                } else if (!wide && stage.layoutParams.height != height) {
-                    stage.layoutParams = stage.layoutParams.apply { this.height = height }
+                val density = ctx.resources.displayMetrics.density
+                val config = ctx.resources.configuration
+                val mode = CinemaHeroLayout.resolve((width / density).toInt(), config.screenHeightDp,
+                    config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE, config.fontScale)
+                if (lastMode == mode) return@addOnLayoutChangeListener
+                lastMode = mode
+                composition.orientation = if (mode.split) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
+                stage.visibility = if (mode.compact && !mode.split) View.GONE else View.VISIBLE
+                if (mode.split) {
+                    stage.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, if (mode.compact) .8f else 1.08f)
+                    editorial.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, if (mode.compact) 1.2f else 1f)
+                } else {
+                    stage.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(mode.stageHeightDp))
+                    editorial.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 }
-                val copyWidth = if (wide) (width / 2.08f).toInt() else width
-                val inline = copyWidth >= ctx.dp(390) && ctx.resources.configuration.fontScale <= 1.1f
-                if (lastWide != wide || lastInline != inline) {
-                    lastWide = wide
-                    lastInline = inline
-                    layoutControls(wide, inline)
-                }
+                layoutControls(mode)
             }
             v.findViewById<View>(R.id.hero_previous).setOnClickListener { heroStep(-1) }
             v.findViewById<View>(R.id.hero_next).setOnClickListener { heroStep(1) }
@@ -753,8 +764,9 @@ class MobileHomeFragment : Fragment() {
             })
             stage.setOnTouchListener { _, event -> gestures.onTouchEvent(event) }
         }
-        private fun layoutControls(wide: Boolean, inline: Boolean) {
+        private fun layoutControls(mode: CinemaHeroLayout.Mode) {
             val ctx = itemView.context
+            val inline = mode.inline
             val row = itemView.findViewById<android.widget.LinearLayout>(R.id.hero_controls)
             row.orientation = if (inline) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
             val details = itemView.findViewById<Button>(R.id.hero_details)
@@ -771,9 +783,12 @@ class MobileHomeFragment : Fragment() {
                 marginStart = if (inline) ctx.dp(8) else 0
             }
             row.setPadding(0, if (inline) ctx.dp(8) else 0, 0, 0)
-            title.textSize = if (wide) 26f else 30f
-            title.maxLines = if (wide) 2 else 3
-            desc.maxLines = if (wide) 2 else 3
+            title.textSize = if (mode.compact) 24f else if (mode.split) 26f else 30f
+            title.maxLines = if (mode.split || mode.compact) 2 else 3
+            info.maxLines = if (mode.compact) 1 else 2
+            desc.maxLines = if (mode.split) 2 else 3
+            desc.visibility = if (mode.compact || desc.text.isBlank()) View.GONE else View.VISIBLE
+            itemView.findViewById<View>(R.id.hero_kicker).visibility = if (mode.compact) View.GONE else View.VISIBLE
         }
 
         val image: ImageView = v.findViewById(R.id.hero_image)
@@ -813,7 +828,7 @@ class MobileHomeFragment : Fragment() {
             title.text = m.name
             info.text = listOf(if (m.type == "series") "Série" else "Filme", m.info).filter { it.isNotEmpty() }.joinToString("   ·   ")
             desc.text = m.description
-            desc.visibility = if (m.description.isBlank()) View.GONE else View.VISIBLE
+            desc.visibility = if (m.description.isBlank() || lastMode?.compact == true) View.GONE else View.VISIBLE
             itemView.findViewById<View>(R.id.hero_details).setOnClickListener { openMeta(m) }
             itemView.findViewById<View>(R.id.hero_stage).apply {
                 setOnClickListener { openMeta(m) }

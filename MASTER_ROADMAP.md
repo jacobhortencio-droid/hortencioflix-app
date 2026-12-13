@@ -546,3 +546,8 @@ HF-10-05/06/09, HF-11-01/03/08/09/14, HF-12-01/02/04/05: palco imersivo, menu de
 ### Cinema — catálogo, navegação editorial e gestão (13/12/2026)
 
 HF-11-03/05/06/08/09/13/14, HF-12-02/03/05: navegação de secções Android, estados de episódios, cartões de fontes, Biblioteca com contexto de perfil e progresso, Pesquisa e Definições Android/Roku. Smoke ampliado. Estados principais permanecem PARCIAL até CI e validação visual/física. A base d2de182 passou o job Roku (incluindo Xtream) e sideload.
+
+
+### Cinema — responsividade, Guia TV e emparelhamento (13/12/2026)
+
+HF-11-01/07/09/11/12/13/14, HF-03-09/10/11, HF-12-01/02/06: Home com controlos antes da sinopse, destaque antes dos atalhos, composição compacta em paisagem, barra de navegação específica; EPG sem blocos sobrepostos e marcação temporal; ligação Roku guiada sem código exposto na lista geral. Testes Kotlin de geometria/layout e smoke de ação real ampliados. Os estados permanecem PARCIAL/A-VALIDAR até CI integral, capturas e ensaios físicos. As falhas mobile anteriores estão documentadas, não omitidas.

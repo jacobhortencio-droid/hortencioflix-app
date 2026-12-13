@@ -60,7 +60,7 @@ sub render_x()
         m.actions.Push("profile")
         items.Push("Configurar pelo telemóvel (código QR)")
         m.actions.Push("phone")
-        items.Push("Sincronizar com a app Android: código " + cfgRead("syncCode", "—"))
+        items.Push("Sincronizar com a app Android · ver código e instruções")
         m.actions.Push("syncInfo")
         if stremioLinked()
             email = cfgRead("stremioEmail", "")
@@ -342,7 +342,7 @@ sub onSelected_x()
     else if action = "profile"
         openProfileMenu()
     else if action = "syncInfo"
-        showMessage("Sincronizar com a app Android", "Na app Android: Definições › Atualizações › Roku. Indica o IP " + localIp() + " e o código " + cfgRead("syncCode", "") + "." + Chr(10) + Chr(10) + "O progresso («Continuar a ver»), os episódios vistos, as listas IPTV e os favoritos passam a ser iguais nos dois aparelhos sempre que abres a app Android ou acabas de ver algo. A Hortêncioflix tem de estar aberta na Roku.")
+        showMessage("Ligar a Roku à app Android", "1. Mantém a Hortêncioflix aberta nesta Roku e usa a mesma rede local." + Chr(10) + Chr(10) + "2. Android: Definições › Roku e sincronização › Ligar a Roku." + Chr(10) + Chr(10) + "3. Endereço: " + localIp() + " · Código: " + cfgRead("syncCode", "") + Chr(10) + Chr(10) + "4. Testa a ligação e escolhe Sincronizar. O código só deve ser partilhado com os teus dispositivos.")
     else if action = "phone"
         m.top.action = "phone"
     else if action = "diag"

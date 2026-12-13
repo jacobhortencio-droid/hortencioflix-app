@@ -58,7 +58,7 @@
             android:paddingEnd="16dp"
             android:paddingBottom="10dp">
 
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            <TextView android:id="@+id/hero_kicker" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:fontFamily="@font/hf_display" android:letterSpacing="0.10"
                 android:text="@string/cinema_featured" android:textColor="@color/cinema_muted" android:textSize="10sp" />
 
@@ -83,18 +83,6 @@
                 android:textColor="#FFF5EC"
                 android:textSize="32sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/hero_desc"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:ellipsize="end"
-                android:fontFamily="@font/hf_body"
-                android:lineSpacingExtra="2dp"
-                android:maxLines="3"
-                android:textColor="#B8C5D3"
-                android:textSize="14sp" />
 
             <LinearLayout
                 android:id="@+id/hero_controls"
@@ -162,6 +150,18 @@
                         android:tint="@color/cinema_amber" />
                 </LinearLayout>
             </LinearLayout>
+            <TextView
+                android:id="@+id/hero_desc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/hf_body"
+                android:lineSpacingExtra="2dp"
+                android:maxLines="3"
+                android:textColor="#B8C5D3"
+                android:textSize="14sp" />
+
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

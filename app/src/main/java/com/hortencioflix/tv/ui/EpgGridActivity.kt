@@ -2,7 +2,6 @@ package com.hortencioflix.tv.ui
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -56,7 +55,9 @@ class EpgGridActivity : BaseActivity() {
     private lateinit var ruler: LinearLayout
     private val adapter = RowsAdapter()
     private var timelineWidth = 0
-    private val chanWidth by lazy { dp(if (isTv) 170 else 110) }
+    private val chanWidth by lazy { dp(if (isTv) 188 else 138) }
+    private val cinemaAmber by lazy { androidx.core.content.ContextCompat.getColor(this, R.color.cinema_amber) }
+    private val cinemaNight by lazy { androidx.core.content.ContextCompat.getColor(this, R.color.cinema_night) }
     private val isTv by lazy { packageManager.hasSystemFeature("android.software.leanback") }
     private var focusRow = -1
     private var focusEdge = 0   // -1 = primeiro bloco, 1 = último
@@ -69,7 +70,7 @@ class EpgGridActivity : BaseActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(themeColor(R.attr.hfBg))
-            setPadding(dp(16), dp(14), dp(16), dp(8))
+            setPadding(dp(if (isTv) 36 else 16), dp(12), dp(if (isTv) 36 else 16), dp(8))
         }
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -77,11 +78,11 @@ class EpgGridActivity : BaseActivity() {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(themeColor(R.attr.hfPanel2), themeColor(R.attr.hfPanel)),
-            ).apply { cornerRadius = dp(14).toFloat() }
+            ).apply { cornerRadius = dp(16).toFloat(); setStroke(dp(1), themeColor(R.attr.hfStroke)) }
         }
         head.addView(TextView(this).apply {
             setText(R.string.epg_title)
-            textSize = if (isTv) 27f else 23f
+            textSize = if (isTv) 30f else 25f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(themeColor(R.attr.hfText))
             androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
@@ -93,6 +94,7 @@ class EpgGridActivity : BaseActivity() {
             ellipsize = TextUtils.TruncateAt.END
         }
         head.addView(label)
+        label.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         programmeTitle = TextView(this).apply {
             setText(R.string.epg_choose_channel)
             textSize = 21f
@@ -111,12 +113,19 @@ class EpgGridActivity : BaseActivity() {
             head.addView(programmeTitle)
             head.addView(programmeTime)
         }
+        if (isTv) head.addView(TextView(this).apply {
+            setText(R.string.epg_legend)
+            textSize = 12f
+            setTextColor(themeColor(R.attr.hfMuted))
+        })
         root.addView(head)
 
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6), 0, dp(4)) }
         fun btn(title: Int, action: () -> Unit) = TextView(this, null, 0, R.style.HfButton).apply {
             setText(title)
             minHeight = dp(48)
+            setBackgroundResource(R.drawable.cinema_channel)
+            if (!allowsEditorialMotion()) stateListAnimator = null
             isFocusable = true
             setOnClickListener { action() }
         }
@@ -132,13 +141,14 @@ class EpgGridActivity : BaseActivity() {
             addView(actions)
         })
 
-        ruler = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(chanWidth, dp(8), 0, dp(4)) }
+        ruler = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(6)) }
         root.addView(ruler)
 
         list = RecyclerView(this)
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
         list.itemAnimator = null
+        list.clipToPadding = false
         root.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
 
@@ -207,11 +217,18 @@ class EpgGridActivity : BaseActivity() {
             label.text = getString(R.string.epg_window_time, f.format(Date(winStart)), h.format(Date(winStart + windowMs)))
         }
         ruler.removeAllViews()
+        ruler.addView(TextView(this).apply {
+            setText(R.string.epg_channel_heading)
+            setTypeface(typeface, Typeface.BOLD)
+            textSize = 12f
+            setTextColor(themeColor(R.attr.hfText))
+            setPadding(dp(8), 0, 0, 0)
+        }, LinearLayout.LayoutParams(chanWidth, ViewGroup.LayoutParams.WRAP_CONTENT))
         if (timelineWidth > 0) for (i in 0 until 6) {
             ruler.addView(TextView(this).apply {
                 text = h.format(Date(winStart + i * 1_800_000L)); textSize = 12f
                 setTextColor(this@EpgGridActivity.themeColor(R.attr.hfMuted))
-            }, LinearLayout.LayoutParams(timelineWidth / 6, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }, LinearLayout.LayoutParams(timelineWidth * (i + 1) / 6 - timelineWidth * i / 6, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         if (rows.isNotEmpty()) adapter.notifyItemRangeChanged(0, rows.size)
         if (focusRow >= 0) list.post {
@@ -301,10 +318,11 @@ class EpgGridActivity : BaseActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
             val ctx = parent.context
-            val box = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (isTv) 58 else 52)) }
+            val box = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (isTv) 70 else 60)) }
             val name = TextView(ctx).apply {
-                textSize = 13f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER_VERTICAL
-                setTextColor(ctx.themeColor(R.attr.hfText)); setPadding(dp(4), 0, dp(8), 0)
+                textSize = if (isTv) 15f else 13f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER_VERTICAL
+                setTextColor(ctx.themeColor(R.attr.hfText)); setPadding(dp(8), 0, dp(12), 0)
+                setTypeface(typeface, Typeface.BOLD)
             }
             box.addView(name, LinearLayout.LayoutParams(chanWidth, ViewGroup.LayoutParams.MATCH_PARENT))
             val tl = FrameLayout(ctx)
@@ -319,25 +337,26 @@ class EpgGridActivity : BaseActivity() {
             val w = timelineWidth.takeIf { it > 0 } ?: return
             val now = System.currentTimeMillis()
             val end = winStart + windowMs
-            val progs = Epg.between(ch, winStart, end)
-            if (progs.isEmpty()) {
-                h.timeline.addView(block(position, null, "Sem guia — OK para ver o canal", false, true, true), FrameLayout.LayoutParams(w - dp(4), ViewGroup.LayoutParams.MATCH_PARENT).apply { setMargins(0, dp(3), 0, dp(3)) })
-                return
+            val blocks = EpgGridGeometry.blocks(Epg.between(ch, winStart, end), winStart, end, w, dp(3))
+            if (blocks.isEmpty()) {
+                h.timeline.addView(block(position, null, getString(R.string.epg_no_schedule), false, true, true),
+                    FrameLayout.LayoutParams(w.coerceAtLeast(1), ViewGroup.LayoutParams.MATCH_PARENT).apply { setMargins(0, dp(3), 0, dp(3)) })
+            } else {
+                blocks.forEachIndexed { i, geometry ->
+                    val p = geometry.programme
+                    val live = p.start <= now && p.end > now
+                    val v = block(position, p, p.title, live, i == 0, i == blocks.lastIndex)
+                    h.timeline.addView(v, FrameLayout.LayoutParams(geometry.width, ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                        setMargins(geometry.left, dp(3), 0, dp(3))
+                    })
+                }
             }
-            progs.forEachIndexed { i, p ->
-                val s = maxOf(p.start, winStart)
-                val e = minOf(p.end, end)
-                val x = ((s - winStart) * w / windowMs).toInt()
-                val bw = maxOf(dp(6), ((e - s) * w / windowMs).toInt() - dp(3))
-                val live = p.start <= now && p.end > now
-                val v = block(position, p, p.title, live, i == 0, i == progs.size - 1)
-                h.timeline.addView(v, FrameLayout.LayoutParams(bw, ViewGroup.LayoutParams.MATCH_PARENT).apply { setMargins(x, dp(3), 0, dp(3)) })
-            }
-            // Linha do «agora»
-            if (now in winStart until end) {
-                val x = ((now - winStart) * w / windowMs).toInt()
-                h.timeline.addView(View(h.timeline.context).apply { setBackgroundColor(themeColor(R.attr.hfAccent)); isFocusable = false },
-                    FrameLayout.LayoutParams(dp(2), ViewGroup.LayoutParams.MATCH_PARENT).apply { setMargins(x, 0, 0, 0) })
+            EpgGridGeometry.marker(now, winStart, end, w)?.let { x ->
+                h.timeline.addView(View(h.timeline.context).apply {
+                    setBackgroundColor(cinemaAmber)
+                    isFocusable = false
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, FrameLayout.LayoutParams(dp(2).coerceAtMost(w - x), ViewGroup.LayoutParams.MATCH_PARENT).apply { setMargins(x, 0, 0, 0) })
             }
         }
 
@@ -346,21 +365,23 @@ class EpgGridActivity : BaseActivity() {
             val h = SimpleDateFormat("HH:mm", Locale.getDefault())
             return TextView(ctx).apply {
                 text = if (p == null) title else "$title\n${h.format(Date(p.start))}"
-                textSize = 12f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                textSize = if (isTv) 14f else 12f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(8), 0, dp(6), 0)
-                setTextColor(if (live) Color.WHITE else ctx.themeColor(R.attr.hfText))
+                setTextColor(if (live) cinemaNight else ctx.themeColor(R.attr.hfText))
+                if (live) contentDescription = "$title · ${getString(R.string.epg_live_programme)}"
                 isFocusable = true
                 isFocusableInTouchMode = isTv
                 isClickable = true
                 tag = BlockTag(row, first, last)
                 val bg = GradientDrawable().apply {
-                    cornerRadius = dp(6).toFloat()
-                    setColor(if (live) ColorUtilsMix.mix(ctx.themeColor(R.attr.hfPanel2), themeColor(R.attr.hfAccent), 0.35f) else ctx.themeColor(R.attr.hfPanel))
+                    cornerRadius = dp(10).toFloat()
+                    setColor(if (live) cinemaAmber else ctx.themeColor(R.attr.hfPanel))
+                    setStroke(dp(1), if (live) cinemaAmber else ctx.themeColor(R.attr.hfStroke))
                 }
                 background = bg
                 setOnFocusChangeListener { _, has ->
-                    bg.setStroke(if (has) dp(2) else 0, if (has) Color.WHITE else Color.TRANSPARENT)
+                    bg.setStroke(if (has) dp(3) else dp(1), if (has) (if (live) cinemaNight else cinemaAmber) else if (live) cinemaAmber else ctx.themeColor(R.attr.hfStroke))
                     if (has) {
                         focusRow = row
                         if (isTv) {
@@ -377,11 +398,4 @@ class EpgGridActivity : BaseActivity() {
         }
     }
 
-    private object ColorUtilsMix {
-        fun mix(a: Int, b: Int, t: Float): Int = Color.rgb(
-            (Color.red(a) * (1 - t) + Color.red(b) * t).toInt(),
-            (Color.green(a) * (1 - t) + Color.green(b) * t).toInt(),
-            (Color.blue(a) * (1 - t) + Color.blue(b) * t).toInt()
-        )
-    }
 }

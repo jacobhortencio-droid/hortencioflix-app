@@ -78,3 +78,8 @@ Roku: OSD e miniguia usam superfície noite, texto marfim, acento âmbar e marge
 ## Cinema — Detalhes, Pesquisa, Biblioteca e Definições
 
 Android: atalhos para secções existentes da ficha (Sinopse, Episódios, Relacionados), visíveis apenas com conteúdo; fluxo TV preservado. Miniaturas de episódio arredondadas, progresso e seleção sem reduzir o contraste da linha. Cartões de fontes e definições com contorno de foco. Biblioteca mostra perfil e contagens após carregamento e limpa listas ao mudar de perfil. Pesquisa harmoniza filtros e estados de recuperação. Roku: pesquisa com margens e skeleton alinhados, painel de fontes ampliado, progresso percentual e Definições com painel de ajuda. Validar capturas reais, escala tipográfica, D-pad e firmware.
+
+
+## Cinema — layouts de altura limitada
+
+Home: em retrato e paisagem, o destaque antecede os atalhos; os controlos antecedem a sinopse. Em paisagem baixa a composição usa duas colunas quando a largura permite, omite texto secundário e conserva a ação; a barra inferior apresenta ícone e legenda em linha. Escala tipográfica grande força controlos empilhados. EPG Android: blocos de 60/70 dp, contraste âmbar/noite, contornos de foco, geometria sem sobreposições; o marcador corresponde ao instante de atualização. O diálogo de ligação Roku orienta rede, endereço, código e diagnóstico. Validar screenshots de execução; não equivale a aprovação de hardware nem a substituição de recursos gráficos de distribuição.

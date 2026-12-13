@@ -376,3 +376,10 @@ Base `175cef67`: [Platform CI integral](https://github.com/jacobhortencio-droid/
 ## Cinema — catálogo e gestão
 
 Base d2de182: job Roku e sideload aprovados. Novos ensaios smoke Android verificam contexto do perfil e salto para Sinopse com captura. Não representam testes executados neste lote. Validar HEAD, capturas mobile/TV, acessibilidade e Roku física.
+
+
+## Cinema — evidências e regressões de responsividade
+
+- `d2de182`, run 49171794686: compilação/lint/testes JVM e Roku aprovados; mobile falhou em paisagem no CTA `hero_details`.
+- `2a65854`, run 49172547995: Android JVM/lint/build e Roku aprovados; mobile falhou após `hero_next`; TV em execução à consulta. Sideload 49172547950 aprovado.
+- Novo lote: código de `CinemaHeroLayout.kt` e `EpgGridGeometry.kt` copiado para ambiente Kotlin standalone; hashes Git verificados (204117b4fa9e96b25dd410dba11d2d803fb09bc1 e bf4586ccbddb8cf6a3336280e8e0fdd204c6a718). Harness compilado e executado com um modelo Epg.Prog equivalente: 6 cenários dirigidos e 10 000 janelas de programação com seed 1337 aprovados. Não foi Gradle nem teste da UI. JUnit adicional cobre 1000 janelas; smoke exige navegação acionável, ausência de sobreposição do CTA e abertura de Detalhes em paisagem. A execução CI do novo lote e validações de UI/hardware permanecem pendentes.

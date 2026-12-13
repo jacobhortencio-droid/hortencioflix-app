@@ -77,3 +77,8 @@ A corrida Android pertence à coroutine da sessão; as chamadas OkHttp são canc
 ## Navegação editorial Cinema
 
 A ficha Android usa links para conteúdo real com scroll nativo e preferência de movimento. Episódios cancelam prefetch de holders destacados/reciclados. Biblioteca mobile limpa listas ao detetar mudança de perfil e cancela carregamento ao destruir a view. Roku conserva nós SceneGraph e ações existentes. Sem novas dependências ou formato de dados.
+
+
+## Cinema: adaptação e geometria
+
+`CinemaHeroLayout` decide a variante editorial com largura, altura, orientação e escala tipográfica, sem dependência de views. `EpgGridGeometry` recorta intervalos no horizonte de três horas, preserva os tempos originais para reprodução, elimina sobreposições visuais e limita coordenadas à largura. A barra mobile tem recursos `layout-land` e consulta o inset do IME quando disponível. O guia Roku reutiliza descoberta, endereço, código e diagnóstico existentes, sem novo protocolo. Cartazes cancelam carregamentos ao reciclar; animações editoriais respeitam poupança de energia e acessibilidade.

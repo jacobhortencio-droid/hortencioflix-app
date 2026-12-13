@@ -67,3 +67,8 @@ A corrida Android limita candidatos, concorrência e prefixo de manifesto; cance
 ### Cinema — contexto de catálogo
 
 A Biblioteca mobile limpa resultados do perfil anterior ao detetar mudança de perfil e não aplica resposta cujo perfil deixou de corresponder. As autorizações existentes são preservadas. Sem novas permissões ou telemetria. Validar isolamento em execução.
+
+
+### Cinema — emparelhamento
+
+A lista geral da Roku deixa de mostrar o código de sincronização; o diálogo explícito continua a apresentá-lo ao proprietário. O guia Android usa o código guardado apenas para aferir configuração e invoca descoberta/diagnóstico existentes. Não altera autenticação, permissões, assinatura ou distribuição; a segurança do protocolo não é ampliada por esta alteração de apresentação. A validação física permanece pendente.
