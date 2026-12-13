@@ -498,3 +498,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-06-03/05** · O emulador Android 14 aplicou o ajuste WebVTT e SRT e a captura comprova a faixa WebVTT no vídeo. A seleção de áudio e a revisão SRT em reprodução mantêm-se em validação. [Evidência em emulador](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49090212127/artifacts/16666800274)
 
 - **HF-06-06** · O teste Android 14 selecionou inglês no leitor e verificou que a escolha permanece no título, com português como preferência do perfil. A etapa Roku e a validação com vários perfis permanecem abertas. [Capturas e preferências](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49092291822/artifacts/16666999438)
+
+- **HF-11-05/11/13** · `483f321` corrige o corte da ação de reposição do filtro em paisagem e introduz uma disposição própria para telemóvel na horizontal. [Diagnóstico e capturas](docs/VALIDATION.md#pesquisa-android-e-faixas-de-reprodução)

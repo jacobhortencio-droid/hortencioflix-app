@@ -181,3 +181,5 @@ A revalidação de legendas confirmou os ficheiros WebVTT e SRT ajustados e foto
 O ensaio de legendas passou em `49091165402`. Para concluir a aceitação do PR #5, aguardar a revalidação de áudio `49092291822`, que verifica a persistência do inglês no título, a preferência portuguesa do perfil e a faixa selecionada no leitor. A produção continua na 1.9.146.
 
 O menu de áudio e as preferências em `49092291822` confirmaram inglês no título e português no perfil. A execução parou no Histórico de versões por interferência do teclado. O run `49093452982` testa o histórico pela categoria Atualizações em retrato, após a Pesquisa, Biblioteca e gravação.
+
+A Pesquisa mobile revelou um botão de recuperação cortado em paisagem. A revisão `483f321` dá um painel próprio aos resultados, e o teste exige que «Ver tudo» fique visível. O HEAD de validação do PR #5 está em `7676390`, run `49094666793`.

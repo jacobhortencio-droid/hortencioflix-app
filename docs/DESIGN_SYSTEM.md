@@ -48,3 +48,5 @@ Nos Detalhes mobile, um painel opaco sustenta o título e a ação principal. A 
 O painel de pesquisa Android usa fundo vinho, texto marfim e ações âmbar. Em mobile, o painel e os filtros ficam acima dos resultados. Em Android TV, o comando percorre uma coluna lateral com campo e filtros, deixando a grelha visível ao lado. A contagem fica acima da grelha e o painel de recuperação apresenta uma ação para limpar, repor o filtro ou repetir. O movimento dos resultados segue as preferências Android.
 
 Na Roku, o painel de resultados mostra a contagem junto ao título. A seta esquerda recua entre os cartazes e regressa ao teclado na primeira posição. Os recentes também dão acesso direto aos resultados pela seta direita.
+
+A Pesquisa mobile em paisagem usa uma composição própria com campo e filtros à esquerda. A grelha e as ações de recuperação ocupam o painel direito. Os painéis podem deslocar conteúdo quando o teclado ou o tamanho de letra reduzem o espaço disponível.
