@@ -14,6 +14,7 @@ import java.security.MessageDigest
 /** Compact VOD metadata only. No complete HTTP body or JSON tree is retained. */
 internal object XtreamCatalog {
     private const val TTL = 20 * 60 * 1000L
+    private const val OFFLINE_TTL = 7 * 24 * 60 * 60 * 1000L
     private const val MAX_BODY = 96L * 1024 * 1024
     private const val MAX_CACHE = 64L * 1024 * 1024
     private const val MAX_FILE = 24L * 1024 * 1024
@@ -31,26 +32,23 @@ internal object XtreamCatalog {
         val dir = File(Prefs.app.cacheDir, "xtream-catalog-v1")
         val file = File(dir, "$digest.json")
         return synchronized(locks[(digest.hashCode() and Int.MAX_VALUE) % locks.size]) {
-            if (!force) {
-                val cached = synchronized(diskLock) {
-                    val age = System.currentTimeMillis() - file.lastModified()
-                    if (file.isFile && file.length() in 1..MAX_FILE && age in 0..TTL) {
-                        try {
-                            file.inputStream().use { parse(it, movie, cached = true) }
-                        } catch (_: Exception) {
-                            file.delete()
-                            null
-                        }
-                    } else null
-                }
-                if (cached != null) return@synchronized cached
-            }
+            if (!force) readCache(file, movie, TTL)?.let { return@synchronized it }
             val request = Request.Builder().url(url).header("User-Agent", Http.UA).build()
-            // OkHttp negotiates gzip automatically; the bound applies after decompression.
-            val items = Http.client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("Xtream HTTP ${response.code}")
-                val body = response.body ?: throw IOException("Empty Xtream response")
-                body.byteStream().use { parse(it, movie, cached = false) }
+            // Only connection/transfer failures and temporary server errors may use stale data.
+            // Authentication and other permanent HTTP errors must remain visible.
+            val items = try {
+                Http.client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        if (response.code == 408 || response.code == 429 || response.code in 500..599)
+                            throw IOException("Xtream temporarily unavailable")
+                        throw PermanentHttpFailure(response.code)
+                    }
+                    val body = response.body ?: throw IOException("Empty Xtream response")
+                    body.byteStream().use { parse(it, movie, cached = false) }
+                }
+            } catch (failure: IOException) {
+                if (Thread.currentThread().isInterrupted || force) throw failure
+                return@synchronized readCache(file, movie, OFFLINE_TTL) ?: throw failure
             }
             synchronized(diskLock) {
                 try {
@@ -84,6 +82,19 @@ internal object XtreamCatalog {
                 }
             }
             items
+        }
+    }
+
+    private class PermanentHttpFailure(code: Int) : IllegalStateException("Xtream HTTP $code")
+
+    private fun readCache(file: File, movie: Boolean, maxAge: Long): List<MetaItem>? = synchronized(diskLock) {
+        val age = System.currentTimeMillis() - file.lastModified()
+        if (!file.isFile || file.length() !in 1..MAX_FILE || age !in 0..maxAge) return@synchronized null
+        try {
+            file.inputStream().use { parse(it, movie, cached = true) }
+        } catch (_: Exception) {
+            file.delete()
+            null
         }
     }
 
