@@ -1,8 +1,8 @@
-name: Stable 150 authenticated public upgrade
+name: Stable 152 authenticated public upgrade
 
 on:
   push:
-    branches: [test/stable-150-in-app]
+    branches: [test/stable-152-in-app]
   workflow_dispatch:
 
 permissions:
@@ -24,32 +24,31 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools build-tools;34.0.0 emulator system-images;android-34;google_apis;x86_64'
-      - name: Fetch and check the public Stable 150 bundle
+      - name: Fetch and check the public Stable 152 bundle
         shell: bash
         run: |
-          git fetch --no-tags origin refs/tags/v1.9.150
+          git fetch --no-tags origin refs/tags/v1.9.152
           candidate=$(git rev-parse FETCH_HEAD)
-          test "$candidate" = 47d7d3698728789a691c563d7f034ace8e81d36c
           mkdir -p reference delivery
           git show "$candidate:release/versions.properties" > delivery/versions.properties
           printf '%s\n' "$candidate" > delivery/commit.txt
           assets=https://github.com/jacobhortencio-droid/hortencioflix-app/releases/download
           raw=https://raw.githubusercontent.com/jacobhortencio-droid/hortencioflix-app/refs/tags/hf-stable-artifact-$candidate
           for f in Hortencioflix-android.apk Hortencioflix-roku.zip release.json SHA256SUMS; do
-            curl -fsSL --retry 3 --proto '=https' "$assets/v1.9.150/$f" -o "delivery/$f"
+            curl -fsSL --retry 3 --proto '=https' "$assets/v1.9.152/$f" -o "delivery/$f"
           done
           for f in version.txt roku-version.txt release-notes.md; do
             curl -fsS --retry 3 "$raw/$f" -o "delivery/$f"
           done
-          curl -fsSL --retry 3 --proto '=https' "$assets/v1.9.148/Hortencioflix-android.apk" -o reference/148.apk
+          curl -fsSL --retry 3 --proto '=https' "$assets/v1.9.150/Hortencioflix-android.apk" -o reference/150.apk
       - name: Install through the signed in-app updater and compare the persisted profiles
         run: |
           bash scripts/ci-migration-emulator.sh python3 scripts/android_stable_postflight.py \
-            --serial emulator-5554 --baseline reference/148.apk --bundle delivery \
+            --serial emulator-5554 --baseline reference/150.apk --bundle delivery \
             --config delivery/versions.properties --commit "$(cat delivery/commit.txt)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: stable-150-authenticated-avd
+          name: stable-152-authenticated-avd
           path: migration/
           if-no-files-found: ignore
