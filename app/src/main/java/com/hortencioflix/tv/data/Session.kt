@@ -11,6 +11,8 @@ object Session {
     var channels: List<Channel> = emptyList()
     var channelIndex: Int = 0
     var live: Boolean = false
+    var archivedProgramme: Boolean = false
+        private set
     /** Outras versões do mesmo canal (HD, SD, cópias): endereço do canal → endereços por ordem de preferência. */
     var liveVariants: Map<String, List<String>> = emptyMap()
     var startAt: Long = 0
@@ -34,10 +36,18 @@ object Session {
         this.channels = emptyList()
         this.directStream = null
         this.pending = false
+        this.archivedProgramme = false
+    }
+
+    fun archive(meta: MetaItem, stream: StreamItem) {
+        vod(meta, meta.id, listOf(stream), 0, emptyList(), emptyList(), 0)
+        autoPick = false
+        archivedProgramme = true
     }
 
     fun live(channels: List<Channel>, index: Int) {
         this.channels = channels; this.channelIndex = index; this.live = true; this.pending = false
+        this.archivedProgramme = false
         this.liveVariants = emptyMap()
         this.meta = null; this.streams = emptyList(); this.subtitles = emptyList(); this.episodes = emptyList(); this.startAt = 0
     }

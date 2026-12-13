@@ -11,4 +11,9 @@
     <string name="epg_no_programmes">Programação indisponível</string>
     <string name="epg_window_time">%1$s – %2$s</string>
     <string name="epg_programme_time">%1$s · %2$s – %3$s</string>
+    <string name="epg_watch_recording">Ver gravação</string>
+    <string name="epg_watch_live">Ver o canal agora</string>
+    <string name="epg_recording_expired">A janela de acesso a esta gravação terminou.</string>
+    <string name="epg_recording_unavailable">Gravação indisponível</string>
+    <string name="epg_recording_unavailable_message">O fornecedor não disponibilizou esta gravação. Volta ao guia para escolher outro programa ou ver a emissão em direto.</string>
 </resources>

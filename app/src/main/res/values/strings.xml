@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_link_qr">Código QR da página de ligação</string>
     <string name="app_name">Hortêncioflix</string>
     <string name="sc_live">TV ao vivo</string>
     <string name="sc_live_long">Abrir a TV ao vivo</string>
@@ -31,4 +32,25 @@
     <string name="tv_home_torbox">TorBox</string>
     <string name="tv_home_settings">Definições</string>
     <string name="tv_home_reload">Atualizar</string>
+    <string name="library_title">Biblioteca</string>
+    <string name="library_all">Tudo</string>
+    <string name="library_movies">Filmes</string>
+    <string name="library_series">Séries</string>
+    <string name="library_in_progress">Em curso</string>
+    <string name="library_sort_az">↕ A–Z</string>
+    <string name="library_sort_recent">↕ Recentes</string>
+    <string name="library_continue">Continuar a ver</string>
+    <string name="library_saved">Guardados no Stremio (%1$d)</string>
+    <string name="library_loading">A abrir a biblioteca</string>
+    <string name="library_loading_body">A carregar os títulos guardados e o teu progresso.</string>
+    <string name="library_error">Biblioteca indisponível</string>
+    <string name="library_error_body">Tenta voltar a carregar os títulos.</string>
+    <string name="library_filtered">Sem títulos neste filtro</string>
+    <string name="library_filtered_body">Podes procurar noutra categoria ou voltar à biblioteca completa.</string>
+    <string name="library_show_all">Ver tudo</string>
+    <string name="library_disconnected">Liga a tua conta Stremio</string>
+    <string name="library_disconnected_body">Acede aos títulos guardados a partir das Definições.</string>
+    <string name="library_settings">Abrir definições</string>
+    <string name="library_empty">A biblioteca está vazia</string>
+    <string name="library_empty_body">Guarda um filme ou uma série a partir dos Detalhes.</string>
 </resources>

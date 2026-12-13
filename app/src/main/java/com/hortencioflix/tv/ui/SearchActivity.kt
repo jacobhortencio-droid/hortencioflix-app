@@ -9,7 +9,8 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
-import androidx.fragment.app.FragmentActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -29,34 +30,56 @@ class SearchActivity : BaseActivity() {
     private lateinit var query: EditText
     private lateinit var status: TextView
     private lateinit var progress: View
+    private lateinit var emptyPanel: View
+    private lateinit var emptyTitle: TextView
+    private lateinit var emptyBody: TextView
+    private lateinit var emptyAction: TextView
     private lateinit var adapter: MetaGridAdapter
     private var job: Job? = null
     private var results: List<MetaItem> = emptyList()
     private var popular: List<MetaItem> = emptyList()
     private var filter = "all"
     private var lastQuery = ""
+    private var loading = false
+    private var failed = false
     private var cellWidth = 0
     private lateinit var chips: Map<String, TextView>
     private lateinit var grid: RecyclerView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_search)
+        val tv = MobileNav.isTv(this)
+        setContentView(if (tv) R.layout.activity_search_tv else R.layout.activity_search)
         query = findViewById(R.id.query)
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
-        val clear = findViewById<TextView>(R.id.clear)
+        emptyPanel = findViewById(R.id.search_empty)
+        emptyTitle = findViewById(R.id.search_empty_title)
+        emptyBody = findViewById(R.id.search_empty_body)
+        emptyAction = findViewById(R.id.search_empty_action)
+        val clear = findViewById<View>(R.id.clear)
+        ViewCompat.setAccessibilityHeading(findViewById(R.id.search_heading), true)
+        ViewCompat.setAccessibilityHeading(emptyTitle, true)
+        filter = savedInstanceState?.getString("searchFilter") ?: "all"
 
         grid = findViewById(R.id.grid)
-        val dm = resources.displayMetrics
-        val avail = dm.widthPixels - dp(24)
-        val span = maxOf(3, avail / dp(((if (dm.widthPixels > dm.heightPixels) 140 else 120) * Prefs.posterScale()).toInt()))
-        cellWidth = avail / span
-        adapter = MetaGridAdapter({ cellWidth }, { open(it) }, null, { q -> query.setText(q); query.setSelection(q.length); run(q, true) })
-        val lm = GridLayoutManager(this, span)
-        lm.spanSizeLookup = adapter.spanLookup(span)
+        cellWidth = dp(120)
+        adapter = MetaGridAdapter({ cellWidth }, { open(it) }, null, { q -> query.setText(q); query.setSelection(q.length); submit(q) })
+        val lm = GridLayoutManager(this, 3)
+        lm.spanSizeLookup = adapter.spanLookup(lm.spanCount)
         grid.layoutManager = lm
         grid.adapter = adapter
+        grid.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft && right > left) {
+                val available = right - left - grid.paddingStart - grid.paddingEnd
+                val target = dp(((if (tv) 126 else 120) * Prefs.posterScale()).toInt())
+                val span = (available / target).coerceAtLeast(2)
+                cellWidth = (available / span).coerceAtLeast(1)
+                lm.spanCount = span
+                lm.spanSizeLookup = adapter.spanLookup(span)
+                grid.post { adapter.notifyItemRangeChanged(0, adapter.itemCount) }
+            }
+        }
         grid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING) (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(query.windowToken, 0)
@@ -79,12 +102,17 @@ class SearchActivity : BaseActivity() {
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE ||
                 (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
             ) {
-                run(query.text.toString().trim(), true)
+                submit(query.text.toString().trim())
                 (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(query.windowToken, 0)
                 true
             } else false
         }
-        clear.setOnClickListener { query.setText("") }
+        clear.setOnClickListener { query.setText(""); query.requestFocus() }
+        query.isSaveEnabled = false
+        savedInstanceState?.getString("searchText")?.let { text ->
+            query.setText(text)
+            query.setSelection(text.length)
+        }
 
         lifecycleScope.launch {
             popular = withContext(Dispatchers.IO) {
@@ -95,13 +123,19 @@ class SearchActivity : BaseActivity() {
                 for (i in 0 until maxOf(a.size, b.size)) { a.getOrNull(i)?.let { mixed.add(it) }; b.getOrNull(i)?.let { mixed.add(it) } }
                 mixed.distinctBy { it.id }.take(30)
             }
-            render()
+            if (lastQuery.isEmpty()) render()
         }
         render()
         MobileNav.attach(this, "search")
         // Na TV o cursor começa na caixa de pesquisa; no telemóvel o teclado só abre quando tocas nela
         // (antes tapava logo metade das sugestões).
-        if (MobileNav.isTv(this)) query.requestFocus()
+        if (tv) query.requestFocus()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("searchText", query.text.toString())
+        outState.putString("searchFilter", filter)
+        super.onSaveInstanceState(outState)
     }
 
     @Deprecated("Deprecated in Java")
@@ -119,49 +153,51 @@ class SearchActivity : BaseActivity() {
 
     private fun schedule(q: String) {
         job?.cancel()
-        if (q.length < 2) {
-            lastQuery = ""
-            results = emptyList()
-            progress.visibility = View.GONE
-            render()
-            return
-        }
-        job = lifecycleScope.launch {
-            delay(600)
-            search(q)
-        }
+        lastQuery = q
+        results = emptyList()
+        failed = false
+        loading = q.length >= 2
+        render()
+        if (loading) job = lifecycleScope.launch { delay(600); search(q) }
     }
 
-    private fun run(q: String, remember: Boolean) {
+    private fun submit(q: String) {
         if (q.length < 2) return
-        if (remember) Prefs.addRecentSearch(q)
+        Prefs.addRecentSearch(q)
         job?.cancel()
         job = lifecycleScope.launch { search(q) }
     }
 
     private suspend fun search(q: String) {
-        if (lastQuery != q) results = emptyList()
-        lastQuery = q
-        progress.visibility = View.VISIBLE
+        if (lastQuery != q) return
+        loading = true
+        failed = false
+        results = emptyList()
         render()
-        results = try {
+        val items = try {
             Addons.searchMerged(q)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            emptyList()
+            null
         }
-        progress.visibility = View.GONE
+        if (lastQuery != q) return
+        results = items.orEmpty()
+        failed = items == null
+        loading = false
         render()
-        grid.animateIn()
+        if (results.isNotEmpty() && allowsEditorialMotion()) grid.animateIn()
     }
 
     private fun render() {
         for ((k, v) in chips) v.isSelected = k == filter
+        emptyPanel.isVisible = false
+        progress.isVisible = loading
         val e = ArrayList<Any>()
         fun pass(m: MetaItem) = filter == "all" || m.type == filter
-        if (lastQuery.isEmpty()) {
-            status.visibility = View.GONE
+        status.isVisible = lastQuery.isNotEmpty()
+        if (lastQuery.length < 2) {
+            status.setText(R.string.search_short)
             val rec = Prefs.recentSearches()
             if (rec.isNotEmpty()) {
                 e.add(HeaderAction("Pesquisas recentes", "Limpar") { Prefs.clearRecentSearches(); render() })
@@ -171,14 +207,31 @@ class SearchActivity : BaseActivity() {
             if (pop.isNotEmpty()) { e.add(getString(R.string.availability_search_popular)); e.addAll(pop) }
         } else {
             val list = results.filter { pass(it) }
-            status.visibility = if (progress.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            status.text = if (list.isEmpty()) {
-                "Sem resultados para «$lastQuery». Tenta outro título ou o nome original."
-            } else {
-                resources.getQuantityString(R.plurals.availability_search_discovery_results, list.size, list.size, lastQuery)
+            when {
+                loading -> status.text = getString(R.string.search_loading, lastQuery)
+                list.isNotEmpty() -> status.text = resources.getQuantityString(R.plurals.availability_search_discovery_results, list.size, list.size, lastQuery)
+                failed -> showEmpty(getString(R.string.search_retry_title), R.string.search_retry_body, R.string.home_retry) { submit(lastQuery) }
+                results.isNotEmpty() -> showEmpty(getString(R.string.search_filtered_title), R.string.search_filtered_body, R.string.library_show_all) {
+                    filter = "all"
+                    render()
+                    if (MobileNav.isTv(this)) chips.getValue("all").requestFocus()
+                }
+                else -> showEmpty(getString(R.string.search_empty_title, lastQuery), R.string.search_empty_body, R.string.search_clear) {
+                    query.setText("")
+                    query.requestFocus()
+                }
             }
             e.addAll(list)
         }
         adapter.entries = e
+    }
+
+    private fun showEmpty(title: String, body: Int, action: Int, onAction: () -> Unit) {
+        status.isVisible = false
+        emptyTitle.text = title
+        emptyBody.setText(body)
+        emptyAction.setText(action)
+        emptyAction.setOnClickListener { onAction() }
+        emptyPanel.isVisible = true
     }
 }

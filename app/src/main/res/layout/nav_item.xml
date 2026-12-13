@@ -12,6 +12,8 @@
 
     <ImageView
         android:id="@+id/nav_icon"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:duplicateParentState="true"
@@ -26,5 +28,5 @@
         android:textColor="@color/nav_tint"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textSize="10sp" />
+        android:textSize="11sp" />
 </LinearLayout>

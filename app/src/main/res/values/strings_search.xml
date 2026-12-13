@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_heading">Pesquisa</string>
+    <string name="search_hint">Filmes, séries…</string>
+    <string name="search_clear">Limpar pesquisa</string>
+    <string name="search_loading">A pesquisar «%1$s»…</string>
+    <string name="search_short">Introduz pelo menos dois caracteres.</string>
+    <string name="search_empty_title">Sem resultados para «%1$s»</string>
+    <string name="search_empty_body">Tenta outro título ou o nome original.</string>
+    <string name="search_filtered_title">Sem títulos neste filtro</string>
+    <string name="search_filtered_body">Há resultados noutras categorias.</string>
+    <string name="search_retry_title">Pesquisa indisponível</string>
+    <string name="search_retry_body">Tenta de novo para voltar a consultar as fontes.</string>
+</resources>

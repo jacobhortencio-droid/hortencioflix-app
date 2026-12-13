@@ -106,6 +106,8 @@ data class ChipsRow(val items: List<String>)
 /** Cabeçalho com uma ação à direita (ex.: «Pesquisas recentes» · «Limpar»). */
 class HeaderAction(val title: String, val action: String, val onAction: () -> Unit)
 
+private class LibraryMessage(val title: Int, val message: Int, val action: Int = 0, val onAction: () -> Unit = {})
+
 /** Grelha de cartazes com cabeçalhos (String), cartazes (MetaItem) e etiquetas (ChipsRow). */
 class MetaGridAdapter(
     private val cellWidth: () -> Int,
@@ -120,7 +122,13 @@ class MetaGridAdapter(
         override fun getSpanSize(position: Int) = if (entries.getOrNull(position) is MetaItem) 1 else span
     }
 
-    override fun getItemViewType(position: Int) = when (entries[position]) { is String -> 0; is ChipsRow -> 2; is HeaderAction -> 3; else -> 1 }
+    override fun getItemViewType(position: Int) = when (entries[position]) {
+        is String -> 0
+        is ChipsRow -> 2
+        is HeaderAction -> 3
+        is LibraryMessage -> 4
+        else -> 1
+    }
     override fun getItemCount() = entries.size
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -165,6 +173,7 @@ class MetaGridAdapter(
                 row.addView(act, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 object : RecyclerView.ViewHolder(row) {}
             }
+            4 -> object : RecyclerView.ViewHolder(LayoutInflater.from(ctx).inflate(R.layout.item_library_message, parent, false)) {}
             else -> PosterVH(LayoutInflater.from(ctx).inflate(R.layout.item_poster, parent, false))
         }
     }
@@ -188,6 +197,18 @@ class MetaGridAdapter(
                 val rv = holder.itemView as RecyclerView
                 rv.chipStyle()
                 rv.adapter = RowAdapter(e.items.map { Row(it) }, chip = true, onClick = { _, r -> onChip?.invoke(r.title) })
+            }
+            is LibraryMessage -> {
+                holder.itemView.findViewById<TextView>(R.id.library_message_title).apply {
+                    setText(e.title)
+                    androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
+                }
+                holder.itemView.findViewById<TextView>(R.id.library_message_body).setText(e.message)
+                holder.itemView.findViewById<Button>(R.id.library_message_action).apply {
+                    visibility = if (e.action == 0) View.GONE else View.VISIBLE
+                    if (e.action != 0) setText(e.action)
+                    setOnClickListener { e.onAction() }
+                }
             }
             is MetaItem -> (holder as PosterVH).bind(e, cellWidth(), onClick, onLong)
         }
@@ -722,46 +743,52 @@ class MobileHomeFragment : Fragment() {
 // ---------------- Biblioteca (telemóvel) ----------------
 
 class LibraryFragment : Fragment() {
+    private enum class Filter(val label: Int) {
+        ALL(R.string.library_all),
+        MOVIES(R.string.library_movies),
+        SERIES(R.string.library_series),
+        IN_PROGRESS(R.string.library_in_progress);
+
+        fun matches(item: MetaItem): Boolean = when (this) {
+            MOVIES -> item.type == "movie"
+            SERIES -> item.type == "series"
+            else -> true
+        }
+    }
+
     private lateinit var grid: RecyclerView
-    private lateinit var empty: TextView
     private lateinit var adapter: MetaGridAdapter
-    private var cellWidth = 0
     private var contIds: Set<String> = emptySet()
-    private var filter = "Tudo"
+    private var filter = Filter.ALL
     private var sortAz = false
     private var cont: List<MetaItem> = emptyList()
     private var lib: List<MetaItem> = emptyList()
+    private var reloadJob: Job? = null
+    private var loaded = false
+    private var failed = false
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val ctx = requireContext()
-        val root = FrameLayout(ctx)
-        grid = RecyclerView(ctx)
-        grid.clipToPadding = false
-        grid.setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(12), ctx.dp(16))
-        root.addView(grid, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        empty = TextView(ctx)
-        empty.setTextColor(ctx.themeColor(R.attr.hfMuted))
-        empty.textSize = 15f
-        empty.setPadding(ctx.dp(32), 0, ctx.dp(32), 0)
-        empty.gravity = android.view.Gravity.CENTER
-        empty.visibility = View.GONE
-        root.addView(empty, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        return root
-    }
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        RecyclerView(requireContext()).apply {
+            id = R.id.library_grid
+            clipToPadding = false
+            setPadding(context.dp(16), context.dp(8), context.dp(16), context.dp(16))
+        }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val ctx = requireContext()
-        val dm = resources.displayMetrics
-        val avail = dm.widthPixels - ctx.dp(24)
-        val span = maxOf(3, avail / ctx.dp((120 * com.hortencioflix.tv.data.Prefs.posterScale()).toInt()))
-        cellWidth = avail / span
-        adapter = MetaGridAdapter({ cellWidth }, { m -> openMeta(m, play = m.id in contIds && resumeOnTap()) }, { m ->
+        grid = view as RecyclerView
+        val ctx = view.context
+        val available = resources.displayMetrics.widthPixels - ctx.dp(32)
+        val span = (available / ctx.dp((120 * Prefs.posterScale()).toInt())).coerceAtLeast(2)
+        adapter = MetaGridAdapter({ available / span }, { m ->
+            openMeta(m, play = m.id in contIds && resumeOnTap())
+        }, { m ->
             if (m.id in contIds) continueMenu(ctx, m) { reload() }
-        }, { label -> if (label.startsWith("↕")) sortAz = !sortAz else filter = label.removePrefix("● "); render() })
-        val lm = GridLayoutManager(ctx, span)
-        lm.spanSizeLookup = adapter.spanLookup(span)
-        grid.layoutManager = lm
+        }, ::selectChip)
+        grid.layoutManager = GridLayoutManager(ctx, span).apply { spanSizeLookup = adapter.spanLookup(span) }
         grid.adapter = adapter
+        filter = Filter.values().firstOrNull { it.name == Prefs.str("libraryFilter") } ?: Filter.ALL
+        sortAz = Prefs.str("librarySort") == "az"
+        render()
     }
 
     override fun onResume() {
@@ -769,32 +796,70 @@ class LibraryFragment : Fragment() {
         reload()
     }
 
+    private fun selectChip(label: String) {
+        val selection = label.removePrefix("● ")
+        val selectedFilter = Filter.values().firstOrNull { getString(it.label) == selection }
+        if (selectedFilter != null) {
+            filter = selectedFilter
+            Prefs.put("libraryFilter", filter.name)
+        } else {
+            sortAz = !sortAz
+            Prefs.put("librarySort", if (sortAz) "az" else "recent")
+        }
+        render()
+    }
+
     private fun reload() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val r = withContext(Dispatchers.IO) { HomeData.continueItems() to Stremio.libraryItems() }
-            cont = r.first
-            lib = r.second
-            contIds = cont.map { it.id }.toSet()
+        reloadJob?.cancel()
+        reloadJob = viewLifecycleOwner.lifecycleScope.launch {
+            val profile = Prefs.profileId
+            failed = false
             render()
-            if (cont.isEmpty() && lib.isEmpty()) {
-                empty.visibility = View.VISIBLE
-                empty.text = if (Stremio.loggedIn) "📚\n\nAinda não tens nada aqui.\nToca em «+ Biblioteca» num filme ou série para o guardar."
-                else "📚\n\nLiga a conta Stremio em Definições para veres aqui a tua biblioteca e o que estavas a ver."
-            } else empty.visibility = View.GONE
+            try {
+                val result = withContext(Dispatchers.IO) { HomeData.continueItems() to Stremio.libraryItems() }
+                if (profile != Prefs.profileId) return@launch
+                cont = result.first
+                lib = result.second
+                contIds = cont.map { it.id }.toSet()
+                loaded = true
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                failed = true
+            }
+            render()
         }
     }
 
     private fun render() {
-        val tabs = listOf("Tudo", "Filmes", "Séries", "Em curso")
-        fun pass(m: MetaItem) = when (filter) { "Filmes" -> m.type == "movie"; "Séries" -> m.type == "series"; else -> true }
-        val e = ArrayList<Any>()
-        e.add("Biblioteca")
-        e.add(ChipsRow(tabs.map { if (it == filter) "● $it" else it } + (if (sortAz) "↕ A–Z" else "↕ Recentes")))
-        val c = cont.filter { pass(it) }
-        val l0 = if (filter == "Em curso") emptyList() else lib.filter { it.id !in contIds && pass(it) }
-        val l = if (sortAz) l0.sortedBy { it.name.lowercase() } else l0
-        if (c.isNotEmpty()) { e.add("Continuar a ver"); e.addAll(c) }
-        if (l.isNotEmpty()) { e.add("Guardados no Stremio (${l.size})"); e.addAll(l) }
-        adapter.entries = e
+        val entries = ArrayList<Any>()
+        entries.add(getString(R.string.library_title))
+        val chips = Filter.values().map { if (it == filter) "● ${getString(it.label)}" else getString(it.label) }
+        entries.add(ChipsRow(chips + getString(if (sortAz) R.string.library_sort_az else R.string.library_sort_recent)))
+        val continuing = cont.filter(filter::matches)
+        val saved = if (filter == Filter.IN_PROGRESS) emptyList() else lib.filter { it.id !in contIds && filter.matches(it) }
+        val ordered = if (sortAz) saved.sortedBy { it.name.lowercase() } else saved
+        if (continuing.isNotEmpty()) {
+            entries.add(getString(R.string.library_continue))
+            entries.addAll(continuing)
+        }
+        if (ordered.isNotEmpty()) {
+            entries.add(getString(R.string.library_saved, ordered.size))
+            entries.addAll(ordered)
+        }
+        if (continuing.isEmpty() && ordered.isEmpty()) entries.add(emptyMessage())
+        adapter.entries = entries
+    }
+
+    private fun emptyMessage(): LibraryMessage = when {
+        failed -> LibraryMessage(R.string.library_error, R.string.library_error_body, R.string.home_retry, ::reload)
+        !loaded -> LibraryMessage(R.string.library_loading, R.string.library_loading_body)
+        filter != Filter.ALL -> LibraryMessage(R.string.library_filtered, R.string.library_filtered_body, R.string.library_show_all) {
+            selectChip(getString(R.string.library_all))
+        }
+        !Stremio.loggedIn -> LibraryMessage(R.string.library_disconnected, R.string.library_disconnected_body, R.string.library_settings) {
+            activity?.let { MobileNav.go(it, "settings") }
+        }
+        else -> LibraryMessage(R.string.library_empty, R.string.library_empty_body)
     }
 }

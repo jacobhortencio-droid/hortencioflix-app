@@ -188,6 +188,7 @@ jobs:
             adb -e shell input keyevent KEYCODE_DPAD_DOWN
             sleep 2
             adb -e exec-out screencap -p > smoke/home-directional.png
+            python3 scripts/android-catalog-smoke.py --search-only --serial "$(adb -e get-serialno)" --output smoke/search
           fi
           python3 scripts/android-catalog-smoke.py --guide-only --serial "$(adb -e get-serialno)" --output smoke/guide
       - name: Store emulator results
