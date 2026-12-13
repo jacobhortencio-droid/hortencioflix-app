@@ -189,3 +189,5 @@ Os quatro checks do PR #5 passaram e o merge `60015b5` preserva a árvore valida
 A continuação após o PR #5 inclui respostas parciais da Pesquisa em `08c92be`. O ensaio direcionado `49113549042` valida separadamente a combinação de fornecedores saudáveis e HTTP 503. A Stable 148 usa a árvore de `60015b5`.
 
 A Stable 1.9.148 está publicada com o certificado original. A migração assinada e a atualização isolada passaram. A confirmação 146 → 148 pela aplicação e pelo feed público segue no run `49114292683`. [APK](https://github.com/jacobhortencio-droid/hortencioflix-app/releases/download/v1.9.148/Hortencioflix-android.apk)
+
+O ensaio 146 → 148 pelo feed público passou em Android 14 com os dados dos dois perfis preservados. A instalação da 1.9.148 num aparelho físico ainda não foi reportada. [Evidências](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49114292683)
