@@ -1,0 +1,43 @@
+name: Android partial search acceptance
+
+on:
+  push:
+    branches: [test/android-partial-search-in-app]
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    if: github.repository == 'jacobhortencio-droid/hortencioflix-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0 emulator system-images;android-34;google_apis;x86_64'
+      - name: Build the debug APK and verify partial-provider search
+        env:
+          HF_CI_MAVEN_MIRROR: '1'
+        run: |
+          gradle :app:assembleDebug --no-daemon --max-workers=3
+          bash scripts/ci-migration-emulator.sh bash -e -c '
+            adb -s emulator-5554 install -g app/build/outputs/apk/debug/app-debug.apk
+            python3 scripts/android-catalog-smoke.py --search-only --serial emulator-5554 --output migration
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-partial-search-acceptance
+          path: migration/
+          if-no-files-found: ignore
