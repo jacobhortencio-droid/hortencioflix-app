@@ -4,6 +4,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -11,6 +12,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -25,9 +27,21 @@ fun Activity.showSplash() {
         setBackgroundColor(ContextCompat.getColor(context, R.color.hf_brand_ink))
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }
-    val mark = ImageView(this).apply {
-        setImageResource(R.drawable.logo_mark)
+    val left = ImageView(this).apply {
+        setImageResource(R.drawable.logo_mark_left)
         alpha = 0f
+    }
+    val right = ImageView(this).apply {
+        setImageResource(R.drawable.logo_mark_right)
+        alpha = 0f
+    }
+    val isTv = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    val availableHeight = resources.configuration.screenHeightDp
+    val markSize = (if (isTv) 142 else 104).coerceAtMost((availableHeight / 3).coerceAtLeast(64))
+    val mark = FrameLayout(this).apply {
+        clipChildren = false
+        addView(left, FrameLayout.LayoutParams(-1, -1))
+        addView(right, FrameLayout.LayoutParams(-1, -1))
     }
     val beam = View(this).apply {
         setBackgroundColor(ContextCompat.getColor(context, R.color.hf_brand_amber))
@@ -40,11 +54,12 @@ fun Activity.showSplash() {
     val artwork = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        addView(mark, LinearLayout.LayoutParams(dp(96), dp(96)))
-        addView(beam, LinearLayout.LayoutParams(dp(43), dp(1)).apply {
+        clipChildren = false
+        addView(mark, LinearLayout.LayoutParams(dp(markSize), dp(markSize)))
+        addView(beam, LinearLayout.LayoutParams(dp(markSize * 44 / 100), dp(if (isTv) 2 else 1)).apply {
             topMargin = dp(14)
         })
-        addView(word, LinearLayout.LayoutParams(dp(212), dp(42)).apply {
+        addView(word, LinearLayout.LayoutParams(dp(markSize * 22 / 10), dp(markSize * 44 / 100)).apply {
             topMargin = dp(7)
         })
     }
@@ -53,20 +68,29 @@ fun Activity.showSplash() {
         FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
     )
 
+    val horizontalTravel = dp(13)
+    val verticalTravel = dp(8)
+    val wordTravel = dp(9)
     val motion = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 1_120L
+        interpolator = LinearInterpolator()
         addUpdateListener { animation ->
             val progress = animation.animatedFraction
-            val aperture = progress.interval(0f, .46f)
-            mark.alpha = aperture
-            val scale = .92f + aperture * .08f
-            mark.scaleX = scale
-            mark.scaleY = scale
-            val beamProgress = progress.interval(.14f, .46f)
+            val leftTravel = 1f - easeOut(progress.interval(0f, .48f))
+            val rightTravel = 1f - easeOut(progress.interval(.07f, .52f))
+            left.alpha = progress.interval(0f, .30f)
+            left.translationX = -horizontalTravel * leftTravel
+            left.translationY = verticalTravel * leftTravel
+            right.alpha = progress.interval(.07f, .39f)
+            right.translationX = horizontalTravel * rightTravel
+            right.translationY = -verticalTravel * rightTravel
+            val beamProgress = easeOut(progress.interval(.32f, .64f))
             beam.alpha = beamProgress
             beam.scaleX = beamProgress
-            word.alpha = progress.interval(.25f, .61f)
-            overlay.alpha = 1f - progress.interval(.71f, 1f)
+            val wordProgress = easeOut(progress.interval(.32f, .66f))
+            word.alpha = wordProgress
+            word.translationY = wordTravel * (1f - wordProgress)
+            overlay.alpha = 1f - progress.interval(.74f, 1f)
         }
         addListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {
@@ -102,3 +126,8 @@ private fun Activity.allowsBrandMotion(): Boolean {
 }
 
 private fun Float.interval(start: Float, end: Float): Float = ((this - start) / (end - start)).coerceIn(0f, 1f)
+
+private fun easeOut(progress: Float): Float {
+    val rest = 1f - progress
+    return 1f - rest * rest * rest
+}

@@ -1,6 +1,25 @@
 [
   {
     "channel": "stable",
+    "version": "1.9.145",
+    "versionCode": 145,
+    "changes": [
+      "O símbolo da Hortêncioflix forma-se a partir de duas faces animadas na abertura de Android, Android TV e Roku.",
+      "No Roku, o Início, a Pesquisa e os Detalhes têm composições próprias para navegação com o comando.",
+      "A grelha Roku recupera consultas XMLTV que falham e mantém os guias das várias fontes separados.",
+      "No Android, os favoritos da lista de canais podem receber foco e os botões anunciam a ação correspondente."
+    ]
+  },
+  {
+    "channel": "beta",
+    "version": "1.9.144-beta",
+    "versionCode": 144,
+    "changes": [
+      "Código reservado para ensaios privados acima da Stable 1.9.143."
+    ]
+  },
+  {
+    "channel": "stable",
     "version": "1.9.143",
     "versionCode": 143,
     "changes": [
