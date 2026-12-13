@@ -1,0 +1,56 @@
+name: Android signed manifest runtime
+
+on:
+  pull_request:
+    paths:
+      - 'app/src/main/java/com/hortencioflix/tv/data/ReleaseManifest.kt'
+      - 'app/src/main/java/com/hortencioflix/tv/data/ReleaseTransport.kt'
+      - 'app/src/androidTest/**'
+      - '.github/workflows/android-update-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifest-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0 emulator system-images;android-34;google_apis;x86_64'
+      - name: Compile the APK and Android runtime test
+        env:
+          HF_CI_MAVEN_MIRROR: '1'
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --max-workers=3
+      - name: Verify the Android runtime with the production-signed manifest
+        run: |
+          url=https://github.com/jacobhortencio-droid/hortencioflix-app/releases/download/v1.9.143/release.json
+          curl -fsSL --retry 3 --proto '=https' "$url" -o "$RUNNER_TEMP/stable-143-envelope.json"
+          printf '%s  %s\n' 09f7dd7d15bbd534e9f4329550dfcdd5d507c908a0be969ec06cd64f719e75a6 "$RUNNER_TEMP/stable-143-envelope.json" | sha256sum --check --strict
+          envelope=$(base64 -w0 "$RUNNER_TEMP/stable-143-envelope.json")
+          bash scripts/ci-migration-emulator.sh bash -e -o pipefail -c '
+            adb -s emulator-5554 install app/build/outputs/apk/debug/app-debug.apk
+            adb -s emulator-5554 install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb -s emulator-5554 shell am instrument -w -e envelope "$1" \
+              com.hortencioflix.tv.debug.test/com.hortencioflix.tv.ReleaseManifestInstrumentation | tee migration/manifest-runtime.txt
+            grep -Fq PASS_ANDROID_RELEASE_MANIFEST migration/manifest-runtime.txt
+            grep -Fxq "INSTRUMENTATION_CODE: -1" migration/manifest-runtime.txt
+          ' _ "$envelope"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-manifest-runtime
+          path: migration/
+          if-no-files-found: ignore

@@ -24,6 +24,23 @@ assets=(Hortencioflix-android.apk Hortencioflix-roku.zip release.json SHA256SUMS
 feed_files=("${assets[@]}" release-notes.md version.txt roku-version.txt)
 verify=(python3 scripts/release.py validate --channel "$channel" --commit "$source_sha" --bundle "$bundle")
 
+feed_name() {
+  # A partir de 144, o nome antigo deve devolver 404 aos clientes Android afetados.
+  if [[ "$channel" == stable && "$1" == release.json && "$code" -ge 144 ]]; then
+    printf '%s\n' release-v2.json
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+feed_bytes() {
+  if [[ "$1" == SHA256SUMS && "$(feed_name release.json)" == release-v2.json ]]; then
+    sed 's/  release\.json$/  release-v2.json/' "$bundle/$1"
+  else
+    cat "$bundle/$1"
+  fi
+}
+
 work=$(mktemp -d "$RUNNER_TEMP/hf-publication.XXXXXXXX")
 cleanup() {
   if [[ -d "$work/feed" ]]; then git worktree remove "$work/feed"; fi
@@ -42,7 +59,8 @@ if [[ -n "$version_ref" || -n "$code_ref" || -n "$snapshot_ref" ]]; then
   published=$(cat "$work/previous/$feed.ref")
   [[ -z "$snapshot_ref" || "$snapshot_ref" == "$published" ]]
   for asset in "${feed_files[@]}"; do
-    git show "$published:$asset" | cmp - "$bundle/$asset"
+    git show "$published:$(feed_name "$asset")" > "$work/published-file"
+    feed_bytes "$asset" | cmp - "$work/published-file"
   done
 else
   if ! awk -v sha="$deployment_sha" '$2 == "refs/heads/main" && $1 == sha {found=1} END{exit !found}' "$refs"; then
@@ -57,9 +75,14 @@ else
   previous="$work/previous/$feed.ref"
   if [[ ! -f "$previous" ]]; then previous="$work/previous/apk.ref"; fi
   git worktree add --detach "$work/feed" "$(cat "$previous")"
+  if [[ "$channel" == stable && "$code" -ge 144 && -e "$work/feed/release.json" ]]; then
+    echo "O índice legado de manifestos precisa de estar suspenso." >&2
+    exit 1
+  fi
   for asset in "${feed_files[@]}"; do
-    cp "$bundle/$asset" "$work/feed/$asset"
-    git -C "$work/feed" add "$asset"
+    name=$(feed_name "$asset")
+    feed_bytes "$asset" > "$work/feed/$name"
+    git -C "$work/feed" add "$name"
   done
   git -C "$work/feed" -c user.name='GitHub Actions' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
     commit -m "Hortêncioflix $version ($source_sha)"

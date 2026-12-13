@@ -1,6 +1,15 @@
 [
   {
     "channel": "stable",
+    "version": "1.9.144",
+    "versionCode": 144,
+    "changes": [
+      "Corrige uma falha do atualizador ao ler o manifesto em Android.",
+      "Usa um índice autenticado compatível com as versões anteriores e mantém a verificação do APK e da assinatura."
+    ]
+  },
+  {
+    "channel": "stable",
     "version": "1.9.143",
     "versionCode": 143,
     "changes": [

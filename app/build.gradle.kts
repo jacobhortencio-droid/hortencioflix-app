@@ -42,6 +42,7 @@ android {
         targetSdk = 34
         versionCode = versionCodeFor(releaseChannel)
         versionName = versionValue("android.$releaseChannel.versionName")
+        testInstrumentationRunner = "com.hortencioflix.tv.ReleaseManifestInstrumentation"
         buildConfigField("String", "UPDATE_CHANNEL", "\"$releaseChannel\"")
         buildConfigField("String", "BETA_ORIGIN", "\"$betaOrigin\"")
         buildConfigField("String", "BUILD_COMMIT", "\"$buildCommit\"")
