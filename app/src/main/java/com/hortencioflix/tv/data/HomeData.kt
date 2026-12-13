@@ -60,7 +60,7 @@ object HomeData {
             val m3u = it.id.startsWith("m3u:")
             val iptv = it.id.startsWith("iptv:")
             valid && (!m3u || M3uCatalog.isCurrent(it.id)) &&
-                Addons.allowsVod(it.type, direct || m3u || iptv) && seen.add(it.id) && it.id !in hid
+                Addons.allowsVod(it.type, if (direct) "xtream" else if (m3u || iptv) "m3u" else "addons") && seen.add(it.id) && it.id !in hid
         }.take(20)
     }
 

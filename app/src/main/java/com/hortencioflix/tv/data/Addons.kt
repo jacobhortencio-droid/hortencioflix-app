@@ -238,13 +238,13 @@ object Addons {
 
     /** Independent catalog policies. Unknown values retain the hybrid default. */
     fun vodSource(type: String): String = Prefs.str(if (type == "series") "vodSourceSeries" else "vodSourceMovie", "hybrid")
-        .takeIf { it in setOf("hybrid", "xtream", "addons") } ?: "hybrid"
+        .takeIf { it in setOf("hybrid", "xtream", "m3u", "addons") } ?: "hybrid"
 
-    fun allowsVod(type: String, direct: Boolean): Boolean {
-        if (type != "movie" && type != "series") return true
-        if (Prefs.isKids) return !direct
-        return if (direct) vodSource(type) != "addons" else vodSource(type) != "xtream"
-    }
+    fun allowsVod(type: String, provider: String): Boolean =
+        VodPolicy.allows(type, vodSource(type), provider, Prefs.isKids)
+
+    fun allowsVod(type: String, direct: Boolean): Boolean =
+        allowsVod(type, if (direct) "xtream" else "addons")
 
     fun filterVodRows(rows: List<Pair<String, List<MetaItem>>>): List<Pair<String, List<MetaItem>>> {
         val accounts = if (Prefs.isKids) emptySet() else Iptv.lists()
@@ -254,7 +254,7 @@ object Addons {
                 val xtream = item.id.startsWith("xtv:") || item.id.startsWith("xts:")
                 val m3u = item.id.startsWith("m3u:")
                 val iptv = item.id.startsWith("iptv:")
-                allowsVod(item.type, xtream || m3u || iptv) &&
+                allowsVod(item.type, if (xtream) "xtream" else if (m3u || iptv) "m3u" else "addons") &&
                     (!xtream || item.id.split(':').getOrNull(1) in accounts) &&
                     (!m3u || M3uCatalog.isCurrent(item.id))
             }
@@ -265,8 +265,8 @@ object Addons {
     /** Bound work per account and keep direct-provider failures isolated from add-ons. */
     private suspend fun xtreamHomeRows(): List<Pair<String, List<MetaItem>>> = withContext(Dispatchers.IO) {
         if (Prefs.isKids) return@withContext emptyList()
-        val useMovies = allowsVod("movie", true)
-        val useSeries = allowsVod("series", true)
+        val useMovies = allowsVod("movie", "xtream")
+        val useSeries = allowsVod("series", "xtream")
         if (!useMovies && !useSeries) return@withContext emptyList()
         val accounts = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url) }.distinctBy { it.accountId }
         val movies = ArrayList<MetaItem>()
@@ -303,9 +303,9 @@ object Addons {
         }
         val direct = async { xtreamHomeRows() }
         val m3u = async {
-            if (!allowsVod("movie", true) && !allowsVod("series", true)) emptyList()
+            if (!allowsVod("movie", "m3u") && !allowsVod("series", "m3u")) emptyList()
             else {
-                val items = M3uCatalog.load().items
+                val items = M3uCatalog.load().items.filter { allowsVod(it.type, "m3u") }
                 listOf("M3U · Filmes" to items.filter { it.type == "movie" }.take(60),
                     "M3U · Séries" to items.filter { it.type == "series" }.take(60))
                     .filter { it.second.isNotEmpty() }
@@ -396,7 +396,7 @@ object Addons {
 
     private suspend fun searchXtream(query: String): SearchLookup = withContext(Dispatchers.IO) {
         if (Prefs.isKids) return@withContext SearchLookup(emptyList(), false)
-        val types = listOf("movie", "series").filter { allowsVod(it, true) }
+        val types = listOf("movie", "series").filter { allowsVod(it, "xtream") }
         if (types.isEmpty()) return@withContext SearchLookup(emptyList(), false)
         val words = searchText(query).split(searchWhitespace).filter { it.isNotEmpty() }
         if (words.isEmpty()) return@withContext SearchLookup(emptyList(), false)
@@ -428,13 +428,13 @@ object Addons {
     suspend fun searchMerged(query: String): SearchLookup = coroutineScope {
         val direct = async { searchXtream(query) }
         val m3u = async {
-            if (!allowsVod("movie", true) && !allowsVod("series", true)) SearchLookup(emptyList(), false)
+            if (!allowsVod("movie", "m3u") && !allowsVod("series", "m3u")) SearchLookup(emptyList(), false)
             else {
                 val all = M3uCatalog.load()
                 val words = searchText(query).split(searchWhitespace).filter { it.isNotEmpty() }
                 val matches = all.items.asSequence().filter { item ->
                     val name = searchText(item.name)
-                    words.isNotEmpty() && allowsVod(item.type, true) && words.all { name.contains(it) }
+                    words.isNotEmpty() && allowsVod(item.type, "m3u") && words.all { name.contains(it) }
                 }.take(241).toList()
                 SearchLookup(matches.take(240), all.incomplete || matches.size > 240)
             }

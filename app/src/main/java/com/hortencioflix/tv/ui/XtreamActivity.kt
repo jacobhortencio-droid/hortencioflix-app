@@ -44,7 +44,7 @@ class XtreamActivity : BaseActivity() {
         /** Resolve only the explicitly encoded account; never guess a legacy provider. */
         fun openTitle(ctx: Context, meta: MetaItem): Boolean {
             if (!meta.id.startsWith("xtv:") && !meta.id.startsWith("xts:")) return false
-            if (Prefs.isKids) return true
+            if (Prefs.isKids || !com.hortencioflix.tv.data.Addons.allowsVod(meta.type, "xtream")) return true
             val parts = meta.id.split(':')
             val scoped = (parts[0] == "xtv" && parts.size == 4) || (parts[0] == "xts" && parts.size == 3)
             val source = if (scoped) com.hortencioflix.tv.data.Iptv.lists().firstOrNull {

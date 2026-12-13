@@ -47,8 +47,10 @@ class HomeFragment : BrowseSupportFragment() {
 
     private fun currentSourceKey(): String = listOf(
         Prefs.profileId, Prefs.isKids.toString(), Addons.vodSource("movie"), Addons.vodSource("series"),
-        com.hortencioflix.tv.data.Iptv.lists().mapNotNull {
+        com.hortencioflix.tv.data.Iptv.lists().map {
             com.hortencioflix.tv.data.Xtream.fromListUrl(it.url)?.accountId
+                ?: java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(it.url.toByteArray(Charsets.UTF_8)).joinToString("") { b -> "%02x".format(b.toInt() and 255) }
         }.distinct().sorted().joinToString(",")
     ).joinToString("|")
 

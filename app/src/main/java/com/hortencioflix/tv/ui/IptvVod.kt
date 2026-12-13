@@ -34,7 +34,7 @@ object IptvVod {
 
     private fun openInternal(a: FragmentActivity, ch: Channel, id: String, busy: (Boolean) -> Unit) {
         val hint = Iptv.vodType(ch)
-        if (Prefs.isKids || hint == null || !Addons.allowsVod(hint, true)) {
+        if (Prefs.isKids || hint == null || !Addons.allowsVod(hint, "m3u")) {
             a.toast("Conteúdo IPTV indisponível neste perfil ou nas fontes selecionadas.")
             return
         }
@@ -49,7 +49,7 @@ object IptvVod {
                 catch (_: Exception) { null }
             }
             if (a.isFinishing || a.isDestroyed || Prefs.isKids || Prefs.profileId != profile ||
-                !Addons.allowsVod(hint, true)) return@launch
+                !Addons.allowsVod(hint, "m3u")) return@launch
             val type = hint
             val epLabel = if (type == "series" && p?.season != null && p.episode != null) "  ·  T${p.season} E${p.episode}" else ""
             val matched = found?.takeIf { it.type == type }
@@ -69,7 +69,7 @@ object IptvVod {
     /** «Continuar a ver» de um filme IPTV: volta a abrir a mesma ligação. Devolve false se já não existe. */
     fun resume(a: FragmentActivity, m: MetaItem): Boolean {
         if (m.id.startsWith("m3u:")) {
-            if (Prefs.isKids || !Addons.allowsVod(m.type, true)) return true
+            if (Prefs.isKids || !Addons.allowsVod(m.type, "m3u")) return true
             val profile = Prefs.profileId
             a.lifecycleScope.launch {
                 val channel = M3uCatalog.resolve(m.id)
@@ -85,7 +85,7 @@ object IptvVod {
         val o = try { JSONObject(raw) } catch (e: Exception) { return false }
         val ch = Channel(o.optString("name"), o.optString("logo"), o.optString("url"), o.optString("group"))
         val type = Iptv.vodType(ch) ?: return false
-        if (!Addons.allowsVod(type, true)) return false
+        if (!Addons.allowsVod(type, "m3u")) return false
         val legacy = "iptv:" + Integer.toHexString(ch.url.hashCode())
         if (m.id != idFor(ch.url) && m.id != legacy) return false
         openInternal(a, ch, m.id) {}

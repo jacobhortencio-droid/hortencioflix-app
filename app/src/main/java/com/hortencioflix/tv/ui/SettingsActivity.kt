@@ -482,13 +482,14 @@ class SettingsActivity : BaseActivity() {
 
     private fun vodSourceLabel(mode: String): String = when (mode) {
         "xtream" -> "Só Xtream — reprodução direta, sem Debrid"
+        "m3u" -> "Só listas M3U — reprodução direta"
         "addons" -> "Só add-ons (Stremio e serviços associados)"
-        else -> "Híbrido — Xtream e add-ons"
+        else -> "Híbrido — Xtream, M3U e add-ons"
     }
 
     private fun chooseVodSource(type: String) {
         if (Prefs.isKids) return
-        val modes = listOf("hybrid", "xtream", "addons")
+        val modes = listOf("hybrid", "xtream", "m3u", "addons")
         val current = Addons.vodSource(type)
         val key = if (type == "series") "vodSourceSeries" else "vodSourceMovie"
         choiceDialog(if (type == "series") "Fonte das séries" else "Fonte dos filmes",
@@ -500,9 +501,15 @@ class SettingsActivity : BaseActivity() {
                 toast("Adiciona uma conta Xtream antes de selecionar este modo.")
                 return@choiceDialog
             }
+            if (mode == "m3u" && com.hortencioflix.tv.data.Iptv.lists().none {
+                    com.hortencioflix.tv.data.Xtream.fromListUrl(it.url) == null
+                }) {
+                toast("Adiciona uma lista M3U antes de selecionar este modo.")
+                return@choiceDialog
+            }
             Prefs.put(key, mode)
             refresh()
-            toast("Preferência guardada. Atualiza o Início para aplicar o novo catálogo.")
+            toast("Preferência guardada.")
         }
     }
 
