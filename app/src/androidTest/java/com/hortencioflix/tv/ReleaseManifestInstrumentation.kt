@@ -98,7 +98,7 @@ class ReleaseManifestInstrumentation : Instrumentation() {
                         check(range == "bytes=$prefix-")
                         response.code(206).message("Partial Content")
                             .header("Content-Range", "bytes $prefix-${apk.lastIndex}/${apk.size}")
-                            .body(apk.toResponseBody(offset = prefix, byteCount = apk.size - prefix)).build()
+                            .body(apk.copyOfRange(prefix, apk.size).toResponseBody()).build()
                     }
                 }
                 else -> error("Unexpected test request: ${request.url.encodedPath}")

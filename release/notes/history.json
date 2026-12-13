@@ -5,7 +5,8 @@
     "versionCode": 144,
     "changes": [
       "Corrige uma falha do atualizador ao ler o manifesto em Android.",
-      "Usa um índice autenticado compatível com as versões anteriores e mantém a verificação do APK e da assinatura."
+      "Mantém a verificação do APK e da assinatura e introduz um novo endereço para o manifesto Stable.",
+      "Se tens a versão 1.9.141 ou 1.9.143, instala o APK oficial por cima da versão atual para conservar os teus dados. A versão 1.9.135 mantém a atualização automática pelo protocolo legado."
     ]
   },
   {
