@@ -115,8 +115,18 @@ class MetaGridAdapter(
     private val onLong: ((MetaItem) -> Unit)? = null,
     private val onChip: ((String) -> Unit)? = null
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    var entries: List<Any> = emptyList()
-        set(v) { field = v; notifyDataSetChanged() }
+    private var currentEntries: List<Any> = emptyList()
+    var entries: List<Any>
+        get() = currentEntries
+        set(v) { currentEntries = v; notifyDataSetChanged() }
+
+    /** Append a page without rebinding the visible cards or losing D-pad focus. */
+    fun appendEntries(page: List<Any>) {
+        if (page.isEmpty()) return
+        val start = currentEntries.size
+        currentEntries = currentEntries + page
+        notifyItemRangeInserted(start, page.size)
+    }
 
     fun spanLookup(span: Int) = object : GridLayoutManager.SpanSizeLookup() {
         override fun getSpanSize(position: Int) = if (entries.getOrNull(position) is MetaItem) 1 else span
