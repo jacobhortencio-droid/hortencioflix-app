@@ -252,7 +252,7 @@ sub onSelected_x()
     else if action = "torbox"
         askText("Chave API do TorBox", "Encontras a chave em torbox.app → Settings → API Key. Deixa vazio para remover.", cfgRead("torboxKey", ""), "torbox", false)
     else if action = "subLang"
-        cycle("subLang", ["por", "eng", "spa", "fre", "off"], "por")
+        cycle(pkey("subLang"), ["por", "pt-pt", "pt-br", "eng", "spa", "fre", "off"], "por")
         render()
     else if action = "maxQ"
         cycle("maxQ", ["0", "2160", "1080", "720"], "0")
@@ -679,7 +679,7 @@ sub onMenuSelected_x()
             if strOr(p.id) <> cur then out.Push(p)
         end for
         cfgWrite("profiles", FormatJson(out))
-        for each k in ["progress", "vodProgress", "iptvFav", "iptvRecent", "trackPrefs", "watched", "searchHist"]
+        for each k in ["progress", "vodProgress", "iptvFav", "iptvRecent", "trackPrefs", "watched", "searchHist", "subLang"]
             cfgDelete(k + "_" + cur)
         end for
         switchProfile("main")

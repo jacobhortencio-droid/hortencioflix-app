@@ -759,13 +759,14 @@ end function
 
 function langName(code as string) as string
     c = LCase(code)
-    names = { por: "Português", pob: "Português (BR)", "pt-br": "Português (BR)", pt: "Português", eng: "Inglês", en: "Inglês", spa: "Espanhol", es: "Espanhol", fre: "Francês", fra: "Francês", fr: "Francês", ita: "Italiano", ger: "Alemão", deu: "Alemão", rus: "Russo", jpn: "Japonês", ara: "Árabe", chi: "Chinês", zho: "Chinês" }
+    names = { por: "Português", pob: "Português (BR)", "pt-br": "Português (BR)", "pt-pt": "Português (PT)", pt: "Português", eng: "Inglês", en: "Inglês", spa: "Espanhol", es: "Espanhol", fre: "Francês", fra: "Francês", fr: "Francês", ita: "Italiano", ger: "Alemão", deu: "Alemão", rus: "Russo", jpn: "Japonês", ara: "Árabe", chi: "Chinês", zho: "Chinês" }
     if names.DoesExist(c) then return names[c]
     return code
 end function
 
 function rokuLang(code as string) as string
     c = LCase(code)
+    c = c.Replace("_", "-")
     if c = "pob" or c = "pt" or c = "pt-br" or c = "pt-pt" then return "por"
     if c = "en" then return "eng"
     if c = "es" then return "spa"
@@ -783,50 +784,92 @@ function loadSubtitles(addons as object, mtype as string, id as string, langs as
     data = httpJsonMany(urls, 15000, 4)
     all = []
     for each d in data
-        if d <> invalid and d.subtitles <> invalid and type(d.subtitles) = "roArray"
-            for each s in d.subtitles
-                if isStr(s.url) and isStr(s.lang) then all.Push({ url: s.url, lang: s.lang })
+        if type(d) = "roAssociativeArray" and type(d.subtitles) = "roArray"
+            for each item in d.subtitles
+                if type(item) = "roAssociativeArray" then all.Push(item)
+                if all.Count() >= 1000 then exit for
             end for
         end if
+        if all.Count() >= 1000 then exit for
     end for
+    return { ok: true, subtitles: selectSubtitleCandidates(all, langs) }
+end function
+
+function subtitleHttpUrl(value as dynamic) as boolean
+    if not isStr(value) then return false
+    u = LCase(value)
+    return Len(u) <= 4096 and (Left(u, 7) = "http://" or Left(u, 8) = "https://")
+end function
+
+function selectSubtitleCandidates(all as object, langs as dynamic) as object
     out = []
-    if langs = invalid or type(langs) <> "roArray" or langs.Count() = 0 then langs = ["por", "pob", "eng"]
-    for each l in langs
+    seen = {}
+    seen.SetModeCaseSensitive()
+    if type(langs) <> "roArray" or langs.Count() = 0 then langs = ["por", "pob", "eng"]
+    for each language in langs
+        code = LCase(sOr(language)).Replace("_", "-")
         n = 0
-        for each s in all
-            if out.Count() < 8 and n < 3 and LCase(s.lang) = LCase(l)
-                n = n + 1
-                out.Push({ url: s.url, lang: s.lang, label: langName(s.lang) + " " + n.ToStr() })
+        for each item in all
+            if out.Count() >= 8 or n >= 3 then exit for
+            if type(item) = "roAssociativeArray"
+                lang = LCase(sOr(item.lang)).Replace("_", "-")
+                if lang = code and subtitleHttpUrl(item.url)
+                    if not seen.DoesExist(item.url)
+                        seen[item.url] = true
+                        n = n + 1
+                        out.Push({ url: item.url, lang: lang, label: langName(lang) + " " + n.ToStr() })
+                    end if
+                end if
             end if
         end for
     end for
-    return { ok: true, subtitles: out }
+    return out
 end function
 
 function downloadSubtitles(items as dynamic) as object
     tracks = []
-    if items = invalid or items.Count() = 0 then return { ok: true, tracks: tracks }
+    if type(items) <> "roArray" then return { ok: false, tracks: tracks }
     fs = CreateObject("roFileSystem")
-    stamp = CreateObject("roDateTime").AsSeconds().ToStr()
+    stamp = CreateObject("roDateTime").AsSeconds().ToStr() + "_" + Rnd(1000000000).ToStr()
     urls = []
     paths = []
-    for i = 0 to items.Count() - 1
-        urls.Push(items[i].url)
-        paths.Push("tmp:/sub_" + stamp + "_" + i.ToStr() + ".srt")
-    end for
-    ok = httpDownloadMany(urls, paths, 12000, 6)
-    for i = 0 to items.Count() - 1
-        if ok[i]
-            path = paths[i]
-            head = Left(ReadAsciiFile(path), 20)
-            if Instr(1, head, "WEBVTT") > 0
-                vtt = "tmp:/sub_" + stamp + "_" + i.ToStr() + ".vtt"
-                if fs.Rename(path, vtt) then path = vtt
-            end if
-            tracks.Push({ Language: rokuLang(items[i].lang), TrackName: path, Description: items[i].label + " (OpenSubtitles)" })
+    chosen = []
+    for each item in items
+        if chosen.Count() >= 8 then exit for
+        if type(item) = "roAssociativeArray" and subtitleHttpUrl(item.url)
+            i = chosen.Count()
+            chosen.Push(item)
+            urls.Push(item.url)
+            paths.Push("tmp:/sub_" + stamp + "_" + i.ToStr() + ".srt")
         end if
     end for
-    return { ok: true, tracks: tracks }
+    if chosen.Count() = 0 then return { ok: false, tracks: tracks }
+    ok = httpDownloadMany(urls, paths, 12000, 6)
+    for i = 0 to chosen.Count() - 1
+        path = paths[i]
+        subFmt = ""
+        if ok[i]
+            info = fs.Stat(path)
+            if type(info) = "roAssociativeArray" and info.size > 0 and info.size <= 2097152
+                subFmt = subtitleTextFormat(ReadAsciiFile(path))
+                if subFmt = "vtt"
+                    vtt = "tmp:/sub_" + stamp + "_" + i.ToStr() + ".vtt"
+                    if fs.Rename(path, vtt) then path = vtt else subFmt = ""
+                end if
+                if subFmt <> "" then tracks.Push({ Language: rokuLang(sOr(chosen[i].lang)), TrackName: path, Description: sOr(chosen[i].label) })
+            end if
+        end if
+        if subFmt = "" then fs.Delete(path)
+    end for
+    return { ok: tracks.Count() > 0, tracks: tracks }
+end function
+
+function subtitleTextFormat(body as string) as string
+    if Instr(1, body, "-->") = 0 then return ""
+    if Instr(1, Left(body, 20), "WEBVTT") > 0 then return "vtt"
+    timing = CreateObject("roRegex", "[0-9]{1,2}:[0-9]{2}:[0-9]{2},[0-9]{3}[ ]*-->[ ]*[0-9]{1,2}:[0-9]{2}:[0-9]{2},[0-9]{3}", "")
+    if timing.IsMatch(body) then return "srt"
+    return ""
 end function
 
 ' ---------- IPTV (M3U) ----------

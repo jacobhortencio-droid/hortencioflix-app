@@ -208,6 +208,9 @@ sub onMedia_x()
         pushStremio(false)
     end if
     m.md = m.top.media
+    resetManualSubtitles()
+    m.subCacheFor = ""
+    m.subCache = []
     m.subTask = invalid
     m.probeTask = invalid
     m.resolveTask = invalid
@@ -331,7 +334,9 @@ sub prepare(startPos as integer)
     m.subWaitTimer.control = "stop"
     subs = m.md.subtitles
     vid = strOr(m.md.videoId)
-    if vid <> "" and vid = m.subCacheFor
+    if subLangPref() = "off"
+        m.prepTracks = []
+    else if vid <> "" and vid = m.subCacheFor
         m.prepTracks = m.subCache
     else if subs <> invalid and type(subs) = "roArray" and subs.Count() > 0
         m.waitSubs = true
@@ -656,7 +661,8 @@ sub onSubtitleTracks_x()
     end if
     codes = []
     if pref <> ""
-        codes = [LCase(pref)]
+        codes = subLangCodes(LCase(pref))
+        if codes.Count() = 0 then codes = [LCase(pref)]
     else
         ' 3) idioma geral das Definições
         g = subLangPref()
@@ -666,16 +672,11 @@ sub onSubtitleTracks_x()
         end if
         codes = subLangCodes(g)
     end if
-    for each t in tracks
-        lang = LCase(strOr(t.Language))
-        for each c in codes
-            if lang = c
-                m.video.subtitleTrack = t.TrackName
-                m.video.globalCaptionMode = "On"
-                return
-            end if
-        end for
-    end for
+    chosen = preferredSubtitleTrack(tracks, codes)
+    if chosen >= 0
+        m.video.subtitleTrack = tracks[chosen].TrackName
+        m.video.globalCaptionMode = "On"
+    end if
 end sub
 sub onSubtitleTracks()
     try
@@ -1129,6 +1130,9 @@ end sub
 
 sub onClosing_x()
     if m.top.closing
+        resetManualSubtitles()
+        m.subTask = invalid
+        m.subWaitTimer.control = "stop"
         clearGuard()
         recordBandwidth()
         if m.started and not isLive()
@@ -2039,7 +2043,7 @@ sub openSubsMenu()
         if m.video.globalCaptionMode = "On" and strOr(t.TrackName) = cur then start = i + 1
     end for
     title = "Legendas"
-    if m.subTracks.Count() = 0 then title = "Legendas — nenhuma disponível para este vídeo"
+    if not isLive() and m.started then items.Push("Pesquisar legendas…")
     openMenu(m.menu, "subs", title, items, start)
 end sub
 
@@ -2144,15 +2148,31 @@ sub onMenuSelected_x()
         startQualitySwitch(Int(m.qualOpts[idx].q))
     else if id = "subs"
         closeMenu()
-        isSeries = strOr(m.md.metaType) = "series"
+        isSeries = strOr(m.md.metaType) = "series" and strOr(m.md.metaId) <> ""
         if idx = 0
+            resetManualSubtitles()
+            m.subTask = invalid
             m.video.globalCaptionMode = "Off"
             if isSeries then setTrackPref(strOr(m.md.metaId), "s", "off")
-        else
+        else if idx > 0 and idx <= m.subTracks.Count()
             t = m.subTracks[idx - 1]
             m.video.subtitleTrack = t.TrackName
             m.video.globalCaptionMode = "On"
-            if isSeries then setTrackPref(strOr(m.md.metaId), "s", LCase(strOr(t.Language)))
+            if isSeries then setTrackPref(strOr(m.md.metaId), "s", subtitleTrackCode(t))
+        else if idx = m.subTracks.Count() + 1 and not isLive() and m.started
+            openManualSubtitleLanguages()
+        end if
+    else if id = "manualSubLang"
+        closeMenu()
+        if idx >= 0 and idx < m.manualSubLanguages.Count()
+            m.manualSubCodes = subLangCodes(m.manualSubLanguages[idx])
+            askManualSubtitleTitle()
+        end if
+    else if id = "manualSubResults"
+        closeMenu()
+        if idx >= 0 and idx < m.manualSubResults.Count() and manualSubtitleCurrent()
+            m.manualSubTask = startAddonTask({ kind: "dlsubs", items: [m.manualSubResults[idx]] }, "onManualSubtitleDownload")
+            showOsd("A descarregar legenda…")
         end if
     else if id = "audio"
         closeMenu()
@@ -2598,3 +2618,131 @@ function directPlaybackCurrent() as boolean
     end for
     return false
 end function
+
+
+sub resetManualSubtitles()
+    dlg = m.manualSubDialog
+    m.manualSubDialog = invalid
+    if dlg <> invalid then dlg.close = true
+    m.manualSubTask = invalid
+    m.manualSubResults = []
+    m.manualSubProfile = ""
+end sub
+
+function manualSubtitleCurrent() as boolean
+    if m.top.closing or isLive() or isMini() then return false
+    if m.manualSubProfile <> currentProfileId() then return false
+    if boolOr(m.md.directVod) then return directPlaybackCurrent()
+    return true
+end function
+
+sub openManualSubtitleLanguages()
+    resetManualSubtitles()
+    m.manualSubProfile = currentProfileId()
+    m.manualSubLanguages = ["por", "pt-pt", "pt-br", "eng", "spa", "fre"]
+    labels = []
+    initial = 0
+    for i = 0 to m.manualSubLanguages.Count() - 1
+        pref = m.manualSubLanguages[i]
+        labels.Push(subLangLabel(pref))
+        if pref = subLangPref() then initial = i
+    end for
+    openMenu(m.menu, "manualSubLang", "Pesquisar legendas — idioma", labels, initial)
+end sub
+
+sub askManualSubtitleTitle()
+    if not manualSubtitleCurrent() then return
+    dlg = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dlg.title = "Pesquisar legendas"
+    dlg.message = ["Título original ou IMDb (tt1234567:1:2 para episódios)"]
+    dlg.buttons = ["Pesquisar", "Cancelar"]
+    q = strOr(m.md.subQuery)
+    if q = "" then q = strOr(m.md.subsId)
+    if q = "" then q = strOr(m.md.videoId)
+    if q = "" then q = strOr(m.md.title)
+    if Instr(1, q, "://") > 0 then q = ""
+    dlg.text = Left(q, 300)
+    dlg.observeFieldScoped("buttonSelected", "onManualSubtitleTitle")
+    m.manualSubDialog = dlg
+    m.top.getScene().dialog = dlg
+end sub
+
+sub onManualSubtitleTitle()
+    try
+        dlg = m.manualSubDialog
+        if dlg = invalid then return
+        m.manualSubDialog = invalid
+        idx = dlg.buttonSelected
+        query = dlg.text.Trim()
+        dlg.close = true
+        if idx <> 0 or not manualSubtitleCurrent() then return
+        if Len(query) < 2 or Len(query) > 300 or Instr(1, query, "://") > 0
+            showOsd("Título inválido.")
+            return
+        end if
+        m.subTask = invalid
+        m.lateSubs = false
+        rx = CreateObject("roRegex", "^tt[0-9]{1,20}(:[0-9]{1,3}:[0-9]{1,4})?$", "i")
+        if rx.IsMatch(query)
+            mediaType = "movie"
+            if Instr(1, query, ":") > 0 then mediaType = "series"
+            m.manualSubTask = startAddonTask({ kind: "subtitles", type: mediaType, id: LCase(query), langs: m.manualSubCodes }, "onManualSubtitleResults")
+        else
+            m.manualSubTask = startAddonTask({ kind: "subfind", title: query, langs: m.manualSubCodes }, "onManualSubtitleResults")
+        end if
+        showOsd("A procurar legendas…")
+    catch e
+        reportCrash("PlayerScreen.onManualSubtitleTitle", e)
+    end try
+end sub
+
+sub onManualSubtitleResults(event as object)
+    try
+        if m.manualSubTask = invalid or not event.getRoSGNode().isSameNode(m.manualSubTask) then return
+        m.manualSubTask = invalid
+        if not manualSubtitleCurrent() then return
+        result = event.getData()
+        if type(result) <> "roAssociativeArray" or type(result.subtitles) <> "roArray" or result.subtitles.Count() = 0
+            showOsd("Sem legendas correspondentes. Tenta o título original ou IMDb.")
+            return
+        end if
+        m.manualSubResults = result.subtitles
+        labels = []
+        for each item in m.manualSubResults
+            labels.Push(strOr(item.label))
+        end for
+        openMenu(m.menu, "manualSubResults", "Escolher legenda externa", labels, 0)
+    catch e
+        reportCrash("PlayerScreen.onManualSubtitleResults", e)
+    end try
+end sub
+
+sub onManualSubtitleDownload(event as object)
+    try
+        if m.manualSubTask = invalid or not event.getRoSGNode().isSameNode(m.manualSubTask) then return
+        m.manualSubTask = invalid
+        if not manualSubtitleCurrent() then return
+        result = event.getData()
+        if type(result) <> "roAssociativeArray" or type(result.tracks) <> "roArray" or result.tracks.Count() = 0
+            showOsd("Não foi possível descarregar a legenda.")
+            return
+        end if
+        chosen = result.tracks[0]
+        tracks = [chosen]
+        if type(m.curTracks) = "roArray"
+            for each track in m.curTracks
+                if tracks.Count() >= 8 then exit for
+                if strOr(track.TrackName) <> strOr(chosen.TrackName) then tracks.Push(track)
+            end for
+        end if
+        m.forceTrack = strOr(chosen.TrackName)
+        m.subBaseIdx = -1
+        m.subBasePath = ""
+        m.subOffset = 0
+        m.pauseAfterResume = m.video.state = "paused"
+        startPlayback(Int(numOr(m.video.position, 0)), tracks)
+        showOsd("Legenda selecionada")
+    catch e
+        reportCrash("PlayerScreen.onManualSubtitleDownload", e)
+    end try
+end sub

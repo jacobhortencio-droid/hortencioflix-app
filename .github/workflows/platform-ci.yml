@@ -228,6 +228,10 @@ jobs:
           grep -Fx 'PASS_DIRECT_VOD' direct-vod-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs tests/DirectHistoryTest.brs | tee direct-history-results.txt
           grep -Fx 'PASS_DIRECT_HISTORY' direct-history-results.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs tests/SubtitlePreferencesTest.brs | tee subtitle-preferences-results.txt
+          grep -Fx 'PASS_SUBTITLE_PREFERENCES' subtitle-preferences-results.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Http.brs components/utils/AddonTask.brs tests/SubtitleCandidatesTest.brs | tee subtitle-candidates-results.txt
+          grep -Fx 'PASS_SUBTITLE_CANDIDATES' subtitle-candidates-results.txt
       - name: Package and verify Roku sideload ZIP
         run: |
           mkdir -p delivery

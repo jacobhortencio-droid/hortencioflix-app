@@ -167,11 +167,13 @@ end function
 ' ---------- Preferências ----------
 
 function subLangPref() as string
-    return cfgRead("subLang", "por")
+    return cfgRead(pkey("subLang"), "por")
 end function
 
 function subLangCodes(pref as string) as object
-    if pref = "por" then return ["por", "pob", "pt", "pt-br", "pt-pt"]
+    if pref = "por" then return ["por", "pt", "pt-pt", "pt-br", "pob"]
+    if pref = "pt-pt" then return ["pt-pt", "por", "pt"]
+    if pref = "pt-br" then return ["pt-br", "pob", "por", "pt"]
     if pref = "eng" then return ["eng", "en"]
     if pref = "spa" then return ["spa", "es", "spn"]
     if pref = "fre" then return ["fre", "fra", "fr"]
@@ -190,7 +192,9 @@ function subLangFetchList() as object
 end function
 
 function subLangLabel(pref as string) as string
-    if pref = "por" then return "Português"
+    if pref = "por" then return "Português (qualquer variante)"
+    if pref = "pt-pt" then return "Português (Portugal)"
+    if pref = "pt-br" then return "Português (Brasil)"
     if pref = "eng" then return "Inglês"
     if pref = "spa" then return "Espanhol"
     if pref = "fre" then return "Francês"
@@ -199,7 +203,7 @@ end function
 
 function langName(code as string) as string
     c = LCase(code)
-    names = { por: "Português", pob: "Português (BR)", "pt-br": "Português (BR)", pt: "Português", eng: "Inglês", en: "Inglês", spa: "Espanhol", es: "Espanhol", fre: "Francês", fra: "Francês", fr: "Francês", ita: "Italiano", ger: "Alemão", deu: "Alemão", rus: "Russo", jpn: "Japonês", ara: "Árabe", chi: "Chinês", zho: "Chinês", und: "Desconhecido" }
+    names = { por: "Português", pob: "Português (BR)", "pt-br": "Português (BR)", "pt-pt": "Português (PT)", pt: "Português", eng: "Inglês", en: "Inglês", spa: "Espanhol", es: "Espanhol", fre: "Francês", fra: "Francês", fr: "Francês", ita: "Italiano", ger: "Alemão", deu: "Alemão", rus: "Russo", jpn: "Japonês", ara: "Árabe", chi: "Chinês", zho: "Chinês", und: "Desconhecido" }
     if c = "" then return "Faixa"
     if names.DoesExist(c) then return names[c]
     return code
@@ -323,7 +327,7 @@ function startAddonTask(req as object, callback as string) as object
     if m.global.hasField("manifests") then req.manifests = m.global.manifests
     req.maxQ = Int(Val(cfgRead("maxQ", "0")))
     req.cachedOnly = (cfgRead("cachedOnly", "0") = "1")
-    req.langs = subLangFetchList()
+    if req.langs = invalid then req.langs = subLangFetchList()
     req.hideRisky = (cfgRead("hideRisky", "0") = "1")
     req.langTokens = audioLangTokens(cfgRead("audioLang", "any"))
     req.hasDebrid = hasDebridAccount()
@@ -1776,3 +1780,20 @@ sub directHistorySave(md as object, positionSeconds as float, dur as float, done
     if row = invalid then return
     cfgWrite(pkey("vodProgress"), FormatJson(directHistoryMerge(directHistoryRows(), row)))
 end sub
+
+
+function subtitleTrackCode(track as object) as string
+    label = strOr(track.Description)
+    if Instr(1, label, "Português (PT)") = 1 then return "pt-pt"
+    if Instr(1, label, "Português (BR)") = 1 then return "pt-br"
+    return LCase(strOr(track.Language)).Replace("_", "-")
+end function
+
+function preferredSubtitleTrack(tracks as object, codes as object) as integer
+    for each code in codes
+        for i = 0 to tracks.Count() - 1
+            if subtitleTrackCode(tracks[i]) = code then return i
+        end for
+    end for
+    return -1
+end function
