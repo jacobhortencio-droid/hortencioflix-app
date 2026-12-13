@@ -101,6 +101,15 @@ def exercise(avd, baseline_apk, baseline, candidate, bundle, directory):
 
     labels = {'atualizar', 'instalar'}
     print(f'{baseline.name} instalada com os dois perfis e dados de teste.', flush=True)
+    profile = await_match(
+        avd, {PACKAGE_NAME},
+        lambda node: node.get('resource-id') == 'android:id/text1'
+        and node.get('text', '').strip().casefold().endswith('perfil de teste'),
+        timeout=12,
+    )
+    if profile is not None:
+        tap(avd, profile)
+        print('Perfil de teste confirmado no seletor inicial.', flush=True)
     notice = await_match(avd, {PACKAGE_NAME}, lambda node: node.get('text', '').strip().casefold() in labels,
                          version_message=True, timeout=20)
     if notice is None:
