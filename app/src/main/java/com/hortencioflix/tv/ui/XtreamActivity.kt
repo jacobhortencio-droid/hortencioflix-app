@@ -35,8 +35,11 @@ import kotlinx.coroutines.withContext
 /** Filmes e séries de uma conta Xtream (com categorias). */
 class XtreamActivity : BaseActivity() {
     companion object {
-        fun open(ctx: Context, listUrl: String, name: String) =
-            ctx.startActivity(Intent(ctx, XtreamActivity::class.java).putExtra("url", listUrl).putExtra("name", name))
+        fun open(ctx: Context, listUrl: String, name: String, type: String = "movie") {
+            if (Prefs.isKids) return
+            ctx.startActivity(Intent(ctx, XtreamActivity::class.java).putExtra("url", listUrl)
+                .putExtra("name", name).putExtra("catalogType", type))
+        }
 
         /** Resolve only the explicitly encoded account; never guess a legacy provider. */
         fun openTitle(ctx: Context, meta: MetaItem): Boolean {
@@ -57,18 +60,18 @@ class XtreamActivity : BaseActivity() {
         }
 
         /** Shared entry point for TV, mobile and settings; never fall back to a different provider. */
-        fun openConfigured(ctx: Context) {
+        fun openConfigured(ctx: Context, type: String = "movie") {
             if (Prefs.isKids) return
             val accounts = com.hortencioflix.tv.data.Iptv.lists()
                 .filter { Xtream.fromListUrl(it.url) != null }
                 .distinctBy { it.url }
             when (accounts.size) {
                 0 -> android.widget.Toast.makeText(ctx, "Adiciona uma conta Xtream em TV ao vivo.", android.widget.Toast.LENGTH_LONG).show()
-                1 -> open(ctx, accounts[0].url, accounts[0].name)
+                1 -> open(ctx, accounts[0].url, accounts[0].name, type)
                 else -> androidx.appcompat.app.AlertDialog.Builder(ctx)
                     .setTitle("Escolher conta Xtream")
                     .setItems(accounts.map { it.name }.toTypedArray()) { _, i ->
-                        accounts.getOrNull(i)?.let { open(ctx, it.url, it.name) }
+                        accounts.getOrNull(i)?.let { open(ctx, it.url, it.name, type) }
                     }
                     .setNegativeButton("Cancelar", null)
                     .show()
@@ -107,6 +110,9 @@ class XtreamActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Prefs.isKids) { finish(); return }
+        type = savedInstanceState?.getString("catalogType") ?: intent.getStringExtra("catalogType") ?: "movie"
+        if (type != "series") type = "movie"
         setContentView(R.layout.activity_catalog)
         val x = Xtream.fromListUrl(intent.getStringExtra("url") ?: "")
         if (x == null) { toast("Esta lista não é uma conta Xtream."); finish(); return }
@@ -178,12 +184,12 @@ class XtreamActivity : BaseActivity() {
                 type = selected
                 cats = emptyList()
                 cat = null
+                loadCatalog(refreshCategories = true)
             }
-            loadCatalog(refreshCategories = true)
         })
         catAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, row ->
             val selected = row.tag as Xtream.Category
-            if (selected in cats) {
+            if (selected in cats && selected != cat) {
                 cat = selected
                 loadCatalog()
             }
@@ -201,6 +207,11 @@ class XtreamActivity : BaseActivity() {
         }
         loadCatalog(refreshCategories = true)
         if (requested != null) onItem(requested)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("catalogType", type)
+        super.onSaveInstanceState(outState)
     }
 
     private fun chips() {
@@ -301,7 +312,7 @@ class XtreamActivity : BaseActivity() {
             val s = xt.streamFor(m.id) ?: return
             progress.visibility = View.VISIBLE
             lifecycleScope.launch {
-                val found = withContext(Dispatchers.IO) { try { kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "movie") } } catch (e: Exception) { null } }
+                val found = withContext(Dispatchers.IO) { try { kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "movie") } } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
                 progress.visibility = View.GONE
                 Session.vod(m, m.id, listOf(s), 0, found?.subs ?: emptyList(), emptyList(), Prefs.resumeFor(m.id, m.id))
                 if (found != null && found.subs.isEmpty()) toast("Não encontrei legendas para «${found.title}».")
