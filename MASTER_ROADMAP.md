@@ -183,7 +183,7 @@ Prioridade base: **P1**. Dependências de fase: 02,05.
 - [ ] **HF-06-03** · `A-VALIDAR` · SRT, WebVTT e formatos adicionais por plataforma.
 - [ ] **HF-06-04** · `A-VALIDAR` · Normalizar encoding, idioma e variante.
 - [ ] **HF-06-05** · `A-VALIDAR` · Atraso, tamanho, cor, fundo e posição.
-- [ ] **HF-06-06** · `A-VALIDAR` · Preferências áudio/legendas por título em Roku e Android.
+- [ ] **HF-06-06** · `PARCIAL` · Preferências áudio/legendas por título em Roku e Android.
 - [ ] **HF-06-07** · `A-VALIDAR` · Seleção automática de faixas e dobragem.
 - [ ] **HF-06-08** · `A-VALIDAR` · AAC estéreo de recurso quando disponível.
 - [ ] **HF-06-09** · `A-VALIDAR` · Detetar ausência de áudio compatível sem prometer transcodificação.
@@ -454,3 +454,6 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-03-09/12/22 e HF-11-04/HF-12-02** · Guia Android `15a9707` e `ef13adc`. A janela horária, os controlos e o programa em foco têm áreas próprias. A versão debug passou compilação e lint. Falta a revisão visual e do comando com dados reais em mobile e Android TV.
 - **HF-16-03/09/13** · PR #3 integrado em `3207b8d` após cinco checks aprovados. O ciclo de atualização assinado é condição da publicação. [Execução de distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49057479506)
+
+- **HF-16-03/05/06/09/13** · Stable 1.9.144 pública a partir de `3207b8d`, código 144 e certificado original. Em Android 14, o ciclo 144 → 10144 passou com a origem simulada, a instalação pelo sistema e a recusa de downgrade. O feed público anuncia a 144 e mantém o índice anterior indisponível. [Distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49057479506)
+- **HF-02-06/08 e HF-06-06** · O leitor Android infere HLS pelo URI resolvido e limita a tentativa alternativa à fonte atual. A escolha de legendas por título prevalece sobre a configuração geral ao preparar a fonte. Nove testes JVM de formato, arranque e reconexão passaram. Reprodução real com legendas externas continua por verificar.
