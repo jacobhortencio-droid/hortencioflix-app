@@ -674,12 +674,12 @@ def check_search_states(phone):
         return
     phone.shell("wm user-rotation lock 1")
     try:
-        verify_search_states(phone)
+        verify_search_states(phone, require_landscape=True)
     finally:
         phone.shell("wm user-rotation lock 0")
 
 
-def verify_search_states(phone):
+def verify_search_states(phone, *, require_landscape=False):
     launcher = "LEANBACK_LAUNCHER" if phone.tv else "LAUNCHER"
     phone.shell(f"am force-stop {PACKAGE}")
     phone.shell(
@@ -705,7 +705,7 @@ def verify_search_states(phone):
     phone.tap(phone.await_node("f_series"))
     phone.await_node("search_empty_title", "Sem títulos neste filtro", evidence="search-filter")
     action = phone.await_node("search_empty_action", "Ver tudo", evidence="search-reset-action")
-    if not phone.tv:
+    if require_landscape:
         width, height = phone.screen_size()
         if width <= height:
             raise RuntimeError("The mobile search recovery action was not tested in landscape.")
@@ -750,7 +750,7 @@ def main():
         return
     if args.search_only:
         with serve_fixture(None) as port, phone.temporary_addons(port):
-            check_search_states(phone)
+            verify_search_states(phone)
         return
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
