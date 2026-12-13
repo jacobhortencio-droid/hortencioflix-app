@@ -391,19 +391,33 @@ class MobileEmulator:
         raise RuntimeError("The fixture screenshot did not show the player title and action row.")
 
     def check_release_history(self):
-        self.shell(f"am force-stop {PACKAGE}; am start -W -n {ACTIVITY_PREFIX}MainActivity")
-        self.tap(self.await_node("nav_settings"))
-        self.tap(self.await_node("settings_search"))
-        self.shell("input text Hist")
-        self.tap(self.await_node("set_title", "Histórico de versões"))
-        try:
-            source = self.await_node("text1", "1.9.134", timeout=8)
-        except RuntimeError:
+        self.shell(f"am force-stop {PACKAGE}; wm user-rotation lock 0; am start -W -n {ACTIVITY_PREFIX}MainActivity")
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
             width, height = self.screen_size()
-            self.shell(f"input swipe {width // 2} {height * 2 // 3} {width // 2} {height // 3} 450")
-            source = self.await_node("text1", "1.9.134")
-        self.tap(source)
+            if height > width:
+                break
+            time.sleep(0.4)
+        else:
+            raise RuntimeError("The emulator did not return to portrait before opening Settings.")
+        self.tap(self.await_node("nav_settings"))
+        self.tap(self.scroll_to("cat_title", "Atualizações", "list"))
+        self.await_node("settings_title", "Atualizações")
+        self.tap(self.await_node("set_title", "Histórico de versões"))
+        self.tap(self.scroll_to("text1", "1.9.134", "select_dialog_listview"))
         self.await_node("message", "•  📺 Canais repetidos juntos", prefix=True, evidence="release-history")
+
+    def scroll_to(self, resource, text, list_id):
+        for attempt in range(7):
+            try:
+                return self.await_node(resource, text, timeout=4)
+            except RuntimeError:
+                if attempt == 6:
+                    raise
+            left, top, right, bottom = map(int, re.findall(r"\d+", self.await_node(list_id).get("bounds")))
+            x = (left + right) // 2
+            margin = (bottom - top) // 8
+            self.shell(f"input swipe {x} {bottom - margin} {x} {top + margin} 400")
 
     def open_track_menu(self, label):
         # The Options key opens the same choices without waiting for the transient toolbar.
@@ -599,7 +613,6 @@ def run_scenario(phone):
     phone.capture_player_controls()
     phone.check_external_subtitles()
     phone.check_audio_preference()
-    phone.check_release_history()
 
 
 def guide_preferences(port):
@@ -724,6 +737,7 @@ def main():
                 check_search_states(phone)
                 check_library_filter(phone)
                 check_archive(phone, port)
+                phone.check_release_history()
             except Exception:
                 with contextlib.suppress(subprocess.SubprocessError):
                     (args.output / "last-anr.txt").write_text(phone.shell("dumpsys activity lastanr"))
