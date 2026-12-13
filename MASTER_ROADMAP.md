@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 13/12/2026** · A branch de continuidade é `security/hortencioflix-recovery`. Dos 278 IDs principais, 12 estão concluídos, 81 parciais, 181 a validar, 3 testados em servidor e 1 bloqueado. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta.
+**Atualização de 13/12/2026** · A branch de continuidade é `security/hortencioflix-recovery`. Dos 278 IDs principais, 12 estão concluídos, 83 parciais, 179 a validar, 3 testados em servidor e 1 bloqueado. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta.
 
 ## Execução
 
@@ -199,10 +199,10 @@ Prioridade base: **P1**. Dependências de fase: 04,08.
 
 - [ ] **HF-07-01** · `A-VALIDAR` · Favoritos.
 - [ ] **HF-07-02** · `A-VALIDAR` · Ver mais tarde separado da Biblioteca.
-- [ ] **HF-07-03** · `A-VALIDAR` · Continuar a ver.
+- [ ] **HF-07-03** · `PARCIAL` · Continuar a ver.
 - [ ] **HF-07-04** · `A-VALIDAR` · Histórico completo e limpeza seletiva.
 - [ ] **HF-07-05** · `A-VALIDAR` · Marcação de filmes, episódios e temporadas vistos.
-- [ ] **HF-07-06** · `A-VALIDAR` · Coleções e listas personalizadas.
+- [ ] **HF-07-06** · `PARCIAL` · Coleções e listas personalizadas.
 - [ ] **HF-07-07** · `A-VALIDAR` · Estatísticas locais.
 - [ ] **HF-07-08** · `A-VALIDAR` · Ocultar títulos e impedir ressurreição de removidos.
 - [ ] **HF-07-09** · `A-VALIDAR` · Importação, exportação, backup e restauro.
@@ -441,6 +441,7 @@ Prioridade base: **P0**. Dependências de fase: 00–18 conforme lote.
 
 - **HF-04-03a, HF-05-15, HF-11-09 e HF-12-05** · `71142bd` acrescenta uma ação de recuperação nos Detalhes Android e Roku. Na Roku, a classificação de fontes separa opções pendentes, falha de consulta e ausência de fontes. Seis casos de classificação passaram no interpretador. A confirmação de foco e navegação Roku em aparelho continua pendente. [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510)
 - **HF-03-13 e HF-12-06** · `7538589` liga o guia Roku à gravação M3U com retenção e URL declaradas. BrighterScript e 17 casos no interpretador passaram, incluindo três verificações XMLTV com histórico recente isolado por canal. A reprodução em Roku e o arquivo Xtream continuam por validar.
+- **HF-07-03, HF-07-06 e HF-12-02** · `852a03d` expõe a Biblioteca no menu Roku. As filas mostram progresso do perfil e listas pessoais. Play retoma o título na fila «Continuar a ver» e OK abre os Detalhes. BrighterScript passou. Foco, retoma e regresso após editar listas precisam de Roku físico.
 
 Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste executado e resultado, dispositivos, riscos, rollback e dependências. O gate de fase não substitui critérios de aceitação individuais; escrevê-los antes de implementar. Ver `docs/QA.md`, `docs/HANDOVER.md` e `docs/FEATURE_MATRIX.md`.
 

@@ -33,6 +33,8 @@ Nos detalhes, o destaque e o grupo de ações cedem lugar a um painel específic
 
 O painel de fontes reserva uma área para explicar a falha e posiciona o foco em «Repetir consulta» quando faltam resultados. Nos Detalhes Android, a mesma ação aparece numa superfície de leitura com alvo de toque de 48 dp. O guia Roku identifica «Gravação» no cabeçalho e oferece «Ver gravação» ao abrir um programa terminado elegível.
 
+A Biblioteca usa uma ficha editorial fixa, à esquerda, e filas de cartazes, à direita. O nome e o progresso do título em foco são legíveis a partir do sofá. A capa usa a marca quando falta imagem e entra em 180 ms, com apresentação imediata quando a redução de movimento está ativa. OK abre os Detalhes e Play retoma o episódio na fila de progresso.
+
 Os modelos anteriores do proprietário não estavam acessíveis. A documentação Roku devolveu 403 neste ambiente. O exemplo oficial SceneGraph serviu de referência para listas nativas e foco por comando. O layout e os recursos deste lote são do Hortêncioflix. Confirmar margens, navegação e animações em aparelho Roku antes de fechar HF-12-01/02/05. [Roku SceneGraph Master Sample](https://github.com/rokudev/scenegraph-master-sample)
 
 ## Guia de televisão

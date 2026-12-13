@@ -6,6 +6,7 @@
 |---|---|---|
 | HF-04-03a, HF-05-15, HF-11-09, HF-12-05 | `71142bd`, Platform CI Android e Roku, seis casos BrightScript | BrighterScript passou e o interpretador confirmou a classificação das fontes. Foco Roku requer aparelho. [Execução](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510) |
 | HF-03-13, HF-12-06 | `7538589`, `roku/tests/ProgrammeArchiveTest.brs`, BrighterScript 0.73.9, ZIP de teste | 17 verificações no interpretador, incluindo retenção, endereços inválidos e três casos XMLTV. `unzip -t` passou. SHA-256 `f05d47349073f292295f777c39e927b646565007aae6635c440e07437982782a`. Teste sem assinatura para instalação em modo de programador. Foco, arranque do vídeo e zapping precisam de Roku físico. |
+| HF-07-03, HF-07-06, HF-12-02 | `852a03d`, BrighterScript 0.73.9 e ZIP de teste | Validação estática e teste de integridade passaram. SHA-256 `ba5e84f4e8d95c5dcaf6870595b3b0568a60b46b4e20f6bfaddd69167044e003`. Confirmar em aparelho a navegação, o isolamento de perfis e a retoma. |
 
 A janela da grelha Roku inclui até duas horas anteriores para canais com arquivo M3U. A retenção do fornecedor continua a determinar se a ação está disponível. O URL de reprodução fica em memória. O arquivo Xtream continua pendente.
 

@@ -1,0 +1,52 @@
+name: Roku sideload de desenvolvimento
+
+on:
+  push:
+    branches: [security/hortencioflix-recovery]
+    paths:
+      - 'roku/**'
+      - 'release/package-roku.sh'
+      - '.github/workflows/roku-sideload.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roku-sideload-recovery
+  cancel-in-progress: true
+
+jobs:
+  sideload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: roku/package-lock.json
+      - name: Validar SceneGraph e BrightScript
+        run: |
+          npm --prefix roku ci --no-audit --no-fund
+          npm --prefix roku run validate
+      - name: Empacotar ZIP e evidências
+        run: |
+          mkdir delivery
+          bash release/package-roku.sh "$PWD/delivery/Hortencioflix-roku.zip"
+          (
+            cd delivery
+            unzip -t Hortencioflix-roku.zip > zip-test.txt
+            unzip -p Hortencioflix-roku.zip manifest > roku-manifest.txt
+            grep -E '^(major|minor|build)_version=' roku-manifest.txt > EVIDENCE.txt
+            printf 'Commit %s\nBranch %s\nCanal desenvolvimento · ZIP sem assinatura · validação estática\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" >> EVIDENCE.txt
+            sha256sum Hortencioflix-roku.zip > SHA256SUMS
+          )
+          python3 release/test-evidence.py roku delivery
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hortencioflix-Roku-sideload
+          path: delivery/
+          if-no-files-found: error
