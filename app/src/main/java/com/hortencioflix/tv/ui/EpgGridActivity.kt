@@ -12,9 +12,9 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.hortencioflix.tv.R
@@ -47,6 +47,8 @@ class EpgGridActivity : BaseActivity() {
     private var onlyGuide = true
     private lateinit var list: RecyclerView
     private lateinit var label: TextView
+    private lateinit var programmeTitle: TextView
+    private lateinit var programmeTime: TextView
     private lateinit var ruler: LinearLayout
     private val adapter = RowsAdapter()
     private var timelineWidth = 0
@@ -58,26 +60,73 @@ class EpgGridActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         all = pending
+        onlyGuide = savedInstanceState?.getBoolean("epg.onlyGuide") ?: true
+        winStart = savedInstanceState?.getLong("epg.windowStart")?.takeIf { it > 0 } ?: currentWindow()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(themeColor(R.attr.hfBg))
             setPadding(dp(16), dp(14), dp(16), dp(8))
         }
-        // Cabeçalho: título, janela de tempo e botões
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(8))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(themeColor(R.attr.hfPanel2), themeColor(R.attr.hfPanel)),
+            ).apply { cornerRadius = dp(14).toFloat() }
+        }
         head.addView(TextView(this).apply {
-            text = "Guia TV"; textSize = 22f; setTypeface(typeface, Typeface.BOLD); setTextColor(themeColor(R.attr.hfAccent))
+            setText(R.string.epg_title)
+            textSize = if (isTv) 27f else 23f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(themeColor(R.attr.hfText))
+            androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
         })
-        label = TextView(this).apply { textSize = 15f; setTextColor(this@EpgGridActivity.themeColor(R.attr.hfMuted)); setPadding(dp(16), 0, 0, 0) }
-        head.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        fun btn(t: String, act: () -> Unit) = TextView(this, null, 0, R.style.HfButton).apply { text = t; setOnClickListener { act() } }
-        head.addView(btn("◀ 1 h") { shift(-1) })
-        head.addView(btn("Agora") { goNow() })
-        head.addView(btn("1 h ▶") { shift(1) })
-        val filter = btn("") { onlyGuide = !onlyGuide; applyFilter() }
-        head.addView(filter)
-        filterBtn = filter
+        label = TextView(this).apply {
+            textSize = 14f
+            setTextColor(themeColor(R.attr.hfMuted))
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        head.addView(label)
+        programmeTitle = TextView(this).apply {
+            setText(R.string.epg_choose_channel)
+            textSize = 21f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(themeColor(R.attr.hfText))
+        }
+        programmeTime = TextView(this).apply {
+            textSize = 14f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(themeColor(R.attr.hfMuted))
+        }
+        if (isTv) {
+            head.addView(programmeTitle)
+            head.addView(programmeTime)
+        }
         root.addView(head)
+
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun btn(title: Int, action: () -> Unit) = TextView(this, null, 0, R.style.HfButton).apply {
+            setText(title)
+            minHeight = dp(48)
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+        actions.addView(btn(R.string.epg_previous_hour) { shift(-1) })
+        actions.addView(btn(R.string.epg_now) { goNow() })
+        actions.addView(btn(R.string.epg_next_hour) { shift(1) })
+        val filter = btn(R.string.epg_title) { onlyGuide = !onlyGuide; applyFilter() }
+        actions.addView(filter)
+        filterBtn = filter
+        root.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFocusable = false
+            addView(actions)
+        })
 
         ruler = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(chanWidth, dp(8), 0, dp(4)) }
         root.addView(ruler)
@@ -89,11 +138,20 @@ class EpgGridActivity : BaseActivity() {
         root.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
 
-        root.post {
-            timelineWidth = root.width - root.paddingLeft - root.paddingRight - chanWidth
-            goNow()
-            applyFilter()
+        applyFilter()
+        root.addOnLayoutChangeListener { view, left, _, right, _, _, _, _, _ ->
+            val width = (right - left - view.paddingLeft - view.paddingRight - chanWidth).coerceAtLeast(0)
+            if (width != timelineWidth) {
+                timelineWidth = width
+                list.post { refreshWindow() }
+            }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("epg.onlyGuide", onlyGuide)
+        outState.putLong("epg.windowStart", winStart)
+        super.onSaveInstanceState(outState)
     }
 
     private var filterBtn: TextView? = null
@@ -102,18 +160,23 @@ class EpgGridActivity : BaseActivity() {
         val withGuide = all.filter { Epg.hasGuide(it) }
         if (withGuide.isEmpty()) onlyGuide = false
         rows = if (onlyGuide) withGuide else all
-        filterBtn?.text = if (onlyGuide) "Só com guia (${withGuide.size})" else "Todos (${all.size})"
+        filterBtn?.text = if (onlyGuide) getString(R.string.epg_filter_with_guide, withGuide.size)
+            else getString(R.string.epg_filter_all, all.size)
         filterBtn?.visibility = if (withGuide.isEmpty() || withGuide.size == all.size) View.GONE else View.VISIBLE
-        if (withGuide.isEmpty()) label.text = "Esta lista não tem guia de programação. Indica um guia (EPG) em Definições › TV ao vivo."
+        if (withGuide.isEmpty()) label.setText(R.string.epg_no_guide)
         adapter.notifyDataSetChanged()
         list.post { list.getChildAt(0)?.let { firstBlock(it as ViewGroup)?.requestFocus() } }
     }
 
-    private fun goNow() {
+    private fun currentWindow(): Long {
         val c = Calendar.getInstance()
         c.set(Calendar.MINUTE, if (c.get(Calendar.MINUTE) >= 30) 30 else 0)
         c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0)
-        winStart = c.timeInMillis
+        return c.timeInMillis
+    }
+
+    private fun goNow() {
+        winStart = currentWindow()
         refreshWindow()
     }
 
@@ -257,7 +320,16 @@ class EpgGridActivity : BaseActivity() {
                 background = bg
                 setOnFocusChangeListener { _, has ->
                     bg.setStroke(if (has) dp(2) else 0, if (has) Color.WHITE else Color.TRANSPARENT)
-                    if (has) focusRow = row
+                    if (has) {
+                        focusRow = row
+                        if (isTv) {
+                            programmeTitle.text = p?.title ?: getString(R.string.epg_no_programmes)
+                            val name = rows.getOrNull(row)?.name.orEmpty()
+                            programmeTime.text = if (p == null) name else getString(
+                                R.string.epg_programme_time, name, h.format(Date(p.start)), h.format(Date(p.end)),
+                            )
+                        }
+                    }
                 }
                 setOnClickListener { open(row, p) }
             }

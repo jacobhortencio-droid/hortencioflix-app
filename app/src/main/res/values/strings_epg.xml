@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="epg_title">Guia TV</string>
+    <string name="epg_previous_hour">← 1 h</string>
+    <string name="epg_now">Agora</string>
+    <string name="epg_next_hour">1 h →</string>
+    <string name="epg_filter_with_guide">Com guia (%1$d)</string>
+    <string name="epg_filter_all">Todos (%1$d)</string>
+    <string name="epg_no_guide">Adiciona um guia de programação nas Definições de TV ao vivo.</string>
+    <string name="epg_choose_channel">Seleciona um canal</string>
+    <string name="epg_no_programmes">Programação indisponível</string>
+    <string name="epg_programme_time">%1$s · %2$s – %3$s</string>
+</resources>
