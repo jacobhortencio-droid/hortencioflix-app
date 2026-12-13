@@ -64,6 +64,7 @@ class HomeFragment : BrowseSupportFragment() {
         actions.add(ActionItem("live", getString(R.string.tv_home_live)))
         if (isTv) actions.add(ActionItem("library", getString(R.string.library_title)))
         actions.add(ActionItem("explore", getString(R.string.tv_home_explore)))
+        if (!Prefs.isKids) actions.add(ActionItem("xtreamVod", "Filmes e séries Xtream"))
         if (Prefs.torboxKey.isNotEmpty()) actions.add(ActionItem("torbox", getString(R.string.tv_home_torbox)))
         actions.add(ActionItem("settings", getString(R.string.tv_home_settings)))
         actions.add(ActionItem("reload", getString(R.string.tv_home_reload)))
@@ -85,6 +86,7 @@ class HomeFragment : BrowseSupportFragment() {
             "settings" -> startActivity(Intent(ctx, SettingsActivity::class.java))
             "reload" -> load(true)
             "explore" -> CatalogActivity.explore(ctx)
+            "xtreamVod" -> XtreamActivity.openConfigured(ctx)
             "torbox" -> startActivity(Intent(ctx, TorboxActivity::class.java))
             else -> if (key.startsWith("more:")) {
                 val t = key.removePrefix("more:")
