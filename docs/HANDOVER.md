@@ -2,7 +2,7 @@
 
 ## Retoma em 13/12/2026
 
-A Stable publicada é 1.9.146 (`ce273da`). A branch de continuidade é `security/hortencioflix-recovery`, com piso 146 e reservas 147 Beta e 148 Stable. A revisão seguinte centra-se na Biblioteca e no arquivo Android, nas legendas externas durante a reprodução e na grelha Roku 0.22.7 em aparelho. Os resultados da publicação e os ensaios pendentes estão no [registo atual](VALIDATION.md#stable-19146-publicada) e no [fim deste handover](#lote-editorial-e-stable-19146).
+A Stable publicada é 1.9.148 (`60015b5`). O piso público é 148 e a branch `security/hortencioflix-recovery` reserva 149 Beta e 150 Stable. A próxima validação usa a Pesquisa com fornecedores parcialmente indisponíveis e a grelha Roku 0.22.7 em aparelho. [Evidências da publicação](VALIDATION.md#stable-19148-publicada)
 
 ## Continuidade em 12/12/2026
 
@@ -187,3 +187,5 @@ A Pesquisa mobile revelou um botão de recuperação cortado em paisagem. A revi
 Os quatro checks do PR #5 passaram e o merge `60015b5` preserva a árvore validada. O workflow de distribuição `49113184290` exige migração e atualização assinadas antes de publicar. Depois da publicação, o ensaio 146 → 148 preparado em `b498e4e` usa o feed público.
 
 A continuação após o PR #5 inclui respostas parciais da Pesquisa em `08c92be`. O ensaio direcionado `49113549042` valida separadamente a combinação de fornecedores saudáveis e HTTP 503. A Stable 148 usa a árvore de `60015b5`.
+
+A Stable 1.9.148 está publicada com o certificado original. A migração assinada e a atualização isolada passaram. A confirmação 146 → 148 pela aplicação e pelo feed público segue no run `49114292683`. [APK](https://github.com/jacobhortencio-droid/hortencioflix-app/releases/download/v1.9.148/Hortencioflix-android.apk)

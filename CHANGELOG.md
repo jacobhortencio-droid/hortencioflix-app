@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Stable 1.9.148
+
+- Pesquisa Android com layouts próprios em retrato, paisagem e TV, incluindo recuperação de erros de fonte e reposição do filtro.
+- Biblioteca com filtro por perfil e gravações no guia quando a lista M3U declara o arquivo.
+- Ajuste WebVTT e SRT durante a reprodução. A escolha de faixa do título respeita a preferência de áudio do perfil.
+- Códigos QR de ligação Stremio e Trakt gerados no dispositivo.
+
 ## Stable 1.9.146
 
 - Android mobile. O Início dá espaço próprio à imagem e conserva o título escolhido ao mudar de orientação. Os Detalhes ganham sinopse expansível, regresso dedicado e um painel de leitura separado da imagem.

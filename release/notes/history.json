@@ -1,13 +1,33 @@
 [
   {
     "channel": "stable",
+    "version": "1.9.150",
+    "versionCode": 150,
+    "changes": [
+      "A Pesquisa mantém os resultados disponíveis quando só parte das fontes responde.",
+      "O Android cancela pedidos de reprodução de uma sessão anterior e apresenta diagnósticos sem os dados de acesso da origem.",
+      "A Pesquisa Roku mostra a contagem de títulos e permite recuar na fila antes de regressar ao teclado."
+    ]
+  },
+  {
+    "channel": "beta",
+    "version": "1.9.149-beta",
+    "versionCode": 149,
+    "changes": [
+      "Código reservado para ensaios privados acima da Stable 1.9.148."
+    ]
+  },
+  {
+    "channel": "stable",
     "version": "1.9.148",
     "versionCode": 148,
     "changes": [
+      "A Pesquisa Android tem um painel próprio para telemóvel e uma coluna lateral na televisão. Distingue uma falha da fonte de uma pesquisa sem resultados e permite repor o filtro.",
       "A Biblioteca Android guarda filtros e ordenação para cada perfil.",
       "O guia Android abre gravações de programas terminados quando a lista M3U declara o arquivo.",
-      "O ajuste de atraso lê marcações SRT e WebVTT independentemente do idioma do dispositivo.",
-      "No Roku, a grelha mantém o programa selecionado e permite mudar de hora ou regressar ao horário atual pelo comando."
+      "O leitor Android ajusta legendas SRT e WebVTT por vídeo e fonte. A seleção de áudio por título respeita a preferência geral de cada perfil.",
+      "As ações Voltar em catálogos e listas têm rótulos acessíveis e alvos de toque de 48 dp.",
+      "Os códigos QR de ligação Stremio e Trakt são gerados no dispositivo."
     ]
   },
   {
