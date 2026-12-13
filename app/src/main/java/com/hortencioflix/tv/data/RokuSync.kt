@@ -1,11 +1,13 @@
 package com.hortencioflix.tv.data
 
+import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.TimeUnit
 
 /**
  * Sincroniza com a app da Roku pela rede de casa (porta 8889, com o código de 4 dígitos que a Roku mostra
@@ -16,13 +18,17 @@ object RokuSync {
 
     val configured get() = RokuAddress.host(Prefs.str("rokuIp")) != null && validCode(Prefs.str("rokuSyncCode").trim())
 
-    private val lan get() = RokuConnection.client
+    private val lan by lazy {
+        RokuConnection.client.newBuilder().readTimeout(8, TimeUnit.SECONDS).callTimeout(12, TimeUnit.SECONDS).build()
+    }
 
     class Result(val ok: Boolean, val message: String)
 
     private val running = AtomicBoolean()
 
-    fun sync(): Result {
+    fun sync(): Result = sync(lan)
+
+    internal fun sync(client: OkHttpClient): Result {
         val host = RokuAddress.host(Prefs.str("rokuIp")) ?: return Result(false, "Indica um endereço IPv4 local válido da Roku.")
         val k = Prefs.str("rokuSyncCode").trim()
         if (!validCode(k)) return Result(false, "Indica o código de quatro dígitos apresentado na Roku.")
@@ -31,7 +37,7 @@ object RokuSync {
             val profile = Prefs.profileId
             val base = "http://$host:8889"
             val remote = try {
-                lan.newCall(Request.Builder().url("$base/sync.json?k=$k").build()).execute().use { r ->
+                client.newCall(Request.Builder().url("$base/sync.json?k=$k").build()).execute().use { r ->
                     if (r.code == 403) return Result(false, "Código de sincronização errado. Vê o código na Roku: Definições › Sincronizar com a app Android.")
                     if (r.code == 429) return Result(false, "Demasiadas tentativas. Aguarda antes de repetir.")
                     if (!r.isSuccessful) return Result(false, "A Roku respondeu ${r.code}.")
@@ -101,7 +107,7 @@ object RokuSync {
                     .put("iptvUa", iptvUa))
             if (profile != Prefs.profileId) return Result(false, "O perfil mudou durante a sincronização. Tenta novamente.")
             val ok = try {
-                lan.newCall(Request.Builder().url("$base/sync?k=$k")
+                client.newCall(Request.Builder().url("$base/sync?k=$k")
                     .post(SyncMerge.asciiJson(body).toRequestBody("application/json".toMediaType())).build())
                     .execute().use { it.isSuccessful }
             } catch (e: Exception) { false }

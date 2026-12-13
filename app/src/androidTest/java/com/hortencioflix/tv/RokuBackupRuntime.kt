@@ -4,11 +4,13 @@ import android.app.Application
 import com.hortencioflix.tv.data.BackupCrypto
 import com.hortencioflix.tv.data.BackupSnapshot
 import com.hortencioflix.tv.data.Prefs
+import com.hortencioflix.tv.data.RokuSync
 import com.hortencioflix.tv.data.RokuUpdater
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.json.JSONObject
 import java.io.File
 
@@ -51,6 +53,7 @@ internal object RokuBackupRuntime {
         check(ecp("""<apps><app id="dev">Missing version</app></apps>""") == null)
         check(ecp("""<apps><app id="dev" version="0.22.6"/><app id="dev" version="0.22.7"/></apps>""") == null)
         check(ecp("invalid") == null)
+        exerciseLegacySync()
 
         val zip = File.createTempFile("roku-runtime", ".zip", app.cacheDir)
         try {
@@ -79,5 +82,34 @@ internal object RokuBackupRuntime {
         } finally {
             zip.delete()
         }
+    }
+
+    private fun exerciseLegacySync() {
+        Prefs.put("rokuIp", "http://192.168.1.10:8888/")
+        Prefs.put("rokuSyncCode", "1234")
+        Prefs.put("watched", """["tt-local"]""")
+        Prefs.put("progress", "[]")
+        fun fixture(accept: Boolean) = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            check(request.url.host == "192.168.1.10" && request.url.port == 8889)
+            check(request.url.queryParameter("k") == "1234")
+            val response = Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+            if (request.method == "GET") {
+                check(request.url.encodedPath == "/sync.json")
+                val body = """{"ok":true,"v":1,"app":"hortencioflix-roku","version":"0.22.6","watched":[],
+                    "progress":[{"m":"tt-remote","v":"tt-remote","t":25,"d":100,"a":1000}],"iptvLists":[],"iptvFav":[],"addons":[]}"""
+                response.code(200).message("OK").body(body.toResponseBody()).build()
+            } else {
+                check(request.url.encodedPath == "/sync")
+                val buffer = Buffer()
+                checkNotNull(request.body).writeTo(buffer)
+                check(JSONObject(buffer.readUtf8()).getJSONArray("progress").getJSONObject(0).getString("m") == "tt-remote")
+                response.code(if (accept) 200 else 503).message("Fixture")
+                    .body("""{"ok":$accept}""".toResponseBody()).build()
+            }
+        }.build()
+        check(!RokuSync.sync(fixture(accept = false)).ok && Prefs.progressList().length() == 0)
+        check(RokuSync.sync(fixture(accept = true)).ok && Prefs.progressList().getJSONObject(0).getInt("t") == 25)
+        check(Prefs.array("watched").getString(0) == "tt-local")
     }
 }

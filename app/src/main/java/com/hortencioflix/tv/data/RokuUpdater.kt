@@ -125,6 +125,14 @@ object RokuUpdater {
 
             val result = install(ip, pass, zip)
             if (result.ok) {
+                val confirmed = (1..3).any { attempt ->
+                    if (attempt > 1) try { Thread.sleep(850) } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return Outcome(false, "O instalador aceitou o pacote. A confirmação da versão foi interrompida.")
+                    }
+                    installed(ip)?.version == want
+                }
+                if (!confirmed) return Outcome(false, "O instalador aceitou o pacote. A versão ainda não foi confirmada na Roku.")
                 Prefs.put("rokuInstalled", want)
                 PlayLog.add("🔄 Roku atualizada para $want")
                 Outcome(true, "Roku atualizada para a versão $want.")
@@ -173,7 +181,7 @@ object RokuUpdater {
                 when {
                     r.code == 401 -> Outcome(false, "Palavra-passe de programador da Roku errada.")
                     r.isSuccessful && (html.contains("Success", true) || html.contains("Identical to previous version", true)) -> Outcome(true, "Instalado.")
-                    r.isSuccessful -> Outcome(false, "A Roku recusou o pacote: " + Regex("<font color=\"red\">([^<]+)").find(html)?.groupValues?.get(1).orEmpty().ifEmpty { "erro desconhecido" })
+                    r.isSuccessful -> Outcome(false, "O instalador respondeu sem confirmar a instalação do pacote.")
                     else -> Outcome(false, "Erro da Roku (${r.code}).")
                 }
             }
