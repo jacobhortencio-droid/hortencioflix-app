@@ -18,7 +18,11 @@ object HomeData {
             if (id.isEmpty()) continue
             val info = listOf(epLabel(v), remaining(o.optLong("t"), d)).filter { it.isNotEmpty() }.joinToString(" · ")
             // entradas vindas da Roku podem chegar sem nome/tipo: nunca mostrar «null»
-            val type = o.str("y").ifEmpty { if (v.count { it == ':' } >= 2) "series" else "movie" }
+            val type = when {
+                id.startsWith("xtv:") -> "movie"
+                id.startsWith("xts:") -> "series"
+                else -> o.str("y").ifEmpty { if (v.count { it == ':' } >= 2) "series" else "movie" }
+            }
             out.add(MetaItem(id, type, o.str("n"), o.str("p"), info = info, videoId = v, progress = prog))
         }
         return out
@@ -31,7 +35,8 @@ object HomeData {
 
     private fun epLabel(videoId: String): String {
         val p = videoId.split(":")
-        return if (p.size >= 3) "T${p[1]} E${p[2]}" else ""
+        return if (p.size == 3 && p[0].startsWith("tt") &&
+            p[1].toIntOrNull() != null && p[2].toIntOrNull() != null) "T${p[1]} E${p[2]}" else ""
     }
 
     fun continueItems(includeStremio: Boolean = true): List<MetaItem> {
@@ -46,7 +51,14 @@ object HomeData {
             if (m.name.isNotEmpty() && m.poster.isNotEmpty()) m
             else byId[m.id]?.let { r -> m.copy(name = m.name.ifEmpty { r.name }, poster = m.poster.ifEmpty { r.poster }) }?.takeIf { it.name.isNotEmpty() } ?: repair(m)
         }
-        return (local + remote).filter { seen.add(it.id) && it.id !in hid }.take(20)
+        val accounts = if (Prefs.isKids) emptySet() else Iptv.lists()
+            .mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
+        return (local + remote).filter {
+            val direct = it.id.startsWith("xtv:") || it.id.startsWith("xts:")
+            val parts = it.id.split(':')
+            val valid = !direct || (!Prefs.isKids && parts.getOrNull(1) in accounts)
+            valid && seen.add(it.id) && it.id !in hid
+        }.take(20)
     }
 
     /**
@@ -77,7 +89,9 @@ object HomeData {
         a.put(metaId)
         while (a.length() > 100) a.remove(0)
         Prefs.putArray("hiddenContinue", a)
-        try { Stremio.clearProgress(metaId) } catch (e: Exception) {}
+        if (!metaId.startsWith("xtv:") && !metaId.startsWith("xts:") && !metaId.startsWith("iptv:")) {
+            try { Stremio.clearProgress(metaId) } catch (e: Exception) {}
+        }
     }
 
     // ---------- Novos episódios das séries que acompanhas ----------
