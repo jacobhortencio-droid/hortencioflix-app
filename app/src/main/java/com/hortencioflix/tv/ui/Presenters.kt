@@ -1,6 +1,5 @@
 package com.hortencioflix.tv.ui
 
-import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -60,7 +59,6 @@ class ActionPresenter : Presenter() {
         tv.ellipsize = android.text.TextUtils.TruncateAt.END
         tv.setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(12))
         tv.compoundDrawablePadding = ctx.dp(6)
-        tv.compoundDrawableTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.hf_brand_amber))
         tv.setTextColor(0xFFFFF5EC.toInt())
         tv.setBackgroundResource(R.drawable.hero_page_button)
         return ViewHolder(tv)
@@ -79,7 +77,9 @@ class ActionPresenter : Presenter() {
         }
         (viewHolder.view as TextView).apply {
             text = action.title
-            setCompoundDrawablesRelativeWithIntrinsicBounds(0, icon, 0, 0)
+            val graphic = ContextCompat.getDrawable(context, icon)?.mutate()
+            graphic?.let { androidx.core.graphics.drawable.DrawableCompat.setTint(it, ContextCompat.getColor(context, R.color.hf_brand_amber)) }
+            setCompoundDrawablesRelativeWithIntrinsicBounds(null, graphic, null, null)
         }
     }
 
