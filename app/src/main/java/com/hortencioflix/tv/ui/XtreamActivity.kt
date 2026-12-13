@@ -64,14 +64,21 @@ class XtreamActivity : BaseActivity() {
             if (Prefs.isKids) return
             val accounts = com.hortencioflix.tv.data.Iptv.lists()
                 .filter { Xtream.fromListUrl(it.url) != null }
-                .distinctBy { it.url }
+                .distinctBy { Xtream.fromListUrl(it.url)?.accountId }
             when (accounts.size) {
                 0 -> android.widget.Toast.makeText(ctx, "Adiciona uma conta Xtream em TV ao vivo.", android.widget.Toast.LENGTH_LONG).show()
                 1 -> open(ctx, accounts[0].url, accounts[0].name, type)
-                else -> androidx.appcompat.app.AlertDialog.Builder(ctx)
+                else -> android.app.AlertDialog.Builder(ctx)
                     .setTitle("Escolher conta Xtream")
                     .setItems(accounts.map { it.name }.toTypedArray()) { _, i ->
-                        accounts.getOrNull(i)?.let { open(ctx, it.url, it.name, type) }
+                        accounts.getOrNull(i)?.let { selected ->
+                            val identity = Xtream.fromListUrl(selected.url)?.accountId
+                            val current = com.hortencioflix.tv.data.Iptv.lists().firstOrNull {
+                                identity != null && Xtream.fromListUrl(it.url)?.accountId == identity
+                            }
+                            if (!Prefs.isKids && current != null) open(ctx, current.url, current.name, type)
+                            else android.widget.Toast.makeText(ctx, "A conta já não está disponível.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     }
                     .setNegativeButton("Cancelar", null)
                     .show()
