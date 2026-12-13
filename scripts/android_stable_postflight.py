@@ -20,6 +20,7 @@ from android_migration import DATA, PACKAGE_NAME, TestAvd, release, verify_pair
 REPO = 'https://raw.githubusercontent.com/jacobhortencio-droid/hortencioflix-app'
 SIGNED_COMMIT = '2a45bb237cf91aaf7d3816f161e069d0984716b6'
 BASELINES = {
+    146: "4a2bebe1e38b658bef57d2677cb9504d0a415e26fda7ea785b7e3b9778dc6ed5",
     144: "d47ff3084bcd97ca3880e65fabb4f13f93dde644ebb051c8c824fa5efa3add8c",
     135: '5ac608400b71a61f83a39e94c65cee8fa75a3c59c1f38c208f0eaceaa4ade41d',
     141: '8ecb45cb768825c16074821a40a8be3268e40924559fd12b2032ff0de2270b1c',
