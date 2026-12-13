@@ -47,6 +47,16 @@ class RokuBackupTest {
         assertFalse(RokuSync.validCode("12345"))
     }
 
+    @Test fun versionTwoRequiresMainProfileAndRevision() {
+        assertNotNull(RokuSync.parseSnapshot("""{"app":"hortencioflix-roku","v":2,"ok":true,"profile":"main","revision":"123-456","progress":[],"watched":[]}"""))
+        assertNull(RokuSync.parseSnapshot("""{"v":2,"profile":"p1","revision":"123-456","progress":[],"watched":[]}"""))
+        assertNull(RokuSync.parseSnapshot("""{"v":2,"profile":"main","progress":[],"watched":[]}"""))
+        assertTrue(RokuSync.accepted("""{"ok":true,"v":2,"revision":"123-456"}""", "123-456"))
+        assertFalse(RokuSync.accepted("""{"ok":true,"v":2,"revision":"123-789"}""", "123-456"))
+        assertFalse(RokuSync.accepted("""{"ok":true}""", "123-456"))
+        assertFalse(RokuSync.accepted("invalid", "123-456"))
+    }
+
     @Test fun discoveryAssociatesTheAdvertisedLocationWithItsSender() {
         val base = "HTTP/1.1 200 OK\r\nST: roku:ecp\r\nLOCATION: http://"
         assertEquals("192.168.1.10", RokuConnection.readAdvertisement(base + "192.168.1.10:8060/\r\n", "192.168.1.10"))

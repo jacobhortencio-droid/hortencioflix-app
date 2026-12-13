@@ -18,7 +18,7 @@ object Prefs {
 
     /** Chaves que pertencem a cada perfil (o resto — contas, add-ons, listas — é partilhado). */
     private val PERSONAL = setOf("progress", "watched", "iptvFav", "recentCh", "recentSearch", "hiddenContinue", "libraryFilter", "librarySort",
-        "audioLang", "trackMem", "newEp", "newEpAt", "notifiedEp", "lastChannel")
+        "audioLang", "subLang", "trackMem", "newEp", "newEpAt", "notifiedEp", "lastChannel")
 
     fun init(ctx: Application) {
         app = ctx
@@ -32,7 +32,7 @@ object Prefs {
     }
 
     /** Chaves e tokens: guardados cifrados (ver Secrets). */
-    private val SECRET = setOf("stremioKey", "torboxKey", "debridKey", "ghToken", "traktToken", "traktSecret", "traktRefresh", "pin", "rokuPass")
+    private val SECRET = setOf("stremioKey", "torboxKey", "debridKey", "ghToken", "traktToken", "traktSecret", "traktRefresh", "pin", "rokuPass", "rokuSyncCode")
 
     private fun profileSp(id: String): SharedPreferences =
         if (id == "main") sp else app.getSharedPreferences("hortencioflix_p_$id", Context.MODE_PRIVATE)
@@ -78,7 +78,7 @@ object Prefs {
         if (profileId == id) switchProfile("main")
     }
 
-    fun switchProfile(id: String) {
+    @Synchronized fun switchProfile(id: String) {
         sp.edit().putString("profile", id).apply()
         psp = profileSp(id)
         watchedCache = null
@@ -140,7 +140,7 @@ object Prefs {
 
     private var watchedCache: HashSet<String>? = null
 
-    private fun watchedSet(): HashSet<String> {
+    @Synchronized private fun watchedSet(): HashSet<String> {
         watchedCache?.let { return it }
         val a = array("watched")
         val set = HashSet<String>()
@@ -151,7 +151,7 @@ object Prefs {
 
     fun isWatched(videoId: String) = watchedSet().contains(videoId)
 
-    fun setWatched(ids: Collection<String>, watched: Boolean) {
+    @Synchronized fun setWatched(ids: Collection<String>, watched: Boolean) {
         val set = watchedSet()
         if (watched) set.addAll(ids) else set.removeAll(ids.toSet())
         val list = set.toList().takeLast(4000)
@@ -348,11 +348,35 @@ object Prefs {
         val raw = spFor(key).getString(key, null) ?: return def
         return if (key in SECRET) Secrets.decrypt(raw) else raw
     }
-    fun put(key: String, value: String) { spFor(key).edit().putString(key, if (key in SECRET) Secrets.encrypt(value) else value).apply() }
-    fun remove(key: String) { spFor(key).edit().remove(key).apply() }
+    @Synchronized fun put(key: String, value: String) {
+        spFor(key).edit().putString(key, if (key in SECRET) Secrets.encrypt(value) else value).apply()
+        if (key == "watched") watchedCache = null
+    }
+    @Synchronized fun remove(key: String) {
+        spFor(key).edit().remove(key).apply()
+        if (key == "watched") watchedCache = null
+    }
 
     fun array(key: String): JSONArray = try { JSONArray(str(key, "[]")) } catch (e: Exception) { JSONArray() }
     fun putArray(key: String, arr: JSONArray) = put(key, arr.toString())
+
+    private val rokuSyncKeys = listOf("rokuIp", "rokuSyncCode", "watched", "progress", "hiddenContinue", "iptvLists",
+        "iptvFav", "addons", "subLang", "dubPref", "rangePref", "curatorUrl", "curatorOn", "tmdbKey", "cloudSyncId")
+
+    @Synchronized internal fun rokuSyncState(): Map<String, String>? =
+        if (profileId != "main" || isKids) null else rokuSyncKeys.associateWith { str(it) }
+
+    /** Compare-and-commit: never replace Android edits made while a LAN request was pending. */
+    @Synchronized internal fun applyRokuSync(expected: Map<String, String>, watched: JSONArray,
+        progress: JSONArray, lists: JSONArray, favorites: JSONArray, addons: JSONArray): Boolean {
+        if (rokuSyncState() != expected) return false
+        val saved = sp.edit().putString("watched", watched.toString())
+            .putString("progress", progress.toString()).putString("iptvLists", lists.toString())
+            .putString("iptvFav", favorites.toString()).putString("addons", addons.toString())
+            .putString("rokuLastSync", System.currentTimeMillis().toString()).commit()
+        watchedCache = null
+        return saved
+    }
 
     var torboxKey: String
         get() = str("torboxKey")
@@ -407,7 +431,7 @@ object Prefs {
 
     fun progressList(): JSONArray = array("progress")
 
-    fun saveProgress(metaId: String, videoId: String, posSec: Long, durSec: Long, name: String, poster: String, type: String) {
+    @Synchronized fun saveProgress(metaId: String, videoId: String, posSec: Long, durSec: Long, name: String, poster: String, type: String) {
         val hid = array("hiddenContinue")
         val keep = JSONArray()
         for (i in 0 until hid.length()) if (hid.optString(i) != metaId) keep.put(hid.optString(i))
@@ -425,7 +449,7 @@ object Prefs {
         putArray("progress", out)
     }
 
-    fun removeProgress(metaId: String) {
+    @Synchronized fun removeProgress(metaId: String) {
         val out = JSONArray()
         val old = progressList()
         for (i in 0 until old.length()) {
@@ -458,7 +482,7 @@ object Prefs {
 
     fun favorites(): JSONArray = array("iptvFav")
 
-    fun toggleFavorite(ch: Channel): Boolean {
+    @Synchronized fun toggleFavorite(ch: Channel): Boolean {
         val old = favorites()
         val out = JSONArray()
         var removed = false

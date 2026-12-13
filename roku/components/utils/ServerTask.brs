@@ -313,22 +313,47 @@ function handleSync(method as string, path as string, query as string, buf as st
         return httpResponse("403 Forbidden", "application/json", "{" + Chr(34) + "ok" + Chr(34) + ":false}", "")
     end if
     m.syncBad = 0
+    if currentProfileId() <> "main" or isKidProfile() then return syncConflict()
     if path = "/sync.json"
         if method <> "GET" then return httpResponse("405 Method Not Allowed", "application/json", "", "Allow: GET" + Chr(13) + Chr(10))
-        d = { ok: true, v: 1, app: "hortencioflix-roku", version: appVersion(), progress: getProgress(), watched: cfgJsonArray(pkey("watched")), done: cfgJsonArray(pkey("doneRecent")), iptvLists: getIptvLists(), iptvFav: getFavs(), addons: getUserAddons() }
+        lists = getIptvLists()
+        before = syncState()
+        d = { ok: true, v: 1, app: "hortencioflix-roku", version: appVersion(), progress: getProgress(), watched: cfgJsonArray("watched"), done: cfgJsonArray("doneRecent"), iptvLists: getIptvLists(), iptvFav: getFavs(), addons: getUserAddons() }
+        if q.v = "2"
+            if before <> syncState() or currentProfileId() <> "main" then return syncConflict()
+            m.syncRevision = now.ToStr() + "-" + Rnd(1000000000).ToStr()
+            m.syncRevisionUntil = now + 60
+            m.syncState = before
+            d.v = 2
+            d.profile = "main"
+            d.revision = m.syncRevision
+        end if
         return httpResponse("200 OK", "application/json; charset=utf-8", FormatJson(d), "")
     end if
     if method <> "POST" then return httpResponse("405 Method Not Allowed", "text/plain", "", "")
     he = Instr(1, buf, Chr(13) + Chr(10) + Chr(13) + Chr(10))
     d = ParseJson(Mid(buf, he + 4))
     if type(d) <> "roAssociativeArray" then return httpResponse("400 Bad Request", "application/json", "{" + Chr(34) + "ok" + Chr(34) + ":false}", "")
-    if d.progress <> invalid and type(d.progress) = "roArray" then cfgWrite(pkey("progress"), FormatJson(firstN(d.progress, 12)))
-    if d.watched <> invalid and type(d.watched) = "roArray" then cfgWrite(pkey("watched"), FormatJson(firstN(d.watched, 25)))
+    revision = ""
+    if q.v = "2" or d.v = 2
+        if d.v <> 2 or not syncRevisionMatches(strOr(m.syncRevision), m.syncRevisionUntil, strOr(m.syncState), d.revision, now, syncState()) then return syncConflict()
+        revision = m.syncRevision
+        m.syncRevision = ""
+        m.syncState = ""
+        for each key in ["progress", "watched", "iptvLists", "iptvFav", "addons"]
+            if type(d[key]) <> "roArray" then return httpResponse("400 Bad Request", "application/json", FormatJson({ ok: false }), "")
+        end for
+        if currentProfileId() <> "main" or isKidProfile() then return syncConflict()
+    end if
+    if d.progress <> invalid and type(d.progress) = "roArray" then cfgWrite("progress", FormatJson(firstN(d.progress, 12)))
+    if d.watched <> invalid and type(d.watched) = "roArray" then cfgWrite("watched", FormatJson(firstN(d.watched, 25)))
     if d.iptvLists <> invalid and type(d.iptvLists) = "roArray" then cfgWrite("iptvLists", FormatJson(firstN(d.iptvLists, 15)))
-    if d.iptvFav <> invalid and type(d.iptvFav) = "roArray" then cfgWrite(pkey("iptvFav"), FormatJson(firstN(d.iptvFav, 20)))
+    if d.iptvFav <> invalid and type(d.iptvFav) = "roArray" then cfgWrite("iptvFav", FormatJson(firstN(d.iptvFav, 20)))
     ' preferências de reprodução vindas do telemóvel (só valores curtos e conhecidos)
     if d.prefs <> invalid and type(d.prefs) = "roAssociativeArray"
-        for each k in ["subLang", "dubPref", "rangePref"]
+        subtitleLang = strOr(d.prefs.subLang)
+        if subtitleLang = "por" or subtitleLang = "pt-pt" or subtitleLang = "pt-br" or subtitleLang = "eng" or subtitleLang = "spa" or subtitleLang = "fre" or subtitleLang = "off" then cfgWrite("subLang", subtitleLang)
+        for each k in ["dubPref", "rangePref"]
             v = d.prefs[k]
             if v <> invalid and (type(v) = "roString" or type(v) = "String") and Len(v) <= 12 then cfgWrite(k, v)
         end for
@@ -379,6 +404,7 @@ function handleSync(method as string, path as string, query as string, buf as st
         if keep.Count() > 0 or d.addons.Count() = 0 then setUserAddons(keep)
     end if
     m.top.changed = "sync"
+    if revision <> "" then return httpResponse("200 OK", "application/json", FormatJson({ ok: true, v: 2, revision: revision }), "")
     return httpResponse("200 OK", "application/json", "{" + Chr(34) + "ok" + Chr(34) + ":true}", "")
 end function
 
@@ -389,4 +415,24 @@ function firstN(arr as object, n as integer) as object
         out.Push(x)
     end for
     return out
+end function
+
+
+' Short-lived compare-and-swap lease, independent of pairing authentication.
+function syncState() as string
+    values = []
+    for each key in ["profile", "syncCode", "progress", "watched", "doneRecent", "iptvLists", "iptvFav", "addons", "subLang", "dubPref", "rangePref", "curatorUrl", "curatorOn", "tmdbKey", "cloudSyncId"]
+        values.Push(cfgRead(key, ""))
+    end for
+    return FormatJson(values)
+end function
+
+function syncRevisionMatches(expected as string, expires as dynamic, previous as string, received as dynamic, now as dynamic, current as string) as boolean
+    if expected = "" or previous = "" or not isNum(expires) or not isNum(now) then return false
+    if now >= expires or not isStrVal(received) then return false
+    return received = expected and previous = current
+end function
+
+function syncConflict() as string
+    return httpResponse("409 Conflict", "application/json", FormatJson({ ok: false }), "")
 end function

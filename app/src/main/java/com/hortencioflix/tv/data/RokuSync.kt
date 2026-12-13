@@ -25,6 +25,8 @@ object RokuSync {
     class Result(val ok: Boolean, val message: String)
 
     private val running = AtomicBoolean()
+    private val quietScheduled = AtomicBoolean()
+    @Volatile private var quietRetryAt = 0L
     // Do not exhaust the Roku PIN attempt budget through background sync.
     // Explicit sync remains available after correcting the code.
     private data class Pairing(val host: String, val code: String)
@@ -33,6 +35,7 @@ object RokuSync {
     @Volatile private var blockedUntil: Long = 0
 
     private fun authFailure(status: Int, host: String, code: String): Result? {
+        if (status == 409) return Result(false, "Os dados ou o perfil da Roku mudaram durante a sincronização. Seleciona o perfil principal nos dois aparelhos e tenta novamente.")
         if (status == 403) {
             rejectedPairing = Pairing(host, code)
             return Result(false, "A Roku recusou o código. Confirma o código apresentado na TV. As tentativas automáticas ficam suspensas até uma sincronização bem-sucedida ou alteração do código.")
@@ -51,16 +54,16 @@ object RokuSync {
     fun sync(): Result = sync(lan)
 
     internal fun sync(client: OkHttpClient): Result {
-        val host = RokuAddress.host(Prefs.str("rokuIp")) ?: return Result(false, "Indica um endereço IPv4 local válido da Roku.")
-        val k = Prefs.str("rokuSyncCode").trim()
+        val initial = Prefs.rokuSyncState() ?: return Result(false, "A sincronização Roku requer o perfil Principal em ambos os aparelhos.")
+        val host = RokuAddress.host(initial.getValue("rokuIp")) ?: return Result(false, "Indica um endereço IPv4 local válido da Roku.")
+        val k = initial.getValue("rokuSyncCode").trim()
         if (!validCode(k)) return Result(false, "Indica o código de quatro dígitos apresentado na Roku.")
         if (temporarilyBlocked(host)) return Result(false, "A sincronização está temporariamente bloqueada. Aguarda antes de tentar novamente.")
         if (!running.compareAndSet(false, true)) return Result(false, "Já está a sincronizar.")
         try {
-            val profile = Prefs.profileId
             val base = "http://$host:8889"
             val remote = try {
-                client.newCall(Request.Builder().url("$base/sync.json?k=$k").build()).execute().use { r ->
+                client.newCall(Request.Builder().url("$base/sync.json?k=$k&v=2").build()).execute().use { r ->
                     authFailure(r.code, host, k)?.let { return it }
                     if (!r.isSuccessful) return Result(false, "A Roku respondeu ${r.code}.")
                     val data = r.body?.byteStream()?.readBounded(512 * 1024)
@@ -71,6 +74,10 @@ object RokuSync {
             } catch (e: Exception) {
                 return Result(false, "Não foi possível ligar à Roku. A Hortêncioflix tem de estar aberta na Roku, na mesma rede.")
             }
+
+            if (remote.optInt("v", 1) != 2) return Result(false, "Atualiza a Hortêncioflix na Roku para a versão com sincronização protegida contra conflitos. Os dados não foram alterados.")
+            val revision = remote.getString("revision")
+            if (Prefs.rokuSyncState() != initial) return Result(false, "Os dados locais mudaram. Tenta novamente.")
 
             // Vistos: junta os dois lados
             val localWatched = Prefs.array("watched")
@@ -95,7 +102,12 @@ object RokuSync {
 
             // Envia para a Roku (já junto)
             val rokuProgress = JSONArray()
-            for (i in 0 until minOf(progress.length(), 12)) rokuProgress.put(progress.get(i))
+            for (i in 0 until progress.length()) {
+                val item = progress.optJSONObject(i) ?: continue
+                if (Session.isDirectId(item.optString("m")) || Session.isDirectId(item.optString("v"))) continue
+                if (rokuProgress.length() >= 12) break
+                rokuProgress.put(item)
+            }
             val rokuFavs = JSONArray()
             for (i in 0 until minOf(favs.length(), 20)) favs.optJSONObject(i)?.let { f ->
                 val logo = f.optString("l")
@@ -110,7 +122,7 @@ object RokuSync {
                 if (h.isEmpty() || !seenHosts.add(h) || iptvUa.length() >= 8) continue
                 iptvUa.put(JSONObject().put("h", h).put("ua", IptvLoader.uaFor(u)))
             }
-            val body = JSONObject()
+            val body = JSONObject().put("v", 2).put("revision", revision)
                 .put("progress", rokuProgress)
                 .put("watched", SyncMerge.idsToRoku(ids.filter { it.count { c -> c == ':' } == 2 }.takeLast(2000)))
                 .put("iptvLists", lists)
@@ -127,26 +139,22 @@ object RokuSync {
                     .put("tmdbKey", Prefs.str("tmdbKey"))
                     .put("cloudSyncId", if (CloudSync.enabled()) CloudSync.id() else "")
                     .put("iptvUa", iptvUa))
-            if (profile != Prefs.profileId) return Result(false, "O perfil mudou durante a sincronização. Tenta novamente.")
+            if (Prefs.rokuSyncState() != initial) return Result(false, "Os dados locais mudaram. Tenta novamente.")
             val ok = try {
-                client.newCall(Request.Builder().url("$base/sync?k=$k")
+                client.newCall(Request.Builder().url("$base/sync?k=$k&v=2")
                     .post(SyncMerge.asciiJson(body).toRequestBody("application/json".toMediaType())).build())
                     .execute().use { response ->
                         authFailure(response.code, host, k)?.let { return it }
-                        response.isSuccessful
+                        if (!response.isSuccessful) return Result(false, "A Roku recusou os dados (" + response.code + ").")
+                        val reply = response.body?.byteStream()?.readBounded(8192)?.toString(Charsets.UTF_8).orEmpty()
+                        accepted(reply, revision)
                     }
             } catch (e: Exception) { false }
             if (!ok) return Result(false, "A Roku não aceitou os dados. Tenta de novo.")
-            if (profile != Prefs.profileId) return Result(false, "O perfil mudou durante a sincronização. Tenta novamente.")
-            // Update Android only after Roku accepted the same merged state.
-            Prefs.putArray("watched", JSONArray(ids.toList().takeLast(4000)))
-            Prefs.putArray("progress", progress)
-            Prefs.setIptvLists(lists)
-            Prefs.putArray("iptvFav", favs)
-            Prefs.setLocalAddons(addons.toList())
+            if (!Prefs.applyRokuSync(initial, JSONArray(ids.toList().takeLast(4000)), progress, lists, favs, JSONArray(addons.toList())))
+                return Result(false, "A Roku aceitou os dados, mas o Android mudou ou não conseguiu gravá-los. Tenta novamente.")
             rejectedPairing = null
             blockedHost = null
-            Prefs.put("rokuLastSync", System.currentTimeMillis().toString())
             return Result(true, "Sincronizado: ${progress.length()} em «Continuar a ver», ${ids.size} vistos, ${lists.length()} listas IPTV, ${favs.length()} favoritos, ${addons.size} add-ons e as preferências de legendas, áudio e imagem.")
         } finally {
             running.set(false)
@@ -156,22 +164,38 @@ object RokuSync {
     internal fun parseSnapshot(text: String): JSONObject? = try {
         JSONObject(text).takeIf { data ->
             (!data.has("app") || data.optString("app") == "hortencioflix-roku") &&
-                (!data.has("v") || data.optInt("v") == 1) &&
+                (!data.has("v") || data.optInt("v") in 1..2) &&
+                (data.optInt("v", 1) != 2 || (data.optString("profile") == "main" && validRevision(data.optString("revision")))) &&
                 (!data.has("ok") || data.opt("ok") == true) &&
                 data.optJSONArray("progress") != null && data.optJSONArray("watched") != null
         }
     } catch (_: org.json.JSONException) { null }
 
+    private fun validRevision(value: String): Boolean =
+        value.length in 3..64 && value.all { it in '0'..'9' || it == '-' }
+
+    internal fun accepted(text: String, revision: String): Boolean = try {
+        val reply = JSONObject(text)
+        validRevision(revision) && reply.opt("ok") == true && reply.optInt("v") == 2 && reply.optString("revision") == revision
+    } catch (_: org.json.JSONException) { false }
+
     /** Em segundo plano, sem avisos (ao abrir a app e ao acabar de ver algo). */
     fun syncQuietly() {
-        if (!configured) return
+        if (!configured || Prefs.profileId != "main" || Prefs.isKids) return
+        if (android.os.SystemClock.elapsedRealtime() < quietRetryAt) return
         val host = RokuAddress.host(Prefs.str("rokuIp")) ?: return
         val code = Prefs.str("rokuSyncCode").trim()
         if (rejectedPairing == Pairing(host, code) || temporarilyBlocked(host)) return
+        if (!quietScheduled.compareAndSet(false, true)) return
         Thread {
             try {
-                if (rejectedPairing != Pairing(host, code) && !temporarilyBlocked(host)) sync()
-            } catch (_: Exception) {}
+                if (rejectedPairing != Pairing(host, code) && !temporarilyBlocked(host)) {
+                    val result = sync()
+                    if (!result.ok) quietRetryAt = android.os.SystemClock.elapsedRealtime() + 30_000L
+                }
+            } catch (_: Exception) {
+                quietRetryAt = android.os.SystemClock.elapsedRealtime() + 30_000L
+            } finally { quietScheduled.set(false) }
         }.start()
     }
 }

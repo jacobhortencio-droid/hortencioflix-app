@@ -74,6 +74,7 @@ internal object RokuConnection {
             when (status("http://$host:8889/sync.json?k=$syncCode")) {
                 200 -> "A Roku aceitou o código."
                 403 -> "O código não confere."
+                409 -> "Seleciona o perfil Principal na Roku e tenta novamente."
                 429 -> "Demasiadas tentativas. Aguarda antes de repetir."
                 null -> "Sem resposta. Abre a Hortêncioflix na Roku."
                 else -> "O serviço de sincronização respondeu com um erro."
