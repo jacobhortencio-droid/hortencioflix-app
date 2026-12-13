@@ -5,8 +5,10 @@ object SubFinder {
     data class Found(val imdb: String, val type: String, val title: String, val poster: String, val subs: List<SubtitleItem>)
 
     private const val CACHE_LIMIT = 128
-    private val cache = object : LinkedHashMap<String, Found>(CACHE_LIMIT, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Found>?): Boolean = size > CACHE_LIMIT
+    private const val CACHE_TTL = 10 * 60 * 1000L
+    private data class Cached(val at: Long, val found: Found)
+    private val cache = object : LinkedHashMap<String, Cached>(CACHE_LIMIT, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Cached>?): Boolean = size > CACHE_LIMIT
     }
 
     /**
@@ -20,8 +22,10 @@ object SubFinder {
         val s = season ?: p?.season
         val e = episode ?: p?.episode
         val type = forceType ?: if (s != null) "series" else "movie"
-        val key = "$type|${Epg.norm(title)}|${p?.year ?: 0}|${s ?: 0}|${e ?: 0}"
-        synchronized(cache) { cache[key] }?.let { return it }
+        if (type !in setOf("movie", "series")) return null
+        val key = "$type|${Epg.norm(title)}|${p?.year ?: 0}|${s ?: 0}|${e ?: 0}|${Prefs.profileId}|${Prefs.subLang}|${Addons.streamConfigurationFingerprint(Addons.list(), null)}"
+        val now = android.os.SystemClock.elapsedRealtime()
+        synchronized(cache) { cache[key]?.takeIf { now - it.at < CACHE_TTL } }?.let { return it.found }
         if (type == "series" && (s == null || e == null || s < 0 || e < 1)) return null
         val found = Addons.metas(Http.getJson("${Addons.CINEMETA}/catalog/$type/top/search=${Addons.enc(title)}.json"), 10)
         val norm = Epg.norm(title)
@@ -44,7 +48,7 @@ object SubFinder {
             emptyList()
         }
         val out = Found(best.id, type, best.name, best.poster, subs)
-        if (subs.isNotEmpty()) synchronized(cache) { cache[key] = out }
+        if (subs.isNotEmpty()) synchronized(cache) { cache[key] = Cached(now, out) }
         return out
     }
 }

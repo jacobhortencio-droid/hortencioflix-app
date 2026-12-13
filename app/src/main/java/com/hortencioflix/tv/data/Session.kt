@@ -19,6 +19,9 @@ object Session {
     /** Para fontes diretas (Xtream, TorBox): obter a fonte de um episódio sem add-ons. */
     var directStream: ((String) -> StreamItem?)? = null
 
+    fun isDirectId(id: String): Boolean = id.substringBefore(':') in setOf("xtv", "xts", "xte", "iptv", "m3u")
+    val isDirectVod: Boolean get() = !live && (archivedProgramme || directStream != null || meta?.id?.let(::isDirectId) == true)
+
     /** «Ver» carregado antes de as fontes estarem prontas: o leitor abre já e procura-as ele mesmo. */
     var pending: Boolean = false
 
@@ -34,7 +37,10 @@ object Session {
         this.meta = meta; this.videoId = videoId; this.streams = streams; this.streamIndex = index
         this.subtitles = subs; this.episodes = episodes; this.live = false; this.startAt = startAt
         this.channels = emptyList()
+        this.liveVariants = emptyMap()
+        this.channelIndex = 0
         this.directStream = null
+        this.autoPick = false
         this.pending = false
         this.archivedProgramme = false
     }
@@ -49,6 +55,7 @@ object Session {
         this.channels = channels; this.channelIndex = index; this.live = true; this.pending = false
         this.archivedProgramme = false
         this.liveVariants = emptyMap()
+        this.directStream = null; this.autoPick = false; this.videoId = ""; this.streamIndex = 0
         this.meta = null; this.streams = emptyList(); this.subtitles = emptyList(); this.episodes = emptyList(); this.startAt = 0
     }
 }

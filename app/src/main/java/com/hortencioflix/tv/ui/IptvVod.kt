@@ -44,7 +44,7 @@ object IptvVod {
             try {
             val p = FileName.parse(ch.name)
             val found = withContext(Dispatchers.IO) {
-                try { withTimeoutOrNull(7000) { SubFinder.find(ch.name, hint) } }
+                try { if (Prefs.subLang == "off") null else withTimeoutOrNull(7000) { SubFinder.find(ch.name, hint) } }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { null }
             }

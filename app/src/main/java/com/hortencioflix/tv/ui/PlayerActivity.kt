@@ -547,7 +547,7 @@ class PlayerActivity : BaseActivity() {
     private fun startWithMatchedSubs(idx: Int, ms: Long) {
         val s = Session.streams.getOrNull(idx)
         val meta = Session.meta
-        if (s == null || meta == null || Prefs.subLang == "off" || s.filename.length < 8) { playStream(idx, ms); return }
+        if (s == null || meta == null || Session.isDirectVod || Prefs.subLang == "off" || s.filename.length < 8) { playStream(idx, ms); return }
         val vid = Session.videoId
         matchingSubtitles?.cancel()
         matchingSubtitles = lifecycleScope.launch {
@@ -567,6 +567,7 @@ class PlayerActivity : BaseActivity() {
     private fun resolvePending() {
         val meta = Session.meta ?: return exit()
         val vid = Session.videoId
+        if (Session.isDirectVod) { toast("Fonte direta indisponível."); exit(); return }
         topTitle.text = meta.name
         showLoading("A preparar o vídeo…")
         pendingResolution = lifecycleScope.launch {
@@ -671,7 +672,7 @@ class PlayerActivity : BaseActivity() {
         if (dur <= 0 || dur == C.TIME_UNSET || dur < 5 * 60_000) return
         val left = dur - p.currentPosition
         // Procura as fontes do próximo episódio logo no início (fica em cache), para arrancar sem espera.
-        if (p.currentPosition > 60_000 && prefetchFor != next && Session.directStream == null) prefetchNext(next)
+        if (p.currentPosition > 60_000 && prefetchFor != next && !Session.isDirectVod) prefetchNext(next)
         val trigger = if (outroStart > 0 && outroStart < dur) dur - outroStart else 25_000L
         if (left > trigger || left <= 0) {
             if (nextCountdown >= 0 && left > trigger) hideNextCard()
@@ -793,13 +794,15 @@ class PlayerActivity : BaseActivity() {
         val found = withContext(Dispatchers.IO) {
             withTimeoutOrNull(9000) { SubFinder.find(meta.name, meta.type, ep?.season, ep?.episode) }
         } ?: return emptyList()
+        if (found.type != meta.type) return emptyList()
         if (!all) return found.subs
         val parsed = com.hortencioflix.tv.data.FileName.parse(meta.name)
         val season = ep?.season ?: parsed?.season
         val episode = ep?.episode ?: parsed?.episode
         if (found.type == "series" && (season == null || episode == null)) return found.subs
         val canonicalId = if (found.type == "series") "${found.imdb}:$season:$episode" else found.imdb
-        return (found.subs + Addons.allSubtitles(found.type, canonicalId)).distinctBy { it.url }
+        val extra = withTimeoutOrNull(6000) { Addons.allSubtitles(found.type, canonicalId) }.orEmpty()
+        return (found.subs + extra).distinctBy { it.url }
     }
 
     private fun moreSubtitles() {
@@ -809,7 +812,7 @@ class PlayerActivity : BaseActivity() {
         toast("A procurar legendas…")
         lifecycleScope.launch {
             val all = try {
-                if (Session.directStream != null || meta.id.startsWith("xtv:") || meta.id.startsWith("xts:") || meta.id.startsWith("iptv:"))
+                if (Session.isDirectVod)
                     directSubtitles(meta, videoId, all = true)
                 else Addons.allSubtitles(meta.type, videoId)
             } catch (e: CancellationException) {
@@ -822,7 +825,7 @@ class PlayerActivity : BaseActivity() {
             glassChoice("Legendas disponíveis (${all.size})", all.map { it.label }) { i ->
                 if (Session.videoId != videoId || Session.meta?.id != meta.id) return@glassChoice
                 subtitleReload?.cancel()
-                val chosen = all[i]
+                val chosen = all.getOrNull(i) ?: return@glassChoice
                 origSubs = listOf(chosen) + origSubs.filter { it.url != chosen.url }
                 subDelayMs = 0
                 Session.subtitles = origSubs
@@ -1614,7 +1617,7 @@ class PlayerActivity : BaseActivity() {
             // cartão no ecrã inicial do Google TV (só ao sair ou a cada gravação com envio, para não escrever a toda a hora)
             if (push) com.hortencioflix.tv.data.WatchNext.update(this, meta, vid, pos, dur)
         }
-        if (push && pos > 15000) Thread { try { Stremio.pushProgress(meta, vid, pos, dur) } catch (e: Exception) {} }.start()
+        if (push && pos > 15000 && !Session.isDirectVod) Thread { try { Stremio.pushProgress(meta, vid, pos, dur) } catch (e: Exception) {} }.start()
     }
 
     // ---------- Trakt ----------
@@ -1661,6 +1664,9 @@ class PlayerActivity : BaseActivity() {
         val next = nextEpisodeId() ?: return toast("Não há próximo episódio.")
         val meta = Session.meta ?: return
         if (loadingNext) return
+        if (Session.isDirectVod && Session.directStream == null) return toast("Não há próximo episódio disponível nesta fonte.")
+        val previousVideo = Session.videoId
+        val profile = Prefs.profileId
         loadingNext = true
         saveProgress(true)
         val ep = Session.episodes.firstOrNull { it.id == next }
@@ -1679,6 +1685,7 @@ class PlayerActivity : BaseActivity() {
                 emptyList()
             }
             loadingNext = false
+            if (isFinishing || isDestroyed || Session.videoId != previousVideo || Session.meta?.id != meta.id || Prefs.profileId != profile) return@launch
             if (streams.isEmpty()) {
                 showOsd("Sem fontes para o próximo episódio.", 6000)
                 return@launch
@@ -1747,7 +1754,7 @@ class PlayerActivity : BaseActivity() {
         val labels = ArrayList<String>()
         targets.add(0); labels.add("✨  Automática — a melhor fonte")
         for ((q, n) in counts) { targets.add(q); labels.add((if (q == cur) "● " else "") + SourcePicker.qualityLabel(q) + "  ·  $n fonte" + (if (n > 1) "s" else "")) }
-        for (q in listOf(2160, 1080, 720, 480)) if (q !in counts.keys && Session.directStream == null) { targets.add(q); labels.add("🔎  Procurar " + SourcePicker.qualityLabel(q)) }
+        for (q in listOf(2160, 1080, 720, 480)) if (q !in counts.keys && !Session.isDirectVod) { targets.add(q); labels.add("🔎  Procurar " + SourcePicker.qualityLabel(q)) }
         glassChoice("Qualidade", labels) { i -> switchQuality(targets[i]) }
     }
 
@@ -1760,7 +1767,7 @@ class PlayerActivity : BaseActivity() {
         if (now - lastSeekAt < 4000) return   // carregar depois de saltar na barra é normal
         rebuffers.add(now)
         rebuffers.removeAll { now - it > 180_000 }
-        if (rebuffers.size < 3 || Session.directStream != null) return
+        if (rebuffers.size < 3 || Session.isDirectVod) return
         val curSrc = Session.streams.getOrNull(streamIndex)
         val type = Session.meta?.type ?: "movie"
         // a ligação não aguenta esta fonte: fica a saber-se (as próximas escolhas já contam com isso)
@@ -1815,7 +1822,7 @@ class PlayerActivity : BaseActivity() {
             var list = Session.streams
             var idx = SourcePicker.indexFor(list, target)
             val exact = idx != null && (target == 0 || list[idx].quality == target)
-            if (!exact && meta != null && Session.directStream == null) {
+            if (!exact && meta != null && !Session.isDirectVod) {
                 showLoading("A procurar fontes em ${SourcePicker.qualityLabel(target)}…")
                 val fresh = try { Addons.streams(meta.type, Session.videoId, ignoreMax = true) } catch (e: Exception) { emptyList() }
                 hideLoading()

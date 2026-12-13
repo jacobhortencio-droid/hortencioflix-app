@@ -567,7 +567,7 @@ object Addons {
     }
 
     suspend fun subtitles(type: String, id: String): List<SubtitleItem> =
-        cached(subCache, "$type|$id|${Prefs.subLang}", false, { it.isNotEmpty() }) { fetchSubtitles(type, id) }
+        cached(subCache, "$type|$id|${Prefs.profileId}|${Prefs.subLang}|${streamConfigurationFingerprint(list(), null)}", false, { it.isNotEmpty() }) { fetchSubtitles(type, id) }
 
     /** Começa já a procurar fontes e legendas em segundo plano. */
     fun prefetch(type: String, id: String) {
