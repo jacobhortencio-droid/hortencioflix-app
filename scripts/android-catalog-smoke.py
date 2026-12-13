@@ -285,7 +285,6 @@ class MobileEmulator:
             "subLang": "por",
             "subColor": "1",
             "audioLang": "por",
-            "subLang": "off",
         })
 
     @contextlib.contextmanager
