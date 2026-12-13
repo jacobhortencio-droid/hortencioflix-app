@@ -35,33 +35,54 @@ def check_live(bundle):
                 raise release.ReleaseError(f'O feed público ainda não corresponde ao candidato 143 ({name}).')
 
 
-def await_button(avd, packages, labels, *, version_message=False, timeout=90):
+def await_match(avd, packages, predicate, *, version_message=False, timeout=90):
     window = '/data/local/tmp/hf-stable-postflight.xml'
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
             avd.shell('rm', '-f', window)
             avd.shell('uiautomator', 'dump', window)
-            tree = ET.fromstring(avd.adb('exec-out', 'cat', window))
+            raw = avd.adb('exec-out', 'cat', window)
+            tree = ET.fromstring(raw)
         except (release.ReleaseError, ET.ParseError):
             continue
+        Path('migration').mkdir(exist_ok=True)
+        Path('migration/last-window.xml').write_bytes(raw)
         if version_message and not any('1.9.143' in n.get('text', '') for n in tree.iter('node')):
             time.sleep(1)
             continue
         for node in tree.iter('node'):
-            label = node.get('text', '').strip().casefold()
-            if node.get('package') not in packages or node.get('enabled') != 'true' or label not in labels:
+            if node.get('package') not in packages or node.get('enabled') != 'true' or not predicate(node):
                 continue
             coords = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds', ''))
             if coords:
                 return tuple(map(int, coords.groups()))
         time.sleep(1)
-    raise release.ReleaseError(f'Não apareceu o botão esperado em {sorted(packages)}: {sorted(labels)}.')
+    return None
+
+
+def await_button(avd, packages, labels, *, version_message=False, timeout=90):
+    result = await_match(avd, packages, lambda node: node.get('text', '').strip().casefold() in labels,
+                         version_message=version_message, timeout=timeout)
+    if result is None:
+        raise release.ReleaseError(f'Não apareceu o botão esperado em {sorted(packages)}: {sorted(labels)}.')
+    return result
 
 
 def tap(avd, bounds):
     left, top, right, bottom = bounds
     avd.shell('input', 'tap', str((left + right) // 2), str((top + bottom) // 2))
+
+
+def open_update_from_settings(avd):
+    for resource in ('nav_settings', 'settings_search'):
+        target = await_match(avd, {PACKAGE_NAME}, lambda node: node.get('resource-id', '').endswith(f':id/{resource}'),
+                             timeout=35)
+        if target is None:
+            raise release.ReleaseError(f'Não foi encontrado o controlo {resource} nas Definições.')
+        tap(avd, target)
+    avd.shell('input', 'text', 'Procurar')
+    tap(avd, await_button(avd, {PACKAGE_NAME}, {'procurar atualizações'}, timeout=35))
 
 
 def exercise(avd, baseline_apk, baseline, candidate, bundle, directory):
@@ -78,7 +99,14 @@ def exercise(avd, baseline_apk, baseline, candidate, bundle, directory):
     avd.shell('svc', 'data', 'enable')
     avd.launch()
 
-    notice = await_button(avd, {PACKAGE_NAME}, {'atualizar', 'instalar'}, version_message=True, timeout=120)
+    labels = {'atualizar', 'instalar'}
+    print(f'{baseline.name} instalada com os dois perfis e dados de teste.', flush=True)
+    notice = await_match(avd, {PACKAGE_NAME}, lambda node: node.get('text', '').strip().casefold() in labels,
+                         version_message=True, timeout=20)
+    if notice is None:
+        open_update_from_settings(avd)
+        notice = await_button(avd, {PACKAGE_NAME}, labels, version_message=True, timeout=60)
+    print(f'{candidate.name} anunciada pela aplicação.', flush=True)
     tap(avd, notice)
     confirm = await_button(avd, INSTALLERS, {'update', 'install', 'instalar', 'atualizar'}, timeout=120)
     if baseline.code == 135:
@@ -88,6 +116,7 @@ def exercise(avd, baseline_apk, baseline, candidate, bundle, directory):
     observed = avd.shell('sha256sum', staged).split()[0]
     if observed != expected_digest:
         raise release.ReleaseError('O APK preparado pela aplicação não corresponde ao candidato autenticado.')
+    print('APK transferido e SHA-256 confirmado junto do instalador Android.', flush=True)
     tap(avd, confirm)
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
@@ -118,7 +147,19 @@ def main():
     check_live(args.bundle)
     avd = TestAvd(args.serial, args.adb)
     with tempfile.TemporaryDirectory() as directory:
-        exercise(avd, args.baseline, baseline, candidate, args.bundle, Path(directory))
+        try:
+            exercise(avd, args.baseline, baseline, candidate, args.bundle, Path(directory))
+        except release.ReleaseError:
+            diagnostics = Path('migration')
+            diagnostics.mkdir(exist_ok=True)
+            for name, cmd in [('screen.png', ('exec-out', 'screencap', '-p')),
+                              ('activities.txt', ('shell', 'dumpsys', 'activity', 'activities')),
+                              ('network.txt', ('shell', 'dumpsys', 'connectivity'))]:
+                try:
+                    (diagnostics / name).write_bytes(avd.adb(*cmd))
+                except release.ReleaseError:
+                    pass
+            raise
     print(f'Stable: instalação pela aplicação {baseline.name} → {candidate.name} e dados preservados.')
 
 

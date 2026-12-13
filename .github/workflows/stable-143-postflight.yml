@@ -78,5 +78,5 @@ jobs:
         if: always()
         with:
           name: stable-143-avd-${{ matrix.baseline }}
-          path: migration/emulator.txt
+          path: migration/
           if-no-files-found: ignore
