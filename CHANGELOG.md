@@ -1,9 +1,13 @@
 # Changelog — registo histórico parcial para fusão
 
-## Em validação — Android 1.9.152 e Roku 0.22.8
+## Stable 1.9.152
 
 - Android. Descoberta de Roku na rede local e diagnóstico separado da versão instalada, da sincronização e do instalador.
 - Android. O restauro recupera dados de perfis secundários, aceita cópias Android antigas e distingue ficheiros da Roku.
+- Android TV. Nova Biblioteca com progresso e navegação por comando. Pesquisa Android com layout dedicado em paisagem.
+
+## Sideload Roku 0.22.8
+
 - Roku. A configuração pelo telemóvel tem código da sessão, campos identificados e seleção de um ficheiro JSON para restaurar.
 - Roku. O leitor de TV ao vivo mostra o progresso do programa atual e a hora da emissão seguinte quando o guia fornece horários.
 

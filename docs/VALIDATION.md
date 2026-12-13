@@ -10,6 +10,10 @@ O HTML real de `ServerTask.brs` foi renderizado em Chromium a 390 × 844. A pág
 
 HF-03-12 e HF-12-06. O painel de TV ao vivo de `821e7ce` usa o horário do programa para mostrar o título, o progresso e a emissão seguinte. O interpretador confirmou a transição, a lacuna entre programas e a expiração do guia. A validação BrighterScript passou. O leitor e a animação por comando aguardam Roku físico. O ZIP 0.22.8 de sideload sem assinatura tem SHA-256 `481d94702ca6a53aa1099846396cac80d099464611a9bce8ada1daa17c2051ac`, confirmado após descarga. [ZIP Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49133104913/artifacts/16683624347)
 
+### Stable 1.9.152 publicada
+
+O PR #7 passou os seis checks e entrou em `aa58e1a` com a mesma árvore. O APK público tem o identificador `com.hortencioflix.tv`, código 152, certificado original e SHA-256 `29ae559ef8e6fe0ff9f3d4cae34add7f6cdb1589038927d6f255f1ee3d2e1f46`. A migração assinada e a atualização isolada passaram. O manifesto público é idêntico ao candidato. O ZIP público manteve os mesmos bytes da Roku 0.22.6. [Distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49134128198) · [Release](https://github.com/jacobhortencio-droid/hortencioflix-app/releases/tag/v1.9.152)
+
 ## Detalhes e gravações Roku 0.22.7
 
 | IDs | Código e verificação | Resultado |
