@@ -406,21 +406,14 @@ class MobileEmulator:
         self.tap(source)
         self.await_node("message", "•  📺 Canais repetidos juntos", prefix=True, evidence="release-history")
 
-    def open_track_menu(self, control_id):
-        # Media3's surface can prevent UIAutomator from dumping the player window.
-        # Verify the toolbar is visible in the landscape fixture before tapping it.
-        x = {"btn_subs": 0.215, "btn_audio": 0.37}[control_id]
-        width, height = self.screen_size()
-        for _ in range(3):
-            if rendered_player_controls(self.capture("track-toolbar")):
-                self.shell(f"input tap {round(width * x)} {round(height * 0.26)}")
-                return
-            self.shell(f"input tap {width // 3} {height // 2}")
-            time.sleep(0.4)
-        raise RuntimeError("The player toolbar was not visible before opening the track menu.")
+    def open_track_menu(self, label):
+        # The Options key opens the same choices without waiting for the transient toolbar.
+        self.shell("input keyevent KEYCODE_MENU")
+        self.await_node(None, "Opções")
+        self.tap(self.await_node(None, label))
 
     def check_external_subtitles(self):
-        self.open_track_menu("btn_subs")
+        self.open_track_menu("Legendas")
         self.tap(self.await_node(None, "Atraso", contains=True, evidence="subtitle-tracks"))
         self.tap(self.await_node(None, "-1,00 s", prefix=True))
         deadline = time.monotonic() + 45
@@ -453,9 +446,9 @@ class MobileEmulator:
         print("Android mobile: applied a one-second offset to WebVTT and SRT during playback.", flush=True)
 
     def check_audio_preference(self):
-        self.open_track_menu("btn_audio")
+        self.open_track_menu("Áudio")
         self.tap(self.await_node(None, "Inglês", prefix=True, evidence="audio-tracks"))
-        self.open_track_menu("btn_audio")
+        self.open_track_menu("Áudio")
         self.await_node(None, "✓ Inglês", prefix=True, evidence="audio-selected")
         prefs = ET.fromstring(self.run_as_app(f"cat {PREFS_FILE}"))
         audio = prefs.find("./string[@name='audioLang']")
