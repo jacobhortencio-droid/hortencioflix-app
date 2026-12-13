@@ -18,6 +18,8 @@
         android:paddingEnd="8dp">
 
         <ImageView
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:src="@drawable/ic_search"
