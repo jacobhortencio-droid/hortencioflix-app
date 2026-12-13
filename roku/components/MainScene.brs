@@ -147,6 +147,12 @@ end sub
 
 sub startSync()
     key = cfgRead("stremioKey", "")
+    if m.syncTask <> invalid
+        if m.syncTask.hasField("result") then m.syncTask.unobserveField("result")
+        m.syncTask.control = "stop"
+        m.syncTask = invalid
+    end if
+    m.syncAuthKey = key
     if key = ""
         m.global.stremioAddons = []
         m.global.library = []
@@ -161,13 +167,30 @@ sub startSync()
 end sub
 
 sub onSync_x(event as object)
+    node = event.getRoSGNode()
+    if m.syncTask = invalid then return
+    if not node.isSameNode(m.syncTask) then return
+    node.unobserveField("result")
+    m.syncTask = invalid
+    if strOr(m.syncAuthKey) <> cfgRead("stremioKey", "") then return
     res = event.getData()
-    if res.ok
+    if type(res) <> "roAssociativeArray"
+        m.global.syncState = "done"
+        showSyncError("Resposta inválida do servidor.")
+        return
+    end if
+    if res.ok = true and type(res.addons) = "roArray" and type(res.library) = "roArray"
         bases = []
         man = m.global.manifests
+        if type(man) <> "roAssociativeArray" then man = {}
         for each a in res.addons
-            bases.Push(a.base)
-            if a.manifest <> invalid and type(a.manifest) = "roAssociativeArray" then man[a.base] = a.manifest
+            if type(a) = "roAssociativeArray"
+                base = strOr(a.base)
+                if base <> ""
+                    bases.Push(base)
+                    if type(a.manifest) = "roAssociativeArray" then man[base] = a.manifest
+                end if
+            end if
         end for
         m.global.manifests = man
         m.global.stremioAddons = bases
@@ -175,9 +198,9 @@ sub onSync_x(event as object)
     end if
     m.global.syncState = "done"
     m.home.reloadRequest = true
-    if not res.ok
-        logEvent("Stremio: " + strOr(res.error))
-        showSyncError(strOr(res.error))
+    if res.ok <> true or type(res.addons) <> "roArray" or type(res.library) <> "roArray"
+        logEvent("Stremio: falha de sincronização")
+        showSyncError("Não foi possível obter os catálogos da conta.")
     end if
 end sub
 sub onSync(event as object)
@@ -567,6 +590,11 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         end if
     end if
     if key = "back"
+        if m.top.dialog <> invalid
+            m.top.dialog.close = true
+            return true
+        end if
+        if boolOr(m.exitAfterNav) then return true
         if m.stack.Count() > 1
             popScreen()
         else if miniActive()
@@ -590,6 +618,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
 end function
 
 sub confirmExit()
+    if m.top.dialog <> invalid or boolOr(m.exitAfterNav) then return
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     dlg.title = "Sair da Hortêncioflix?"
     dlg.buttons = ["Sair", "Cancelar"]
@@ -599,6 +628,7 @@ end sub
 
 sub onExitDialog_x()
     dlg = m.top.dialog
+    if dlg = invalid then return
     idx = dlg.buttonSelected
     dlg.close = true
     if idx = 0
@@ -1055,7 +1085,7 @@ function navItem(item as dynamic) as object
 end function
 
 sub saveNav()
-    if boolOr(m.restoring) or not boolOr(m.navReady) then return
+    if boolOr(m.restoring) or not boolOr(m.navReady) or boolOr(m.exitAfterNav) then return
     if cfgRead("restoreState", "1") <> "1" then return
     st = { t: nowEpoch(), stack: [] }
     for each n in m.stack
@@ -1113,7 +1143,7 @@ sub onNavTaskDone(event as object)
     m.navPending = invalid
     task.unobserveField("result")
     m.navTask = invalid
-    if operation = "read" and pending = invalid
+    if operation = "read" and pending = invalid and not boolOr(m.exitAfterNav)
         ' Não substituir uma navegação que o utilizador já iniciou.
         if m.stack.Count() = 1 and m.player = invalid and m.top.dialog = invalid
             if result <> invalid and result.ok = true and result.state <> invalid
@@ -1144,9 +1174,13 @@ function restoreNav(st as dynamic) as boolean
     m.restoring = true
     got = false
     if type(st.stack) = "roArray"
+        depth = 0
         for each d in st.stack
+            if depth >= 12 then exit for
+            depth = depth + 1
+            if type(d) = "roAssociativeArray"
             k = strOr(d.k)
-            if k = "details" and d.item <> invalid and strOr(d.item.id) <> ""
+            if k = "details" and type(d.item) = "roAssociativeArray" and strOr(d.item.id) <> ""
                 it = d.item
                 if strOr(it.type) = "" then it.type = "movie"
                 details = CreateObject("roSGNode", "DetailsScreen")
@@ -1179,6 +1213,7 @@ function restoreNav(st as dynamic) as boolean
                 s.query = strOr(d.n)
                 s.start = true
                 got = true
+            end if
             end if
         end for
     end if
