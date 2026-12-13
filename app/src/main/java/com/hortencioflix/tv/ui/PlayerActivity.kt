@@ -1861,12 +1861,11 @@ class PlayerActivity : BaseActivity() {
                         .setTrackTypeDisabled(type, false)
                         .setOverrideForType(TrackSelectionOverride(group, j))
                         .build()
-                    if (type == C.TRACK_TYPE_AUDIO && !lng.isNullOrEmpty()) Prefs.audioLang = lng
                     // fica guardado para este título: os próximos episódios abrem igual
                     if (!Session.live && !Session.archivedProgramme) {
                         val id = Session.meta?.id
-                        if (type == C.TRACK_TYPE_AUDIO && !lng.isNullOrEmpty()) com.hortencioflix.tv.data.TrackMemory.setAudio(id, lng)
-                        if (type == C.TRACK_TYPE_TEXT) com.hortencioflix.tv.data.TrackMemory.setSub(id, if (lng.isNullOrEmpty() || lng == "und") "on" else lng)
+                        if (type == C.TRACK_TYPE_AUDIO && !lng.isNullOrEmpty()) TrackMemory.setAudio(id, lng)
+                        if (type == C.TRACK_TYPE_TEXT) TrackMemory.setSub(id, if (lng.isNullOrEmpty() || lng == "und") "on" else lng)
                     }
                 }
             }

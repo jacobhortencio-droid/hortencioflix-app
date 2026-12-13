@@ -72,7 +72,7 @@ class SearchActivity : BaseActivity() {
         grid.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft && right > left) {
                 val available = right - left - grid.paddingStart - grid.paddingEnd
-                val target = dp(((if (tv) 104 else 120) * Prefs.posterScale()).toInt())
+                val target = dp(((if (tv) 126 else 120) * Prefs.posterScale()).toInt())
                 val span = (available / target).coerceAtLeast(2)
                 cellWidth = (available / span).coerceAtLeast(1)
                 lm.spanCount = span

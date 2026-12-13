@@ -13,7 +13,7 @@
         android:paddingTop="8dp"
         android:paddingEnd="16dp"
         android:textColor="?attr/hfMuted"
-        android:textSize="14sp"
+        android:textSize="@dimen/search_status_type"
         android:visibility="gone" />
 
     <FrameLayout

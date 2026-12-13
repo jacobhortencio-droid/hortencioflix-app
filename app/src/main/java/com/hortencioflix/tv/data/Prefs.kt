@@ -18,7 +18,7 @@ object Prefs {
 
     /** Chaves que pertencem a cada perfil (o resto — contas, add-ons, listas — é partilhado). */
     private val PERSONAL = setOf("progress", "watched", "iptvFav", "recentCh", "recentSearch", "hiddenContinue", "libraryFilter", "librarySort",
-        "audioLang", "newEp", "newEpAt", "notifiedEp", "lastChannel")
+        "audioLang", "trackMem", "newEp", "newEpAt", "notifiedEp", "lastChannel")
 
     fun init(ctx: Application) {
         app = ctx
@@ -37,7 +37,7 @@ object Prefs {
     private fun profileSp(id: String): SharedPreferences =
         if (id == "main") sp else app.getSharedPreferences("hortencioflix_p_$id", Context.MODE_PRIVATE)
 
-    private fun spFor(key: String): SharedPreferences = if (key in PERSONAL) psp else sp
+    private fun spFor(key: String): SharedPreferences = if (key in PERSONAL || key.startsWith("subDelay:")) psp else sp
 
     // ---------- Perfis ----------
 

@@ -36,10 +36,15 @@ def generate_video(path):
     subprocess.run(
         [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
-            "-f", "lavfi", "-i", "color=c=0x29ee3a:s=320x180:r=12", "-t", "135",
+            "-f", "lavfi", "-i", "color=c=0x29ee3a:s=320x180:r=12",
+            "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+            "-f", "lavfi", "-i", "sine=frequency=550:sample_rate=48000",
+            "-map", "0:v", "-map", "1:a", "-map", "2:a", "-t", "135",
             "-c:v", "libx264", "-threads", "2", "-preset", "ultrafast",
             "-pix_fmt", "yuv420p", "-b:v", "4M", "-minrate", "4M", "-maxrate", "4M",
-            "-bufsize", "4M", "-x264-params", "nal-hrd=cbr:force-cfr=1", "-movflags", "+faststart", str(path),
+            "-bufsize", "4M", "-x264-params", "nal-hrd=cbr:force-cfr=1",
+            "-c:a", "aac", "-b:a", "48k", "-metadata:s:a:0", "language=por", "-metadata:s:a:1", "language=eng",
+            "-movflags", "+faststart", str(path),
         ],
         check=True,
         timeout=90,
@@ -155,10 +160,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 }],
             })
         elif endpoint == "catalog/movie/demo.json" or endpoint.startswith("catalog/movie/demo/search="):
-            if endpoint.endswith("search=FalhaTeste"):
+            if endpoint.endswith("search=FalhaTeste.json"):
                 self.send_json({"error": "Pesquisa indisponível"}, 503)
                 return
-            if endpoint.endswith("search=NenhumTeste"):
+            if endpoint.endswith("search=NenhumTeste.json"):
                 self.send_json({"metas": []})
                 return
             entries = [title]
@@ -279,6 +284,7 @@ class MobileEmulator:
             "restoreSession": "0",
             "subLang": "por",
             "subColor": "1",
+            "audioLang": "por",
             "subLang": "off",
         })
 
@@ -302,7 +308,7 @@ class MobileEmulator:
             else:
                 self.run_as_app(f"rm -f {PREFS_FILE}")
 
-    def await_node(self, resource, text=None, *, prefix=False, contains=False, evidence=None, timeout=45):
+    def await_node(self, resource, text=None, *, prefix=False, contains=False, evidence=None, timeout=45, focused=False):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
@@ -318,6 +324,8 @@ class MobileEmulator:
                 if resource_id == "android:id/aerr_wait":
                     raise RuntimeError("Android displayed an application-not-responding dialog.")
                 if resource is not None and not resource_id.endswith(f":id/{resource}"):
+                    continue
+                if focused and node.get("focused") != "true":
                     continue
                 shown = node.get("text", "")
                 match = text is None or shown == text or (prefix and shown.startswith(text)) or (contains and text in shown)
@@ -398,14 +406,21 @@ class MobileEmulator:
         self.tap(source)
         self.await_node("message", "•  📺 Canais repetidos juntos", prefix=True, evidence="release-history")
 
-    def check_external_subtitles(self):
-        try:
-            control = self.await_node("btn_subs", timeout=3)
-        except RuntimeError:
-            width, height = self.screen_size()
+    def open_track_menu(self, control_id):
+        # Media3's surface can prevent UIAutomator from dumping the player window.
+        # Verify the toolbar is visible in the landscape fixture before tapping it.
+        x = {"btn_subs": 0.215, "btn_audio": 0.37}[control_id]
+        width, height = self.screen_size()
+        for _ in range(3):
+            if rendered_player_controls(self.capture("track-toolbar")):
+                self.shell(f"input tap {round(width * x)} {round(height * 0.26)}")
+                return
             self.shell(f"input tap {width // 3} {height // 2}")
-            control = self.await_node("btn_subs", timeout=6)
-        self.tap(control)
+            time.sleep(0.4)
+        raise RuntimeError("The player toolbar was not visible before opening the track menu.")
+
+    def check_external_subtitles(self):
+        self.open_track_menu("btn_subs")
         self.tap(self.await_node(None, "Atraso", contains=True, evidence="subtitle-tracks"))
         self.tap(self.await_node(None, "-1,00 s", prefix=True))
         deadline = time.monotonic() + 45
@@ -421,7 +436,34 @@ class MobileEmulator:
             if expected not in files:
                 raise RuntimeError("The external subtitle cue did not shift in both formats.")
         self.await_video_frame("subtitle-shifted-video")
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            png = self.capture("subtitle-candidate")
+            width, height = 240, 108
+            rgb = screenshot_rgb(png, width, height)
+            colors = zip(rgb[::3], rgb[1::3], rgb[2::3])
+            visible = sum(1 for index, (red, green, blue) in enumerate(colors)
+                          if 55 <= index // width < 102 and red > 180 and green > 180 and blue < 90)
+            if visible >= 12:
+                (self.output / "subtitle-visible.png").write_bytes(png)
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("The selected external subtitle was not visible over the fixture video.")
         print("Android mobile: applied a one-second offset to WebVTT and SRT during playback.", flush=True)
+
+    def check_audio_preference(self):
+        self.open_track_menu("btn_audio")
+        self.tap(self.await_node(None, "Inglês", prefix=True, evidence="audio-tracks"))
+        self.open_track_menu("btn_audio")
+        self.await_node(None, "✓ Inglês", prefix=True, evidence="audio-selected")
+        prefs = ET.fromstring(self.run_as_app(f"cat {PREFS_FILE}"))
+        audio = prefs.find("./string[@name='audioLang']")
+        memory = prefs.find("./string[@name='trackMem']")
+        selected = json.loads(memory.text).get("hf-test-playable", {}).get("a") if memory is not None and memory.text else None
+        if audio is None or audio.text != "por" or selected not in {"eng", "en"}:
+            raise RuntimeError("Selecting a title's audio track changed the profile default or failed to persist.")
+        print("Android mobile: selected English audio and preserved the profile's Portuguese default.", flush=True)
 
 
 def screenshot_rgb(png, width, height):
@@ -547,11 +589,10 @@ def run_scenario(phone):
     phone.tap(phone.await_node("sources_close"))
     phone.tap(phone.await_node("btn_play", "▶ Ver", evidence="details-ready"))
     phone.await_video_frame()
-    try:
-        phone.capture_player_controls()
-        phone.check_external_subtitles()
-    finally:
-        phone.check_release_history()
+    phone.capture_player_controls()
+    phone.check_external_subtitles()
+    phone.check_audio_preference()
+    phone.check_release_history()
 
 
 def guide_preferences(port):
@@ -623,6 +664,13 @@ def check_search_states(phone):
 
     submit("Teste")
     phone.await_node("status", "3 títulos para «Teste» · fontes nos detalhes", evidence="search-results")
+    if phone.tv:
+        phone.shell("input keyevent KEYCODE_DPAD_DOWN")
+        try:
+            phone.await_node("f_all", focused=True, timeout=5)
+        except RuntimeError:
+            phone.shell("input keyevent KEYCODE_DPAD_DOWN")
+        phone.await_node("f_all", focused=True, evidence="search-focus")
     phone.tap(phone.await_node("f_series"))
     phone.await_node("search_empty_title", "Sem títulos neste filtro", evidence="search-filter")
     phone.tap(phone.await_node("search_empty_action", "Ver tudo"))
