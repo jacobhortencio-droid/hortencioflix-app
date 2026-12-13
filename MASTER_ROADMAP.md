@@ -494,3 +494,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-02-03/04/07 e HF-06-01** · `5cf4024` cancela a resolução anterior quando o leitor muda de sessão. O resultado de legendas por ficheiro só se aplica ao vídeo e à fonte que o originaram. Falta aceitar a troca rápida no emulador.
 
 - **HF-01-11 e HF-18** · `349763f` elimina credenciais, caminhos e parâmetros de URLs nos diagnósticos de reprodução Android. Dois casos JVM e lint passaram. O tratamento de outros pontos de diagnóstico e a revisão em dispositivo mantêm-se em aberto.
+
+- **HF-06-03/05** · O emulador Android 14 aplicou o ajuste WebVTT e SRT e a captura comprova a faixa WebVTT no vídeo. A seleção de áudio e a revisão SRT em reprodução mantêm-se em validação. [Evidência em emulador](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49090212127/artifacts/16666800274)

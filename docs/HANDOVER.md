@@ -175,3 +175,5 @@ A mudança de sessão Android cancela a procura anterior de fontes e a associaç
 A Pesquisa do PR #5 passou em Android TV a 1080p, incluindo foco D-pad, filtro e falha de fornecedor. A produção continua na Stable 1.9.146 enquanto a revalidação mobile do menu de faixas segue no run `49089393764`. A mudança de protocolo de ensaio em `9063e9b` usa a tecla Opções do leitor.
 
 O ensaio mobile chegou ao ajuste de legendas pela tecla Opções. O problema seguinte foi isolado à fixture, que desligava as legendas depois de definir português. A correção e a compatibilidade de URLs WebVTT seguem em `49090212127`. Confirmar esta execução antes de integrar o PR #5.
+
+A revalidação de legendas confirmou os ficheiros WebVTT e SRT ajustados e fotografou a faixa WebVTT no vídeo. O teste detetava amarelo acima da posição efetiva do texto, corrigida em `12075d1`. O próximo gate é `49091165402`, que também seleciona áudio inglês e compara a preferência do perfil.
