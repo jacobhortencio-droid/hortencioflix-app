@@ -11,7 +11,7 @@ import tempfile
 import time
 from types import SimpleNamespace
 from urllib.request import urlopen
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 import xml.etree.ElementTree as ET
 
 from android_migration import DATA, PACKAGE_NAME, TestAvd, release, verify_pair
@@ -27,15 +27,23 @@ INSTALLERS = {'com.android.packageinstaller', 'com.google.android.packageinstall
               'com.android.permissioncontroller', 'com.google.android.permissioncontroller'}
 
 
-def check_live(bundle):
-    for name in ('version.txt', 'release.json'):
+def check_live(bundle, candidate, commit):
+    index = 'release-v2.json' if candidate.code >= 144 else 'release.json'
+    for name, public_name in [('version.txt', 'version.txt'), ('release.json', index)]:
         expected = (bundle / name).read_bytes()
-        with urlopen(f'{REPO}/apk/{name}?release={SIGNED_COMMIT}', timeout=20) as response:
+        with urlopen(f'{REPO}/apk/{public_name}?release={commit}', timeout=20) as response:
             if response.read(len(expected) + 1) != expected:
-                raise release.ReleaseError(f'O feed público ainda não corresponde ao candidato 143 ({name}).')
+                raise release.ReleaseError(f'O feed público difere do candidato {candidate.name} ({public_name}).')
+    if candidate.code >= 144:
+        try:
+            with urlopen(f'{REPO}/apk/release.json?release={commit}', timeout=20):
+                raise release.ReleaseError('O índice incompatível com as versões anteriores voltou a estar acessível.')
+        except HTTPError as error:
+            if error.code != 404:
+                raise
 
 
-def await_match(avd, packages, predicate, *, version_message=False, timeout=90):
+def await_match(avd, packages, predicate, *, expected_version=None, timeout=90):
     window = '/data/local/tmp/hf-stable-postflight.xml'
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -60,7 +68,7 @@ def await_match(avd, packages, predicate, *, version_message=False, timeout=90):
                         tap(avd, target)
                         break
             continue
-        if version_message and not any('1.9.143' in n.get('text', '') for n in tree.iter('node')):
+        if expected_version and not any(expected_version in n.get('text', '') for n in tree.iter('node')):
             time.sleep(1)
             continue
         for node in tree.iter('node'):
@@ -78,9 +86,9 @@ def node_bounds(node):
     return tuple(map(int, coords.groups())) if coords else None
 
 
-def await_button(avd, packages, labels, *, version_message=False, timeout=90):
+def await_button(avd, packages, labels, *, expected_version=None, timeout=90):
     result = await_match(avd, packages, lambda node: node.get('text', '').strip().casefold() in labels,
-                         version_message=version_message, timeout=timeout)
+                         expected_version=expected_version, timeout=timeout)
     if result is None:
         raise release.ReleaseError(f'Não apareceu o botão esperado em {sorted(packages)}: {sorted(labels)}.')
     return result
@@ -128,10 +136,10 @@ def exercise(avd, baseline_apk, baseline, candidate, bundle, directory):
         tap(avd, profile)
         print('Perfil de teste confirmado no seletor inicial.', flush=True)
     notice = await_match(avd, {PACKAGE_NAME}, lambda node: node.get('text', '').strip().casefold() in labels,
-                         version_message=True, timeout=20)
+                         expected_version=candidate.name, timeout=20)
     if notice is None:
         open_update_from_settings(avd)
-        notice = await_button(avd, {PACKAGE_NAME}, labels, version_message=True, timeout=60)
+        notice = await_button(avd, {PACKAGE_NAME}, labels, expected_version=candidate.name, timeout=60)
     print(f'{candidate.name} anunciada pela aplicação.', flush=True)
     tap(avd, notice)
     confirm = await_button(avd, INSTALLERS, {'update', 'install', 'instalar', 'atualizar'}, timeout=120)
@@ -177,18 +185,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True)
     parser.add_argument('--baseline', required=True, type=Path, help='APK original Stable 135 ou candidato assinado 141')
-    parser.add_argument('--bundle', required=True, type=Path, help='Artefacto assinado Stable 143 descompactado')
+    parser.add_argument('--bundle', required=True, type=Path, help='Artefacto assinado Stable descompactado')
+    parser.add_argument('--config', default=release.DEFAULT_CONFIG, type=Path)
+    parser.add_argument('--commit', default=SIGNED_COMMIT)
     parser.add_argument('--build-tools', type=Path)
     sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT')
     parser.add_argument('--adb', default=str(Path(sdk) / 'platform-tools' / 'adb') if sdk else which('adb') or 'adb')
     args = parser.parse_args()
-    config = release.read_config(release.DEFAULT_CONFIG)
+    config = release.read_config(args.config)
     baseline, candidate = verify_pair(args.baseline, args.bundle / release.APK_NAME, config, 'stable', args.build_tools)
     if BASELINES.get(baseline.code) != hashlib.sha256(args.baseline.read_bytes()).hexdigest():
-        raise release.ReleaseError('O APK de origem não é uma das referências aprovadas para 135/141 → 143.')
-    release.validate(config, SimpleNamespace(bundle=args.bundle, channel='stable', commit=SIGNED_COMMIT,
+        raise release.ReleaseError('O APK de origem não é uma das referências aprovadas para testar atualização.')
+    release.validate(config, SimpleNamespace(bundle=args.bundle, channel='stable', commit=args.commit,
                      certificate=release.TRUSTED_CERTIFICATE, build_tools=args.build_tools, published_roku=[]))
-    check_live(args.bundle)
+    check_live(args.bundle, candidate, args.commit)
     avd = TestAvd(args.serial, args.adb)
     with tempfile.TemporaryDirectory() as directory:
         try:
