@@ -25,6 +25,28 @@ object RokuSync {
     class Result(val ok: Boolean, val message: String)
 
     private val running = AtomicBoolean()
+    // Do not exhaust the Roku PIN attempt budget through background sync.
+    // Explicit sync remains available after correcting the code.
+    private data class Pairing(val host: String, val code: String)
+    @Volatile private var rejectedPairing: Pairing? = null
+    @Volatile private var blockedHost: String? = null
+    @Volatile private var blockedUntil: Long = 0
+
+    private fun authFailure(status: Int, host: String, code: String): Result? {
+        if (status == 403) {
+            rejectedPairing = Pairing(host, code)
+            return Result(false, "A Roku recusou o código. Confirma o código apresentado na TV. As tentativas automáticas ficam suspensas até uma sincronização bem-sucedida ou alteração do código.")
+        }
+        if (status == 429) {
+            blockedUntil = android.os.SystemClock.elapsedRealtime() + 600_000L
+            blockedHost = host
+            return Result(false, "A Roku bloqueou temporariamente as tentativas. Aguarda 10 minutos antes de voltar a sincronizar.")
+        }
+        return null
+    }
+
+    private fun temporarilyBlocked(host: String): Boolean =
+        blockedHost == host && android.os.SystemClock.elapsedRealtime() < blockedUntil
 
     fun sync(): Result = sync(lan)
 
@@ -32,14 +54,14 @@ object RokuSync {
         val host = RokuAddress.host(Prefs.str("rokuIp")) ?: return Result(false, "Indica um endereço IPv4 local válido da Roku.")
         val k = Prefs.str("rokuSyncCode").trim()
         if (!validCode(k)) return Result(false, "Indica o código de quatro dígitos apresentado na Roku.")
+        if (temporarilyBlocked(host)) return Result(false, "A sincronização está temporariamente bloqueada. Aguarda antes de tentar novamente.")
         if (!running.compareAndSet(false, true)) return Result(false, "Já está a sincronizar.")
         try {
             val profile = Prefs.profileId
             val base = "http://$host:8889"
             val remote = try {
                 client.newCall(Request.Builder().url("$base/sync.json?k=$k").build()).execute().use { r ->
-                    if (r.code == 403) return Result(false, "Código de sincronização errado. Vê o código na Roku: Definições › Sincronizar com a app Android.")
-                    if (r.code == 429) return Result(false, "Demasiadas tentativas. Aguarda antes de repetir.")
+                    authFailure(r.code, host, k)?.let { return it }
                     if (!r.isSuccessful) return Result(false, "A Roku respondeu ${r.code}.")
                     val data = r.body?.byteStream()?.readBounded(512 * 1024)
                         ?: return Result(false, "A resposta da Roku está vazia ou é demasiado grande.")
@@ -109,7 +131,10 @@ object RokuSync {
             val ok = try {
                 client.newCall(Request.Builder().url("$base/sync?k=$k")
                     .post(SyncMerge.asciiJson(body).toRequestBody("application/json".toMediaType())).build())
-                    .execute().use { it.isSuccessful }
+                    .execute().use { response ->
+                        authFailure(response.code, host, k)?.let { return it }
+                        response.isSuccessful
+                    }
             } catch (e: Exception) { false }
             if (!ok) return Result(false, "A Roku não aceitou os dados. Tenta de novo.")
             if (profile != Prefs.profileId) return Result(false, "O perfil mudou durante a sincronização. Tenta novamente.")
@@ -119,6 +144,8 @@ object RokuSync {
             Prefs.setIptvLists(lists)
             Prefs.putArray("iptvFav", favs)
             Prefs.setLocalAddons(addons.toList())
+            rejectedPairing = null
+            blockedHost = null
             Prefs.put("rokuLastSync", System.currentTimeMillis().toString())
             return Result(true, "Sincronizado: ${progress.length()} em «Continuar a ver», ${ids.size} vistos, ${lists.length()} listas IPTV, ${favs.length()} favoritos, ${addons.size} add-ons e as preferências de legendas, áudio e imagem.")
         } finally {
@@ -138,6 +165,13 @@ object RokuSync {
     /** Em segundo plano, sem avisos (ao abrir a app e ao acabar de ver algo). */
     fun syncQuietly() {
         if (!configured) return
-        Thread { try { sync() } catch (e: Exception) {} }.start()
+        val host = RokuAddress.host(Prefs.str("rokuIp")) ?: return
+        val code = Prefs.str("rokuSyncCode").trim()
+        if (rejectedPairing == Pairing(host, code) || temporarilyBlocked(host)) return
+        Thread {
+            try {
+                if (rejectedPairing != Pairing(host, code) && !temporarilyBlocked(host)) sync()
+            } catch (_: Exception) {}
+        }.start()
     }
 }
