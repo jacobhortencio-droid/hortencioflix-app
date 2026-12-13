@@ -757,6 +757,11 @@ class PlayerActivity : BaseActivity() {
                 origSubs = listOf(chosen) + origSubs.filter { it.url != chosen.url }
                 subDelayMs = 0
                 Session.subtitles = origSubs
+                TrackMemory.setSub(meta.id, chosen.lang.takeUnless { it.isBlank() || it == "und" } ?: "on")
+                player?.let { active ->
+                    active.trackSelectionParameters = active.trackSelectionParameters.buildUpon()
+                        .clearOverridesOfType(C.TRACK_TYPE_TEXT).build()
+                }
                 playStream(streamIndex, player?.currentPosition ?: 0L)
                 toast("Legenda: ${chosen.label}")
             }
@@ -970,7 +975,7 @@ class PlayerActivity : BaseActivity() {
         if (hasHlsPlaylistPath(playUrl)) b.setMimeType(MimeTypes.APPLICATION_M3U8)
         val mem = TrackMemory.get(Session.meta?.id)
         val subtitlePreference = mem?.sub.orEmpty().ifEmpty { Prefs.subLang }
-        if (subtitlePreference != "off") {
+        if (Prefs.subLang != "off" || subtitlePreference != "off") {
             b.setSubtitleConfigurations(Session.subtitles.mapIndexed { i, sub ->
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(sub.url))
                     .setMimeType(if (sub.url.contains(".vtt", true)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
