@@ -183,3 +183,5 @@ O ensaio de legendas passou em `49091165402`. Para concluir a aceitação do PR 
 O menu de áudio e as preferências em `49092291822` confirmaram inglês no título e português no perfil. A execução parou no Histórico de versões por interferência do teclado. O run `49093452982` testa o histórico pela categoria Atualizações em retrato, após a Pesquisa, Biblioteca e gravação.
 
 A Pesquisa mobile revelou um botão de recuperação cortado em paisagem. A revisão `483f321` dá um painel próprio aos resultados, e o teste exige que «Ver tudo» fique visível. O HEAD de validação do PR #5 está em `7676390`, run `49094666793`.
+
+Os quatro checks do PR #5 passaram e o merge `60015b5` preserva a árvore validada. O workflow de distribuição `49113184290` exige migração e atualização assinadas antes de publicar. Depois da publicação, o ensaio 146 → 148 preparado em `b498e4e` usa o feed público.

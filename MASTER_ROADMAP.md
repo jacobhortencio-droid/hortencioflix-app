@@ -500,3 +500,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-06-06** · O teste Android 14 selecionou inglês no leitor e verificou que a escolha permanece no título, com português como preferência do perfil. A etapa Roku e a validação com vários perfis permanecem abertas. [Capturas e preferências](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49092291822/artifacts/16666999438)
 
 - **HF-11-05/11/13** · `483f321` corrige o corte da ação de reposição do filtro em paisagem e introduz uma disposição própria para telemóvel na horizontal. [Diagnóstico e capturas](docs/VALIDATION.md#pesquisa-android-e-faixas-de-reprodução)
+
+- **HF-11-05/11/13, HF-12-01/02 e HF-06-03/05/06** · O PR #5 passou em Android mobile e TV. As capturas comprovam a recuperação da Pesquisa em paisagem, foco TV, legenda WebVTT e faixa de áudio escolhida. A integração é `60015b5` e a distribuição assinada segue no run `49113184290`. [Evidência](docs/VALIDATION.md#pesquisa-android-e-faixas-de-reprodução)
