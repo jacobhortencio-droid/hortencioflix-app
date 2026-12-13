@@ -480,6 +480,32 @@ class SettingsActivity : BaseActivity() {
         inputDialog("Endereço da Roku", "IPv4 ou endereço da página de configuração", Prefs.str("rokuIp"), onOk = ::selectRokuAddress)
     }
 
+    private fun vodSourceLabel(mode: String): String = when (mode) {
+        "xtream" -> "Só Xtream — reprodução direta, sem Debrid"
+        "addons" -> "Só add-ons (Stremio e serviços associados)"
+        else -> "Híbrido — Xtream e add-ons"
+    }
+
+    private fun chooseVodSource(type: String) {
+        if (Prefs.isKids) return
+        val modes = listOf("hybrid", "xtream", "addons")
+        val current = Addons.vodSource(type)
+        val key = if (type == "series") "vodSourceSeries" else "vodSourceMovie"
+        choiceDialog(if (type == "series") "Fonte das séries" else "Fonte dos filmes",
+            modes.map { (if (it == current) "● " else "") + vodSourceLabel(it) }) { index ->
+            val mode = modes.getOrNull(index) ?: return@choiceDialog
+            if (mode == "xtream" && com.hortencioflix.tv.data.Iptv.lists().none {
+                    com.hortencioflix.tv.data.Xtream.fromListUrl(it.url) != null
+                }) {
+                toast("Adiciona uma conta Xtream antes de selecionar este modo.")
+                return@choiceDialog
+            }
+            Prefs.put(key, mode)
+            refresh()
+            toast("Preferência guardada. Atualiza o Início para aplicar o novo catálogo.")
+        }
+    }
+
     private fun openXtreamCatalog() {
         if (Prefs.isKids) return
         val lists = Prefs.iptvLists()
@@ -624,6 +650,10 @@ class SettingsActivity : BaseActivity() {
         if (Prefs.torboxKey.isNotEmpty()) rows.add(Row("TorBox · os meus downloads", "Ver, reproduzir, apagar e adicionar magnets", tag = "torboxList"))
 
         rows.add(header("Conteúdo"))
+        if (!Prefs.isKids) {
+            rows.add(Row("Fonte dos filmes", vodSourceLabel(Addons.vodSource("movie")), tag = "vodSourceMovie"))
+            rows.add(Row("Fonte das séries", vodSourceLabel(Addons.vodSource("series")), tag = "vodSourceSeries"))
+        }
         if (!Prefs.isKids) rows.add(Row("Filmes e séries Xtream", "Abrir o catálogo da tua lista e reproduzir diretamente, sem Debrid; legendas externas disponíveis", tag = "xtreamVod"))
         rows.add(Row("Add-ons", "${Addons.list().size} em uso (${Prefs.stremioAddons().size} da conta Stremio) — ativar, ordenar, configurar e escolher catálogos", tag = "addons"))
         rows.add(Row("Ficheiros do TorBox no Início", onOff(Prefs.showTorboxRow), tag = "torboxRow"))
@@ -722,7 +752,9 @@ class SettingsActivity : BaseActivity() {
             }
             "posterSize" -> choiceDialog("Tamanho dos posters", listOf("Pequeno", "Normal", "Grande").mapIndexed { i, n -> (if (i == Prefs.posterSize) "● " else "") + n }) { Prefs.posterSize = it; refresh() }
             "debrid" -> debridMenu()
-            "xtreamVod" -> openXtreamCatalog()
+            "xtreamVod" -> XtreamActivity.openConfigured(this)
+            "vodSourceMovie" -> chooseVodSource("movie")
+            "vodSourceSeries" -> chooseVodSource("series")
             "trakt" -> traktMenu()
             "notify" -> { Prefs.notifyEpisodes = !Prefs.notifyEpisodes; com.hortencioflix.tv.EpisodeWorker.schedule(this); refresh() }
             "dataSaver" -> { Prefs.dataSaver = !Prefs.dataSaver; refresh() }
