@@ -4,6 +4,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 
 /** Conta Xtream Codes: filmes (VOD) e séries além dos canais. Funções bloqueantes. */
 class Xtream private constructor(private val server: HttpUrl, private val user: String, private val pass: String) {
@@ -31,6 +32,16 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
         }
     }
 
+    /** Stable account namespace: password rotation does not invalidate history. */
+    val accountId: String by lazy {
+        val identity = server.toString() + "\u0000" + user
+        MessageDigest.getInstance("SHA-256").digest(identity.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+
+    private fun scoped(id: String): String =
+        id.substringBefore(':') + ":" + accountId + ":" + id.substringAfter(':')
+
     private fun accountEndpoint(path: String) = server.newBuilder().addPathSegment(path)
         .addQueryParameter("username", user).addQueryParameter("password", pass)
 
@@ -55,13 +66,22 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
 
     fun vod(categoryId: String?, force: Boolean = false): List<MetaItem> =
         XtreamCatalog.load(api("get_vod_streams", "category_id", categoryId), movie = true, force = force)
+            .map { it.copy(id = scoped(it.id)) }
 
     fun series(categoryId: String?, force: Boolean = false): List<MetaItem> =
         XtreamCatalog.load(api("get_series", "category_id", categoryId), movie = false, force = force)
+            .map { it.copy(id = scoped(it.id)) }
 
     /** Episódios de uma série (ids «xte:<id>:<ext>»). */
     fun episodes(seriesId: String): List<Episode> {
-        val d = Http.getJsonAuth(api("get_series_info", "series_id", seriesId), emptyMap()) ?: return emptyList()
+        val parts = seriesId.removePrefix("xts:").split(':')
+        val rawId = when {
+            parts.size == 2 && parts[0] == accountId -> parts[1]
+            parts.size == 1 -> parts[0]
+            else -> return emptyList()
+        }
+        if (rawId.isBlank()) return emptyList()
+        val d = Http.getJsonAuth(api("get_series_info", "series_id", rawId), emptyMap()) ?: return emptyList()
         val eps = d.optJSONObject("episodes") ?: return emptyList()
         val out = ArrayList<Episode>()
         for (k in eps.keys()) {
@@ -70,7 +90,7 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
                 val e: JSONObject = arr.optJSONObject(i) ?: continue
                 val info = e.optJSONObject("info")
                 val ext = e.optString("container_extension").ifEmpty { "mp4" }
-                out.add(Episode("xte:${e.optString("id")}:$ext", e.optInt("season", k.toIntOrNull() ?: 1), e.optInt("episode_num"),
+                out.add(Episode(scoped("xte:${e.optString("id")}:$ext"), e.optInt("season", k.toIntOrNull() ?: 1), e.optInt("episode_num"),
                     e.optString("title"), info?.optString("movie_image") ?: "", info?.optString("plot") ?: "", info?.optString("releasedate") ?: ""))
             }
         }
@@ -78,8 +98,13 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
     }
 
     fun streamFor(id: String): StreamItem? {
-        val parts = id.split(":")
-        if (parts.size != 3 || parts[1].isEmpty() || parts[2].isEmpty()) return null
+        val encoded = id.split(":")
+        val parts = when {
+            encoded.size == 4 && encoded[1] == accountId -> listOf(encoded[0], encoded[2], encoded[3])
+            encoded.size == 3 -> encoded // legacy ID only within an already selected account
+            else -> return null
+        }
+        if (parts[1].isEmpty() || parts[2].isEmpty()) return null
         val kind = when (parts[0]) {
             "xtv" -> "movie"
             "xte" -> "series"
