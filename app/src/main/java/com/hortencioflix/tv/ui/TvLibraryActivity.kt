@@ -2,6 +2,7 @@ package com.hortencioflix.tv.ui
 
 import android.os.Bundle
 import android.view.View
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
@@ -11,6 +12,7 @@ import androidx.leanback.widget.HeaderItem
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.ListRowPresenter
 import androidx.leanback.widget.OnItemViewClickedListener
+import androidx.leanback.widget.OnItemViewSelectedListener
 import androidx.lifecycle.lifecycleScope
 import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.HomeData
@@ -31,6 +33,11 @@ class TvLibraryActivity : BaseActivity() {
     private lateinit var status: View
     private lateinit var message: TextView
     private lateinit var retry: View
+    private lateinit var feature: View
+    private lateinit var featureTitle: TextView
+    private lateinit var featureInfo: TextView
+    private lateinit var featureProgress: ProgressBar
+    private var featuredId: String? = null
 
     private data class Shelves(val profile: Prefs.Profile, val continuing: List<MetaItem>, val saved: List<MetaItem>)
 
@@ -40,6 +47,10 @@ class TvLibraryActivity : BaseActivity() {
         status = findViewById(R.id.tv_library_status)
         message = findViewById(R.id.tv_library_message)
         retry = findViewById(R.id.tv_library_retry)
+        feature = findViewById(R.id.tv_library_feature)
+        featureTitle = findViewById(R.id.tv_library_feature_title)
+        featureInfo = findViewById(R.id.tv_library_feature_info)
+        featureProgress = findViewById(R.id.tv_library_feature_progress)
         retry.setOnClickListener { load() }
         val back = findViewById<View>(R.id.tv_library_back)
         back.setOnClickListener { finish() }
@@ -52,6 +63,9 @@ class TvLibraryActivity : BaseActivity() {
         rows.onItemViewClickedListener = OnItemViewClickedListener { _, item, _, row ->
             val continuing = (row as? ListRow)?.headerItem?.id == CONTINUE_ROW
             if (item is MetaItem) DetailsActivity.open(this, item, play = continuing && resumeOnTap())
+        }
+        rows.onItemViewSelectedListener = OnItemViewSelectedListener { _, item, _, _ ->
+            if (item is MetaItem) showFeature(item)
         }
         back.requestFocus()
     }
@@ -67,6 +81,7 @@ class TvLibraryActivity : BaseActivity() {
         if (shown?.profile?.id != profile.id) {
             shown = null
             shelves.clear()
+            showFeature(null)
             message.setText(R.string.library_loading)
             status.isVisible = true
         }
@@ -109,7 +124,14 @@ class TvLibraryActivity : BaseActivity() {
             shelves.clear()
             addShelf(CONTINUE_ROW, getString(R.string.library_continue), content.continuing)
             addShelf(2L, getString(R.string.library_saved, content.saved.size), content.saved)
-            if (shelves.size() > 0) rows.setSelectedPosition(selected.coerceIn(0, shelves.size() - 1), false)
+            if (shelves.size() > 0) {
+                val rowIndex = selected.coerceIn(0, shelves.size() - 1)
+                rows.setSelectedPosition(rowIndex, false)
+                val row = shelves.get(rowIndex) as ListRow
+                showFeature(row.adapter.get(0) as MetaItem)
+            } else {
+                showFeature(null)
+            }
             shown = content
         }
         status.isVisible = shelves.size() == 0
@@ -120,6 +142,24 @@ class TvLibraryActivity : BaseActivity() {
         if (items.isEmpty()) return
         val cards = ArrayObjectAdapter(CardPresenter()).apply { addAll(0, items) }
         shelves.add(ListRow(HeaderItem(id, title), cards))
+    }
+
+    private fun showFeature(item: MetaItem?) {
+        val changed = featuredId != item?.id
+        featuredId = item?.id
+        feature.isVisible = item != null
+        if (item == null) return
+        featureTitle.text = item.name
+        featureInfo.text = item.info
+        featureInfo.isVisible = item.info.isNotBlank()
+        featureProgress.isVisible = item.progress > 0f
+        featureProgress.progress = (item.progress.coerceIn(0f, 1f) * 100).toInt()
+        if (changed) {
+            featureTitle.animate().cancel()
+            val animate = allowsEditorialMotion()
+            featureTitle.alpha = if (animate) 0.65f else 1f
+            if (animate) featureTitle.animate().alpha(1f).setDuration(180).start()
+        }
     }
 
     private companion object {

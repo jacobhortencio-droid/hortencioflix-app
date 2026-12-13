@@ -754,8 +754,8 @@ def check_tv_library(phone):
         }):
             phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
             phone.tap(phone.await_node(None, "Biblioteca", evidence="tv-library-entry"))
-            phone.await_node("tv_library_profile", "Perfil de Principal")
-            phone.await_node(None, title, evidence="tv-library-progress")
+            phone.await_node("tv_library_profile", "Perfil · Principal")
+            phone.await_node("tv_library_feature_title", title, evidence="tv-library-progress")
             phone.await_node(None, "faltam 4 min")
             back = phone.await_node("tv_library_back", "Voltar")
             phone.shell("input keyevent KEYCODE_DPAD_DOWN")
@@ -765,7 +765,7 @@ def check_tv_library(phone):
             phone.await_node("title", title, evidence="tv-library-details")
             phone.shell("input keyevent KEYCODE_BACK")
             phone.await_node("tv_library_title", "Biblioteca")
-            phone.await_node(None, title, evidence="tv-library-return")
+            phone.await_node("tv_library_feature_title", title, evidence="tv-library-return")
     print("Android TV: the library displayed profile progress and returned to the shelf after opening details with D-pad.")
 
 

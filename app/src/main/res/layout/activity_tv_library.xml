@@ -49,10 +49,58 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <FrameLayout
-            android:id="@+id/tv_library_rows"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:baselineAligned="false">
+
+            <FrameLayout
+                android:id="@+id/tv_library_rows"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/tv_library_feature"
+                android:layout_width="264dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="38dp"
+                android:layout_marginEnd="52dp"
+                android:background="@drawable/hero_editorial_surface"
+                android:orientation="vertical"
+                android:padding="24dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_library_feature_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/hf_display"
+                    android:maxLines="3"
+                    android:textColor="#FFF8EF"
+                    android:textSize="25sp" />
+
+                <TextView
+                    android:id="@+id/tv_library_feature_info"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textColor="#DED0D8"
+                    android:textSize="16sp" />
+
+                <ProgressBar
+                    android:id="@+id/tv_library_feature_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="12dp"
+                    android:max="100"
+                    android:importantForAccessibility="no"
+                    android:progressTint="@color/hf_brand_amber" />
+            </LinearLayout>
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/tv_library_status"
