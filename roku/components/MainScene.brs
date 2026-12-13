@@ -29,6 +29,10 @@ sub init_x()
     m.screens = m.top.findNode("screens")
     m.overlay = m.top.findNode("overlay")
     m.player = invalid
+    m.syncTask = invalid
+    m.navTask = invalid
+    m.navPending = invalid
+    m.exitAfterNav = false
     m.stack = []
     m.pushTasks = []
     m.settingsChanged = false
@@ -53,8 +57,10 @@ sub init_x()
         pushScreen(w)
     else
         ' A leitura da cache é assíncrona; não bloquear a thread SceneGraph.
-        if cfgRead("restoreState", "1") = "1"
+        if cfgRead("restoreState", "1") = "1" and not isKidProfile()
             queueNav({ op: "read" })
+        else
+            clearNav()
         end if
     end if
     m.navReady = true
@@ -347,6 +353,7 @@ sub openMenuScreen(name as dynamic)
     else if name = "library"
         s = CreateObject("roSGNode", "LibraryScreen")
         s.observeField("itemSelected", "onItemSelected")
+        tagNav(s, { k: "menu", n: "library" })
         pushScreen(s)
     else if name = "iptv"
         s = CreateObject("roSGNode", "IptvScreen")
@@ -1086,34 +1093,65 @@ end function
 
 sub saveNav()
     if boolOr(m.restoring) or not boolOr(m.navReady) or boolOr(m.exitAfterNav) then return
-    if cfgRead("restoreState", "1") <> "1" then return
-    st = { t: nowEpoch(), stack: [] }
+    if cfgRead("restoreState", "1") <> "1" or isKidProfile()
+        clearNav()
+        return
+    end if
+    st = { version: 2, t: nowEpoch(), stack: [] }
     for each n in m.stack
         if n.hasField("navState")
             d = n.navState
-            if d <> invalid and d.k = "menu" and d.n = "search" and n.hasField("lastQuery") then d.q = n.lastQuery
-            if d <> invalid and d.k <> invalid then st.stack.Push(d)
+            if type(d) = "roAssociativeArray"
+                if d.k = "details" and type(d.item) = "roAssociativeArray"
+                    id = strOr(d.item.id)
+                    mt = strOr(d.item.type)
+                    if navSafeId(id) and (mt = "movie" or mt = "series")
+                        st.stack.Push({ k: "details", item: { id: id, type: mt } })
+                    end if
+                else if d.k = "menu" and navSafeMenu(strOr(d.n))
+                    st.stack.Push({ k: "menu", n: strOr(d.n) })
+                end if
+            end if
         end if
+        if st.stack.Count() >= 12 then exit for
     end for
+    m.navSig = ""
     if m.player <> invalid
         md = m.player.media
-        if md <> invalid and strOr(md.kind) <> "archive" and strOr(md.url) <> "" then st.player = md
+        if type(md) = "roAssociativeArray"
+            m.navSig = strOr(md.videoId) + strOr(md.url)
+            id = strOr(md.metaId)
+            mt = strOr(md.metaType)
+            if navSafeId(id) and (mt = "movie" or mt = "series") and strOr(md.kind) <> "archive" and strOr(md.kind) <> "live"
+                duplicate = false
+                if st.stack.Count() > 0
+                    last = st.stack.Peek()
+                    if last.k = "details" and type(last.item) = "roAssociativeArray" then duplicate = last.item.id = id
+                end if
+                if not duplicate and st.stack.Count() < 12 then st.stack.Push({ k: "details", item: { id: id, type: mt } })
+            end if
+        end if
     end if
-    m.navSig = ""
-    if st.player <> invalid then m.navSig = strOr(st.player.videoId) + strOr(st.player.url)
-    if st.stack.Count() = 0 and st.player = invalid
+    if st.stack.Count() = 0
         clearNav()
         return
     end if
     js = FormatJson(st)
-    if js = "" and st.player <> invalid
-        ' algum campo não se deixa guardar: fica o essencial do vídeo
-        md = st.player
-        st.player = { url: md.url, title: md.title, format: md.format, kind: md.kind, metaId: md.metaId, metaType: md.metaType, metaName: md.metaName, poster: md.poster, videoId: md.videoId, streamName: md.streamName, subsId: md.videoId }
-        js = FormatJson(st)
-    end if
-    if js <> "" then queueNav({ op: "write", text: js })
+    if js <> "" and Len(js) <= 65536 then queueNav({ op: "write", text: js })
 end sub
+
+function navSafeId(id as string) as boolean
+    if Len(id) < 3 or Len(id) > 22 or Left(id, 2) <> "tt" then return false
+    for i = 3 to Len(id)
+        c = Mid(id, i, 1)
+        if Instr(1, "0123456789", c) = 0 then return false
+    end for
+    return true
+end function
+
+function navSafeMenu(name as string) as boolean
+    return name = "explore" or name = "library" or name = "iptv" or name = "torbox" or name = "search"
+end function
 
 sub clearNav()
     queueNav({ op: "clear" })
@@ -1167,65 +1205,40 @@ sub onNavTaskDone(event as object)
 end sub
 
 function restoreNav(st as dynamic) as boolean
-    if cfgRead("restoreState", "1") <> "1" then return false
-    if st = invalid or type(st) <> "roAssociativeArray" then return false
+    if cfgRead("restoreState", "1") <> "1" or isKidProfile() then return false
+    if type(st) <> "roAssociativeArray" then return false
+    if st.version <> 2 then return false
     age = nowEpoch() - Int(numOr(st.t, 0))
     if age < 0 or age > 6 * 3600 then return false
+    if type(st.stack) <> "roArray" then return false
     m.restoring = true
     got = false
-    if type(st.stack) = "roArray"
-        depth = 0
-        for each d in st.stack
-            if depth >= 12 then exit for
-            depth = depth + 1
-            if type(d) = "roAssociativeArray"
-            k = strOr(d.k)
-            if k = "details" and type(d.item) = "roAssociativeArray" and strOr(d.item.id) <> ""
-                it = d.item
-                if strOr(it.type) = "" then it.type = "movie"
-                details = CreateObject("roSGNode", "DetailsScreen")
-                details.observeField("playRequest", "onPlayRequest")
-                details.observeField("pushJson", "onPushJson")
-                details.observeField("itemSelected", "onItemSelected")
-                details.observeField("personSelected", "onPersonSelected")
-                tagNav(details, { k: "details", item: it })
-                pushScreen(details)
-                details.item = it
-                got = true
-            else if k = "menu" and strOr(d.n) = "search" and strOr(d.q) <> ""
-                s = CreateObject("roSGNode", "SearchScreen")
-                s.observeField("itemSelected", "onItemSelected")
-                s.observeField("closeRequest", "onCloseRequest")
-                tagNav(s, { k: "menu", n: "search" })
-                pushScreen(s)
-                s.restoreQuery = strOr(d.q)
-                s.start = true
-                got = true
-            else if k = "menu" and strOr(d.n) <> "" and strOr(d.n) <> "settings"
+    depth = 0
+    for each d in st.stack
+        if depth >= 12 then exit for
+        depth = depth + 1
+        if type(d) = "roAssociativeArray"
+            if d.k = "details" and type(d.item) = "roAssociativeArray"
+                id = strOr(d.item.id)
+                mt = strOr(d.item.type)
+                if navSafeId(id) and (mt = "movie" or mt = "series")
+                    it = { id: id, type: mt, name: "", poster: "" }
+                    details = CreateObject("roSGNode", "DetailsScreen")
+                    details.observeField("playRequest", "onPlayRequest")
+                    details.observeField("pushJson", "onPushJson")
+                    details.observeField("itemSelected", "onItemSelected")
+                    details.observeField("personSelected", "onPersonSelected")
+                    tagNav(details, { k: "details", item: it })
+                    pushScreen(details)
+                    details.item = it
+                    got = true
+                end if
+            else if d.k = "menu" and navSafeMenu(strOr(d.n))
                 openMenuScreen(strOr(d.n))
                 got = true
-            else if k = "person" and strOr(d.n) <> ""
-                s = CreateObject("roSGNode", "SearchScreen")
-                s.observeField("itemSelected", "onItemSelected")
-                s.observeField("closeRequest", "onCloseRequest")
-                tagNav(s, { k: "person", n: strOr(d.n) })
-                pushScreen(s)
-                s.query = strOr(d.n)
-                s.start = true
-                got = true
             end if
-            end if
-        end for
-    end if
-    ' o vídeo só volta se a app não tiver fechado por causa dele (ver checkPlayGuard)
-    req = st.player
-    if req <> invalid and type(req) = "roAssociativeArray" and adultLocked() and isAdultText(strOr(req.title)) then req = invalid
-    if req <> invalid and type(req) = "roAssociativeArray" and strOr(req.url) <> "" and m.guardTimer = invalid
-        if strOr(req.kind) <> "live" then req.autoResume = true
-        logEvent("A voltar ao que estavas a ver: " + strOr(req.title))
-        startMedia(req)
-        got = true
-    end if
+        end if
+    end for
     m.restoring = false
     return got
 end function
