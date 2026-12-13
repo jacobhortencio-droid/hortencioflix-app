@@ -92,7 +92,10 @@ class DetailsActivity : BaseActivity() {
         fun open(ctx: Context, meta: MetaItem, play: Boolean = false) {
             if (!Debounce.ok("details")) return
             if (XtreamActivity.openTitle(ctx, meta)) return
-            if (meta.id.startsWith("iptv:") && ctx is androidx.fragment.app.FragmentActivity && IptvVod.resume(ctx, meta)) return
+            if (meta.id.startsWith("m3u:") || meta.id.startsWith("iptv:")) {
+                if (ctx is androidx.fragment.app.FragmentActivity && IptvVod.resume(ctx, meta)) return
+                if (meta.id.startsWith("m3u:")) return
+            }
             ctx.startActivity(Intent(ctx, DetailsActivity::class.java).putExtra("meta", meta).putExtra("play", play))
         }
     }

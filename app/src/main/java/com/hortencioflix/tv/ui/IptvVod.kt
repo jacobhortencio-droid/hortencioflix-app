@@ -6,6 +6,7 @@ import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.Channel
 import com.hortencioflix.tv.data.FileName
 import com.hortencioflix.tv.data.Iptv
+import com.hortencioflix.tv.data.M3uCatalog
 import com.hortencioflix.tv.data.MetaItem
 import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.Session
@@ -53,7 +54,7 @@ object IptvVod {
             val epLabel = if (type == "series" && p?.season != null && p.episode != null) "  ·  T${p.season} E${p.episode}" else ""
             val matched = found?.takeIf { it.type == type }
             val meta = MetaItem(id, type, (matched?.title ?: p?.title ?: ch.name) + epLabel, matched?.poster?.ifEmpty { ch.logo } ?: ch.logo)
-            Prefs.put("iptvVod:$id", JSONObject().put("url", ch.url).put("name", ch.name).put("logo", ch.logo).put("group", ch.group).toString())
+            if (!id.startsWith("m3u:")) Prefs.put("iptvVod:$id", JSONObject().put("url", ch.url).put("name", ch.name).put("logo", ch.logo).put("group", ch.group).toString())
             val stream = StreamItem("IPTV", "", ch.name, ch.url, ch.name, emptyMap(), Addons.quality(ch.name), true, false)
             val subs = matched?.subs ?: emptyList()
             Session.vod(meta, id, listOf(stream), 0, subs, emptyList(), Prefs.resumeFor(id, id))
@@ -67,6 +68,17 @@ object IptvVod {
 
     /** «Continuar a ver» de um filme IPTV: volta a abrir a mesma ligação. Devolve false se já não existe. */
     fun resume(a: FragmentActivity, m: MetaItem): Boolean {
+        if (m.id.startsWith("m3u:")) {
+            if (Prefs.isKids || !Addons.allowsVod(m.type, true)) return true
+            val profile = Prefs.profileId
+            a.lifecycleScope.launch {
+                val channel = M3uCatalog.resolve(m.id)
+                if (a.isFinishing || a.isDestroyed || Prefs.profileId != profile) return@launch
+                if (channel == null) a.toast("Conteúdo indisponível na lista M3U original.")
+                else openInternal(a, channel, m.id) {}
+            }
+            return true
+        }
         if (Prefs.isKids || !m.id.startsWith("iptv:")) return false
         val raw = Prefs.str("iptvVod:${m.id}")
         if (raw.isEmpty()) return false

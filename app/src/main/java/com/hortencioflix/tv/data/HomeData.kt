@@ -57,7 +57,10 @@ object HomeData {
             val direct = it.id.startsWith("xtv:") || it.id.startsWith("xts:")
             val parts = it.id.split(':')
             val valid = !direct || (!Prefs.isKids && parts.getOrNull(1) in accounts)
-            valid && Addons.allowsVod(it.type, direct) && seen.add(it.id) && it.id !in hid
+            val m3u = it.id.startsWith("m3u:")
+            val iptv = it.id.startsWith("iptv:")
+            valid && (!m3u || M3uCatalog.isCurrent(it.id)) &&
+                Addons.allowsVod(it.type, direct || m3u || iptv) && seen.add(it.id) && it.id !in hid
         }.take(20)
     }
 
@@ -89,7 +92,7 @@ object HomeData {
         a.put(metaId)
         while (a.length() > 100) a.remove(0)
         Prefs.putArray("hiddenContinue", a)
-        if (!metaId.startsWith("xtv:") && !metaId.startsWith("xts:") && !metaId.startsWith("iptv:")) {
+        if (!metaId.startsWith("xtv:") && !metaId.startsWith("xts:") && !metaId.startsWith("iptv:") && !metaId.startsWith("m3u:")) {
             try { Stremio.clearProgress(metaId) } catch (e: Exception) {}
         }
     }

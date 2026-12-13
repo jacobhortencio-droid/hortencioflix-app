@@ -251,8 +251,12 @@ object Addons {
             .mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
         return rows.mapNotNull { (title, items) ->
             val allowed = items.filter { item ->
-                val direct = item.id.startsWith("xtv:") || item.id.startsWith("xts:")
-                allowsVod(item.type, direct) && (!direct || item.id.split(':').getOrNull(1) in accounts)
+                val xtream = item.id.startsWith("xtv:") || item.id.startsWith("xts:")
+                val m3u = item.id.startsWith("m3u:")
+                val iptv = item.id.startsWith("iptv:")
+                allowsVod(item.type, xtream || m3u || iptv) &&
+                    (!xtream || item.id.split(':').getOrNull(1) in accounts) &&
+                    (!m3u || M3uCatalog.isCurrent(item.id))
             }
             if (allowed.isEmpty()) null else title to allowed
         }
@@ -298,6 +302,15 @@ object Addons {
             }.awaitAll().filter { it.second.isNotEmpty() }
         }
         val direct = async { xtreamHomeRows() }
+        val m3u = async {
+            if (!allowsVod("movie", true) && !allowsVod("series", true)) emptyList()
+            else {
+                val items = M3uCatalog.load().items
+                listOf("M3U · Filmes" to items.filter { it.type == "movie" }.take(60),
+                    "M3U · Séries" to items.filter { it.type == "series" }.take(60))
+                    .filter { it.second.isNotEmpty() }
+            }
+        }
         val bases = list()
         ensureManifests(bases)
         val main = ArrayList<Pair<String, String>>()
@@ -326,7 +339,7 @@ object Addons {
             async(Dispatchers.IO) { title to metas(Http.getJson(url)) }
         }.awaitAll().filter { it.second.isNotEmpty() }
         // Ficheiros do TorBox (nomes de torrents): reconhecer títulos ou esconder.
-        filterVodRows(direct.await() + res.mapNotNull { (title, items) ->
+        filterVodRows(direct.await() + m3u.await() + res.mapNotNull { (title, items) ->
             val isFiles = title.contains("torbox", true) && main.none { it.first == title }
             if (!isFiles) title to items
             else if (!Prefs.showTorboxRow) null
@@ -414,6 +427,18 @@ object Addons {
 
     suspend fun searchMerged(query: String): SearchLookup = coroutineScope {
         val direct = async { searchXtream(query) }
+        val m3u = async {
+            if (!allowsVod("movie", true) && !allowsVod("series", true)) SearchLookup(emptyList(), false)
+            else {
+                val all = M3uCatalog.load()
+                val words = searchText(query).split(searchWhitespace).filter { it.isNotEmpty() }
+                val matches = all.items.asSequence().filter { item ->
+                    val name = searchText(item.name)
+                    words.isNotEmpty() && allowsVod(item.type, true) && words.all { name.contains(it) }
+                }.take(241).toList()
+                SearchLookup(matches.take(240), all.incomplete || matches.size > 240)
+            }
+        }
         val bases = if (!allowsVod("movie", false) && !allowsVod("series", false)) emptyList() else list()
         ensureManifests(bases)
         val urls = ArrayList<String>()
@@ -437,8 +462,9 @@ object Addons {
         val incomplete = responses.any { it == null } || bases.any { manifests[it] == null }
         val xtream = direct.await()
         val addonItems = mergeSearchRows(responses.filterNotNull()).filter { allowsVod(it.type, false) }
-        val directItems = filterVodRows(listOf("search" to xtream.items)).flatMap { it.second }
-        SearchLookup((directItems + addonItems).distinctBy { it.id }, incomplete || xtream.incomplete)
+        val playlist = m3u.await()
+        val directItems = filterVodRows(listOf("search" to (xtream.items + playlist.items))).flatMap { it.second }
+        SearchLookup((directItems + addonItems).distinctBy { it.id }, incomplete || xtream.incomplete || playlist.incomplete)
     }
 
     suspend fun meta(type: String, id: String): JSONObject? = coroutineScope {
