@@ -24,8 +24,17 @@ fun Activity.showSplash() {
     if (!allowsBrandMotion()) return
     val root = window.decorView as? ViewGroup ?: return
     val overlay = FrameLayout(this).apply {
-        setBackgroundColor(ContextCompat.getColor(context, R.color.hf_brand_ink))
+        setBackgroundColor(ContextCompat.getColor(context, R.color.cinema_night))
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    }
+    val halo = View(this).apply {
+        background = android.graphics.drawable.GradientDrawable().apply {
+            gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+            colors = intArrayOf(0x88583B34.toInt(), 0x301D2A3A, 0x000B1019)
+            gradientRadius = dp(160).toFloat()
+        }
+        alpha = 0f
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     val left = ImageView(this).apply {
         setImageResource(R.drawable.logo_mark_left)
@@ -44,7 +53,7 @@ fun Activity.showSplash() {
         addView(right, FrameLayout.LayoutParams(-1, -1))
     }
     val beam = View(this).apply {
-        setBackgroundColor(ContextCompat.getColor(context, R.color.hf_brand_amber))
+        setBackgroundColor(ContextCompat.getColor(context, R.color.cinema_amber))
         alpha = 0f
     }
     val word = ImageView(this).apply {
@@ -63,6 +72,8 @@ fun Activity.showSplash() {
             topMargin = dp(7)
         })
     }
+    val haloSize = dp((markSize * 3).coerceAtMost(420))
+    overlay.addView(halo, FrameLayout.LayoutParams(haloSize, haloSize, Gravity.CENTER))
     overlay.addView(
         artwork,
         FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
@@ -84,6 +95,10 @@ fun Activity.showSplash() {
             right.alpha = progress.interval(.07f, .39f)
             right.translationX = horizontalTravel * rightTravel
             right.translationY = -verticalTravel * rightTravel
+            val haloProgress = easeOut(progress.interval(.12f, .62f))
+            halo.alpha = haloProgress
+            halo.scaleX = .84f + .16f * haloProgress
+            halo.scaleY = halo.scaleX
             val beamProgress = easeOut(progress.interval(.32f, .64f))
             beam.alpha = beamProgress
             beam.scaleX = beamProgress

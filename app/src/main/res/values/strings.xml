@@ -18,6 +18,7 @@
     <string name="home_retry">Tentar novamente</string>
     <string name="home_previous_hero">Destaque anterior</string>
     <string name="home_next_hero">Destaque seguinte</string>
+    <string name="cinema_featured">EM DESTAQUE</string>
     <string name="home_hero_count">%1$d / %2$d</string>
     <string name="home_select_hero">Destaque %1$d de %2$d</string>
     <string name="home_switch_profile">Mudar de perfil. Perfil atual %1$s</string>

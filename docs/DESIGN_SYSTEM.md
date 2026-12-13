@@ -63,3 +63,8 @@ A Pesquisa mobile em paisagem usa uma composição própria com campo e filtros 
 ## Cinema — lote Roku 13/12/2026
 
 Referências: Design Blueprint fornecido em 13/12 e conceitos visuais Neon/Cinematográfico. Paleta de interface: noite #0B1019, superfície #131D2B, camada #1D2A3A, foco #FFC16B, coral #DF5356, texto #F5F2ED. O Início agora usa palco panorâmico contínuo de 1920 × 500, imagem real do catálogo e scrims locais, títulos e metadados com áreas maiores, seis botões com largura de 214 px e fila de cartazes 184 × 276. O perfil e as ações existentes são mantidos. O CTA continua «Ver detalhes», pois a disponibilidade só é confirmada na ficha. Sem cartazes, títulos ou selos de qualidade fictícios. O foco dos cartazes permanece visível sem escala/fade quando a preferência de redução de movimento está ativa. Detalhes, Biblioteca, menus e skeleton seguem os novos tons. A identidade dos assets de marca existentes ainda requer consolidação. Validar screenshots, foco, títulos longos, overscan e firmware físico antes de aceitar o redesign.
+
+
+## Cinema mobile — cabeçalho e adaptação
+
+Cabeçalho persistente com símbolo existente, nome e seletor de perfil, independente da disponibilidade do catálogo. Atalhos acima do destaque, composição com margens, rótulo editorial e botão principal de largura total quando não cabe em linha. Controlos de paginação mantêm alvos de 48 dp; fontes grandes evitam a variante horizontal. A abertura Android tem halo radial nativo e a Roku adapta o fundo e o brilho, sem novos recursos de rede ou dependências. Ícones de distribuição continuam os existentes. Teste smoke exige o perfil na Home; capturas reais e aprovação visual continuam pendentes.

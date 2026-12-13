@@ -334,6 +334,7 @@ class MobileHomeFragment : Fragment() {
         restoredHeroType = savedInstanceState?.getString("hero.type")
         if (savedInstanceState != null) heroControlledByUser = savedInstanceState.getBoolean("hero.manual")
         refresh = view.findViewById(R.id.refresh)
+        bindMasthead(view)
         val ctx = requireContext()
         refresh.setProgressBackgroundColorSchemeColor(ctx.themeColor(R.attr.hfPanel))
         refresh.setColorSchemeColors(ctx.themeColor(R.attr.hfAccent), ContextCompat.getColor(ctx, R.color.gold))
@@ -345,6 +346,14 @@ class MobileHomeFragment : Fragment() {
         rowsView = rows
         adapter.rebuild()
         load(false)
+    }
+
+    private fun bindMasthead(root: View) {
+        val avatar = root.findViewById<TextView>(R.id.hero_profile)
+        val name = Prefs.currentProfile().name
+        avatar.text = name.trim().take(1).uppercase().ifEmpty { "P" }
+        avatar.contentDescription = getString(R.string.home_switch_profile, name)
+        avatar.setOnClickListener { activity?.let { Profiles.pick(it) } }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -370,6 +379,7 @@ class MobileHomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        view?.let(::bindMasthead)
         scheduleRotation()
         if (sourceKey != currentSourceKey()) {
             load(false)
@@ -535,8 +545,8 @@ class MobileHomeFragment : Fragment() {
         private fun firstSection() = top() + (if (hasNotice()) 1 else 0) + (if (hasPlaceholder()) 1 else 0)
 
         override fun getItemViewType(position: Int) = when {
-            hasHero() && position == 0 -> 0
-            position == top() - 1 -> 2
+            position == 0 -> 2
+            hasHero() && position == 1 -> 0
             hasNotice() && position == top() -> 3
             hasPlaceholder() && position == top() + 1 -> 4
             else -> 1
@@ -552,7 +562,7 @@ class MobileHomeFragment : Fragment() {
             if (viewType == 2) {
                 val rv = RecyclerView(parent.context)
                 rv.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                rv.setPadding(parent.context.dp(16), parent.context.dp(12), 0, 0)
+                rv.setPadding(parent.context.dp(12), parent.context.dp(4), parent.context.dp(12), parent.context.dp(8))
                 rv.chipStyle()
                 rv.layoutManager = LinearLayoutManager(parent.context, LinearLayoutManager.HORIZONTAL, false)
                 val chips = arrayListOf(Row("Explorar", tag = "movie", icon = R.drawable.ic_explore), Row("Filmes", tag = "movie", icon = R.drawable.ic_movie), Row("Séries", tag = "series", icon = R.drawable.ic_tv))
@@ -633,6 +643,7 @@ class MobileHomeFragment : Fragment() {
         val title: TextView = v.findViewById(R.id.section_title)
         val list: RecyclerView = v.findViewById(R.id.section_list)
         val more: TextView = v.findViewById(R.id.section_more)
+        init { ViewCompat.setAccessibilityHeading(title, true) }
         fun bind(t: String, items: List<MetaItem>) {
             title.text = t
             val ref = Addons.catalogRefs[t]
@@ -678,6 +689,8 @@ class MobileHomeFragment : Fragment() {
     private inner class HeroVH(v: View) : RecyclerView.ViewHolder(v) {
         private val controls: android.widget.LinearLayout = v.findViewById(R.id.hero_dots)
         private val position: TextView = v.findViewById(R.id.hero_position)
+        private var lastWide: Boolean? = null
+        private var lastInline: Boolean? = null
 
         init {
             val composition: android.widget.LinearLayout = v.findViewById(R.id.hero_composition)
@@ -688,7 +701,7 @@ class MobileHomeFragment : Fragment() {
                 if (width <= 0) return@addOnLayoutChangeListener
                 val ctx = view.context
                 val wide = width >= ctx.dp(680)
-                val height = (width * .64f).toInt().coerceIn(ctx.dp(172), ctx.dp(300))
+                val height = (width * .58f).toInt().coerceIn(ctx.dp(160), ctx.dp(280))
                 val orientation = if (wide) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
                 if (composition.orientation != orientation) {
                     composition.orientation = orientation
@@ -699,9 +712,15 @@ class MobileHomeFragment : Fragment() {
                         stage.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height)
                         editorial.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     }
-                    layoutControls(wide)
                 } else if (!wide && stage.layoutParams.height != height) {
                     stage.layoutParams = stage.layoutParams.apply { this.height = height }
+                }
+                val copyWidth = if (wide) (width / 2.08f).toInt() else width
+                val inline = copyWidth >= ctx.dp(390) && ctx.resources.configuration.fontScale <= 1.1f
+                if (lastWide != wide || lastInline != inline) {
+                    lastWide = wide
+                    lastInline = inline
+                    layoutControls(wide, inline)
                 }
             }
             v.findViewById<View>(R.id.hero_previous).setOnClickListener { heroStep(-1) }
@@ -721,27 +740,25 @@ class MobileHomeFragment : Fragment() {
             })
             stage.setOnTouchListener { _, event -> gestures.onTouchEvent(event) }
         }
-        private fun layoutControls(wide: Boolean) {
+        private fun layoutControls(wide: Boolean, inline: Boolean) {
             val ctx = itemView.context
-            val head = itemView.findViewById<View>(R.id.hero_masthead)
-            head.layoutParams = head.layoutParams.apply { height = ctx.dp(if (wide) 52 else 64) }
             val row = itemView.findViewById<android.widget.LinearLayout>(R.id.hero_controls)
-            row.orientation = if (wide) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
+            row.orientation = if (inline) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
             val details = itemView.findViewById<Button>(R.id.hero_details)
             details.layoutParams = (details.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
-                width = if (wide) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
-                weight = if (wide) 1f else 0f
-                topMargin = if (wide) 0 else ctx.dp(12)
+                width = if (inline) 0 else ViewGroup.LayoutParams.MATCH_PARENT
+                weight = if (inline) 1f else 0f
+                topMargin = if (inline) 0 else ctx.dp(10)
                 gravity = android.view.Gravity.START
             }
-            details.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (wide) 0 else R.drawable.ic_chevron, 0)
+            details.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (inline) 0 else R.drawable.ic_chevron, 0)
             controls.layoutParams = (controls.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
-                width = if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT
-                topMargin = if (wide) 0 else ctx.dp(4)
-                marginStart = if (wide) ctx.dp(8) else 0
+                width = if (inline) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT
+                topMargin = if (inline) 0 else ctx.dp(2)
+                marginStart = if (inline) ctx.dp(8) else 0
             }
-            row.setPadding(0, if (wide) ctx.dp(8) else 0, 0, 0)
-            title.textSize = if (wide) 26f else 32f
+            row.setPadding(0, if (inline) ctx.dp(8) else 0, 0, 0)
+            title.textSize = if (wide) 26f else 30f
             title.maxLines = if (wide) 2 else 3
             desc.maxLines = if (wide) 2 else 3
         }
@@ -780,12 +797,6 @@ class MobileHomeFragment : Fragment() {
             controls.visibility = if (hero.size > 1) View.VISIBLE else View.GONE
             position.text = getString(R.string.home_hero_count, heroIndex + 1, hero.size)
             position.contentDescription = getString(R.string.home_select_hero, heroIndex + 1, hero.size)
-            itemView.findViewById<TextView?>(R.id.hero_profile)?.let { av ->
-                val name = Prefs.currentProfile().name
-                av.text = name.trim().take(1).uppercase().ifEmpty { "P" }
-                av.contentDescription = getString(R.string.home_switch_profile, name)
-                av.setOnClickListener { activity?.let { a -> Profiles.pick(a) } }
-            }
             title.text = m.name
             info.text = listOf(if (m.type == "series") "Série" else "Filme", m.info).filter { it.isNotEmpty() }.joinToString("   ·   ")
             desc.text = m.description

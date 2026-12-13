@@ -8,11 +8,11 @@
     <script type="text/brightscript" uri="pkg:/components/widgets/IntroScreen.brs" />
     <children>
         <Group id="artwork">
-            <Rectangle width="1920" height="1080" color="0x0F1014FF" />
+            <Rectangle width="1920" height="1080" color="0x0B1019FF" />
             <Poster id="glow" uri="pkg:/images/intro_glow.png" translation="[610,56]" width="700" height="700" opacity="0" />
             <Poster id="markLeft" uri="pkg:/images/intro_logo_left.png" translation="[752,244]" width="336" height="336" opacity="0" />
             <Poster id="markRight" uri="pkg:/images/intro_logo_right.png" translation="[832,196]" width="336" height="336" opacity="0" />
-            <Rectangle id="beam" translation="[888,605]" width="144" height="3" color="0xFFC55AFF" opacity="0"
+            <Rectangle id="beam" translation="[888,605]" width="144" height="3" color="0xFFC16BFF" opacity="0"
                 scale="[0,1]" scaleRotateCenter="[72,1]" />
             <Poster id="word" uri="pkg:/images/wordmark.png" translation="[516,650]" width="888" height="170" opacity="0" />
         </Group>
@@ -26,7 +26,7 @@
             <Vector2DFieldInterpolator key="[0,0.32,0.64,1]" keyValue="[[0,1],[0,1],[1,1],[1,1]]" fieldToInterp="beam.scale" />
             <FloatFieldInterpolator key="[0,0.25,0.61,1]" keyValue="[0,0,1,1]" fieldToInterp="word.opacity" />
             <Vector2DFieldInterpolator key="[0,0.34,0.65,1]" keyValue="[[516,668],[516,668],[516,650],[516,650]]" fieldToInterp="word.translation" />
-            <FloatFieldInterpolator key="[0,0.14,0.61,1]" keyValue="[0,0,0.85,0.85]" fieldToInterp="glow.opacity" />
+            <FloatFieldInterpolator key="[0,0.14,0.61,1]" keyValue="[0,0,0.65,0.65]" fieldToInterp="glow.opacity" />
             <FloatFieldInterpolator key="[0,0.71,1]" keyValue="[1,1,0]" fieldToInterp="artwork.opacity" />
         </Animation>
         <Timer id="duration" duration="1.16" repeat="false" />

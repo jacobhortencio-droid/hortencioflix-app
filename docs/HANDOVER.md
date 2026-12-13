@@ -2,6 +2,8 @@
 
 ## Prioridade atual — Redesign Cinema (13/12/2026)
 
+Lotes `875482a` e `8ee76d5` introduziram a nova paleta e composição Roku/Android. Próximo incremento: masthead persistente, atalhos antes do destaque, adaptação de controlos e abertura Cinema. O sideload Roku de `875482a` passou; Platform CI foi cancelado ao avançar a branch e o de `8ee76d5` estava em execução na última consulta. Validar HEAD atual e capturas antes de qualquer publicação.
+
 Aplicar as referências fornecidas pelo proprietário (Design Blueprint, Neon e Experiência Cinematográfica). Primeiro lote Roku: Home, navegação, poster, detalhes e biblioteca; verificar o CI, 720p/1080p/4K, menu e foco real. Android mobile/TV a seguir no mesmo esforço. Não publicar até validação. O fluxo do leitor, credenciais e sincronização não foi alterado.
 
 ## Lote de guia TV ao vivo — 13/12/2026 (em validação)

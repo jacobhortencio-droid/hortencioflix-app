@@ -577,6 +577,7 @@ def capture_home_landscape(phone):
 def run_scenario(phone):
     phone.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
     phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
+    phone.await_node("hero_profile")
     phone.await_node("hero_title", TITLES["metadata"])
     phone.tap(phone.await_node("hero_next"))
     phone.await_node("hero_title", "Segundo destaque de teste")

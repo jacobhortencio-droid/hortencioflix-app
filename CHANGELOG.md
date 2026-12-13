@@ -136,3 +136,8 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 ### Desenvolvimento — Cinema Roku
 - Home: palco panorâmico contínuo, navegação com largura explícita, metadados e sinopse ampliados, cartazes maiores e estado vazio sem destaque antigo. A ação corresponde ao título apresentado, não a outro título focado durante debounce.
 - Cartazes: foco âmbar, redução de movimento, limpeza de itens reciclados e progresso recalculado. Detalhes, biblioteca, menu e skeleton partilham a paleta Cinema. Validação de firmware e capturas pendente.
+
+
+### Desenvolvimento — Cinema mobile e abertura
+- Masthead persistente, acesso ao perfil mesmo sem catálogo, atalhos antes do destaque, cartazes com cantos de 12 dp e paginação adaptada à largura e escala tipográfica.
+- Halo radial na abertura Android, tons Cinema e brilho moderado na Roku; duração e preferências de acessibilidade preservadas. Não substitui os ícones publicados.
