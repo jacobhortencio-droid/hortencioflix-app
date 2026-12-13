@@ -47,7 +47,13 @@ object IptvLoader {
             // erro definitivo da conta (expirada, palavra-passe): não vale a pena tentar o M3U
             if (r.groups.isNotEmpty() || r.error?.startsWith("!") == true) return Result(r.groups, r.m3uText, r.error?.removePrefix("!"), r.epgUrl)
         }
-        return m3u(url)
+        return m3u(url, liveOnly = Xtream.fromListUrl(url) != null)
+    }
+
+    /** Direct M3U VOD uses the same provider negotiation, without downloading Xtream VOD twice. */
+    fun loadVod(url: String): Result {
+        if (Xtream.fromListUrl(url) != null) return Result(emptyList(), null, null)
+        return m3u(url, vodOnly = true)
     }
 
     // ---------- Xtream (API) ----------
@@ -104,7 +110,7 @@ object IptvLoader {
 
     // ---------- M3U ----------
 
-    private fun m3u(url: String): Result {
+    private fun m3u(url: String, liveOnly: Boolean = false, vodOnly: Boolean = false): Result {
         var lastErr = "Não foi possível descarregar a lista."
         for (ua in candidates(url)) {
             try {
@@ -121,16 +127,22 @@ object IptvLoader {
                         return@use
                     }
                     val body = r.body ?: return@use
-                    // lê linha a linha e guarda só o que interessa (canais ao vivo), sem o ficheiro inteiro em memória
+                    // Read incrementally; keep only the requested media kind, with bounded storage.
                     val reader = BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8), 64 * 1024)
                     val out = StringBuilder()
                     var first = true
-                    var skipNext = false
                     var kept = 0
+                    var scanned = 0L
+                    val maxChars = 96L * 1024 * 1024
+                    val maxStoredChars = 24L * 1024 * 1024
                     var pendingInf: String? = null
                     while (true) {
                         val raw = reader.readLine() ?: break
-                        val line = raw.trim()
+                        scanned += raw.length.toLong() + 1L
+                        if (scanned > maxChars || out.length > maxStoredChars) {
+                            return Result(emptyList(), null, "A lista ultrapassa o limite de segurança.")
+                        }
+                        val line = raw.trim().removePrefix("\uFEFF")
                         if (line.isEmpty()) continue
                         if (first) {
                             first = false
@@ -142,15 +154,25 @@ object IptvLoader {
                             line.startsWith("#EXTINF", true) -> pendingInf = line
                             line.startsWith("#") -> if (pendingInf != null && line.startsWith("#EXTGRP", true)) pendingInf += "\n$line"
                             else -> {
-                                // filmes e séries de contas Xtream ficam de fora (vêem-se em «Filmes e séries desta conta»)
-                                skipNext = line.contains("/movie/") || line.contains("/series/")
-                                if (pendingInf != null && !skipNext) { out.append(pendingInf).append('\n').append(line).append('\n'); kept++ }
+                                val valid = line.startsWith("http://", true) || line.startsWith("https://", true) ||
+                                    line.startsWith("rtmp://", true) || line.startsWith("rtmps://", true)
+                                val vod = valid && Iptv.vodType(Channel("", "", line, "")) != null
+                                val include = valid && (!liveOnly || !vod) && (!vodOnly || vod)
+                                if (pendingInf != null && include) {
+                                    out.append(pendingInf).append('\n').append(line).append('\n')
+                                    kept++
+                                }
                                 pendingInf = null
                                 if (kept >= 60000) break
                             }
                         }
                     }
-                    if (kept == 0) { lastErr = "A lista não tem canais ao vivo reconhecidos."; return@use }
+                    if (kept == 0) {
+                        if (vodOnly) return Result(emptyList(), null, null)
+                        lastErr = "A lista não tem conteúdos reconhecidos."
+                        return@use
+                    }
+                    if (out.length > maxStoredChars) return Result(emptyList(), null, "A lista ultrapassa o limite de segurança.")
                     val text = out.toString()
                     val (groups, epgUrl) = Iptv.parse(text, 60000)
                     if (groups.isNotEmpty()) {
