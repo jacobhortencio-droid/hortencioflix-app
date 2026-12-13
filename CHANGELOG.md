@@ -1,10 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
-## Candidato Stable 1.9.146
+## Stable 1.9.146
 
 - Android mobile. O Início dá espaço próprio à imagem e conserva o título escolhido ao mudar de orientação. Os Detalhes ganham sinopse expansível, regresso dedicado e um painel de leitura separado da imagem.
 - Android TV. A navegação usa ícones e texto, com contorno de foco visível.
-- Android. Este candidato reúne também a nova abertura, a grelha de TV e as melhorias de recuperação de reprodução e de legendas dos lotes anteriores.
+- Android. Esta versão reúne também a nova abertura, a grelha de TV e as melhorias de recuperação de reprodução e de legendas dos lotes anteriores.
 
 ## Em desenvolvimento — Biblioteca, reprodução e guia Roku
 
