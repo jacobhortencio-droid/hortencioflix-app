@@ -12,6 +12,10 @@ A janela da grelha Roku inclui até duas horas anteriores para canais com arquiv
 
 A comparação em Android 14, com duas capturas de 1080 × 2340, mostra que o estado anterior deixava a área de fontes vazia sob o título. A nova captura apresenta explicação e botão âmbar visíveis sem fechar o painel. Foram comparadas `catalog/details-unreachable.png` e `catalog/details-recovery.png`. Os modelos originais do proprietário continuam indisponíveis entre os anexos e recursos do projeto consultados. [Antes](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49094666793/artifacts/16668636045) · [Depois](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510/artifacts/16677448494)
 
+O CI de `71142bd` aprovou 81 testes JVM e registou zero erros de lint. Os 201 avisos tinham as mesmas regras, mensagens e ficheiros do CI da 1.9.148 validada. São 93 de internacionalização, 57 de correção, 40 de desempenho, 8 de usabilidade e 3 de acessibilidade. Os avisos de acessibilidade abrangem dois gestos de toque e o painel de fontes. [Relatório 1.9.148](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49094666793/artifacts/16668172551) · [Relatório de 71142bd](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510/artifacts/16677099452)
+
+HF-11-11 e HF-17-02. Na branch de continuidade, os dois painéis em paisagem passam a ser posicionados acima da barra de navegação. O fundo vem do tema Android. `assembleDebug` e `lintDebug` offline passaram, com 185 avisos e zero diagnósticos no layout em paisagem. O ensaio visual da alteração de layout fica pendente no emulador.
+
 A recuperação parte de `ebe4e74b13501142e4c1cc17d12ecd8c95fba219`.
 O ramo principal observado era `fa47ef077223f9fe1a6f5d9cf533aefb5c882a4a`.
 O clone inicial estava limpo. A branch de trabalho é `security/hortencioflix-recovery`.

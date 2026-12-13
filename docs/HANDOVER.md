@@ -4,7 +4,11 @@
 
 A Stable publicada é 1.9.148 (`60015b5`). O PR #6 prepara a 1.9.150 com pesquisa parcial, recuperação de fontes nos Detalhes e diagnósticos do leitor sem credenciais. O código 150 fica acima do piso 148. A publicação depende dos checks Android e dos gates de assinatura e migração. [PR #6](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/6)
 
+O primeiro ensaio mobile do PR #6 confirmou a nova tentativa de consulta e a reprodução. A leitura do ficheiro de preferências coincidiu com uma escrita e devolveu XML vazio. O commit `833f1f5` aguarda uma leitura completa durante a verificação do áudio e conserva as verificações da preferência do perfil e da faixa do título. Se os quatro checks passarem, integrar o PR e acionar «Distribuição assinada» em `main` com canal Stable e publicação condicionada à migração assinada e ao ciclo isolado. [Revalidação](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49119118427)
+
 Na branch `security/hortencioflix-recovery`, `71142bd` acrescenta recuperação de fontes Roku, `7538589` liga gravações M3U ao guia e `852a03d` abre a Biblioteca 0.22.7. O workflow `roku-sideload.yml` aprovou e empacotou o ZIP de `0958085` sem iniciar nova compilação Android. Em aparelho, testar a gravação com uma lista autorizada, a Biblioteca com dois perfis e a retoma pelo comando. [ZIP de teste](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49118617207/artifacts/16677438579)
+
+A Pesquisa Android em paisagem perdeu as medições ponderadas aninhadas e passou no lint local. Incluir a captura em Android 14 no próximo lote de emulador. O PR #6 conserva a árvore já em validação.
 
 ## Continuidade em 12/12/2026
 
