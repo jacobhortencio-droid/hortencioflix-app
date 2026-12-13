@@ -969,8 +969,8 @@ class PlayerActivity : BaseActivity() {
         val b = MediaItem.Builder().setUri(playUrl)
         if (hasHlsPlaylistPath(playUrl)) b.setMimeType(MimeTypes.APPLICATION_M3U8)
         val mem = TrackMemory.get(Session.meta?.id)
-        val sub = mem?.sub.orEmpty().ifEmpty { Prefs.subLang }
-        if (sub != "off") {
+        val subtitlePreference = mem?.sub.orEmpty().ifEmpty { Prefs.subLang }
+        if (subtitlePreference != "off") {
             b.setSubtitleConfigurations(Session.subtitles.mapIndexed { i, sub ->
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(sub.url))
                     .setMimeType(if (sub.url.contains(".vtt", true)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
@@ -983,8 +983,10 @@ class PlayerActivity : BaseActivity() {
         val tb = p.trackSelectionParameters.buildUpon().setMaxVideoSize(Int.MAX_VALUE, qualityCap)
         // Áudio e legendas: as predefinições gerais e, por cima, o que foi escolhido neste título
         tb.setPreferredAudioLanguage(mem?.audio.orEmpty().ifEmpty { Prefs.audioLang }.ifEmpty { null })
-        tb.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, sub == "off")
-        tb.setPreferredTextLanguage(sub.takeUnless { it.isEmpty() || it == "on" || it == "off" }?.let(::iso2))
+        tb.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, subtitlePreference == "off")
+        tb.setPreferredTextLanguage(
+            subtitlePreference.takeUnless { it.isEmpty() || it == "on" || it == "off" }?.let(::iso2)
+        )
         p.trackSelectionParameters = tb.build()
         prepareMedia(p, b, playUrl, s.headers, startMs)
         val where = if (startMs > 0) "\nA retomar em ${formatTime(startMs / 1000)}" else ""
