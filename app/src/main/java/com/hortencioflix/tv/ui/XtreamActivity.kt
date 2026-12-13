@@ -37,6 +37,25 @@ class XtreamActivity : BaseActivity() {
     companion object {
         fun open(ctx: Context, listUrl: String, name: String) =
             ctx.startActivity(Intent(ctx, XtreamActivity::class.java).putExtra("url", listUrl).putExtra("name", name))
+
+        /** Shared entry point for TV, mobile and settings; never fall back to a different provider. */
+        fun openConfigured(ctx: Context) {
+            if (Prefs.isKids) return
+            val accounts = com.hortencioflix.tv.data.Iptv.lists()
+                .filter { Xtream.fromListUrl(it.url) != null }
+                .distinctBy { it.url }
+            when (accounts.size) {
+                0 -> android.widget.Toast.makeText(ctx, "Adiciona uma conta Xtream em TV ao vivo.", android.widget.Toast.LENGTH_LONG).show()
+                1 -> open(ctx, accounts[0].url, accounts[0].name)
+                else -> androidx.appcompat.app.AlertDialog.Builder(ctx)
+                    .setTitle("Escolher conta Xtream")
+                    .setItems(accounts.map { it.name }.toTypedArray()) { _, i ->
+                        accounts.getOrNull(i)?.let { open(ctx, it.url, it.name) }
+                    }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
+            }
+        }
     }
 
     private lateinit var xt: Xtream
