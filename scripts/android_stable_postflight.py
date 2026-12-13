@@ -20,6 +20,7 @@ from android_migration import DATA, PACKAGE_NAME, TestAvd, release, verify_pair
 REPO = 'https://raw.githubusercontent.com/jacobhortencio-droid/hortencioflix-app'
 SIGNED_COMMIT = '2a45bb237cf91aaf7d3816f161e069d0984716b6'
 BASELINES = {
+    144: "d47ff3084bcd97ca3880e65fabb4f13f93dde644ebb051c8c824fa5efa3add8c",
     135: '5ac608400b71a61f83a39e94c65cee8fa75a3c59c1f38c208f0eaceaa4ade41d',
     141: '8ecb45cb768825c16074821a40a8be3268e40924559fd12b2032ff0de2270b1c',
 }
@@ -184,7 +185,7 @@ def assert_preserved(avd, version, owner):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial', required=True)
-    parser.add_argument('--baseline', required=True, type=Path, help='APK original Stable 135 ou candidato assinado 141')
+    parser.add_argument('--baseline', required=True, type=Path, help='APK Android assinado de referência')
     parser.add_argument('--bundle', required=True, type=Path, help='Artefacto assinado Stable descompactado')
     parser.add_argument('--config', default=release.DEFAULT_CONFIG, type=Path)
     parser.add_argument('--commit', default=SIGNED_COMMIT)
