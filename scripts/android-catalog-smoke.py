@@ -98,6 +98,15 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if path in {"/live.m3u", "/guide.xml"}:
             self.send_guide_data(path)
             return
+        if path == "/brand-artwork.png":
+            data = (Path(__file__).resolve().parent.parent / "roku/images/splash_fhd.png").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(data)
+            return
         if path == "/test.mp4" and self.server.video is not None:
             self.serve_video()
             return
@@ -107,7 +116,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         title_id = f"hf-test-{provider}"
-        title = {"type": "movie", "id": title_id, "name": TITLES[provider]}
+        title = {
+            "type": "movie", "id": title_id, "name": TITLES[provider],
+            "releaseInfo": "2026",
+            "description": "Uma sessão de teste para acompanhar a navegação pelo catálogo e confirmar o acesso às fontes.",
+        }
         if endpoint == "manifest.json":
             resources = ["catalog", "meta", "subtitles"]
             if provider != "metadata":
@@ -129,7 +142,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
         elif endpoint == "catalog/movie/demo.json" or endpoint.startswith("catalog/movie/demo/search="):
             entries = [title]
             if provider == "metadata" and endpoint == "catalog/movie/demo.json":
-                entries.append({**title, "id": f"{title_id}-second", "name": "Segundo destaque de teste"})
+                entries.append({
+                    **title, "id": f"{title_id}-second", "name": "Segundo destaque de teste",
+                    "background": f"http://{HOST}:{self.server.server_port}/brand-artwork.png",
+                })
             self.send_json({"metas": entries})
         elif endpoint == f"meta/movie/{title_id}.json":
             self.send_json({"meta": title})
@@ -408,6 +424,8 @@ def run_scenario(phone):
     phone.await_node("hero_title", TITLES["metadata"])
     phone.tap(phone.await_node("hero_details", "Ver detalhes", evidence="home-metadata"))
 
+    phone.await_node("details_back")
+    phone.await_node("synopsis_heading", "Sinopse")
     phone.tap(phone.await_node("btn_play", "Procurar fontes", evidence="details-unverified"))
     phone.await_node("streams_title", "Nenhuma fonte encontrada", prefix=True, evidence="details-none")
     if not phone.foreground("DetailsActivity"):
