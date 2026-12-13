@@ -179,3 +179,5 @@ O ensaio mobile chegou ao ajuste de legendas pela tecla Opções. O problema seg
 A revalidação de legendas confirmou os ficheiros WebVTT e SRT ajustados e fotografou a faixa WebVTT no vídeo. O teste detetava amarelo acima da posição efetiva do texto, corrigida em `12075d1`. O próximo gate é `49091165402`, que também seleciona áudio inglês e compara a preferência do perfil.
 
 O ensaio de legendas passou em `49091165402`. Para concluir a aceitação do PR #5, aguardar a revalidação de áudio `49092291822`, que verifica a persistência do inglês no título, a preferência portuguesa do perfil e a faixa selecionada no leitor. A produção continua na 1.9.146.
+
+O menu de áudio e as preferências em `49092291822` confirmaram inglês no título e português no perfil. A execução parou no Histórico de versões por interferência do teclado. O run `49093452982` testa o histórico pela categoria Atualizações em retrato, após a Pesquisa, Biblioteca e gravação.
