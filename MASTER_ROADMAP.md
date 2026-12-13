@@ -367,7 +367,7 @@ Prioridade base: **P0**. Dependências de fase: 01.
 
 - [x] **HF-16-01** · `CONCLUÍDO` · Auditar UpdateWorker e atualizador existente.
 - [x] **HF-16-02** · `CONCLUÍDO` · Manifesto de versões autenticado e verificável.
-- [ ] **HF-16-03** · `PARCIAL` · Atualização Android via canal permitido e confirmação do utilizador.
+- [x] **HF-16-03** · `CONCLUÍDO` · Atualização Android via canal Stable e confirmação do utilizador.
 - [ ] **HF-16-04** · `A-VALIDAR` · Atualização Roku por mecanismo suportado; distinguir ZIP de sideload e loja.
 - [x] **HF-16-05** · `CONCLUÍDO` · Verificação de checksum e certificado.
 - [x] **HF-16-06** · `CONCLUÍDO` · Preservar applicationId e assinatura original.
@@ -457,3 +457,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-16-03/05/06/09/13** · Stable 1.9.144 pública a partir de `3207b8d`, código 144 e certificado original. Em Android 14, o ciclo 144 → 10144 passou com a origem simulada, a instalação pelo sistema e a recusa de downgrade. O feed público anuncia a 144 e mantém o índice anterior indisponível. [Distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49057479506)
 - **HF-02-06/08 e HF-06-06** · O leitor Android infere HLS pelo URI resolvido e limita a tentativa alternativa à fonte atual. A escolha de legendas por título prevalece sobre a configuração geral ao preparar a fonte. Nove testes JVM de formato, arranque e reconexão passaram. Reprodução real com legendas externas continua por verificar.
+
+- **HF-16-03** · Aceitação em Android 14. Passaram 135 → 144 no feed público e 144 → 10144 no ambiente isolado. A entrega manual do APK original mantém a migração das versões 141 e 143. O acesso ao canal privado continua em HF-16-08. [Teste legado](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49058453606)

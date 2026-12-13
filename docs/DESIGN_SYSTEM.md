@@ -32,3 +32,7 @@ A página inicial separa a navegação, o destaque cinematográfico e as filas. 
 Nos detalhes, o destaque e o grupo de ações cedem lugar a um painel específico quando o espectador escolhe temporadas, episódios ou fontes. A animação introdutória usa um único movimento curto de aproximação. «Reduzir movimento no catálogo» desliga as novas transições e o pulso de carregamento dos ecrãs abrangidos.
 
 Os modelos anteriores do proprietário não estavam acessíveis. A documentação Roku devolveu 403 neste ambiente. O exemplo oficial SceneGraph serviu de referência para listas nativas e foco por comando. O layout e os recursos deste lote são do Hortêncioflix. Confirmar margens, navegação e animações em aparelho Roku antes de fechar HF-12-01/02/05. [Roku SceneGraph Master Sample](https://github.com/rokudev/scenegraph-master-sample)
+
+## Guia de televisão
+
+A janela horária e o nome do canal mantêm-se legíveis durante a navegação. O guia Android apresenta os controlos de horário abaixo da janela, independentemente da largura disponível. Em TV, o cabeçalho identifica o programa em foco. No Roku, a linha lateral e o contorno do programa tornam o foco visível sem alterar a posição dos cartões. Mudar de canal preserva o ponto horário. O botão Play abre a emissão; OK usa o programa em foco.
