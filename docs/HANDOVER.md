@@ -167,3 +167,7 @@ Os QR Stremio e Trakt são gerados localmente desde `360e712`. A compilação de
 O proprietário confirmou a atualização para a Stable 1.9.146 pela aplicação num aparelho físico. Manter o GitHub como distribuição Stable normal, com os gates assinados e as regressões existentes.
 
 A Pesquisa Android em `6690f52` tem composições mobile e TV e distingue falha do fornecedor, filtro vazio e resultados vazios. A revisão da Roku altera o foco na fila. `8b5f3d5` isola os ficheiros de legendas ajustadas e acrescenta o ensaio SRT/WebVTT. [CI do lote](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49087413659)
+
+O PR #5 prepara a Stable Android 1.9.148. O ZIP público Roku mantém 0.22.6. A frente Roku passa a incluir contagem e regresso ao teclado no primeiro cartaz, com ZIP 0.22.7 de teste validado estaticamente. O ensaio público 146 → 148 está preparado em `b498e4e` e deve correr após a publicação. [PR #5](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/5)
+
+A mudança de sessão Android cancela a procura anterior de fontes e a associação de legendas por ficheiro em `5cf4024`. Este commit segue na branch de continuidade. A revisão em emulador deve verificar a troca de título enquanto a fonte está em resolução.

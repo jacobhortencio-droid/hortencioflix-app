@@ -272,3 +272,13 @@ Em `360e712`, a geração local dos QR de ligação passou a compilação e o li
 ### Confirmação em aparelho físico
 
 O proprietário confirmou nesta sessão que instalou a Stable 1.9.146 diretamente pelo atualizador da aplicação num aparelho Android físico. A confirmação cobre o sucesso da instalação. A versão de partida, o modelo e o estado dos dados no aparelho não foram especificados. Os ensaios automatizados anteriores mantêm as suas evidências próprias.
+
+### Pesquisa Android e faixas de reprodução
+
+O Platform CI de `8b5f3d5` passou 78 testes JVM, compilação Android e validação estática Roku. O lint de CI registou zero erros e 199 avisos, com três de acessibilidade. O ZIP Roku 0.22.7 tem SHA-256 `ce19b2a9a862cfb4cfcd358b06a12b522bb0eb6792a3caa93c3d7c9dacdbcbfe`, confirmado após descarregar e testar o arquivo. A navegação real com comando continua por validar em Roku. [CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49087413659) · [ZIP](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49087413659/artifacts/16664599069)
+
+As primeiras capturas comprovaram a coluna lateral e o filtro vazio na Android TV. Em mobile comprovou-se a composição vertical e a abertura de um resultado até ao leitor. O cenário de erro usava um endereço simulado sem considerar o sufixo `.json`. O ensaio do leitor parou porque o UiAutomator não expôs a barra sobre o vídeo. Em `5d82cb0`, a simulação devolve HTTP 503 e resposta vazia nos endereços corretos e o ensaio confirma visualmente a barra antes de abrir as faixas. O ajuste visual também reforça o foco e a separação dos filtros. [Primeiras capturas TV](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49087413659/artifacts/16664689596) · [Primeiras capturas mobile](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49087413659/artifacts/16665590502)
+
+Os modelos visuais externos anteriormente enviados continuam indisponíveis nos recursos acessíveis. As capturas anteriores do próprio produto serviram de base. A medição das combinações da Pesquisa dá 16,28:1 para o título, 9,50:1 para a ajuda do campo e 11,37:1 para o texto sobre o botão âmbar. [Base de comparação mobile](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49081753579/artifacts/16663041068)
+
+O PR #5 prepara Android 1.9.148 e conserva o mesmo conteúdo Roku 0.22.6 da distribuição pública. A publicação depende do CI, da revisão das capturas e dos gates assinados. [PR #5](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/5)
