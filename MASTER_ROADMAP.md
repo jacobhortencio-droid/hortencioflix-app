@@ -439,6 +439,7 @@ Prioridade base: **P0**. Dependências de fase: 00–18 conforme lote.
 
 ## Registo de evidência por tarefa
 
+- **HF-16-03, HF-16-05, HF-16-06 e HF-16-13** · A Stable 1.9.150 de `47d7d36` foi publicada com o código 150 e o certificado original após migração assinada e atualização isolada. O índice e o manifesto públicos foram verificados. A branch de continuidade reserva 151 para Beta e 152 para Stable. [Distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49120506647)
 - **HF-04-03, HF-04-03a, HF-11-09 e HF-12-05** · `71142bd` acrescenta uma ação de recuperação nos Detalhes Android e Roku. Na Roku, a classificação de fontes separa opções pendentes, falha de consulta e ausência de fontes. Seis casos de classificação passaram no interpretador. A confirmação de foco e navegação Roku em aparelho continua pendente. [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510)
 - **HF-03-13 e HF-12-06** · `7538589` liga o guia Roku à gravação M3U com retenção e URL declaradas. BrighterScript e 17 casos no interpretador passaram, incluindo três verificações XMLTV com histórico recente isolado por canal. A reprodução em Roku e o arquivo Xtream continuam por validar.
 - **HF-07-03, HF-07-06 e HF-12-02** · `852a03d` expõe a Biblioteca no menu Roku. As filas mostram progresso do perfil e listas pessoais. Play retoma o título na fila «Continuar a ver» e OK abre os Detalhes. BrighterScript passou. Foco, retoma e regresso após editar listas precisam de Roku físico.

@@ -35,7 +35,7 @@ O painel de fontes reserva uma área para explicar a falha e posiciona o foco em
 
 A Biblioteca usa uma ficha editorial fixa, à esquerda, e filas de cartazes, à direita. O nome e o progresso do título em foco são legíveis a partir do sofá. A capa usa a marca quando falta imagem e entra em 180 ms, com apresentação imediata quando a redução de movimento está ativa. OK abre os Detalhes e Play retoma o episódio na fila de progresso.
 
-A Biblioteca Android TV identifica o perfil no cabeçalho e usa filas Leanback com cartazes e tempo restante. A ação «Voltar» tem foco de comando, e os títulos em curso respeitam a preferência de retoma do utilizador.
+A Biblioteca Android TV identifica o perfil no cabeçalho e usa filas Leanback com cartazes. A ficha lateral identifica o título em foco, o tempo restante e o progresso. O título entra em 180 ms quando as preferências permitem movimento. A ação «Voltar» tem foco de comando, e os títulos em curso respeitam a preferência de retoma do utilizador.
 
 Os modelos anteriores do proprietário não estavam acessíveis. A documentação Roku devolveu 403 neste ambiente. O exemplo oficial SceneGraph serviu de referência para listas nativas e foco por comando. O layout e os recursos deste lote são do Hortêncioflix. Confirmar margens, navegação e animações em aparelho Roku antes de fechar HF-12-01/02/05. [Roku SceneGraph Master Sample](https://github.com/rokudev/scenegraph-master-sample)
 

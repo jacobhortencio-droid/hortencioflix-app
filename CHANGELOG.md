@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Stable 1.9.150
+
+- A Pesquisa Android conserva os resultados dos fornecedores que responderam.
+- Nos Detalhes, a ação «Repetir consulta» fica acessível sem sair do painel de fontes.
+- O leitor cancela pedidos da sessão anterior e remove dados de acesso dos diagnósticos.
+- A atualização preserva o certificado original. O ZIP público Roku mantém a versão 0.22.6.
+
 ## Stable 1.9.148
 
 - Pesquisa Android com layouts próprios em retrato, paisagem e TV, incluindo recuperação de erros de fonte e reposição do filtro.
