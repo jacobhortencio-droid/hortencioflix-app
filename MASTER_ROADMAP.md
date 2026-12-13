@@ -443,3 +443,6 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-16-03/09/13** (P0 por prioridade do lote). O publicador e o transporte Stable associam agora a retoma a uma etiqueta específica do candidato. A validação pública depende do primeiro manifesto autenticado em `apk`; o ramo existente continua na versão 135. Ver [validação](docs/VALIDATION.md).
 - **HF-11-04/12/13, HF-12-01/02/06**. Cabeçalho do leitor Android, foco do destaque na TV e miniguia Roku revistos. Validar toque e D-pad, escalas de letra, diferentes resoluções e Roku físico antes de fechar os gates de plataforma. Ver [handover](docs/HANDOVER.md).
+
+- **HF-16-03/09**. O feed Stable publica 1.9.143 com manifesto autenticado, ficheiros legados e etiqueta do pacote. Confirmados SHA-256, certificado, resposta HTTP 206 e retoma pela etiqueta. A aceitação pela interface Android usa as referências 135 e 141. [Validação](docs/VALIDATION.md)
+- **HF-02-07/08, HF-10, HF-12-01/02/05 e HF-03-09/12**. Nova abertura e catálogo Roku integrados pelo PR #2. A reconexão permanece na fonte certa. Concluídos testes direcionados de retry e guia em simuladores de lógica. Navegação e animações em Roku físico pendentes. [Handover](docs/HANDOVER.md)

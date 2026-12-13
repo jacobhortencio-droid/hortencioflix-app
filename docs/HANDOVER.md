@@ -103,3 +103,9 @@ O workflow **Promover Stable 1.9.143** em `main` pode verificar com `publish=fal
 ### Continuidade visual Roku
 
 A frente `design/roku-discovery` mantém separados a publicação do candidato 143 e os novos ecrãs do Roku 0.22.7. Implementa o percurso Início → Pesquisa → Detalhes, com navegação por comando, seleção de episódio/fonte e redução de movimento no catálogo. Esta frente inclui a correção de foco e de nomes de acessibilidade dos favoritos Android. Não reutilizar o código 143 para distribuir estas alterações.
+
+### Stable pública e próximos lotes
+
+O PR #1 integrou `main` em `9fc5d9e`. A branch `apk` anuncia 1.9.143 a partir de `6678a5f` e a release pública distribui exatamente o bundle assinado de `2a45bb2`, com o certificado e o identificador Android anteriores. O publicador integrou o feed e as etiquetas numa única operação atómica. O workflow terminou os anexos ao retomar, sem nova compilação. Os ensaios da própria aplicação e a evidência de rede estão em [validação](VALIDATION.md). [Release Stable](https://github.com/jacobhortencio-droid/hortencioflix-app/releases/tag/v1.9.143)
+
+O PR #2 integrou o catálogo, o guia XMLTV e a nova abertura na branch de continuidade. Android mobile e TV passaram em emulador e o Roku passou validação estática. HF-12 mantém pendente a revisão em hardware. O lote seguinte usa Roku 0.22.7 e reserva Android 144 Beta e 145 Stable. Em Android VOD, o intervalo de reconexão só reinicia após oito segundos de reprodução contínua. No Roku, a espera de rede é cancelada ao mudar de fonte e um callback antigo não retoma a emissão seguinte.
