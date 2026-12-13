@@ -387,3 +387,8 @@ Base d2de182: job Roku e sideload aprovados. Novos ensaios smoke Android verific
 
 ## Cinema Web
 Base 878dd8c: Roku e sideload aprovados. Evidência do lote 2a65854: XML de acessibilidade do emulador confirma que o primeiro destaque permanecia após o toque. Novo código procura o holder atual; correção ainda requer confirmação em emulador. Fixtures Web ampliadas, ainda por executar no novo commit. Sem aprovação visual ou hardware.
+
+
+## Cinema — regressão do carrossel e nova validação
+
+Run 49174543020 da base 0bd55cf: android e Roku aprovados, Android TV smoke aprovado, Android mobile falhou em hero_next. Artefacto 16701716551 mostra o título e posição 1/2 antes e depois. Causa não comprovada. Novo smoke testa avanço, recuo e avanço sem rotação automática; mantém ensaios em paisagem. A configuração de CI por SHA não cancela uma revisão quando outra chega. Nenhuma aprovação de hardware nem do novo HEAD até execução dos testes.

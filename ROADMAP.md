@@ -72,3 +72,6 @@ Cinema: lote de estabilização visual com Home responsiva, EPG, navegação com
 
 
 Cinema: portal local Roku e estabilidade do carrossel Android; verificar fixtures Web, emuladores e hardware antes de fechar tarefas.
+
+
+Cinema: estabilizar interação e legibilidade da Home mobile; seleção manual por padrão, rotação opcional, atualizações de filas por diff, CI independente por commit. Gate: smoke mobile completo, capturas e hardware. Nenhuma publicação.

@@ -24,8 +24,9 @@ on:
       - '.github/workflows/platform-ci.yml'
 
 concurrency:
-  group: platform-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Different revisions must finish their own emulator checks.
+  group: platform-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 permissions:
   contents: read

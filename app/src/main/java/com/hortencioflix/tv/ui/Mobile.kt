@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -321,6 +322,7 @@ class MobileHomeFragment : Fragment() {
     private var restoredHeroId: String? = null
     private var restoredHeroType: String? = null
     private var heroControlledByUser = false
+    private var autoRotationEnabled = false
     private var continueItems: List<MetaItem> = emptyList()
     private var library: List<MetaItem> = emptyList()
     private var newEps: List<MetaItem> = emptyList()
@@ -345,13 +347,12 @@ class MobileHomeFragment : Fragment() {
             .digest(it.url.toByteArray(Charsets.UTF_8)).joinToString("") { b -> "%02x".format(b.toInt() and 255) } }.sorted().joinToString(","),
         Addons.list().sorted().joinToString(",")).joinToString("|")
     private var rowsView: RecyclerView? = null
-    private var animatedOnce = false
 
     private val rotate = object : Runnable {
         override fun run() {
             if (hero.size > 1 && heroHolder != null && allowsRotation()) {
                 heroIndex = (heroIndex + 1) % hero.size
-                heroHolder?.bind(hero[heroIndex])
+                adapter.updateHeroRow()
                 handler.postDelayed(this, HERO_ROTATION_MS)
             }
         }
@@ -372,6 +373,9 @@ class MobileHomeFragment : Fragment() {
         refresh.setOnRefreshListener { load(true) }
         val rows = view.findViewById<RecyclerView>(R.id.rows)
         rows.layoutManager = LinearLayoutManager(ctx)
+        // Keep the interactive hero in one holder while asynchronous rows change.
+        rows.itemAnimator = null
+        autoRotationEnabled = Prefs.str("heroAutoRotate", "0") == "1"
         adapter = HomeAdapter()
         rows.adapter = adapter
         rowsView = rows
@@ -422,6 +426,11 @@ class MobileHomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         view?.let(::bindMasthead)
+        val enabled = Prefs.str("heroAutoRotate", "0") == "1"
+        if (enabled != autoRotationEnabled) {
+            autoRotationEnabled = enabled
+            heroControlledByUser = false
+        }
         scheduleRotation()
         if (sourceKey != currentSourceKey()) {
             load(false)
@@ -509,10 +518,6 @@ class MobileHomeFragment : Fragment() {
                 if (request != generation || key != currentSourceKey()) return@launch
                 continueItems = lists.first
                 library = Addons.filterVodRows(listOf("library" to lists.second)).flatMap { it.second }
-                if (!animatedOnce && rows.isNotEmpty()) {
-                    animatedOnce = true
-                    if (context?.allowsEditorialMotion() == true) rowsView?.animateIn()
-                }
                 if (rows.isNotEmpty() || catalogs.isEmpty()) {
                     catalogs = rows
                     updateHero(rows.firstOrNull()?.second.orEmpty())
@@ -564,8 +569,28 @@ class MobileHomeFragment : Fragment() {
     private fun hasSources() = Prefs.isKids || Addons.list().isNotEmpty() || com.hortencioflix.tv.data.Iptv.lists().isNotEmpty()
 
     // Destaque, atalhos, estado do catálogo e filas.
+    private data class HomeRow(
+        val key: String,
+        val type: Int,
+        val title: String = "",
+        val items: List<MetaItem> = emptyList(),
+        val selection: Int = 0,
+        val status: HomeCatalogueStatus? = null,
+        val torbox: Boolean = false
+    )
+
     private inner class HomeAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-        private var sections: List<Pair<String, List<MetaItem>>> = emptyList()
+        private var rows: List<HomeRow> = emptyList()
+
+        private fun heroRow() = HomeRow("hero", 0, items = hero.toList(), selection = heroIndex)
+
+        fun updateHeroRow() {
+            if (hero.isEmpty() || rows.firstOrNull()?.type != 0) return
+            val next = heroRow()
+            if (next == rows.first()) return
+            rows = listOf(next) + rows.drop(1)
+            notifyItemChanged(0)
+        }
 
         fun rebuild() {
             val s = ArrayList<Pair<String, List<MetaItem>>>()
@@ -575,25 +600,32 @@ class MobileHomeFragment : Fragment() {
             if (traktRecs.isNotEmpty()) s.add("Trakt · recomendados para ti" to traktRecs)
             if (library.isNotEmpty()) s.add("A minha biblioteca" to library)
             s.addAll(catalogs)
-            // Início personalizado (Definições › Organizar o Início): filas escondidas e ordem
-            sections = com.hortencioflix.tv.data.HomeLayout.apply(s)
-            notifyDataSetChanged()
+            val next = ArrayList<HomeRow>()
+            if (hero.isNotEmpty()) next.add(heroRow())
+            next.add(HomeRow("shortcuts", 2, torbox = Prefs.torboxKey.isNotEmpty()))
+            if (catalogueStatus != HomeCatalogueStatus.READY)
+                next.add(HomeRow("notice", 3, status = catalogueStatus))
+            if (catalogueStatus == HomeCatalogueStatus.LOADING && catalogs.isEmpty())
+                next.add(HomeRow("placeholder", 4))
+            val duplicates = HashMap<String, Int>()
+            for ((title, items) in com.hortencioflix.tv.data.HomeLayout.apply(s)) {
+                val occurrence = duplicates[title] ?: 0
+                duplicates[title] = occurrence + 1
+                next.add(HomeRow("section:$occurrence:$title", 1, title = title, items = items.toList()))
+            }
+            val previous = rows
+            val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+                override fun getOldListSize() = previous.size
+                override fun getNewListSize() = next.size
+                override fun areItemsTheSame(old: Int, new: Int) = previous[old].key == next[new].key
+                override fun areContentsTheSame(old: Int, new: Int) = previous[old] == next[new]
+            }, false)
+            rows = next
+            diff.dispatchUpdatesTo(this)
         }
 
-        private fun hasHero() = hero.isNotEmpty()
-        private fun top() = if (hasHero()) 2 else 1
-        private fun hasNotice() = catalogueStatus != HomeCatalogueStatus.READY
-        private fun hasPlaceholder() = catalogueStatus == HomeCatalogueStatus.LOADING && catalogs.isEmpty()
-        private fun firstSection() = top() + (if (hasNotice()) 1 else 0) + (if (hasPlaceholder()) 1 else 0)
-
-        override fun getItemViewType(position: Int) = when {
-            hasHero() && position == 0 -> 0
-            position == top() - 1 -> 2
-            hasNotice() && position == top() -> 3
-            hasPlaceholder() && position == top() + 1 -> 4
-            else -> 1
-        }
-        override fun getItemCount() = sections.size + firstSection()
+        override fun getItemViewType(position: Int) = rows[position].type
+        override fun getItemCount() = rows.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             val inf = LayoutInflater.from(parent.context)
@@ -607,12 +639,6 @@ class MobileHomeFragment : Fragment() {
                 rv.setPadding(parent.context.dp(12), parent.context.dp(4), parent.context.dp(12), parent.context.dp(8))
                 rv.chipStyle()
                 rv.layoutManager = LinearLayoutManager(parent.context, LinearLayoutManager.HORIZONTAL, false)
-                val chips = arrayListOf(Row("Explorar", tag = "movie", icon = R.drawable.ic_explore), Row("Filmes", tag = "movie", icon = R.drawable.ic_movie), Row("Séries", tag = "series", icon = R.drawable.ic_tv))
-                if (com.hortencioflix.tv.data.Prefs.torboxKey.isNotEmpty()) chips.add(Row("TorBox", tag = "torbox", icon = R.drawable.ic_download))
-                rv.adapter = RowAdapter(chips, chip = true, onClick = { _, r ->
-                    if (r.tag == "torbox") parent.context.startActivity(Intent(parent.context, TorboxActivity::class.java))
-                    else CatalogActivity.explore(parent.context, r.tag as String)
-                })
                 return object : RecyclerView.ViewHolder(rv) {}
             }
             if (viewType == 3) return NoticeVH(inf.inflate(R.layout.item_home_notice, parent, false))
@@ -625,18 +651,29 @@ class MobileHomeFragment : Fragment() {
         }
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-            if (holder is HeroVH) {
-                if (hero.isNotEmpty()) holder.bind(hero[heroIndex % hero.size])
-            } else if (holder is NoticeVH) {
-                holder.bind(catalogueStatus)
-            } else if (holder is SectionVH) {
-                val idx = position - firstSection()
-                val (t, items) = sections[idx]
-                holder.bind(t, items)
+            val row = rows[position]
+            when (holder) {
+                is HeroVH -> row.items.getOrNull(row.selection)?.let { holder.bind(it, row.selection, row.items.size) }
+                is NoticeVH -> row.status?.let(holder::bind)
+                is SectionVH -> holder.bind(row.title, row.items)
+                else -> if (row.type == 2) {
+                    val rv = holder.itemView as RecyclerView
+                    val chips = arrayListOf(
+                        Row("Explorar", tag = "movie", icon = R.drawable.ic_explore),
+                        Row("Filmes", tag = "movie", icon = R.drawable.ic_movie),
+                        Row("Séries", tag = "series", icon = R.drawable.ic_tv)
+                    )
+                    if (row.torbox) chips.add(Row("TorBox", tag = "torbox", icon = R.drawable.ic_download))
+                    rv.adapter = RowAdapter(chips, chip = true, onClick = { _, r ->
+                        if (r.tag == "torbox") rv.context.startActivity(Intent(rv.context, TorboxActivity::class.java))
+                        else CatalogActivity.explore(rv.context, r.tag as String)
+                    })
+                }
             }
         }
 
         override fun onViewDetachedFromWindow(holder: RecyclerView.ViewHolder) {
+            super.onViewDetachedFromWindow(holder)
             if (holder is HeroVH) {
                 holder.stopMotion()
                 if (heroHolder === holder) {
@@ -650,7 +687,6 @@ class MobileHomeFragment : Fragment() {
             super.onViewAttachedToWindow(holder)
             if (holder is HeroVH) {
                 heroHolder = holder
-                hero.getOrNull(heroIndex)?.let(holder::bind)
                 scheduleRotation()
             }
         }
@@ -658,8 +694,7 @@ class MobileHomeFragment : Fragment() {
         override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
             if (holder is HeroVH) {
                 holder.stopMotion()
-                holder.image.dispose()
-                holder.image.setImageDrawable(null)
+                holder.clearArtwork()
                 if (heroHolder === holder) {
                     heroHolder = null
                     handler.removeCallbacks(rotate)
@@ -731,18 +766,13 @@ class MobileHomeFragment : Fragment() {
         if (hero.size < 2) return
         heroControlledByUser = true
         heroIndex = (heroIndex + dir + hero.size) % hero.size
-        val holder = rowsView?.findViewHolderForAdapterPosition(0) as? HeroVH
-        if (holder != null) {
-            heroHolder = holder
-            holder.bind(hero[heroIndex])
-        } else {
-            adapter.notifyItemChanged(0)
-        }
+        adapter.updateHeroRow()
         scheduleRotation()
     }
 
     private fun allowsRotation() =
-        !heroControlledByUser && isResumed && heroHolder?.itemView?.hasFocus() != true && context?.allowsEditorialMotion() == true
+        autoRotationEnabled && !heroControlledByUser && isResumed &&
+            heroHolder?.itemView?.hasFocus() != true && context?.allowsEditorialMotion() == true
 
     private fun scheduleRotation() {
         handler.removeCallbacks(rotate)
@@ -779,10 +809,24 @@ class MobileHomeFragment : Fragment() {
                 }
                 layoutControls(mode)
             }
-            v.findViewById<View>(R.id.hero_previous).setOnClickListener { heroStep(-1) }
-            v.findViewById<View>(R.id.hero_next).setOnClickListener { heroStep(1) }
+            for ((id, direction) in listOf(R.id.hero_previous to -1, R.id.hero_next to 1)) {
+                v.findViewById<View>(id).apply {
+                    setOnTouchListener { _, event ->
+                        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                            heroControlledByUser = true
+                            handler.removeCallbacks(rotate)
+                        }
+                        false // Keep normal click, keyboard and accessibility dispatch.
+                    }
+                    setOnClickListener { heroStep(direction) }
+                }
+            }
             val gestures = android.view.GestureDetector(v.context, object : android.view.GestureDetector.SimpleOnGestureListener() {
-                override fun onDown(e: android.view.MotionEvent) = true
+                override fun onDown(e: android.view.MotionEvent): Boolean {
+                    heroControlledByUser = true
+                    handler.removeCallbacks(rotate)
+                    return true
+                }
 
                 override fun onSingleTapUp(e: android.view.MotionEvent) = stage.performClick()
 
@@ -815,10 +859,10 @@ class MobileHomeFragment : Fragment() {
                 marginStart = if (inline) ctx.dp(8) else 0
             }
             row.setPadding(0, if (inline) ctx.dp(8) else 0, 0, 0)
-            title.textSize = if (mode.compact) 24f else if (mode.split) 26f else 30f
-            title.maxLines = if (mode.split || mode.compact) 2 else 3
-            info.maxLines = if (mode.compact) 1 else 2
-            desc.maxLines = if (mode.split) 2 else 3
+            title.textSize = if (mode.compact) 24f else if (mode.split || mode.densePortrait) 26f else 30f
+            title.maxLines = if (mode.split || mode.compact || mode.densePortrait) 2 else 3
+            info.maxLines = if (mode.compact || mode.densePortrait) 1 else 2
+            desc.maxLines = if (mode.split || mode.densePortrait) 2 else 3
             desc.visibility = if (mode.compact || desc.text.isBlank()) View.GONE else View.VISIBLE
             itemView.findViewById<View>(R.id.hero_kicker).visibility = if (mode.compact) View.GONE else View.VISIBLE
         }
@@ -836,7 +880,15 @@ class MobileHomeFragment : Fragment() {
             }
         }
 
-        fun bind(m: MetaItem) {
+        private var bound: MetaItem? = null
+
+        fun clearArtwork() {
+            bound = null
+            image.dispose()
+            image.setImageDrawable(null)
+        }
+
+        fun bind(m: MetaItem, index: Int, count: Int) {
             val ctx = itemView.context
             val motion = ctx.allowsEditorialMotion()
             val bg = when {
@@ -845,18 +897,20 @@ class MobileHomeFragment : Fragment() {
                 m.id.startsWith("tt") -> "https://images.metahub.space/background/medium/${m.id}/img"
                 else -> ""
             }
-            image.load(bg.ifBlank { null }) { crossfade(if (motion) 300 else 0) }
+            val changed = bound?.let { it.id != m.id || it.type != m.type } ?: true
+            if (bound != m) image.load(bg.ifBlank { null }) { crossfade(if (motion) 180 else 0) }
+            bound = m
             stopMotion()
-            if (motion) {
+            if (motion && changed) {
                 for ((i, t) in listOf(title, info, desc).withIndex()) {
                     t.alpha = 0f
                     t.translationY = ctx.dp(8).toFloat()
                     t.animate().alpha(1f).translationY(0f).setStartDelay(60L * i).setDuration(280).start()
                 }
             }
-            controls.visibility = if (hero.size > 1) View.VISIBLE else View.GONE
-            position.text = getString(R.string.home_hero_count, heroIndex + 1, hero.size)
-            position.contentDescription = getString(R.string.home_select_hero, heroIndex + 1, hero.size)
+            controls.visibility = if (count > 1) View.VISIBLE else View.GONE
+            position.text = getString(R.string.home_hero_count, index + 1, count)
+            position.contentDescription = getString(R.string.home_select_hero, index + 1, count)
             title.text = m.name
             info.text = listOf(if (m.type == "series") "Série" else "Filme", m.info).filter { it.isNotEmpty() }.joinToString("   ·   ")
             desc.text = m.description

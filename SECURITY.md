@@ -75,3 +75,8 @@ A lista geral da Roku deixa de mostrar o código de sincronização; o diálogo 
 
 
 Portal Roku: aviso explícito de HTTP local, confirmação de restauro no cliente (não constitui autorização adicional), CSP e código de sessão preservados. Fixtures verificam a ausência do código no HTML e o escape de mensagens. Não foram alterados os protocolos de autenticação.
+
+
+### Cinema — interação
+
+A refatoração da Home preserva o filtro de catálogo, contexto de perfil e origens existentes. Sem novas permissões, serviços, credenciais ou alterações à distribuição. CI mantém contents: read; a execução de várias revisões não autoriza publicação. Validar estabilidade e seleção de conteúdo em emulador.

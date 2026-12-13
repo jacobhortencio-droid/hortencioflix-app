@@ -87,3 +87,8 @@ Home: em retrato e paisagem, o destaque antecede os atalhos; os controlos antece
 
 ## Portal local Cinema
 Paleta Cinema, cartões responsivos, links de secção, foco acessível, restauração com confirmação explícita e aviso de transporte HTTP. Sem recursos remotos. Cabeçalho Android com nome bicolor; marca raster original preservada. Validar em navegador e Roku física.
+
+
+## Cinema — interação mobile
+
+A Home manual por padrão permite decidir quando mudar o destaque; a rotação é opt-in e pausa ao interagir. A lista não se desloca por animação de entrada nem troca holders desnecessariamente quando outras filas são carregadas. A imagem é reduzida em retratos de altura comum; CTA e paginação podem ficar lado a lado, mantendo alvos de 48 dp e evitando linha apertada com tipografia ampliada. As animações editoriais mantêm respeito por acessibilidade/poupança de energia. Capturas do CI e aprovação visual pendentes.

@@ -20,6 +20,15 @@ class CinemaHeroLayoutTest {
         assertFalse(CinemaHeroLayout.resolve(420, 300, true, 1f).split)
     }
 
+    @Test fun ordinaryPortraitGivesCatalogueMoreSpace() {
+        val portrait = CinemaHeroLayout.resolve(336, 780, false, 1f)
+        assertTrue(portrait.densePortrait)
+        assertTrue(portrait.inline)
+        assertTrue(portrait.stageHeightDp in 144..216)
+        assertFalse(CinemaHeroLayout.resolve(336, 780, false, 1.5f).densePortrait)
+        assertFalse(CinemaHeroLayout.resolve(300, 780, false, 1f).inline)
+    }
+
     @Test fun largeTextStacksControlsAndPortraitKeepsArtwork() {
         assertFalse(CinemaHeroLayout.resolve(800, 360, true, 1.5f).inline)
         val portrait = CinemaHeroLayout.resolve(360, 800, false, 1f)

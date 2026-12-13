@@ -283,6 +283,7 @@ class MobileEmulator:
             "curatorOn": "0",
             "ptMeta": "0",
             "restoreSession": "0",
+            "heroAutoRotate": "0",
             "subLang": "por",
             "subColor": "1",
             "audioLang": "por",
@@ -599,12 +600,19 @@ def run_scenario(phone):
     phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
     phone.await_node("hero_profile")
     phone.await_node("hero_title", TITLES["metadata"])
+    phone.await_node("hero_position", "1 / 2")
     next_hero = phone.await_node("hero_next", evidence="home-portrait-controls")
     if next_hero.get("clickable") != "true" or next_hero.get("enabled") != "true":
         raise RuntimeError("The portrait hero carousel action is not actionable.")
     phone.tap(next_hero)
     phone.await_node("hero_title", "Segundo destaque de teste")
     phone.await_node("hero_position", "2 / 2", evidence="home-metadata-next")
+    phone.tap(phone.await_node("hero_previous"))
+    phone.await_node("hero_title", TITLES["metadata"])
+    phone.await_node("hero_position", "1 / 2")
+    phone.tap(phone.await_node("hero_next"))
+    phone.await_node("hero_title", "Segundo destaque de teste")
+    phone.await_node("hero_position", "2 / 2")
     capture_home_landscape(phone)
     phone.tap(phone.await_node("hero_previous"))
     phone.await_node("hero_title", TITLES["metadata"])

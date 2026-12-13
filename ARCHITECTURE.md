@@ -85,3 +85,8 @@ A ficha Android usa links para conteúdo real com scroll nativo e preferência d
 
 
 O portal de configuração Roku mantém as rotas POST e o código de sessão, usando CSS local e secções sem dependências. O carrossel mobile resolve o holder pelo índice atual e reaplica a seleção ao anexar o holder.
+
+
+## Cinema — snapshots de Home
+
+HomeAdapter representa as filas por snapshots de tipo, identidade e conteúdo, com DiffUtil; o destaque tem atualização própria por posição e seleção explícita no bind. Evita reconstruir todos os holders ao enriquecer catálogo e remove a animação global que deslocava a lista interativa. O carrossel é manual por padrão, com rotação opcional e interrupção ao tocar. A política pura CinemaHeroLayout tem variante de retrato compacto. CI distingue SHA para preservar resultados de cada revisão.

@@ -555,3 +555,8 @@ HF-11-01/07/09/11/12/13/14, HF-03-09/10/11, HF-12-01/02/06: Home com controlos a
 
 ### Cinema — configuração Web e estabilidade do destaque
 HF-11-06/07/09/11/13/14, HF-10-05/06: portal local Roku responsivo com secções, formulários agrupados e confirmação visual de restauro; atualização do destaque mobile pelo holder atualmente associado e limpeza ao reciclar; nome bicolor. Estados mantidos até testes em execução. Recursos gráficos definitivos ainda pendentes.
+
+
+### Cinema — interação e validação da Home (13/12/2026)
+
+HF-11-01/09/11/13/14 e HF-10-09: snapshots imutáveis da Home e DiffUtil evitam rebind global ao carregar filas; destaque manual por padrão, rotação opcional nas Definições e pausa durante interação; composição compacta em retrato e controlos em linha quando cabem. CI por SHA evita cancelar a execução de uma revisão por outra. Smoke exige avanço, recuo e novo avanço reais. Base 0bd55cf falhou no smoke mobile; Android TV, JVM, lint e Roku passaram. Estados permanecem PARCIAL até confirmação em execução e capturas.

@@ -166,3 +166,9 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Portal Roku responsivo com fontes, serviços, atualizações e cópias de segurança, navegação por secções, foco visível e aviso HTTP.
 - Carrossel Android: resolução do holder atual, reaplicação ao anexar e limpeza de imagens ao reciclar. Marca bicolor no cabeçalho.
 - Fixtures Web integradas no Platform CI. PNG de distribuição e logotipo definitivo permanecem pendentes.
+
+
+### Desenvolvimento — Cinema Home e CI
+- Home: atualizações seletivas de filas e destaque, sem animação global da lista; imagem e texto animam apenas o título alterado. Seleção manual por padrão, rotação opcional em Definições.
+- Retrato compacto: imagem reduzida, CTA/paginação em linha quando há largura, títulos e sinopse proporcionados; títulos de fila com foco consistente.
+- CI: concorrência separada por SHA; smoke manual exige avanço/recuo/avanço e preservação em paisagem. Novos testes da política de layout. Correção mobile ainda por confirmar em emulador.
