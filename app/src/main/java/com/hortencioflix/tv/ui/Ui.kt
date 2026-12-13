@@ -55,68 +55,6 @@ fun androidx.recyclerview.widget.RecyclerView.animateIn() {
     scheduleLayoutAnimation()
 }
 
-/** Ecrã de abertura animado: símbolo com brilho, nome a revelar-se e saída em zoom. */
-fun android.app.Activity.showSplash() {
-    // Respeita «reduzir animações» do Android: sem abertura animada.
-    val scale = try { android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) } catch (e: Exception) { 1f }
-    if (scale == 0f) return
-    val root = window.decorView as? android.view.ViewGroup ?: return
-    val overlay = android.widget.FrameLayout(this)
-    overlay.setBackgroundColor(themeColor(R.attr.hfBgSolid))
-    overlay.isClickable = true
-    val center = android.view.Gravity.CENTER
-
-    val glow = View(this)
-    glow.background = android.graphics.drawable.GradientDrawable().apply {
-        gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
-        gradientRadius = dp(150).toFloat()
-        val ac = themeColor(R.attr.hfAccent)
-        colors = intArrayOf((ac and 0x00FFFFFF) or 0x88000000.toInt(), ac and 0x00FFFFFF)
-    }
-    overlay.addView(glow, android.widget.FrameLayout.LayoutParams(dp(320), dp(320), center).apply { bottomMargin = dp(70) })
-
-    val box = LinearLayout(this)
-    box.orientation = LinearLayout.VERTICAL
-    box.gravity = android.view.Gravity.CENTER_HORIZONTAL
-    val mark = ImageView(this)
-    mark.setImageResource(R.drawable.logo_mark)
-    box.addView(mark, LinearLayout.LayoutParams(dp(112), dp(112)))
-    val word = ImageView(this)
-    word.setImageResource(R.drawable.logo_wordmark)
-    word.adjustViewBounds = true
-    box.addView(word, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)).apply { topMargin = dp(18) })
-    val tag = TextView(this)
-    tag.text = "Filmes  ·  Séries  ·  TV ao vivo"
-    tag.textSize = 13f
-    tag.letterSpacing = 0.12f
-    tag.setTextColor(this.themeColor(R.attr.hfMuted))
-    box.addView(tag, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
-    overlay.addView(box, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, center))
-    root.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-    // Estado inicial
-    glow.alpha = 0f; glow.scaleX = 0.5f; glow.scaleY = 0.5f
-    mark.alpha = 0f; mark.scaleX = 0.3f; mark.scaleY = 0.3f; mark.rotation = -25f
-    tag.alpha = 0f
-    word.post { word.clipBounds = android.graphics.Rect(0, 0, 0, word.height) }
-
-    mark.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f).setDuration(650)
-        .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start()
-    glow.animate().alpha(1f).scaleX(1.15f).scaleY(1.15f).setStartDelay(150).setDuration(900).start()
-    val reveal = android.animation.ValueAnimator.ofFloat(0f, 1f)
-    reveal.startDelay = 380
-    reveal.duration = 560
-    reveal.interpolator = android.view.animation.DecelerateInterpolator()
-    reveal.addUpdateListener { v -> word.clipBounds = android.graphics.Rect(0, 0, (word.width * (v.animatedValue as Float)).toInt(), word.height) }
-    reveal.start()
-    tag.animate().alpha(1f).setStartDelay(850).setDuration(400).start()
-
-    overlay.postDelayed({
-        mark.animate().scaleX(1.5f).scaleY(1.5f).setDuration(380).start()
-        overlay.animate().alpha(0f).setDuration(380).withEndAction { root.removeView(overlay) }.start()
-    }, 1650)
-}
-
 fun Context.toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
 
 fun Context.dialog(): AlertDialog.Builder = when (Prefs.themeMode) {

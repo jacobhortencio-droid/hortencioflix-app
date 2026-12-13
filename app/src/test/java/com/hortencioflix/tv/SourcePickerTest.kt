@@ -53,6 +53,28 @@ class SourcePickerTest {
         assertEquals(0, SourcePicker.indexFor(l, 720))
     }
 
+    @Test fun timedOutLastSourceCanFallBackToEarlierEntries() {
+        val streams = listOf(s("pronta", 1080), s("outra", 720), s("demorada", 1080))
+        assertEquals(listOf(0), SourcePicker.raceOrder(streams, setOf(1, 2), 2, excludeCurrent = true))
+        assertTrue(SourcePicker.raceOrder(streams, setOf(0, 1, 2), 2, excludeCurrent = true).isEmpty())
+    }
+
+    @Test fun probeOrderDefersRepeatedFailuresAndUnverifiedSources() {
+        val streams = listOf(
+            s("falhou", 1080), s("mesmo fornecedor", 1080), s("não verificada", 2160, false),
+            s("saudável", 720).copy(addon = "other"), s("outra saudável", 1080).copy(addon = "other"),
+            s("atual", 1080)
+        )
+        assertEquals(listOf(3, 4, 1, 2), SourcePicker.raceOrder(streams, setOf(0, 5), 5, excludeCurrent = true))
+    }
+
+    @Test fun explicitSelectionCanRetryAFailedOrUnverifiedSource() {
+        val streams = listOf(s("pronta", 1080), s("escolhida", 2160, false))
+        assertEquals(listOf(1, 0), SourcePicker.raceOrder(streams, setOf(1), 0, excludeCurrent = false, preferred = 1))
+        assertEquals(listOf(1, 0), SourcePicker.raceOrder(streams, emptySet(), 0, excludeCurrent = false, preferred = 1))
+        assertEquals(listOf(0, 1), SourcePicker.raceOrder(streams, emptySet(), 0, excludeCurrent = false, preferred = 20))
+    }
+
     @Test fun placeholderDetected() {
         val d = s("[TB download] T", 1080, false)
         assertTrue(SourcePicker.looksLikePlaceholder(d, 15_000, "series"))

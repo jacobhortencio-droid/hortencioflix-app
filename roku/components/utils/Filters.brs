@@ -151,3 +151,14 @@ function fltSizeGb(t as string) as float
     if u = "TB" then return n * 1024
     return n
 end function
+
+' Os metadados JSON devem representar um número inteiro positivo de bytes.
+function fltPositiveByteCount(value as dynamic) as double
+    t = Type(value)
+    if t <> "Integer" and t <> "roInt" and t <> "roInteger" and t <> "LongInteger" and t <> "roLongInteger" and t <> "Float" and t <> "roFloat" and t <> "Double" and t <> "roDouble" then return 0#
+    bytes = value * 1#
+    if not (bytes >= 1# and bytes <= 9007199254740991#) then return 0#
+    whole& = bytes
+    if whole& <> bytes then return 0#
+    return bytes
+end function

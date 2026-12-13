@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -33,7 +32,6 @@ class XtreamActivity : BaseActivity() {
     private var type = "movie"
     private var cats: List<Xtream.Category> = emptyList()
     private var cat: Xtream.Category? = null
-    private var items: List<MetaItem> = emptyList()
     private var job: Job? = null
     private lateinit var adapter: MetaGridAdapter
     private lateinit var typesAdapter: RowAdapter
@@ -63,15 +61,29 @@ class XtreamActivity : BaseActivity() {
         grid.layoutManager = lm
         grid.adapter = adapter
 
-        typesAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, r -> type = r.tag as String; loadCats() })
-        catAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, r -> cat = r.tag as Xtream.Category?; chips(); loadItems() })
+        typesAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, row ->
+            val selected = row.tag as String
+            if (selected != type) {
+                type = selected
+                cats = emptyList()
+                cat = null
+            }
+            loadCatalog(refreshCategories = true)
+        })
+        catAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, row ->
+            val selected = row.tag as Xtream.Category
+            if (selected in cats) {
+                cat = selected
+                loadCatalog()
+            }
+        })
         for ((id, a) in listOf(R.id.types to typesAdapter, R.id.catalogs to catAdapter)) {
             val rv = findViewById<RecyclerView>(id)
             rv.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
             rv.adapter = a
             rv.visibility = View.VISIBLE
         }
-        loadCats()
+        loadCatalog(refreshCategories = true)
     }
 
     private fun chips() {
@@ -79,24 +91,21 @@ class XtreamActivity : BaseActivity() {
         catAdapter.update(cats.map { c -> Row((if (c == cat) "● " else "") + c.name, tag = c) })
     }
 
-    private fun loadCats() {
-        progress.visibility = View.VISIBLE
-        lifecycleScope.launch {
-            cats = withContext(Dispatchers.IO) { if (type == "movie") xt.vodCategories() else xt.seriesCategories() }
-            cat = cats.firstOrNull()
-            chips()
-            loadItems()
-        }
-    }
-
-    private fun loadItems() {
+    private fun loadCatalog(refreshCategories: Boolean = false) {
         job?.cancel()
+        chips()
         progress.visibility = View.VISIBLE
         empty.visibility = View.GONE
         adapter.entries = emptyList()
-        val c = cat
+        val movies = type == "movie"
         job = lifecycleScope.launch {
-            items = withContext(Dispatchers.IO) { if (type == "movie") xt.vod(c?.id) else xt.series(c?.id) }
+            if (refreshCategories) {
+                cats = withContext(Dispatchers.IO) { if (movies) xt.vodCategories() else xt.seriesCategories() }
+                cat = cats.firstOrNull()
+                chips()
+            }
+            val category = cat?.id
+            val items = withContext(Dispatchers.IO) { if (movies) xt.vod(category) else xt.series(category) }
             progress.visibility = View.GONE
             adapter.entries = ArrayList<Any>(items)
             if (items.isEmpty()) { empty.text = "Sem conteúdo nesta categoria (ou a conta não inclui filmes/séries)."; empty.visibility = View.VISIBLE }

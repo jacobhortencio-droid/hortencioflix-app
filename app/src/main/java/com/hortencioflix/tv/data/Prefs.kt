@@ -1,7 +1,11 @@
 package com.hortencioflix.tv.data
 
+import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -9,15 +13,15 @@ import org.json.JSONObject
 object Prefs {
     private lateinit var sp: SharedPreferences
     private lateinit var psp: SharedPreferences
-    lateinit var app: Context
+    lateinit var app: Application
         private set
 
     /** Chaves que pertencem a cada perfil (o resto — contas, add-ons, listas — é partilhado). */
     private val PERSONAL = setOf("progress", "watched", "iptvFav", "recentCh", "recentSearch", "hiddenContinue",
         "audioLang", "newEp", "newEpAt", "notifiedEp", "lastChannel")
 
-    fun init(ctx: Context) {
-        app = ctx.applicationContext
+    fun init(ctx: Application) {
+        app = ctx
         sp = ctx.getSharedPreferences("hortencioflix", Context.MODE_PRIVATE)
         psp = profileSp(profileId)
         // Cifra chaves e tokens que ainda estejam em texto simples (migração única).
@@ -66,7 +70,11 @@ object Prefs {
     fun removeProfile(id: String) {
         if (id == "main") return
         saveProfiles(profiles().filter { it.id != id })
-        try { app.deleteSharedPreferences("hortencioflix_p_$id") } catch (e: Throwable) {}
+        if (Build.VERSION.SDK_INT >= 24) {
+            app.deleteSharedPreferences("hortencioflix_p_$id")
+        } else {
+            profileSp(id).edit().clear().apply()
+        }
         if (profileId == id) switchProfile("main")
     }
 
@@ -188,15 +196,26 @@ object Prefs {
     } catch (e: Exception) { false }
 
     /** «Wi-Fi», «Dados móveis», «Cabo» ou «Sem ligação». */
+    @Suppress("DEPRECATION")
     fun networkKind(): String = try {
-        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
-        when {
-            caps == null -> "Sem ligação"
-            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "Cabo"
-            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Dados móveis"
-            else -> "Outra"
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        if (Build.VERSION.SDK_INT >= 23) {
+            val caps = cm.activeNetwork?.let(cm::getNetworkCapabilities)
+            when {
+                caps == null -> "Sem ligação"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Cabo"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Dados móveis"
+                else -> "Outra"
+            }
+        } else {
+            when (cm.activeNetworkInfo?.takeIf { it.isConnected }?.type) {
+                null -> "Sem ligação"
+                ConnectivityManager.TYPE_WIFI -> "Wi-Fi"
+                ConnectivityManager.TYPE_ETHERNET -> "Cabo"
+                ConnectivityManager.TYPE_MOBILE -> "Dados móveis"
+                else -> "Outra"
+            }
         }
     } catch (e: Exception) { "Desconhecida" }
 

@@ -1,6 +1,7 @@
 package com.hortencioflix.tv.data
 
 import android.os.SystemClock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /** Cliente do protocolo de add-ons do Stremio. */
@@ -382,16 +384,25 @@ object Addons {
 
     private val bg = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private class Entry<T>(val at: Long, val job: Deferred<T>)
-    private val streamCache = ConcurrentHashMap<String, Entry<List<StreamItem>>>()
+    private val streamCache = ConcurrentHashMap<String, Entry<StreamLookup>>()
     private val subCache = ConcurrentHashMap<String, Entry<List<SubtitleItem>>>()
     private const val CACHE_MS = 10 * 60_000L
 
-    private suspend fun <T> cached(map: ConcurrentHashMap<String, Entry<List<T>>>, key: String, fresh: Boolean, load: suspend () -> List<T>): List<T> {
+    private suspend fun <T> cached(
+        map: ConcurrentHashMap<String, Entry<T>>, key: String, fresh: Boolean,
+        canReuse: (T) -> Boolean, load: suspend () -> T
+    ): T {
         val now = SystemClock.elapsedRealtime()
         val e = map[key]
         if (!fresh && e != null && now - e.at < CACHE_MS) {
-            val r = runCatching { e.job.await() }.getOrNull()
-            if (!r.isNullOrEmpty()) return r
+            val r = try {
+                e.job.await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (r != null && canReuse(r)) return r
         }
         // Corre fora de quem pediu: se o ecrã fechar, a busca continua e fica em cache.
         val job = bg.async { load() }
@@ -400,13 +411,30 @@ object Addons {
     }
 
     /** Fontes (com cache de 10 min, partilhada entre o ecrã de detalhes e o leitor). */
-    suspend fun streams(type: String, id: String, ignoreMax: Boolean = false, fresh: Boolean = false): List<StreamItem> {
-        val key = "$type|$id|$ignoreMax|${Prefs.maxQuality}|${Prefs.cachedOnly}|${Prefs.hideRisky}|${Prefs.hasDebrid()}|${Prefs.dataSaver && Prefs.onMeteredNetwork()}|${dubPrefFor(id)}|${Prefs.str("rangePref", "auto")}|${Prefs.str("pinFilters")}"
-        return cached(streamCache, key, fresh) { fetchStreams(type, id, ignoreMax) }
+    suspend fun streams(type: String, id: String, ignoreMax: Boolean = false, fresh: Boolean = false): List<StreamItem> =
+        streamLookup(type, id, ignoreMax, fresh).streams
+
+    internal data class StreamLookup(val streams: List<StreamItem>, val incomplete: Boolean = false)
+
+    internal suspend fun streamLookup(type: String, id: String, ignoreMax: Boolean = false, fresh: Boolean = false): StreamLookup {
+        val configured = list()
+        val curator = curatorUrl()
+        val fingerprint = streamConfigurationFingerprint(configured, curator)
+        val key = "$type|$id|$ignoreMax|${Prefs.maxQuality}|${Prefs.cachedOnly}|${Prefs.hideRisky}|${Prefs.hasDebrid()}|${Prefs.dataSaver && Prefs.onMeteredNetwork()}|${dubPrefFor(id)}|${Prefs.str("rangePref", "auto")}|${Prefs.str("pinFilters")}|$fingerprint"
+        return cached(streamCache, key, fresh, { it.streams.isNotEmpty() }) {
+            fetchStreams(type, id, ignoreMax, configured, curator)
+        }
+    }
+
+    internal fun streamConfigurationFingerprint(addons: List<String>, curator: String?): String {
+        // Os endereços podem incluir credenciais. A chave da cache só guarda a impressão digital.
+        val config = (listOf(curator.orEmpty()) + addons).joinToString("") { "${it.length}:$it" }
+        return MessageDigest.getInstance("SHA-256").digest(config.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
     }
 
     suspend fun subtitles(type: String, id: String): List<SubtitleItem> =
-        cached(subCache, "$type|$id|${Prefs.subLang}", false) { fetchSubtitles(type, id) }
+        cached(subCache, "$type|$id|${Prefs.subLang}", false, { it.isNotEmpty() }) { fetchSubtitles(type, id) }
 
     /** Começa já a procurar fontes e legendas em segundo plano. */
     fun prefetch(type: String, id: String) {
@@ -419,24 +447,30 @@ object Addons {
         }
     }
 
-    private suspend fun fetchStreams(type: String, id: String, ignoreMax: Boolean): List<StreamItem> = coroutineScope {
-        val bases = supporting("stream", type, id)
+    private suspend fun fetchStreams(
+        type: String, id: String, ignoreMax: Boolean, configured: List<String>, curator: String?
+    ): StreamLookup = coroutineScope {
+        ensureManifests(configured)
+        val bases = configured.filter { supports(manifests[it], "stream", type, id) }
+        var incomplete = configured.any { manifests[it]?.optJSONArray("resources") == null }
         // Fontes curadas: um só pedido ao teu servidor (junta, tira repetidos, confirma no TorBox).
         // Se falhar ou vier vazio, pede diretamente a cada add-on como antes.
         // Os add-ons que o servidor não conseguiu contactar (alguns bloqueiam servidores na nuvem) são pedidos
         // diretamente por este aparelho e juntam-se ao resultado.
         // Os que falharam lá da última vez (24 h) já nem vão ao servidor: são pedidos aqui, ao mesmo tempo.
-        val cur = curatorUrl()
-        val results: List<Pair<String, JSONObject?>> = if (cur == null || bases.isEmpty()) {
+        val results: List<Pair<String, JSONObject?>> = if (curator == null || bases.isEmpty()) {
             bases.map { b -> async(Dispatchers.IO) { b to Http.getJson("$b/stream/$type/${pathId(id)}.json") } }.awaitAll()
         } else {
             val skip = curatorSkip()
             val viaServer = bases.filter { it !in skip && !isLocalAddon(it) }
             val early = bases.filter { it in skip || isLocalAddon(it) }.map { b -> async(Dispatchers.IO) { b to Http.getJson("$b/stream/$type/${pathId(id)}.json") } }
-            val curated = if (viaServer.isNotEmpty()) async(Dispatchers.IO) { curatedStreams(cur, viaServer, type, id) }.await() else null
-            val late = (curated?.second ?: viaServer).map { b -> async(Dispatchers.IO) { b to Http.getJson("$b/stream/$type/${pathId(id)}.json") } }
-            if (curated != null) rememberSkip(curated.second)
-            (if (curated != null && (curated.first.optJSONArray("streams")?.length() ?: 0) > 0) listOf(CURATOR to curated.first) else emptyList()) +
+            val curated = if (viaServer.isNotEmpty()) async(Dispatchers.IO) { curatedStreams(curator, viaServer, type, id) }.await() else null
+            val late = (curated?.retryDirect ?: viaServer).map { b -> async(Dispatchers.IO) { b to Http.getJson("$b/stream/$type/${pathId(id)}.json") } }
+            if (curated != null) {
+                rememberSkip(curated.retryDirect)
+                incomplete = incomplete || curated.unverifiedCoverage
+            }
+            listOfNotNull(curated?.let { CURATOR to it.response }) +
                 early.awaitAll() + late.awaitAll()
         }
         val good = ArrayList<StreamItem>()
@@ -446,7 +480,11 @@ object Addons {
         if (Prefs.dataSaver && Prefs.onMeteredNetwork()) maxQ = if (maxQ == 0) 720 else minOf(maxQ, 720)
         if (ignoreMax) maxQ = 0
         for ((b, d) in results) {
-            val arr = d?.optJSONArray("streams") ?: continue
+            val arr = d?.optJSONArray("streams")
+            if (arr == null) {
+                incomplete = true
+                continue
+            }
             val baseName = manifests[b]?.optString("name")?.ifEmpty { b } ?: b
             for (i in 0 until arr.length()) {
                 val s = arr.optJSONObject(i) ?: continue
@@ -454,7 +492,7 @@ object Addons {
                 val url = s.optString("url")
                 if (!url.startsWith("http", true)) continue
                 val bh = s.optJSONObject("behaviorHints")
-                val filename = bh?.optString("filename") ?: ""
+                val filename = (bh?.opt("filename") as? String).orEmpty()
                 val headers = HashMap<String, String>()
                 bh?.optJSONObject("proxyHeaders")?.optJSONObject("request")?.let { h ->
                     for (k in h.keys()) headers[k] = h.optString(k)
@@ -466,7 +504,8 @@ object Addons {
                 val uncached = label.lowercase().contains("download]")
                 // incompatível com este aparelho (ex.: áudio E-AC3 num telemóvel sem esse descodificador) → para o fim
                 val rk = risky(all) || DeviceCaps.problem(all, q) != null
-                val item = StreamItem(addonName, label, detail, url, filename, headers, q, !uncached, rk)
+                val item = StreamItem(addonName, label, detail, url, filename, headers, q, !uncached, rk,
+                    videoSizeBytes = SourceFilters.videoSizeBytes(s))
                 when {
                     maxQ > 0 && q > maxQ -> {}
                     Prefs.cachedOnly && uncached -> {}
@@ -500,12 +539,13 @@ object Addons {
         )).let { VideoRange.prefer(it, VideoRange.wanted(Prefs.str("rangePref", "auto"))) }
             // Filtros fixados pelo utilizador (ex.: «só Dolby Vision»): essas fontes vão para a frente
             .let { SourceFilters.pinnedFirst(it) }
-        if (pref.isEmpty()) ready + notReady else {
+        val ranked = if (pref.isEmpty()) ready + notReady else {
             val pin = SourceFilters.pinned()
             // a fonte lembrada só passa à frente se também cumprir os filtros fixados
             val (a, b) = ready.partition { sourceSignature(it) == pref && (pin.isEmpty() || SourceFilters.passes(it, pin)) }
             a + b + notReady
         }
+        StreamLookup(ranked, incomplete)
     }
 
     // ---------- Fontes curadas (servidor próprio, ver pasta curador/) ----------
@@ -553,19 +593,22 @@ object Addons {
     /** Add-ons que dão fontes para este título (para o teste do servidor). */
     suspend fun streamBases(type: String, id: String): List<String> = supporting("stream", type, id)
 
+    private data class CuratedLookup(val response: JSONObject, val retryDirect: List<String>, val unverifiedCoverage: Boolean)
+
     /** Resposta do servidor e os add-ons a pedir diretamente (os que falharam lá); null = pedir todos diretamente. */
-    private fun curatedStreams(cur: String, bases: List<String>, type: String, id: String): Pair<JSONObject, List<String>>? {
+    private fun curatedStreams(cur: String, bases: List<String>, type: String, id: String): CuratedLookup? {
         val t0 = SystemClock.elapsedRealtime()
         val d = Http.getJson("$cur/${curatorConfig(bases)}/stream/$type/${pathId(id)}.json") ?: run {
             PlayLog.add("Fontes curadas sem resposta — a pedir a cada add-on")
             return null
         }
-        val n = d.optJSONArray("streams")?.length() ?: 0
+        val n = d.optJSONArray("streams")?.length() ?: return null
         val st = d.optJSONObject("hf")?.optJSONArray("addons")
-        val failed = if (st != null && st.length() == bases.size) bases.filterIndexed { i, _ -> st.optJSONObject(i)?.optBoolean("ok") != true }
+        val hasStatus = st != null && st.length() == bases.size
+        val failed = if (hasStatus) bases.filterIndexed { i, _ -> st?.optJSONObject(i)?.optBoolean("ok") != true }
             else if (n == 0) bases else emptyList()
         PlayLog.add("Fontes curadas: $n em ${SystemClock.elapsedRealtime() - t0} ms" + if (failed.isNotEmpty()) " · ${failed.size} add-on(s) pedidos diretamente" else "")
-        return d to failed
+        return CuratedLookup(d, failed, unverifiedCoverage = !hasStatus && n > 0)
     }
 
     /** Assinatura de uma fonte (add-on + qualidade + grupo de lançamento) para a lembrar. */

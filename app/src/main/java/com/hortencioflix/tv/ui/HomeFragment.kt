@@ -6,6 +6,8 @@ import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.leanback.app.BrowseSupportFragment
 import androidx.leanback.widget.ArrayObjectAdapter
+import androidx.leanback.widget.ClassPresenterSelector
+import androidx.leanback.widget.FocusHighlight
 import androidx.leanback.widget.HeaderItem
 import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.ListRowPresenter
@@ -23,9 +25,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class HomeFragment : BrowseSupportFragment() {
-    private val rowsAdapter = ArrayObjectAdapter(ListRowPresenter())
+    private class SpotlightRow(adapter: ArrayObjectAdapter) : ListRow(HeaderItem(4L, "Em destaque"), adapter)
+
+    private val rowsAdapter = ArrayObjectAdapter(ClassPresenterSelector().apply {
+        addClassPresenter(ListRow::class.java, ListRowPresenter())
+        addClassPresenter(SpotlightRow::class.java, ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE, false))
+    })
     private val continueAdapter = ArrayObjectAdapter(CardPresenter())
     private val continueRow = ListRow(HeaderItem(1L, "Continuar a ver"), continueAdapter)
+    private val spotlightAdapter = ArrayObjectAdapter(TvSpotlightPresenter())
+    private val spotlightRow = SpotlightRow(spotlightAdapter)
     private var loaded = false
     private var loading = false
     private var isTv = true
@@ -91,12 +100,19 @@ class HomeFragment : BrowseSupportFragment() {
             continueAdapter.addAll(0, items)
             val idx = rowsAdapter.indexOf(continueRow)
             if (items.isEmpty() && idx >= 0) rowsAdapter.remove(continueRow)
-            if (items.isNotEmpty() && idx < 0) rowsAdapter.add(1, continueRow)
+            if (items.isNotEmpty() && idx < 0) rowsAdapter.add(if (rowsAdapter.indexOf(spotlightRow) >= 0) 2 else 1, continueRow)
         }
     }
 
     private fun showRows(rows: List<Pair<String, List<MetaItem>>>, lib: List<MetaItem>) {
         while (rowsAdapter.size() > 1) rowsAdapter.removeItems(1, rowsAdapter.size() - 1)
+        val spotlight = rows.asSequence().flatMap { it.second.asSequence() }
+            .firstOrNull { it.background.isNotBlank() && (it.type == "movie" || it.type == "series") }
+        spotlightAdapter.clear()
+        if (isTv && spotlight != null) {
+            spotlightAdapter.add(spotlight)
+            rowsAdapter.add(spotlightRow)
+        }
         var id = 10L
         // Início personalizado (Definições › Organizar o Início)
         val all = (if (lib.isNotEmpty()) listOf("A minha biblioteca" to lib) else emptyList()) + rows
@@ -107,7 +123,7 @@ class HomeFragment : BrowseSupportFragment() {
                 rowsAdapter.add(ListRow(HeaderItem(2L, t), a))
                 continue
             }
-            val sel = androidx.leanback.widget.ClassPresenterSelector()
+            val sel = ClassPresenterSelector()
             sel.addClassPresenter(MetaItem::class.java, CardPresenter())
             sel.addClassPresenter(ActionItem::class.java, ActionPresenter())
             val a = ArrayObjectAdapter(sel)

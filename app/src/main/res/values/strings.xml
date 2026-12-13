@@ -5,4 +5,16 @@
     <string name="sc_live_long">Abrir a TV ao vivo</string>
     <string name="sc_search">Pesquisa</string>
     <string name="sc_search_long">Pesquisar filmes e séries</string>
+    <string name="home_loading_title">A carregar catálogos</string>
+    <string name="home_loading_text">A obter os títulos das tuas fontes.</string>
+    <string name="home_no_sources_title">Adiciona uma fonte</string>
+    <string name="home_no_sources_text">Configura um add-on para veres os seus catálogos no Início.</string>
+    <string name="home_unavailable_title">Catálogos indisponíveis</string>
+    <string name="home_unavailable_text">Verifica a ligação e a disponibilidade dos add-ons ou tenta novamente.</string>
+    <string name="home_cached_title">Catálogos guardados</string>
+    <string name="home_cached_text">A última atualização ficou indisponível. Podes consultar os catálogos guardados.</string>
+    <string name="home_manage_sources">Gerir add-ons</string>
+    <string name="home_retry">Tentar novamente</string>
+    <string name="home_select_hero">Destaque %1$d de %2$d</string>
+    <string name="home_switch_profile">Mudar de perfil. Perfil atual %1$s</string>
 </resources>

@@ -1,0 +1,101 @@
+# Handover — estado conhecido em 11/12/2026
+
+## Continuidade em 12/12/2026
+
+O texto abaixo preserva o handover histórico. A abertura do dossier foi cruzada com
+o código em `main` (`fa47ef0`) e a base de segurança (`ebe4e74`). A branch de
+trabalho é `security/hortencioflix-recovery`. Não existia uma cópia local da
+operação interrompida. O trabalho foi reconstruído a partir do commit remoto e dos
+diagnósticos. O arranque de `CODEX_START.md` e as indicações de
+`README-HANDOVER.md` estão incorporados nesta secção e em [QA](QA.md).
+
+A validação da base no GitHub, [run 48865399797](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48865399797),
+confirmou compilação e testes Android. O job Roku reproduziu 21 diagnósticos.
+Na branch de continuidade, a recuperação inclui os dez componentes indicados e
+Diagnósticos, Introdução e Proteção de ecrã, sem alterar corpos ou ordem de scripts.
+As alterações por plataforma, os testes e os riscos residuais constam do
+[registo de validação](VALIDATION.md). O [roadmap original](../ROADMAP.md)
+mantém o seu histórico e o [Master Roadmap](../MASTER_ROADMAP.md) acompanha os 278 IDs.
+
+## Identidade e baseline
+Repo `jacobhortencio-droid/hortencioflix-app`; branch `security/phase-01-worker-hardening`; main observado anteriormente `fa47ef077223f9fe1a6f5d9cf533aefb5c882a4a`. ROADMAP de 14/11/2026 declarava Android 1.9.134, Roku 0.22.2, Curador 1.5.1. Confirmar versões e assinatura atuais no ambiente; não usar identificadores de projetos antigos. Gradle Kotlin DSL observado: namespace e applicationId `com.hortencioflix.tv`, compile/target 34, minSdk 21, AGP 8.5.2, Kotlin 1.9.24, Media3 1.3.1, Java 17, Gradle 8.7, OkHttp 4.12.0. Não inferir que o APK instalado pelo utilizador tem a mesma assinatura.
+
+## Commits conhecidos na branch (abreviados, confirmar git log)
+| SHA | Alteração | Evidência |
+|---|---|---|
+| 31ad79b | Redação de erros e cabeçalhos HTTP | CI posterior passou |
+| b27bd31 | Testes de cabeçalhos | CI posterior passou |
+| a731ffd | CI Curador isolado | run 48765832683 sucesso |
+| 5cccce9, 7e3efe4 | Validação de URL e redirects, testes | run 48837604148 sucesso |
+| 99a4b2c, cd68bb4 | Limites de bytes e concorrência, testes | run 48841386199 sucesso |
+| aae8691, d66d421 | Cache opaco SHA-256, no-store, testes | run 48842190382 sucesso |
+| da3140d, 87f23dc | Métodos e falhas KV fail-closed | run 48848423661 sucesso |
+| ec05109, 224517f | Bearer e opção SYNC_LEGACY_DISABLED | run 48860848997 sucesso |
+| e41b40b | Android CloudSync Bearer e redirects off | código gravado; build não confirmado |
+| 2aa90e6, b6fd74b | Roku Bearer e TLS | código gravado; hardware não testado |
+| 140240f | Platform CI | primeiro run falhou |
+| 97caa93 | setup-android | pacote tools obsoleto falhou |
+| eda3cb6, 8017bc1, ed0f131, 5b0c63c | Task entrypoint executeTask | 8 diagnósticos eliminados |
+| ebe4e74 | Pacotes SDK explícitos | último commit confirmado; validar CI atual |
+
+URL base de commits: https://github.com/jacobhortencio-droid/hortencioflix-app/commit/ ; Actions: https://github.com/jacobhortencio-droid/hortencioflix-app/actions
+
+## Retomar sem duplicar
+1. `git status`, `git fetch`, `git log -15 --oneline`, `git diff main...HEAD --stat` (adaptar refs reais). O último lote atómico de externalização de 10 scripts XML para 10 BRS foi interrompido pelo conector; não assumir que foi aplicado. Verificar presença e conteúdo dos ficheiros, URI e callbacks antes de repetir.
+2. Consultar CI do commit ebe4e74 ou posterior. Run 48864315343 (5b0c63c) falhou Android por pacote SDK `tools` e Roku com 21 erros BS1067; antes eram 29. A correção de nomes Task já reduziu 8. Não ignorar erros.
+3. Roku: externalizar scripts CDATA dos componentes screens/PhoneConfigScreen (1), PosterItem (6), TraktLinkScreen (1), WelcomeScreen (1), widgets/AmbientView (1), ChannelItem (3), HfLoader (1), MenuPanel (2), SkeletonRows (2), StreamItem (3). Confirmar nomes de funções, imports, URI `pkg:/components/...`, encoding, ordem de scripts, callbacks e paridade de comportamento; preservar código. Validar todos os scripts XML restantes; não limitar auditoria aos 21 erros. Se novo .brs já existir, reconciliar sem sobrescrever.
+4. Android: `app/build.gradle.kts`, `build.gradle.kts`; validar SDK packages e JDK; `gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace` com Gradle 8.7; não usar release secrets para teste. Verificar lint e relatórios. Pipeline antiga de produção ignora falhas Roku e publica em main; não disparar.
+5. Curador: `node --check curador/worker.js`, `node --check curador/test.mjs`, `node curador/test.mjs` (Node 22). CI aprovou mocks, não tráfego real. Rever CORS Authorization, validação de headers, redirecionamentos Roku, migração legada e compatibilidade de clientes com servidor ainda antigo.
+6. Abrir PR de trabalho após revisão e testes; coordenar rollout servidor primeiro com compatibilidade, depois clientes, só desativar legado com evidência. Não há merge/deploy confirmado.
+
+## Código observado
+`app/src/main/java/com/hortencioflix/tv/ui/PlayerActivity.kt` (2021 linhas na revisão anterior), `roku/components/screens/PlayerScreen.brs` (2489 linhas), `curador/worker.js` (~548 linhas antes dos últimos commits), `curador/test.mjs`, `curador/wrangler.toml`, `app/src/main/java/com/hortencioflix/tv/data/CloudSync.kt`, `RokuSync.kt`, `SyncMerge.kt`, `roku/components/MainScene.brs`, `roku/components/utils/AddonTask.brs`, `ServerTask.brs`, `Http.brs`. Android tem EpisodeWorker, TorboxWatchWorker, UpdateWorker e nove suites unitárias identificadas (AudioLang, ChannelName, Crypto, Parsers, SourceFilters, SourcePicker, SyncMerge, Torbox, VideoRange). Inventário não exaustivo.
+
+## Riscos residuais
+Bearer usa segredo partilhado de 28 caracteres gerado por SecureRandom no Android, não autorização por dispositivo. A rota antiga continua disponível por defeito. LAN Roku usa HTTP e código de quatro dígitos; transporta configurações e segredo cloud. KV ainda sofre concorrência. Cache hash não é cifragem. Credenciais TorBox e configurações Base64 ainda podem estar em URLs. DNS rebinding e quotas globais não resolvidos. Ver AUDIT.md e SECURITY.md.
+
+Sem APK/ZIP novo validado, sem testes em emulador/hardware real confirmados e sem publicação de produção. A preparação do dossier não altera a branch.
+
+## Continuação do versionamento
+
+O máximo público confirmado é Android 135. A configuração reserva 136 para beta, 137 para stable e mantém Roku em sequência própria. O debug instala em paralelo à aplicação principal. O workflow de distribuição é manual no ramo principal e fica em modo candidato por omissão. O primeiro envelope autenticado necessita da chave de assinatura já usada na distribuição. O PR #1 mantém-se em rascunho. [PR #1](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/1)
+
+Os artefactos de teste, os checksums e o âmbito de cada validação estão no [registo de validação](VALIDATION.md). Para retomar o P0, preparar um candidato de produção sem publicação e validar, numa instalação de referência com o certificado original, a migração de preferências, histórico e perfis. Validar também a atualização Roku em modo de programador num aparelho dedicado. Manter HF-16-13 parcial até completar essas verificações.
+
+Os lotes Curador, XMLTV, reprodução e catálogo mobile já foram integrados. Os limites por pedido do Curador estão cobertos em testes locais e CI. DNS rebinding, credenciais por aparelho, revogação e concorrência distribuída continuam abertos. A grelha de TV e o redesenho Android TV e Roku também permanecem por implementar. Os estados atuais por ID estão no [Master Roadmap](../MASTER_ROADMAP.md).
+
+## Continuidade do próximo lote
+
+O candidato stable 1.9.137 (código 137) foi assinado com o certificado original em `a7996aa`. A migração 1.9.135 → 1.9.137 passou em Android 14. O proprietário também reportou instalação em aparelho físico. A publicação ficou ignorada. O máximo público auditado é 135 e o piso operacional passou a 137. As próximas reservas são beta 138 e stable 139. [Execução assinada](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48978556781)
+
+A branch de recuperação aceita candidaturas stable com `publish=false`. Selecionar explicitamente o ref de recuperação, pois em `main` ainda está o workflow legado. Beta mantém-se a escolha predefinida e exige alojamento privado. O workflow público rejeita a operação antes da assinatura ou do envio de artefactos.
+
+```sh
+gh workflow run build.yml --ref security/hortencioflix-recovery -f channel=stable -f publish=false
+```
+
+Consulte as verificações e os commits em [validação](VALIDATION.md#próximo-lote-de-implementação). Mantêm-se independentes os próximos testes de EPG e catch-up, a validação de dispositivos Roku, o desenho dos restantes ecrãs e a adversidade de rede nos leitores.
+
+A última subtarefa encerrada é HF-04-03a. O run `49005503875` comprova a distinção da disponibilidade e o vídeo H.264 renderizado. A seguir pode ser feito o ensaio a partir da instalação 1.9.137 do proprietário para 1.9.139. Para Live TV, validar a alternância entre dois canais da mesma lista e a margem de foco em Android TV ou Roku físico. O ensaio de catch-up precisa de uma fonte autorizada que anuncie explicitamente o arquivo e a sua janela de retenção.
+
+## Retoma de dc01525
+
+O candidato Stable 141 foi preparado a partir de `60c4baf`, com WebView diferida, histórico por versão, correções de compatibilidade e o certificado original. O candidato 139 ficou como piso operacional por ter sido disponibilizado para teste. O ensaio 141 é candidato apenas. [Execução 141](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49010029364)
+
+A beta privada tem Worker/R2 e cliente Android para credencial individual. Os quatro testes Node e o binding R2 local verificaram autorização e HTTP 206. O pipeline público continua fechado. Faltam uma conta Cloudflare com permissões de deploy e armazenamento, a inscrição de um participante de teste e a transferência assinada num aparelho. [Contrato e custos](../beta/README.md)
+
+### Stable no GitHub e leitores 1.9.143
+
+O PR #1 partiu de `b3dd828`. O feed público `apk` em `92d4f5a` continua a entregar Android 1.9.135 e `release.json` devolve HTTP 404. O publicador passa a gravar a etiqueta do pacote no mesmo push atómico do feed. O APK remoto selecionado pode ser retomado mesmo quando o ramo muda. O candidato Stable 143 está reservado acima do 141 partilhado. Roku usa 0.22.6.
+
+O próximo gate do atualizador é a primeira publicação Stable autenticada e autorizada através do workflow seguro em `main` após revisão do PR. Em seguida, confirmar o fluxo legado 135 → Stable e usar uma referência Android que já tenha o atualizador autenticado para validar descobrir → retomar → instalar na aplicação. O ambiente local não expõe KVM nem hardware Roku. As capturas Android anteriores são a base visual disponível. Os modelos originais mencionados pelo proprietário não foram encontrados nos recursos acessíveis.
+
+A compilação Stable 143 de `2a45bb2` manteve o certificado original e passou migração sobre o APK público 135 em emulador. O histórico por versão foi recuperado a partir das etiquetas públicas. Ver [validação](VALIDATION.md). O ZIP Roku passou validação estática e o miniguia passou os ensaios de lógica. O foco Android TV passou em emulador. A correção seguinte ajusta apenas as coordenadas do ensaio mobile às dimensões após a rotação do leitor.
+
+Em Android mobile, as capturas reais confirmam a barra revista e a consulta da nota histórica de 1.9.134 nas Definições. HF-16-07 passou. A verificação da barra foi ajustada para usar a captura real após o UiAutomator não produzir uma árvore durante a reprodução. Os ficheiros compilados para Android e Roku correspondem a `2a45bb2`; as revisões seguintes são de QA e documentação. Para o próximo candidato partilhado, reserve um código superior a 143.
+
+### Primeira publicação Stable 143
+
+Promover o APK já assinado e validado no run 49013472365. O PR #1 originalmente compara com `security/phase-01-worker-hardening`; para integrar em `main`, preservar a ancestralidade de `2a45bb2` por merge commit. O workflow legado em `main` publicava a cada push e fazia force-push do feed. Integrar a substituição manual no mesmo merge. A implantação do Curador passa a manual para que esta integração também não cause uma implantação Cloudflare.
+
+O workflow **Promover Stable 1.9.143** em `main` pode verificar com `publish=false`. Após autorização de produção, `publish=true` promove exatamente os artefactos existentes, com hashes fixos, assinatura original, comprovação de migração e referência pública 135. Regista os ficheiros legados, manifesto e etiqueta do pacote no mesmo avanço. A instalação em emulador de 135 → 143 já passou pelo Package Manager. Depois de disponibilizar o feed, ensaiar separadamente a descoberta na app 135 pelo protocolo legado e na app 141 pelo manifesto autenticado, incluindo instalação sobre dados previamente criados. Beta permanece privada e independente.

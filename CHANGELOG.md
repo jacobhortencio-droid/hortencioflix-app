@@ -1,0 +1,50 @@
+# Changelog — registo histórico parcial para fusão
+
+## Candidato Stable 1.9.143 e Roku 0.22.6
+
+- Stable no GitHub. O manifesto continua no ramo `apk`, com os ficheiros legados. A etiqueta do pacote versionado mantém a transferência e a retoma associadas ao APK escolhido.
+- Histórico Android. As notas preservadas no código original passam a estar consultáveis por versão publicada. As entradas sem notas identificáveis informam disso.
+- Android. O leitor mobile passa a ter uma fila própria para legendas, áudio e fontes, com botões identificáveis pelo leitor de ecrã. Na Android TV, o título tem margem de segurança e o destaque mantém o foco sem ampliar o cartão.
+- Roku. O OSD agrupa o título e os comandos disponíveis. Na televisão em direto, o miniguia separa a emissão atual dos canais adjacentes.
+
+## Em revisão — recuperação de 12/12/2026
+
+- Roku: scripts externos para 13 componentes SceneGraph. BrighterScript 0.73.9
+  passou de 21 diagnósticos na base para zero após a recuperação.
+- Curador: preflight Bearer interoperável e preservação de intervalos de vistos
+  de temporadas longas na conversão entre formatos Android e Roku.
+- Android: atualização verifica identidade, versão e certificado antes de
+  disponibilizar o APK. A compilação debug deixa de consultar o canal de
+  produção. Xtream preserva o prefixo da conta e a codificação das
+  credenciais e cancela pedidos de catálogo anteriores ao trocar de separador.
+- Platform CI: pacote debug Android e pacote sideload Roku com checksums e
+  informação de validação, disponibilizados como artefactos.
+
+## Não publicado — branch security/phase-01-worker-hardening
+- Curador: redação de erros, cabeçalhos HTTP, validação URL/redirect, limites de corpo e concorrência, cache opaco e respostas privadas, tratamento de falhas KV, endpoint Bearer com compatibilidade legada.
+- Android/Roku: migração inicial para cabeçalho Bearer; Android bloqueia redirects automáticos; Roku ativa verificações TLS explícitas. Build/hardware ainda não confirmados.
+- CI: validação independente Curador aprovada em mocks; Platform CI Android/Roku adicionado sem publicação. Android SDK em correção; última configuração explícita não validada.
+- Roku: entrypoint Task renomeado para executeTask; 8 diagnósticos eliminados (29 → 21). Scripts CDATA restantes aguardam confirmação da operação interrompida.
+
+Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release instalada. Sem novo APK/ZIP validado ou deploy confirmado. Fundir com histórico existente sem substituir entradas antigas.
+
+## Em revisão — versionamento e frentes independentes
+
+- Canais debug, beta e stable com configuração comum, identificação por commit e validação da progressão antes de publicar.
+- Atualizações autenticadas, transferência interrompida recuperável e histórico por versão nas Definições.
+- Limites de pedidos e de expansão de histórico do Curador.
+- Tamanho estruturado de fontes usado na seleção Android e Roku, isolamento de XMLTV e estados de catálogo mobile.
+
+## Em revisão — segurança, recuperação, catálogo e identidade
+
+- Curador preserva o KV em caso de dados inválidos, evita escritas redundantes e respeita respostas de limite de pedidos TorBox.
+- O pipeline verifica o manifesto antes de mover os feeds e acrescenta a migração Android em emulador ao gate de publicação.
+- Os leitores recuperam fontes elegíveis já ultrapassadas. Roku preserva a posição ao mudar para uma alternativa.
+- A Home e a pesquisa distinguem a descoberta de títulos da reprodução. Os detalhes mostram o estado da consulta de fontes.
+- Nova identidade Hortêncioflix com ícones Android e Roku e abertura adaptada à acessibilidade.
+
+## Em revisão — Android 1.9.139 e Roku 0.22.5
+
+- Home Android TV com destaque panorâmico, ação direta para os detalhes e contorno visível quando recebe foco.
+- O menu do leitor em direto alterna entre o canal atual e o último sintonizado nesta sessão. Android cancela consultas antigas ao avançar rapidamente.
+- A atualização Android retoma transferências interrompidas se a origem aceitar o intervalo. O APK completo mantém a verificação de integridade, versão e assinante.

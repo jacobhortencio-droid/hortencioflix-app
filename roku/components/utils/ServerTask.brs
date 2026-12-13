@@ -2,7 +2,7 @@
 ' listas IPTV, Trakt/TMDB e para fazer cópia de segurança / restauro das definições.
 
 sub init_x()
-    m.top.functionName = "run"
+    m.top.functionName = "executeTask"
 end sub
 sub init()
     try
@@ -73,7 +73,7 @@ sub run_x()
     end for
     srv.close()
 end sub
-sub run()
+sub executeTask()
     try
         run_x()
     catch e

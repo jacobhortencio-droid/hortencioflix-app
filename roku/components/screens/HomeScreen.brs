@@ -8,12 +8,13 @@ sub init_x()
     m.skeleton = m.top.findNode("skeleton")
     m.heroBg = m.top.findNode("heroBg")
     m.heroLogo = m.top.findNode("heroLogo")
+    m.heroLogoOrigin = m.heroLogo.translation
+    m.heroLogoSize = [m.heroLogo.width, m.heroLogo.height]
     m.heroTitle = m.top.findNode("heroTitle")
     m.heroInfo = m.top.findNode("heroInfo")
     m.heroDesc = m.top.findNode("heroDesc")
     m.heroTimer = m.top.findNode("heroTimer")
     m.heroFade = m.top.findNode("heroFade")
-    m.top.findNode("logo").color = accentColor()
     m.menu.observeField("buttonSelected", "onMenu")
     m.rows.observeField("rowItemSelected", "onRowSelected")
     m.rows.observeField("rowItemFocused", "onRowFocused")
@@ -81,14 +82,9 @@ sub updateAccount()
         av.color = colors[h mod colors.Count()]
         m.top.findNode("avatarLetter").text = UCase(Left(pn, 1))
     end if
-    email = cfgRead("stremioEmail", "")
-    prof = "Perfil: " + strOr(currentProfile().n) + "   ·   "
-    if stremioLinked()
-        if email = "" then email = "conta ligada"
-        m.account.text = prof + "Stremio: " + email + "   ·   v" + appVersion()
-    else
-        m.account.text = prof + "v" + appVersion()
-    end if
+    account = "Perfil: " + pn
+    if stremioLinked() then account = account + "   ·   Stremio ligado"
+    m.account.text = account + "   ·   v" + appVersion()
 end sub
 
 ' Novos episódios das séries da biblioteca e recomendações Trakt
@@ -198,7 +194,8 @@ sub render_x()
     if m.catalogRows = invalid then return
     rows = []
     cont = continueRowItems()
-    if cont.Count() > 0 then rows.Push({ title: "Continuar a ver", items: cont })
+    m.hasContinueRow = cont.Count() > 0
+    if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: cont })
     if m.calRecent.Count() > 0 then rows.Push({ title: "Novos episódios das tuas séries", items: m.calRecent })
     if m.newRow <> invalid then rows.Push(m.newRow)
     if not isKidProfile()
@@ -215,7 +212,6 @@ sub render_x()
     ' Início personalizado (Definições › Organizar o Início)
     rows = applyHomeLayout(rows)
     updateAccount()
-    m.top.findNode("logo").color = accentColor()
     m.skeleton.visible = false
     m.skeleton.active = false
     if rows.Count() > 0
@@ -281,8 +277,7 @@ sub updateHero_x()
             info = "Série"
         end if
     end if
-    if c.hasField("progress") and c.progress > 0.01 then info = info + "   ·   " + Int(c.progress * 100).ToStr() + "% visto"
-    m.heroInfo.text = info
+    setHeroInfo(info, c)
     m.heroDesc.text = cleanText(c.desc)
     ' sinopse em português, quando há chave TMDB ou Trakt
     if ptTranslationsOn() and Left(id, 2) = "tt" and (t = "movie" or t = "series")
@@ -335,11 +330,12 @@ sub onHeroLogoLoaded_x()
         bw = m.heroLogo.bitmapWidth
         bh = m.heroLogo.bitmapHeight
         if bw > 0 and bh > 0
-            sc = 620 / bw
-            if 170 / bh < sc then sc = 170 / bh
+            sc = m.heroLogoSize[0] / bw
+            if m.heroLogoSize[1] / bh < sc then sc = m.heroLogoSize[1] / bh
             m.heroLogo.width = Int(bw * sc)
             m.heroLogo.height = Int(bh * sc)
-            m.heroLogo.translation = [80, 150 + Int((170 - bh * sc) / 2)]
+            y = m.heroLogoOrigin[1] + Int((m.heroLogoSize[1] - m.heroLogo.height) / 2)
+            m.heroLogo.translation = [m.heroLogoOrigin[0], y]
         end if
         m.heroLogo.visible = true
         m.heroTitle.visible = false
@@ -401,12 +397,13 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         return true
     end if
     if key = "play" and m.rows.hasFocus()
-        ' tecla ▶ num cartaz: abre e começa logo a reproduzir
+        ' Um cartaz é metadado; as fontes são confirmadas no ecrã de detalhes.
         it = itemFromRowFocus(m.rows)
         if it <> invalid
-            it.autoPlay = true
-            ' «Continuar a ver» de uma série: continua o episódio certo
-            if strOr(it.videoId) <> "" then it.autoVideo = strOr(it.videoId)
+            if m.hasContinueRow = true and m.rows.rowItemFocused[0] = 0
+                it.autoPlay = true
+                if strOr(it.videoId) <> "" then it.autoVideo = strOr(it.videoId)
+            end if
             m.top.itemSelected = it
             return true
         end if
@@ -486,8 +483,14 @@ sub applyHeroMeta(hit as object, c as object)
     if pt <> invalid and strOr(pt.desc) <> "" then m.heroDesc.text = cleanText(pt.desc) else m.heroDesc.text = cleanText(hit.desc)
     info = hit.info
     if info = "" then return
-    if c.hasField("progress") and c.progress > 0.01 then info = info + "   ·   " + Int(c.progress * 100).ToStr() + "% visto"
-    m.heroInfo.text = info
+    setHeroInfo(info, c)
+end sub
+
+sub setHeroInfo(info as string, c as object)
+    label = "Disponibilidade por confirmar"
+    if info <> "" then label = label + "   ·   " + info
+    if c.hasField("progress") and c.progress > 0.01 then label = label + "   ·   " + Int(c.progress * 100).ToStr() + "% visto"
+    m.heroInfo.text = label
 end sub
 
 sub onHeroPt(event as object)

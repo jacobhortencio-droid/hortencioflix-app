@@ -547,6 +547,10 @@ end sub
 
 function onKeyEvent_x(key as string, press as boolean) as boolean
     if not press then return false
+    if m.intro <> invalid
+        m.intro.callFunc("dismiss")
+        if key = "back" then return true
+    end if
     ' teclas do mini-leitor (quando o ecrã atual não as usa)
     if miniActive()
         if key = "replay"
@@ -745,10 +749,7 @@ end sub
 sub onCrash()
     msg = m.global.crash
     if msg = invalid or msg = "" then return
-    if m.intro <> invalid
-        m.top.removeChild(m.intro)
-        m.intro = invalid
-    end if
+    if m.intro <> invalid then m.intro.callFunc("dismiss")
     if m.crashShown = true then return
     m.crashShown = true
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
@@ -901,6 +902,7 @@ sub onLaunchArgs_x()
     if a = invalid then return
     cid = strOr(a.contentId)
     if cid = "" then return
+    if m.intro <> invalid then m.intro.callFunc("dismiss")
     mt = LCase(strOr(a.mediaType))
     parts = cid.Split(":")
     metaId = parts[0]
@@ -1188,7 +1190,7 @@ sub cloudSync()
     if m.cloudTask <> invalid and m.cloudTask.state = "run" then return
     if Right(cur, 1) = "/" then cur = Left(cur, Len(cur) - 1)
     body = FormatJson({ device: "roku", progress: getProgress(), watchedRoku: cfgJsonArray(pkey("watched")), done: cfgJsonArray(pkey("doneRecent")) })
-    m.cloudTask = startAddonTask({ kind: "cloudsync", url: cur + "/sync/" + id + "?d=roku", body: body }, "onCloudSync")
+    m.cloudTask = startAddonTask({ kind: "cloudsync", url: cur + "/sync?d=roku", body: body, token: id }, "onCloudSync")
 end sub
 
 sub onCloudSync(event as object)

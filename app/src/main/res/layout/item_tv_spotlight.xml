@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="248dp"
+    android:background="@color/hf_brand_ink"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/tv_spotlight_frame">
+
+    <ImageView
+        android:id="@+id/spotlight_art"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/tv_spotlight_scrim"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/spotlight_copy"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:padding="28dp">
+
+        <TextView
+            android:id="@+id/spotlight_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/hf_display"
+            android:maxLines="2"
+            android:textColor="#FFF8EE"
+            android:textSize="27sp" />
+
+        <TextView
+            android:id="@+id/spotlight_description"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="#E5DDE0"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="15dp"
+            android:fontFamily="@font/hf_display"
+            android:text="@string/availability_open_details"
+            android:textColor="@color/hf_brand_amber"
+            android:textSize="16sp" />
+    </LinearLayout>
+</FrameLayout>

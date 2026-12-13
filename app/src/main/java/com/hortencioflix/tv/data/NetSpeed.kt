@@ -76,7 +76,7 @@ object NetSpeed {
 
     /** Bitrate médio da fonte em kbit/s, pelo tamanho do ficheiro (0 = tamanho desconhecido). */
     fun sourceKbps(s: StreamItem, type: String, runtime: Int = 0): Int {
-        val gb = SourceFilters.sizeGb(VideoRange.text(s))
+        val gb = SourceFilters.sizeGb(s)
         if (gb <= 0.05) return 0
         // um pack de temporada (muitos GB num «episódio») não diz nada do episódio: ignora
         if ((type == "series" || type == "anime") && gb > 25) return 0
@@ -95,6 +95,6 @@ object NetSpeed {
     /** Aviso para a lista de fontes. */
     fun warning(s: StreamItem, type: String): String? {
         if (fits(s, type) != false) return null
-        return "pesada para a tua Internet (~${(sourceKbps(s, type) + 500) / 1000} Mbps, tens ${mbpsText()}): vai parar para carregar"
+        return "pesada para a tua Internet (~${(sourceKbps(s, type) + 500L) / 1000} Mbps, tens ${mbpsText()}): vai parar para carregar"
     }
 }

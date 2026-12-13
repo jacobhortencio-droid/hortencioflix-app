@@ -19,6 +19,7 @@ object LastSource {
             o.remove(videoId)
             o.put(videoId, JSONObject().put("u", s.url).put("f", s.filename).put("a", s.addon).put("n", s.name)
                 .put("t", s.title.take(300)).put("q", s.quality).put("at", System.currentTimeMillis())
+                .put("bytes", s.videoSizeBytes)
                 .put("h", JSONObject(s.headers as Map<*, *>)))
             val keys = o.keys().asSequence().toList()
             if (keys.size > 60) keys.take(keys.size - 60).forEach { o.remove(it) }
@@ -31,7 +32,8 @@ object LastSource {
         if (System.currentTimeMillis() - x.optLong("at") > 30L * 24 * 3600_000) return null
         val h = HashMap<String, String>()
         x.optJSONObject("h")?.let { o -> for (k in o.keys()) h[k] = o.optString(k) }
-        return StreamItem(x.optString("a"), x.optString("n"), x.optString("t"), x.optString("u"), x.optString("f"), h, x.optInt("q"), true, false)
+        return StreamItem(x.optString("a"), x.optString("n"), x.optString("t"), x.optString("u"), x.optString("f"), h, x.optInt("q"), true, false,
+            videoSizeBytes = SourceFilters.positiveByteCount(x.opt("bytes")))
     }
 
     /** A mesma fonte: mesmo link, ou o mesmo ficheiro do mesmo add-on. */

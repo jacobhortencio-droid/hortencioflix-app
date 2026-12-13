@@ -35,7 +35,8 @@ data class StreamItem(
     val headers: Map<String, String>,
     val quality: Int,
     val cached: Boolean,
-    val risky: Boolean
+    val risky: Boolean,
+    val videoSizeBytes: Long? = null
 ) : Serializable
 
 data class SubtitleItem(val url: String, val lang: String, val label: String) : Serializable

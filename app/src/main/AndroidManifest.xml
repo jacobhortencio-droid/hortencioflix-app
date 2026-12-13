@@ -23,7 +23,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.hortencioflix.tv.files"
+            android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -48,7 +48,7 @@
         <activity android:name=".ui.OpenActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:noHistory="true" />
         <activity android:name=".ui.PlayerActivity" android:exported="false" android:screenOrientation="sensorLandscape"
             android:launchMode="singleTask"
-            android:taskAffinity="com.hortencioflix.tv.player"
+            android:taskAffinity="${applicationId}.player"
             android:excludeFromRecents="true"
             android:resizeableActivity="true"
             android:supportsPictureInPicture="true"

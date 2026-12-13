@@ -156,6 +156,8 @@ class EpgGridActivity : BaseActivity() {
     }
 
     /** ▶ no último programa da janela avança uma hora; ◀ no primeiro recua. */
+    // Mantém o encaminhamento normal do Activity para as teclas que a grelha não consome.
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val f = currentFocus
