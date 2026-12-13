@@ -5,7 +5,7 @@ sub init_x()
     m.header = m.top.findNode("header")
     m.help = m.top.findNode("help")
     m.list.observeField("itemSelected", "onSelected")
-    m.header.color = accentColor()
+    m.header.color = "0xF5F2EDFF"
     m.menu = m.top.findNode("menu")
     m.menu.observeField("selected", "onMenuSelected")
     m.menu.observeField("cancelled", "closeMenu")
@@ -322,7 +322,7 @@ sub onSelected_x()
         cycle("theme", keys, "red")
         m.global.accent = ""
         m.global.accent = accentColor()
-        m.header.color = accentColor()
+        m.header.color = "0xF5F2EDFF"
         m.top.changed = true
         render()
     else if action = "addAddon"

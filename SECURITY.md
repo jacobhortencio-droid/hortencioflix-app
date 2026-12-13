@@ -62,3 +62,8 @@ Os diagnósticos Android de reprodução conservam o domínio de URLs de origem 
 ### Limites da sondagem de fontes
 
 A corrida Android limita candidatos, concorrência e prefixo de manifesto; cancela chamadas HTTP pendentes. A leitura de pré-aquecimento não excede 256 KiB entregues à aplicação. A sondagem Roku passa a HEAD para evitar que respostas que ignorem Range carreguem ficheiros completos em memória. O código não altera políticas de autenticação dos fornecedores, redirecionamentos ou assinatura de distribuição. Falta validar comportamento dos servidores reais e firmware Roku; não equivale a um limite global de rede.
+
+
+### Cinema — contexto de catálogo
+
+A Biblioteca mobile limpa resultados do perfil anterior ao detetar mudança de perfil e não aplica resposta cujo perfil deixou de corresponder. As autorizações existentes são preservadas. Sem novas permissões ou telemetria. Validar isolamento em execução.

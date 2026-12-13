@@ -19,7 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
-import coil.transform.RoundedCornersTransformation
+import coil.dispose
 import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.SourcePicker
@@ -168,6 +168,7 @@ class DetailsActivity : BaseActivity() {
         filtersView = findViewById(R.id.source_filters)
 
         layoutForOrientation()
+        setupSectionLinks()
 
         titleView.text = meta.name
         info.text = meta.info
@@ -308,11 +309,55 @@ class DetailsActivity : BaseActivity() {
         if (u.isNotEmpty()) bg.load(u) { crossfade(if (allowsEditorialMotion()) 240 else 0) }
     }
 
+    /** Jump links, not simulated tabs: only expose sections with loaded content. */
+    private fun setupSectionLinks() {
+        val links = listOf(
+            R.id.details_jump_overview to R.id.details_editorial_header,
+            R.id.details_jump_synopsis to R.id.synopsis_heading,
+            R.id.details_jump_episodes to R.id.episodes_label,
+            R.id.details_jump_related to R.id.similar_label
+        )
+        for ((linkId, targetId) in links) {
+            val target = findViewById<View>(targetId)
+            val link = findViewById<View>(linkId)
+            if (targetId != R.id.details_editorial_header) androidx.core.view.ViewCompat.setAccessibilityHeading(target, true)
+            if (!allowsEditorialMotion()) link.stateListAnimator = null
+            link.setOnClickListener {
+                val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.scroll)
+                if (target.visibility != View.VISIBLE) return@setOnClickListener
+                val y = (target.top - dp(12)).coerceAtLeast(0)
+                if (allowsEditorialMotion()) scroll.smoothScrollTo(0, y) else scroll.scrollTo(0, y)
+            }
+        }
+        refreshSectionLinks()
+    }
+
+    private fun refreshSectionLinks() {
+        val nav = findViewById<View>(R.id.details_sections)
+        if (isTv) {
+            nav.visibility = View.GONE
+            return
+        }
+        val optional = listOf(
+            R.id.details_jump_synopsis to R.id.synopsis_heading,
+            R.id.details_jump_episodes to R.id.episodes_label,
+            R.id.details_jump_related to R.id.similar_label
+        )
+        var anyVisible = false
+        for ((link, section) in optional) {
+            val visible = findViewById<View>(section).visibility == View.VISIBLE
+            findViewById<View>(link).visibility = if (visible) View.VISIBLE else View.GONE
+            anyVisible = anyVisible || visible
+        }
+        nav.visibility = if (anyVisible) View.VISIBLE else View.GONE
+    }
+
     private fun showSynopsis(text: String) {
         desc.text = text
         val visibility = if (text.isBlank()) View.GONE else View.VISIBLE
         desc.visibility = visibility
         findViewById<View>(R.id.synopsis_heading).visibility = visibility
+        refreshSectionLinks()
         updateSynopsisState()
     }
 
@@ -378,6 +423,7 @@ class DetailsActivity : BaseActivity() {
                 findViewById<View>(R.id.episodes_label).visibility = View.VISIBLE
                 seasonsView.visibility = if (seasons.size > 1) View.VISIBLE else View.GONE
                 episodesView.visibility = View.VISIBLE
+                refreshSectionLinks()
                 val cur = episodes.firstOrNull { it.id == currentVideo() }
                 showSeason(cur?.season ?: seasons.first())
             }
@@ -527,6 +573,7 @@ class DetailsActivity : BaseActivity() {
             rv.adapter = PosterAdapter(list) { open(this@DetailsActivity, it) }
             rv.visibility = View.VISIBLE
             findViewById<View>(R.id.similar_label).visibility = View.VISIBLE
+            refreshSectionLinks()
         }
     }
 
@@ -895,6 +942,11 @@ class DetailsActivity : BaseActivity() {
             val title: TextView = v.findViewById(R.id.ep_title)
             val metaLine: TextView = v.findViewById(R.id.ep_meta)
             val overview: TextView = v.findViewById(R.id.ep_overview)
+            var pendingPrefetch: Runnable? = null
+            fun cancelPrefetch() {
+                pendingPrefetch?.let { itemView.removeCallbacks(it) }
+                pendingPrefetch = null
+            }
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
@@ -904,30 +956,54 @@ class DetailsActivity : BaseActivity() {
 
         override fun onBindViewHolder(h: VH, position: Int) {
             val ep = items[position]
+            h.cancelPrefetch()
+            val motion = h.itemView.context.allowsEditorialMotion()
+            if (!motion) h.itemView.stateListAnimator = null
             h.num.text = "${ep.episode}"
+            h.thumb.dispose()
             h.thumb.setImageDrawable(null)
-            if (ep.thumbnail.isNotEmpty()) h.thumb.load(ep.thumbnail) { crossfade(true); transformations(RoundedCornersTransformation(h.itemView.context.dp(8).toFloat())) }
+            if (ep.thumbnail.isNotEmpty()) h.thumb.load(ep.thumbnail) { crossfade(if (motion) 180 else 0) }
             val name = ep.name.ifEmpty { "Episódio ${ep.episode}" }
             h.title.text = (if (ep.id == current) "▶ " else "") + "${ep.episode}. $name"
             val p = progressFor(ep.id)
             h.prog.visibility = if (p > 0f) View.VISIBLE else View.GONE
-            h.prog.progress = (p * 100).toInt().coerceAtLeast(3)
+            h.prog.progress = (p * 100).toInt().coerceIn(0, 100)
             val res = Prefs.resumeFor(ep.id, "")
             val parts = ArrayList<String>()
             val seen = Prefs.isWatched(ep.id)
             if (seen) parts.add("✓ Visto")
-            h.itemView.alpha = if (seen && ep.id != current) 0.6f else 1f
+            h.itemView.alpha = 1f
+            h.itemView.isSelected = ep.id == current
             prettyDate(ep.released).takeIf { it.isNotEmpty() }?.let { parts.add(it) }
             if (res > 0) parts.add("parou em ${formatTime(res)}")
             h.metaLine.text = parts.joinToString("  ·  ")
+            h.metaLine.visibility = if (parts.isEmpty()) View.GONE else View.VISIBLE
             h.overview.text = ep.overview
             h.overview.visibility = if (ep.overview.isEmpty()) View.GONE else View.VISIBLE
             h.itemView.setOnClickListener { onClick(ep) }
             h.itemView.setOnLongClickListener { onLong(ep); true }
             h.itemView.setOnFocusChangeListener { v, has ->
-                // Parado num episódio por um instante: procura já as fontes dele.
-                if (has) v.postDelayed({ if (v.hasFocus()) Addons.prefetch(meta.type, ep.id) }, 700)
+                h.cancelPrefetch()
+                if (has) {
+                    val task = Runnable {
+                        val bound = items.getOrNull(h.bindingAdapterPosition)
+                        if (v.hasFocus() && v.isAttachedToWindow && bound?.id == ep.id) Addons.prefetch(meta.type, ep.id)
+                    }
+                    h.pendingPrefetch = task
+                    v.postDelayed(task, 700)
+                }
             }
+        }
+
+        override fun onViewDetachedFromWindow(holder: VH) {
+            holder.cancelPrefetch()
+            super.onViewDetachedFromWindow(holder)
+        }
+
+        override fun onViewRecycled(holder: VH) {
+            holder.cancelPrefetch()
+            holder.thumb.dispose()
+            super.onViewRecycled(holder)
         }
     }
 

@@ -541,3 +541,8 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 ### Redesign Cinema (Roku) — 13/12/2026
 
 HF-10-05/06/09, HF-11-01/03/08/09/14, HF-12-01/02/04/05: palco imersivo, menu de seis ações, tipografia/áreas editoriais, cartazes e foco/movimento, superfícies de detalhes/biblioteca/painel. Fonte: Design Blueprint e imagens do proprietário. Estados mantidos PARCIAL até capturas reais e ensaio físico. Sem alteração das permissões, versões, distribuição ou fonte de reprodução.
+
+
+### Cinema — catálogo, navegação editorial e gestão (13/12/2026)
+
+HF-11-03/05/06/08/09/13/14, HF-12-02/03/05: navegação de secções Android, estados de episódios, cartões de fontes, Biblioteca com contexto de perfil e progresso, Pesquisa e Definições Android/Roku. Smoke ampliado. Estados principais permanecem PARCIAL até CI e validação visual/física. A base d2de182 passou o job Roku (incluindo Xtream) e sideload.

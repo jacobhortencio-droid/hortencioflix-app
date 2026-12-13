@@ -75,11 +75,11 @@ end sub
 sub focusSearch(node as object)
     m.focusTarget = node
     if node.isSameNode(m.rows)
-        m.inputRail.color = &h393443FF
-        m.resultsRail.color = &hFFC55AFF
+        m.inputRail.color = &h30465DFF
+        m.resultsRail.color = &hFFC16BFF
     else
-        m.inputRail.color = &hFFC55AFF
-        m.resultsRail.color = &h393443FF
+        m.inputRail.color = &hFFC16BFF
+        m.resultsRail.color = &h30465DFF
     end if
     node.setFocus(true)
 end sub
@@ -98,10 +98,11 @@ sub onStart_x()
         m.header.text = q
         m.hint.text = "Filmografia"
         m.inputPane.visible = false
-        m.resultsPane.translation = [80, 154]
-        m.rows.itemSize = [1740, 334]
-        m.resultsRail.width = 1740
-        m.resultCount.translation = [1525, 22]
+        m.resultsPane.translation = [96, 154]
+        m.rows.itemSize = [1728, 334]
+        m.resultsRail.width = 1728
+        m.resultCount.translation = [1508, 22]
+        m.skeleton.columns = 9
         setSearchLoading(true)
         m.lastQuery = q
         m.task = startAddonTask({ kind: "person", name: q, tmdbKey: cfgRead("tmdbKey", ""), traktId: cfgRead("traktId", "") }, "onResults")
@@ -125,7 +126,12 @@ end sub
 sub showHistory()
     hist = getSearchHistory()
     focusSearch(m.kbd)
-    if hist.Count() = 0 then return
+    if hist.Count() = 0
+        m.history.content = invalid
+        m.history.visible = false
+        m.histTitle.visible = false
+        return
+    end if
     labels = []
     for each h in hist
         if labels.Count() < 5 then labels.Push(strOr(h))
@@ -138,7 +144,7 @@ end sub
 sub onHistorySelected_x()
     idx = m.history.itemSelected
     hist = getSearchHistory()
-    if idx < hist.Count()
+    if idx >= 0 and idx < hist.Count()
         m.kbd.text = strOr(hist[idx])
         runSearch(strOr(hist[idx]), true)
     end if
@@ -197,7 +203,11 @@ end sub
 sub setSearchLoading(active as boolean)
     m.skeleton.visible = active
     m.skeleton.active = active and cfgRead("reduceMotion", "0") <> "1"
-    if active then m.status.visible = false
+    if active
+        m.rowsFade.control = "stop"
+        m.rows.opacity = 1
+        m.status.visible = false
+    end if
 end sub
 
 sub onResults_x(event as object)

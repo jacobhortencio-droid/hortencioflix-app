@@ -12,10 +12,10 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
     <script type="text/brightscript" uri="pkg:/components/widgets/StreamItem.brs" />
     <children>
-        <Rectangle id="badge" translation="[16,16]" width="110" height="40" color="0x4A4E5AFF">
-            <Label id="badgeText" width="110" height="40" horizAlign="center" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xFFFFFFFF" />
+        <Rectangle id="badge" translation="[16,16]" width="120" height="48" color="0x4A4E5AFF">
+            <Label id="badgeText" width="120" height="48" horizAlign="center" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xFFFFFFFF" />
         </Rectangle>
-        <Label id="l1" translation="[146,10]" width="1250" font="font:SmallBoldSystemFont" />
-        <Label id="l2" translation="[146,52]" width="1250" font="font:SmallestSystemFont" />
+        <Label id="l1" translation="[156,10]" width="1480" font="font:SmallBoldSystemFont" />
+        <Label id="l2" translation="[156,52]" width="1480" font="font:SmallestSystemFont" />
     </children>
 </component>

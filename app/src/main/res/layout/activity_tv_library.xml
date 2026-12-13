@@ -6,8 +6,10 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="112dp"
+        android:layout_height="wrap_content"
+        android:minHeight="96dp"
         android:background="@drawable/hero_editorial_surface"
+        android:paddingTop="16dp" android:paddingBottom="16dp"
         android:gravity="center_vertical"
         android:paddingStart="52dp"
         android:paddingEnd="52dp">
@@ -20,7 +22,7 @@
             android:background="@drawable/hero_page_button"
             android:gravity="center"
             android:text="@string/details_back"
-            android:textColor="@color/hf_brand_amber" />
+            android:textColor="@color/cinema_amber" />
 
         <TextView
             android:id="@+id/tv_library_title"
@@ -30,7 +32,7 @@
             android:layout_weight="1"
             android:fontFamily="@font/hf_display"
             android:text="@string/library_title"
-            android:textColor="#FFF8EF"
+            android:textColor="#F5F2ED"
             android:textSize="34sp" />
 
         <TextView
@@ -40,7 +42,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:maxWidth="230dp"
-            android:textColor="#DED0D8"
+            android:textColor="#B8C5D3"
             android:textSize="17sp" />
     </LinearLayout>
 
@@ -67,7 +69,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="38dp"
                 android:layout_marginEnd="52dp"
-                android:background="@drawable/hero_editorial_surface"
+                android:background="@drawable/cinema_card"
                 android:orientation="vertical"
                 android:padding="24dp"
                 android:visibility="gone">
@@ -79,7 +81,7 @@
                     android:ellipsize="end"
                     android:fontFamily="@font/hf_display"
                     android:maxLines="3"
-                    android:textColor="#FFF8EF"
+                    android:textColor="#F5F2ED"
                     android:textSize="25sp" />
 
                 <TextView
@@ -87,7 +89,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:textColor="#DED0D8"
+                    android:textColor="#B8C5D3"
                     android:textSize="16sp" />
 
                 <ProgressBar
@@ -98,7 +100,7 @@
                     android:layout_marginTop="12dp"
                     android:max="100"
                     android:importantForAccessibility="no"
-                    android:progressTint="@color/hf_brand_amber" />
+                    android:progressTint="@color/cinema_amber" />
             </LinearLayout>
         </LinearLayout>
 
@@ -130,7 +132,7 @@
                 android:layout_marginTop="18dp"
                 android:background="@drawable/hero_page_button"
                 android:text="@string/home_retry"
-                android:textColor="@color/hf_brand_amber"
+                android:textColor="@color/cinema_amber"
                 android:visibility="gone" />
         </LinearLayout>
     </FrameLayout>

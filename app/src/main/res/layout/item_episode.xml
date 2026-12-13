@@ -4,16 +4,16 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    android:background="@drawable/item_bg"
+    android:background="@drawable/cinema_channel"
     android:clickable="true"
     android:focusable="true"
     android:orientation="horizontal"
-    android:padding="8dp">
+    android:padding="10dp">
 
     <FrameLayout
-        android:layout_width="136dp"
-        android:layout_height="77dp"
-        android:background="@drawable/poster_bg">
+        android:layout_width="128dp"
+        android:layout_height="72dp"
+        android:background="@drawable/poster_bg" android:clipToOutline="true">
 
         <TextView
             android:id="@+id/ep_num"
@@ -67,7 +67,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:textColor="?attr/hfMuted"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/ep_overview"
@@ -77,6 +77,6 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="?attr/hfMuted"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

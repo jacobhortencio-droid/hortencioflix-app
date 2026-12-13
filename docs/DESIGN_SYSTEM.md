@@ -73,3 +73,8 @@ Cabeçalho persistente com símbolo existente, nome e seletor de perfil, indepen
 ## Cinema — leitor e TV ao vivo
 
 Roku: OSD e miniguia usam superfície noite, texto marfim, acento âmbar e margem segura. A lista IPTV tem duas áreas distintas com categorias e canais, programação numa faixa própria, nove linhas de canais sem sobreposição do rodapé; os selos ficam fora do texto. Android: OSD e botões de leitura com contorno de foco, barra Media3 âmbar, metadados até duas linhas, cartões de canal com foco sem ocultar os textos e alvo de favoritos de 48 dp. Não se substitui o motor de reprodução nem se altera a disponibilidade real dos streams. Validar em capturas mobile/TV e hardware Roku; o comportamento e o contraste do foco nativo Roku devem ser observados em firmware real.
+
+
+## Cinema — Detalhes, Pesquisa, Biblioteca e Definições
+
+Android: atalhos para secções existentes da ficha (Sinopse, Episódios, Relacionados), visíveis apenas com conteúdo; fluxo TV preservado. Miniaturas de episódio arredondadas, progresso e seleção sem reduzir o contraste da linha. Cartões de fontes e definições com contorno de foco. Biblioteca mostra perfil e contagens após carregamento e limpa listas ao mudar de perfil. Pesquisa harmoniza filtros e estados de recuperação. Roku: pesquisa com margens e skeleton alinhados, painel de fontes ampliado, progresso percentual e Definições com painel de ajuda. Validar capturas reais, escala tipográfica, D-pad e firmware.

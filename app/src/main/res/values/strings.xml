@@ -24,6 +24,9 @@
     <string name="home_switch_profile">Mudar de perfil. Perfil atual %1$s</string>
     <string name="details_back">Voltar</string>
     <string name="details_synopsis">Sinopse</string>
+    <string name="details_overview">Detalhes</string>
+    <string name="details_episodes">Episódios</string>
+    <string name="details_related">Relacionados</string>
     <string name="details_synopsis_collapsed">Sinopse recolhida</string>
     <string name="details_synopsis_expanded">Sinopse expandida</string>
     <string name="tv_home_navigation">Navegação</string>
@@ -34,6 +37,8 @@
     <string name="tv_home_settings">Definições</string>
     <string name="tv_home_reload">Atualizar</string>
     <string name="library_title">Biblioteca</string>
+    <string name="cinema_library_profile">Perfil · %1$s</string>
+    <string name="cinema_library_counts">%1$d em curso · %2$d guardados</string>
     <string name="library_all">Tudo</string>
     <string name="library_movies">Filmes</string>
     <string name="library_series">Séries</string>

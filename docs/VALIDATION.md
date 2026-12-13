@@ -371,3 +371,8 @@ O ensaio direcionado da Pesquisa passou em Android 14. Com um fornecedor em HTTP
 ## Guia TV ao vivo (lote de desenvolvimento)
 
 Base `175cef67`: [Platform CI integral](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394474) e [sideload Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394539) aprovados. Novos testes: `XtreamGuideTest.kt`, `XtreamGuideTest.brs` e `LiveGuideTest.brs` (epoch, resposta inválida/excessiva, ordenação, títulos, lacunas e sobreposições). CI do lote ainda não executado; validação física Roku, fornecedor autorizado, XMLTV completo e arquivo continuam necessários.
+
+
+## Cinema — catálogo e gestão
+
+Base d2de182: job Roku e sideload aprovados. Novos ensaios smoke Android verificam contexto do perfil e salto para Sinopse com captura. Não representam testes executados neste lote. Validar HEAD, capturas mobile/TV, acessibilidade e Roku física.

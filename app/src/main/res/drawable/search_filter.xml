@@ -1,23 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true">
-        <shape>
-            <solid android:color="#513548" />
-            <corners android:radius="8dp" />
-            <stroke android:width="2dp" android:color="@color/hf_brand_amber" />
-        </shape>
-    </item>
-    <item android:state_selected="true">
-        <shape>
-            <solid android:color="#483044" />
-            <corners android:radius="8dp" />
-            <stroke android:width="1dp" android:color="#C99162" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <solid android:color="#231C2B" />
-            <corners android:radius="8dp" />
-        </shape>
-    </item>
+    <item android:state_focused="true"><shape><solid android:color="@color/cinema_raised" /><corners android:radius="12dp" /><stroke android:width="2dp" android:color="@color/cinema_amber" /></shape></item>
+    <item android:state_selected="true"><shape><solid android:color="#2D3540" /><corners android:radius="12dp" /><stroke android:width="1dp" android:color="@color/cinema_amber" /></shape></item>
+    <item><shape><solid android:color="@color/cinema_surface" /><corners android:radius="12dp" /><stroke android:width="1dp" android:color="#30465D" /></shape></item>
 </selector>

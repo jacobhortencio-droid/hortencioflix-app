@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="22dp"
-    android:background="@drawable/hero_editorial_surface"
+    android:background="@drawable/cinema_card"
     android:orientation="vertical"
     android:padding="20dp">
 
@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="@font/hf_display"
-        android:textColor="#FFF5EC"
+        android:textColor="#F5F2ED"
         android:textSize="21sp" />
 
     <TextView
@@ -22,7 +22,7 @@
         android:layout_marginTop="8dp"
         android:fontFamily="@font/hf_body"
         android:lineSpacingExtra="2dp"
-        android:textColor="#DDD2D9"
+        android:textColor="#B8C5D3"
         android:textSize="14sp" />
 
     <Button
@@ -31,7 +31,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:background="@drawable/hero_primary"
+        android:background="@drawable/hero_primary" android:backgroundTint="@null"
         android:fontFamily="@font/hf_body"
         android:minHeight="48dp"
         android:paddingStart="16dp"

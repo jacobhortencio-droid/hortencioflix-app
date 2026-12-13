@@ -31,10 +31,10 @@
             font="font:SmallSystemFont" color="0xB8C5D3FF" />
 
         <Group id="actionDock">
-            <Rectangle translation="[80,600]" width="1760" height="102" color="0x131D2BED" />
-            <Rectangle translation="[80,600]" width="4" height="102" color="0xFFC16BFF" />
+            <Rectangle translation="[96,600]" width="1728" height="102" color="0x131D2BED" />
+            <Rectangle translation="[96,600]" width="4" height="102" color="0xFFC16BFF" />
         </Group>
-        <ButtonGroup id="buttons" translation="[112,620]" layoutDirection="horiz" itemSpacings="[14]" minWidth="200" maxWidth="340"
+        <ButtonGroup id="buttons" translation="[112,620]" layoutDirection="horiz" itemSpacings="[12]" minWidth="200" maxWidth="320"
             iconUri="" focusedIconUri="" textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
             textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
@@ -52,12 +52,15 @@
             font="font:MediumBoldSystemFont" color="0xF5F2EDFF" visible="false" />
         <LabelList id="seasons" translation="[112,492]" itemSize="[286,54]" numRows="9" visible="false"
             vertFocusAnimationStyle="floatingFocus" color="0xDCE5EDFF" focusedColor="0x0B1019FF"
-            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
+            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
+            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
         <LabelList id="episodes" translation="[454,492]" itemSize="[1346,54]" numRows="9" visible="false"
             vertFocusAnimationStyle="floatingFocus" color="0xDCE5EDFF" focusedColor="0x0B1019FF"
-            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
+            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
+            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
         <MarkupList id="streams" translation="[112,486]" itemComponentName="StreamItem" itemSize="[1680,90]"
-            itemSpacing="[0,8]" numRows="5" visible="false" vertFocusAnimationStyle="floatingFocus" />
+            itemSpacing="[0,8]" numRows="5" visible="false" vertFocusAnimationStyle="floatingFocus"
+            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
 
         <HfLoader id="spinner" translation="[112,498]" visible="false" />
         <Label id="status" translation="[112,512]" width="1590" wrap="true" maxLines="2"

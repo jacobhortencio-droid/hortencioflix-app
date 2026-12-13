@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="4dp" android:layout_marginBottom="10dp"
+    android:orientation="vertical" android:background="@drawable/home_notice_panel"
+    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="12dp" android:paddingBottom="12dp">
+    <TextView android:id="@+id/library_summary_profile"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:fontFamily="@font/hf_display" android:textColor="?attr/hfText" android:textSize="16sp" />
+    <TextView android:id="@+id/library_summary_counts"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+        android:accessibilityLiveRegion="polite" android:textColor="?attr/hfMuted" android:textSize="13sp" />
+</LinearLayout>

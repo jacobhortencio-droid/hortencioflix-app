@@ -132,6 +132,34 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
+            <HorizontalScrollView
+                android:id="@+id/details_sections"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <TextView android:id="@+id/details_jump_overview" style="@style/ToggleChip"
+                        android:layout_height="wrap_content" android:minHeight="48dp"
+                        android:background="@drawable/cinema_channel"
+                        android:text="@string/details_overview" />
+                    <TextView android:id="@+id/details_jump_synopsis" style="@style/ToggleChip"
+                        android:layout_height="wrap_content" android:minHeight="48dp"
+                        android:background="@drawable/cinema_channel"
+                        android:text="@string/details_synopsis" android:visibility="gone" />
+                    <TextView android:id="@+id/details_jump_episodes" style="@style/ToggleChip"
+                        android:layout_height="wrap_content" android:minHeight="48dp"
+                        android:background="@drawable/cinema_channel"
+                        android:text="@string/details_episodes" android:visibility="gone" />
+                    <TextView android:id="@+id/details_jump_related" style="@style/ToggleChip"
+                        android:layout_height="wrap_content" android:minHeight="48dp"
+                        android:background="@drawable/cinema_channel"
+                        android:text="@string/details_related" android:visibility="gone" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
             <TextView
                 android:id="@+id/synopsis_heading"
                 android:layout_width="match_parent"
@@ -151,7 +179,7 @@
                 android:ellipsize="end"
                 android:focusable="true"
                 android:background="?android:attr/selectableItemBackground"
-                android:lineSpacingExtra="2dp"
+                android:lineSpacingExtra="3dp"
                 android:maxLines="3"
                 android:textColor="?attr/hfText"
                 android:textSize="14sp" />
@@ -170,7 +198,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:text="Episódios"
+                android:text="@string/details_episodes"
                 android:textColor="?attr/hfText"
                 android:textSize="18sp"
                 android:textStyle="bold"
@@ -196,7 +224,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
-                android:text="Mais como este"
+                android:text="@string/details_related"
                 android:textColor="?attr/hfText"
                 android:textSize="18sp"
                 android:textStyle="bold"
@@ -246,6 +274,7 @@
 
             <TextView
                 android:id="@+id/streams_title"
+                android:accessibilityLiveRegion="polite"
                 android:fontFamily="@font/hf_display"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

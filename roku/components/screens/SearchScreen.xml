@@ -13,36 +13,37 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/SearchScreen.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x101018FF" />
+        <Rectangle width="1920" height="1080" color="0x0B1019FF" />
         <Group id="inputPane">
-            <Rectangle translation="[80,154]" width="532" height="856" color="0x1B1B25FF" />
-            <Rectangle id="inputRail" translation="[80,154]" width="4" height="856" color="0xFFC55AFF" />
-            <Label id="keyHint" translation="[112,175]" width="465" font="font:SmallSystemFont" color="0xD4CBDCFF"
+            <Rectangle translation="[96,154]" width="516" height="856" color="0x131D2BFF" />
+            <Rectangle id="inputRail" translation="[96,154]" width="4" height="856" color="0xFFC16BFF" />
+            <Label id="keyHint" translation="[112,175]" width="465" font="font:SmallSystemFont" color="0xB8C5D3FF"
                 text="Tecla * para pesquisar por voz" />
             <MiniKeyboard id="kbd" translation="[112,225]" />
             <Label id="histTitle" text="Pesquisas recentes" translation="[112,710]" width="465"
-                font="font:SmallBoldSystemFont" color="0xF6EFE4FF" visible="false" />
+                font="font:SmallBoldSystemFont" color="0xF5F2EDFF" visible="false" />
             <LabelList id="history" translation="[112,756]" itemSize="[462,48]" numRows="5" visible="false"
-                vertFocusAnimationStyle="floatingFocus" color="0xE6E7EAFF" focusedColor="0x0F1014FF"
-                font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
+                vertFocusAnimationStyle="floatingFocus" color="0xF5F2EDFF" focusedColor="0x0B1019FF"
+                font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
+                focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
         </Group>
-        <Label id="header" text="Pesquisar" translation="[80,50]" width="1738" height="70"
-            font="font:LargeBoldSystemFont" color="0xFFF8EFFF" />
+        <Label id="header" text="Pesquisar" translation="[96,54]" width="1728" height="70"
+            font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
         <Group id="resultsPane" translation="[672,154]">
-            <Rectangle id="resultsRail" width="1158" height="3" color="0x393443FF" />
-            <Label id="hint" translation="[0,20]" width="930" height="45" font="font:MediumBoldSystemFont"
-                color="0xFFF8EFFF" text="Resultados" />
-            <Label id="resultCount" translation="[943,22]" width="205" height="42" horizAlign="right"
-                font="font:SmallSystemFont" color="0xD4CBDCFF" />
-            <Label id="focusTitle" translation="[0,72]" width="1134" height="44" font="font:SmallSystemFont" color="0xFFC55AFF" />
-            <SkeletonRows id="skeleton" translation="[0,146]" visible="false" active="false" rows="1" columns="6" />
+            <Rectangle id="resultsRail" width="1152" height="3" color="0x30465DFF" />
+            <Label id="hint" translation="[0,20]" width="916" height="46" font="font:MediumBoldSystemFont"
+                color="0xF5F2EDFF" text="Resultados" />
+            <Label id="resultCount" translation="[930,22]" width="210" height="42" horizAlign="right"
+                font="font:SmallSystemFont" color="0xB8C5D3FF" />
+            <Label id="focusTitle" translation="[0,72]" width="1134" height="44" font="font:SmallSystemFont" color="0xFFC16BFF" />
+            <SkeletonRows id="skeleton" translation="[0,146]" visible="false" active="false" rows="1" columns="6" itemWidth="170" itemHeight="255" />
             <RowList id="rows" translation="[0,122]" itemComponentName="PosterItem"
-                numRows="2" itemSize="[1156,334]" rowItemSize="[[170,255]]" rowItemSpacing="[[18,0]]"
+                numRows="2" itemSize="[1152,334]" rowItemSize="[[170,255]]" rowItemSpacing="[[18,0]]"
                 itemSpacing="[0,16]" showRowLabel="[true]" rowLabelOffset="[[0,12]]"
-                rowLabelColor="0xE3D9E7FF" rowFocusAnimationStyle="floatingFocus"
+                rowLabelColor="0xDCE5EDFF" rowFocusAnimationStyle="floatingFocus"
                 vertFocusAnimationStyle="floatingFocus" drawFocusFeedback="false" />
             <Label id="status" translation="[0,224]" width="1120" wrap="true" maxLines="2"
-                font="font:MediumSystemFont" color="0xD4CBDCFF" text="Escreve pelo menos duas letras." />
+                font="font:MediumSystemFont" color="0xB8C5D3FF" text="Escreve pelo menos duas letras." />
         </Group>
         <Animation id="rowsFade" duration="0.22" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0.0,1.0]" keyValue="[0.45,1.0]" fieldToInterp="rows.opacity" />

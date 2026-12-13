@@ -72,3 +72,8 @@ A pesquisa Android usa os catálogos configurados que declaram suporte a pesquis
 ### Sondagem de reprodução (HF-02-03/04/07/08/22)
 
 A corrida Android pertence à coroutine da sessão; as chamadas OkHttp são canceladas com o ciclo de vida e a escolha. O resultado conserva a indicação HLS validada por prefixo e tipo. A Roku usa HEAD como sinal preliminar, sem armazenar o corpo do vídeo. Respostas inconclusivas não provam indisponibilidade; o leitor continua a ser a verificação efetiva. A heurística de tamanho só se aplica a fontes debrid. A equivalência de edições e a medição de primeira imagem continuam sujeitas a validação própria.
+
+
+## Navegação editorial Cinema
+
+A ficha Android usa links para conteúdo real com scroll nativo e preferência de movimento. Episódios cancelam prefetch de holders destacados/reciclados. Biblioteca mobile limpa listas ao detetar mudança de perfil e cancela carregamento ao destruir a view. Roku conserva nós SceneGraph e ações existentes. Sem novas dependências ou formato de dados.

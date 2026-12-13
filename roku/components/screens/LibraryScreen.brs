@@ -7,6 +7,7 @@ sub init()
     m.artReveal = m.top.findNode("artReveal")
     m.track = m.top.findNode("progressTrack")
     m.bar = m.top.findNode("progressBar")
+    m.progressCaption = m.top.findNode("progressCaption")
     m.hint = m.top.findNode("hint")
     m.empty = m.top.findNode("empty")
     m.libraryRows = []
@@ -84,6 +85,8 @@ sub updateLibraryFeature()
     if isKidProfile() then m.hint.text = "Os filmes e séries que começares a ver ficam neste perfil."
     m.track.visible = false
     m.bar.visible = false
+    m.progressCaption.visible = false
+    m.progressCaption.text = ""
     uri = ""
     if cell <> invalid then uri = strOr(cell.HDPosterUrl)
     if m.art.uri <> uri
@@ -91,7 +94,9 @@ sub updateLibraryFeature()
         m.art.opacity = 0
         m.art.uri = uri
     end if
-    if cell = invalid or position[0] >= m.libraryRows.Count() then return
+    if cell = invalid then return
+    if position = invalid or position.Count() < 2 then return
+    if position[0] < 0 or position[0] >= m.libraryRows.Count() then return
     row = m.libraryRows[position[0]]
     m.section.text = row.title
     m.title.text = cleanText(cell.title)
@@ -103,6 +108,9 @@ sub updateLibraryFeature()
         m.track.visible = true
         m.bar.visible = true
         m.bar.width = Int(578 * progress)
+        pct = Int(100 * progress)
+        m.progressCaption.text = pct.ToStr() + "% visto"
+        m.progressCaption.visible = true
     end if
     m.hint.text = "OK para ver detalhes. Usa Play para continuar."
 end sub

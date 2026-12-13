@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/hero_editorial_surface"
+    android:background="@drawable/cinema_card"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="@font/hf_display"
         android:text="@string/search_heading"
-        android:textColor="#FFF8EF"
+        android:textColor="#F5F2ED"
         android:textSize="30sp" />
 
     <LinearLayout
@@ -33,7 +33,7 @@
             android:contentDescription="@null"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_search"
-            android:tint="@color/hf_brand_amber" />
+            android:tint="@color/cinema_amber" />
 
         <EditText
             android:id="@+id/query"
@@ -48,8 +48,8 @@
             android:inputType="text"
             android:nextFocusDown="@id/f_all"
             android:singleLine="true"
-            android:textColor="#FFF8EF"
-            android:textColorHint="#D4CBDC"
+            android:textColor="#F5F2ED"
+            android:textColorHint="#B8C5D3"
             android:textSize="17sp" />
 
         <ImageButton
@@ -59,7 +59,7 @@
             android:contentDescription="@string/search_clear"
             android:background="@drawable/hero_page_button"
             android:src="@drawable/ic_close"
-            android:tint="@color/hf_brand_amber"
+            android:tint="@color/cinema_amber"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

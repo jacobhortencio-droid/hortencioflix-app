@@ -108,6 +108,7 @@ data class ChipsRow(val items: List<String>)
 class HeaderAction(val title: String, val action: String, val onAction: () -> Unit)
 
 private class LibraryMessage(val title: Int, val message: Int, val action: Int = 0, val onAction: () -> Unit = {})
+private data class LibrarySummary(val profile: String, val counts: String)
 
 /** Grelha de cartazes com cabeçalhos (String), cartazes (MetaItem) e etiquetas (ChipsRow). */
 class MetaGridAdapter(
@@ -138,6 +139,7 @@ class MetaGridAdapter(
         is ChipsRow -> 2
         is HeaderAction -> 3
         is LibraryMessage -> 4
+        is LibrarySummary -> 5
         else -> 1
     }
     override fun getItemCount() = entries.size
@@ -176,6 +178,8 @@ class MetaGridAdapter(
                 act.textSize = 13f
                 act.setTypeface(null, android.graphics.Typeface.BOLD)
                 act.setPadding(ctx.dp(12), ctx.dp(6), ctx.dp(8), ctx.dp(6))
+                act.minHeight = ctx.dp(48)
+                act.gravity = android.view.Gravity.CENTER
                 act.isClickable = true
                 act.isFocusable = true
                 val tv = android.util.TypedValue()
@@ -185,6 +189,7 @@ class MetaGridAdapter(
                 object : RecyclerView.ViewHolder(row) {}
             }
             4 -> object : RecyclerView.ViewHolder(LayoutInflater.from(ctx).inflate(R.layout.item_library_message, parent, false)) {}
+            5 -> object : RecyclerView.ViewHolder(LayoutInflater.from(ctx).inflate(R.layout.item_library_summary, parent, false)) {}
             else -> PosterVH(LayoutInflater.from(ctx).inflate(R.layout.item_poster, parent, false))
         }
     }
@@ -194,8 +199,9 @@ class MetaGridAdapter(
             is String -> {
                 val tv = holder.itemView as TextView
                 tv.text = e
-                val big = position == 0 && e == "Biblioteca"
-                tv.textSize = if (big) 26f else 17f
+                androidx.core.view.ViewCompat.setAccessibilityHeading(tv, true)
+                val big = position == 0 && e == tv.context.getString(R.string.library_title)
+                tv.textSize = if (big) 30f else 19f
                 tv.typeface = androidx.core.content.res.ResourcesCompat.getFont(tv.context, R.font.hf_display)
                 tv.setPadding(tv.paddingLeft, tv.context.dp(if (big) 24 else 16), 0, tv.context.dp(8))
             }
@@ -208,6 +214,13 @@ class MetaGridAdapter(
                 val rv = holder.itemView as RecyclerView
                 rv.chipStyle()
                 rv.adapter = RowAdapter(e.items.map { Row(it) }, chip = true, onClick = { _, r -> onChip?.invoke(r.title) })
+            }
+            is LibrarySummary -> {
+                holder.itemView.findViewById<TextView>(R.id.library_summary_profile).text = e.profile
+                holder.itemView.findViewById<TextView>(R.id.library_summary_counts).apply {
+                    text = e.counts
+                    visibility = if (e.counts.isBlank()) View.GONE else View.VISIBLE
+                }
             }
             is LibraryMessage -> {
                 holder.itemView.findViewById<TextView>(R.id.library_message_title).apply {
@@ -837,6 +850,7 @@ class LibraryFragment : Fragment() {
     private var reloadJob: Job? = null
     private var loaded = false
     private var failed = false
+    private var libraryProfile: String? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         RecyclerView(requireContext()).apply {
@@ -857,6 +871,7 @@ class LibraryFragment : Fragment() {
         }, ::selectChip)
         grid.layoutManager = GridLayoutManager(ctx, span).apply { spanSizeLookup = adapter.spanLookup(span) }
         grid.adapter = adapter
+        ensureLibraryProfile()
         filter = Filter.values().firstOrNull { it.name == Prefs.str("libraryFilter") } ?: Filter.ALL
         sortAz = Prefs.str("librarySort") == "az"
         render()
@@ -880,8 +895,29 @@ class LibraryFragment : Fragment() {
         render()
     }
 
+    private fun ensureLibraryProfile() {
+        val profile = Prefs.profileId
+        if (libraryProfile == profile) return
+        libraryProfile = profile
+        cont = emptyList()
+        lib = emptyList()
+        contIds = emptySet()
+        loaded = false
+        failed = false
+        filter = Filter.values().firstOrNull { it.name == Prefs.str("libraryFilter") } ?: Filter.ALL
+        sortAz = Prefs.str("librarySort") == "az"
+    }
+
+    override fun onDestroyView() {
+        reloadJob?.cancel()
+        reloadJob = null
+        grid.adapter = null
+        super.onDestroyView()
+    }
+
     private fun reload() {
         reloadJob?.cancel()
+        ensureLibraryProfile()
         reloadJob = viewLifecycleOwner.lifecycleScope.launch {
             val profile = Prefs.profileId
             failed = false
@@ -896,15 +932,18 @@ class LibraryFragment : Fragment() {
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
+                if (profile != Prefs.profileId) return@launch
                 failed = true
             }
-            render()
+            if (profile == Prefs.profileId) render()
         }
     }
 
     private fun render() {
         val entries = ArrayList<Any>()
         entries.add(getString(R.string.library_title))
+        entries.add(LibrarySummary(getString(R.string.cinema_library_profile, Prefs.currentProfile().name),
+            if (loaded && !failed) getString(R.string.cinema_library_counts, cont.size, lib.size) else ""))
         val chips = Filter.values().map { if (it == filter) "● ${getString(it.label)}" else getString(it.label) }
         entries.add(ChipsRow(chips + getString(if (sortAz) R.string.library_sort_az else R.string.library_sort_recent)))
         val continuing = cont.filter(filter::matches)

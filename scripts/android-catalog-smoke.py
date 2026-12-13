@@ -540,6 +540,7 @@ def check_library_filter(phone):
     phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
     phone.tap(phone.await_node("nav_library"))
     phone.await_node("library_grid")
+    phone.await_node("library_summary_profile", "Perfil · ", prefix=True, evidence="library-cinema-summary")
     phone.tap(phone.await_node(None, "Séries"))
     phone.await_node("library_message_title", "Sem títulos neste filtro", evidence="library-filtered")
     phone.shell(f"am force-stop {PACKAGE}")
@@ -588,13 +589,14 @@ def run_scenario(phone):
     phone.tap(phone.await_node("hero_details", "Ver detalhes", evidence="home-metadata"))
 
     phone.await_node("details_back")
-    phone.await_node("synopsis_heading", "Sinopse")
     phone.tap(phone.await_node("btn_play", "Procurar fontes", evidence="details-unverified"))
     phone.await_node("streams_title", "Nenhuma fonte encontrada", prefix=True, evidence="details-none")
     if not phone.foreground("DetailsActivity"):
         raise RuntimeError("The metadata-only title advanced past the details screen.")
     phone.tap(phone.await_node("sources_close"))
     phone.await_node("btn_play", "Procurar novamente")
+    phone.tap(phone.scroll_to("details_jump_synopsis", "Sinopse", "scroll"))
+    phone.await_node("synopsis_heading", "Sinopse", evidence="details-cinema-synopsis")
     phone.shell("input keyevent KEYCODE_BACK")
     print("Android mobile: metadata title remained in details with an empty source result.", flush=True)
 

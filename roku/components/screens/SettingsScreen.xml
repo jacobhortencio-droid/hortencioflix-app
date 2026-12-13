@@ -10,11 +10,22 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/SettingsScreen.brs" />
     <children>
-        <Label id="header" text="Definições" translation="[80,48]" font="font:LargeBoldSystemFont" color="0xE50914FF" />
-        <LabelList id="list" translation="[80,170]" itemSize="[1100,62]" numRows="14"
-            vertFocusAnimationStyle="floatingFocus" color="0xE6E7EAFF" focusedColor="0x0F1014FF"
-            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
-        <Label id="help" translation="[1260,170]" width="580" wrap="true" font="font:SmallSystemFont" color="0x8A8D96FF" />
+        <Rectangle width="1920" height="1080" color="0x0B1019FF" />
+        <Rectangle translation="[96,54]" width="58" height="4" color="0xFFC16BFF" />
+        <Label id="header" text="Definições" translation="[96,67]" width="1728" height="76"
+            font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
+        <Rectangle translation="[96,162]" width="1090" height="850" color="0x131D2BFF" />
+        <Rectangle translation="[96,162]" width="1090" height="3" color="0xFFC16BFF" />
+        <LabelList id="list" translation="[112,190]" itemSize="[1058,62]" numRows="13"
+            vertFocusAnimationStyle="floatingFocus" color="0xF5F2EDFF" focusedColor="0x0B1019FF"
+            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
+            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+        <Rectangle translation="[1210,162]" width="614" height="850" color="0x131D2BFF" />
+        <Label text="INFORMAÇÃO" translation="[1242,190]" width="550" height="42"
+            font="font:SmallBoldSystemFont" color="0xFFC16BFF" />
+        <Rectangle translation="[1242,244]" width="550" height="2" color="0x30465DFF" />
+        <Label id="help" translation="[1242,270]" width="550" height="700" wrap="true"
+            font="font:SmallSystemFont" color="0xB8C5D3FF" />
         <MenuPanel id="menu" />
     </children>
 </component>

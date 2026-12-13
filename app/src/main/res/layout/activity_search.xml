@@ -16,16 +16,16 @@
         android:paddingStart="16dp"
         android:paddingEnd="8dp">
         <TextView android:id="@+id/f_all" style="@style/ToggleChip"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1"
-            android:background="@drawable/search_filter" android:textColor="#FFF8EF"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:layout_weight="1"
+            android:background="@drawable/search_filter" android:textColor="#F5F2ED"
             android:text="@string/library_all" />
         <TextView android:id="@+id/f_movie" style="@style/ToggleChip"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1"
-            android:background="@drawable/search_filter" android:textColor="#FFF8EF"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:layout_weight="1"
+            android:background="@drawable/search_filter" android:textColor="#F5F2ED"
             android:text="@string/library_movies" />
         <TextView android:id="@+id/f_series" style="@style/ToggleChip"
-            android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1"
-            android:background="@drawable/search_filter" android:textColor="#FFF8EF"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:layout_weight="1"
+            android:background="@drawable/search_filter" android:textColor="#F5F2ED"
             android:text="@string/library_series" />
     </LinearLayout>
 

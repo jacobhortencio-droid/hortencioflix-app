@@ -10,6 +10,8 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/LibraryScreen.brs" />
     <children>
+        <Rectangle width="1920" height="1080" color="0x0B1019FF" />
+        <Rectangle translation="[104,56]" width="58" height="4" color="0xFFC16BFF" />
         <Label text="Biblioteca" translation="[104,60]" width="1050" height="75" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
         <Label id="profile" translation="[1200,74]" width="616" height="46" horizAlign="right" font="font:SmallSystemFont" color="0xB8C5D3FF" />
         <Rectangle translation="[104,161]" width="670" height="685" color="0x131D2BFF" />
@@ -21,7 +23,8 @@
         <Label id="title" translation="[365,300]" width="357" height="183" wrap="true" maxLines="4" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
         <Rectangle id="progressTrack" translation="[144,520]" width="578" height="6" color="0x30465DFF" visible="false" />
         <Rectangle id="progressBar" translation="[144,520]" height="6" color="0xFFC16BFF" visible="false" />
-        <Label id="hint" translation="[144,562]" width="578" height="155" wrap="true" maxLines="4" font="font:SmallSystemFont" color="0xB8C5D3FF" />
+        <Label id="progressCaption" translation="[144,532]" width="578" height="32" font="font:SmallestSystemFont" color="0xFFC16BFF" visible="false" />
+        <Label id="hint" translation="[144,580]" width="578" height="155" wrap="true" maxLines="4" font="font:SmallSystemFont" color="0xB8C5D3FF" />
         <RowList id="shelves" translation="[826,162]" itemComponentName="PosterItem"
             numRows="2" itemSize="[990,363]" rowItemSize="[[178,267]]" rowItemSpacing="[[24,0]]"
             itemSpacing="[0,18]" showRowLabel="[true]" rowLabelOffset="[[0,14]]"

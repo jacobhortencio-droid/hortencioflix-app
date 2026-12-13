@@ -225,3 +225,8 @@ A Stable 1.9.148 está publicada com o certificado original. A migração assina
 O ensaio 146 → 148 pelo feed público passou em Android 14 com os dados dos dois perfis preservados. A instalação da 1.9.148 num aparelho físico ainda não foi reportada. [Evidências](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49114292683)
 
 Os estados de Pesquisa parcial passaram no ensaio Android `49114147660`. O lote está na branch de continuidade para a próxima Stable. A confirmação de foco e pesquisa em Roku 0.22.7 permanece pendente em aparelho.
+
+
+## Retoma do lote Cinema — catálogo e gestão
+
+Base d2de182: [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49171794686) com job Roku aprovado, incluindo Xtream; [sideload](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49171794566) aprovado. Android em execução na consulta inicial. Novo lote cobre Detalhes, Biblioteca, Pesquisa e Definições. Verificar HEAD, CI e capturas; não publicar nem mudar assinatura.

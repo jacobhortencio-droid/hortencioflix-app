@@ -63,3 +63,6 @@ O lote de sondagem de fontes (HF-02-03/04/07/08/19/22 e HF-05-10) acrescenta can
 
 
 Guia de TV ao vivo (HF-03-09/10/11/12): normalização do guia curto, fila/cache Android limitados, atualização do OSD e tratamento de lacunas e sobreposições Roku. Validação deste lote e ensaios reais pendentes.
+
+
+Cinema: Detalhes, Pesquisa, Biblioteca e Definições (HF-11-03/05/06/08/13/14, HF-12-02/05). Código e regressões ampliados; aceitação visual e hardware ainda abertos.

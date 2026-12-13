@@ -14,7 +14,13 @@ end sub
 
 sub onContent_x()
     c = m.top.itemContent
-    if c = invalid then return
+    if c = invalid
+        m.l1.text = ""
+        m.l2.text = ""
+        m.badge.visible = false
+        m.badgeText.text = ""
+        return
+    end if
     m.l1.text = c.title
     m.l2.text = c.description
     q = c.shortDescriptionLine1
@@ -25,9 +31,9 @@ sub onContent_x()
         m.badge.visible = true
         m.badgeText.text = (q + " !").Trim()
     else if c.shortDescriptionLine2 = "cached"
-        m.badge.color = "0x1F9D55FF"
+        m.badge.color = "0x17623DFF"
     else
-        m.badge.color = "0x4A4E5AFF"
+        m.badge.color = "0x43566AFF"
     end if
     onFocus()
 end sub
@@ -42,11 +48,11 @@ end sub
 sub onFocus_x()
     f = m.top.focusPercent > 0.5 and m.top.listHasFocus
     if f
-        m.l1.color = "0x0F1014FF"
-        m.l2.color = "0x2A2D36FF"
+        m.l1.color = "0x0B1019FF"
+        m.l2.color = "0x273647FF"
     else
-        m.l1.color = "0xFFFFFFFF"
-        m.l2.color = "0x9A9DA6FF"
+        m.l1.color = "0xF5F2EDFF"
+        m.l2.color = "0xB8C5D3FF"
     end if
 end sub
 sub onFocus()

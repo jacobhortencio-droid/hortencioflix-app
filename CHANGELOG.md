@@ -147,3 +147,9 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Roku: nova composição de TV ao vivo, painel de categorias, canais e programação separados; cores Cinema no OSD/miniguia, foco e selos de canais.
 - Android: cartões de canal com contorno de foco, alvos de 48 dp, controlos de reprodução e timeline Media3 em âmbar, OSD e legendas de contexto com leitura ampliada.
 - Guia Xtream: validação de base64 sem re-encode, parsing de epoch inteiro, deduplicação limitada e mensagens explícitas das fixtures. O CI anterior terminava com «Not implemented»; a causa exata e a aprovação da nova execução ainda precisam de confirmação.
+
+
+### Desenvolvimento — Cinema Detalhes e catálogo
+- Android: links funcionais de secção, cartões de episódios/fontes, cancelamento de imagens e prefetch obsoleto, Biblioteca com contexto e contagens, Pesquisa e Definições harmonizadas.
+- Roku: Pesquisa e histórico, foco de episódios/fontes, progresso percentual na Biblioteca e Definições com painel contextual.
+- Smoke ampliado para Biblioteca e Sinopse. CI integral e capturas físicas pendentes; sem publicação Stable.
