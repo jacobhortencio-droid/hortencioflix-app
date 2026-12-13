@@ -80,7 +80,7 @@ object RokuUpdater {
     /** Instala um ZIP de sideload autenticado do canal estável da Roku. */
     @Synchronized
     fun update(ctx: Context, force: Boolean = false): Outcome {
-        val ip = Prefs.str("rokuIp").trim()
+        val ip = RokuAddress.host(Prefs.str("rokuIp")) ?: return Outcome(false, "Indica um endereço IPv4 local válido da Roku.")
         val pass = Prefs.str("rokuPass")
         if (ip.isEmpty() || pass.isEmpty()) return Outcome(false, "Falta o IP da Roku ou a palavra-passe de programador.")
         val release = ReleaseTransport.latest(ctx, "stable")
