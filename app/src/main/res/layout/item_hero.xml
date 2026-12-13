@@ -7,6 +7,7 @@
     android:orientation="vertical">
 
     <FrameLayout
+        android:id="@+id/hero_masthead"
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:background="@drawable/hero_editorial_surface">
@@ -117,62 +118,70 @@
                 android:textColor="#DDD2D9"
                 android:textSize="14sp" />
 
-            <Button
-                android:id="@+id/hero_details"
-                style="@android:style/Widget.Material.Button.Borderless"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/hero_primary"
-                android:drawableEnd="@drawable/ic_chevron"
-                android:drawablePadding="12dp"
-                android:drawableTint="#201016"
-                android:fontFamily="@font/hf_body"
-                android:minHeight="48dp"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
-                android:text="@string/availability_open_details"
-                android:textAllCaps="false"
-                android:textColor="#201016"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
             <LinearLayout
-                android:id="@+id/hero_dots"
+                android:id="@+id/hero_controls"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="end|center_vertical"
-                android:orientation="horizontal">
+                android:gravity="center_vertical"
+                android:orientation="vertical">
 
-                <ImageButton
-                    android:id="@+id/hero_previous"
+                <Button
+                    android:id="@+id/hero_details"
                     style="@android:style/Widget.Material.Button.Borderless"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/hero_page_button"
-                    android:contentDescription="@string/home_previous_hero"
-                    android:src="@drawable/ic_back"
-                    android:tint="@color/hf_brand_amber" />
-
-                <TextView
-                    android:id="@+id/hero_position"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:minWidth="64dp"
-                    android:textColor="#DDD2D9"
-                    android:textSize="13sp" />
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/hero_primary"
+                    android:drawableEnd="@drawable/ic_chevron"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="#201016"
+                    android:fontFamily="@font/hf_body"
+                    android:minHeight="48dp"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:text="@string/availability_open_details"
+                    android:textAllCaps="false"
+                    android:textColor="#201016"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
-                <ImageButton
-                    android:id="@+id/hero_next"
-                    style="@android:style/Widget.Material.Button.Borderless"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/hero_page_button"
-                    android:contentDescription="@string/home_next_hero"
-                    android:src="@drawable/ic_chevron"
-                    android:tint="@color/hf_brand_amber" />
+                <LinearLayout
+                    android:id="@+id/hero_dots"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="end|center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/hero_previous"
+                        style="@android:style/Widget.Material.Button.Borderless"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/hero_page_button"
+                        android:contentDescription="@string/home_previous_hero"
+                        android:src="@drawable/ic_back"
+                        android:tint="@color/hf_brand_amber" />
+
+                    <TextView
+                        android:id="@+id/hero_position"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:minWidth="48dp"
+                        android:textColor="#DDD2D9"
+                        android:textSize="13sp" />
+
+                    <ImageButton
+                        android:id="@+id/hero_next"
+                        style="@android:style/Widget.Material.Button.Borderless"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/hero_page_button"
+                        android:contentDescription="@string/home_next_hero"
+                        android:src="@drawable/ic_chevron"
+                        android:tint="@color/hf_brand_amber" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

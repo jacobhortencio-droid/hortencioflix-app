@@ -434,12 +434,13 @@ def capture_home_landscape(phone):
         while time.monotonic() < deadline:
             width, height = phone.screen_size()
             if width > height:
+                phone.await_node("hero_details", "Ver detalhes")
                 phone.await_node("hero_position", "2 / 2", evidence="home-landscape")
                 return
             time.sleep(0.4)
         raise RuntimeError("The mobile emulator did not rotate to landscape.")
     finally:
-        phone.shell("wm user-rotation free")
+        phone.shell("wm user-rotation lock 0")
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
             width, height = phone.screen_size()
