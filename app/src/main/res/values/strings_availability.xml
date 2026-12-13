@@ -9,6 +9,9 @@
     <string name="availability_incomplete_sources">Não foi possível consultar todas as fontes</string>
     <string name="availability_no_sources">Nenhuma fonte encontrada</string>
     <string name="availability_pending_sources">As fontes encontradas ainda não estão prontas</string>
+    <string name="availability_close_sources">Fechar lista de fontes</string>
+    <string name="availability_recovery_incomplete">Algumas fontes não responderam. Podes repetir esta consulta sem sair do título.</string>
+    <string name="availability_recovery_empty">As fontes consultadas não devolveram opções para este título.</string>
     <string name="availability_play">▶ Ver</string>
     <string name="availability_resume">▶ Continuar</string>
     <string name="availability_search_popular">Populares para explorar</string>

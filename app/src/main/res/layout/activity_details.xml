@@ -246,7 +246,7 @@
 
             <TextView
                 android:id="@+id/streams_title"
-            android:fontFamily="@font/hf_display"
+                android:fontFamily="@font/hf_display"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -258,15 +258,47 @@
 
             <TextView
                 android:id="@+id/sources_close"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
+                android:contentDescription="@string/availability_close_sources"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="✕"
                 android:textColor="?attr/hfText"
                 android:textSize="20sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/sources_recovery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/hero_editorial_surface"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/sources_recovery_message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="#D4CBDC"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/sources_retry"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/hero_primary"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:textAllCaps="false"
+                android:textColor="#21150C" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView

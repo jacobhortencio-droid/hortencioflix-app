@@ -128,6 +128,9 @@ class DetailsActivity : BaseActivity() {
     private lateinit var streamsView: RecyclerView
     private lateinit var streamsTitle: TextView
     private lateinit var streamsLoading: View
+    private lateinit var sourcesRecovery: View
+    private lateinit var sourcesRecoveryMessage: TextView
+    private lateinit var sourcesRetry: TextView
     private lateinit var sourcesPanel: View
     private lateinit var filtersView: RecyclerView
     private lateinit var seasonAdapter: RowAdapter
@@ -154,6 +157,9 @@ class DetailsActivity : BaseActivity() {
         streamsView = findViewById(R.id.streams)
         streamsTitle = findViewById(R.id.streams_title)
         streamsLoading = findViewById(R.id.streams_loading)
+        sourcesRecovery = findViewById(R.id.sources_recovery)
+        sourcesRecoveryMessage = findViewById(R.id.sources_recovery_message)
+        sourcesRetry = findViewById(R.id.sources_retry)
         sourcesPanel = findViewById(R.id.sources_panel)
         filtersView = findViewById(R.id.source_filters)
 
@@ -632,6 +638,7 @@ class DetailsActivity : BaseActivity() {
     private fun hideSources() {
         sourcesPanel.animate().cancel()
         sourcesPanel.visibility = View.GONE
+        sourcesRecovery.visibility = View.GONE
         sourcesPanel.alpha = 1f
         sourcesPanel.translationY = 0f
         findViewById<View>(R.id.scroll).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
@@ -654,6 +661,7 @@ class DetailsActivity : BaseActivity() {
         streamsTitle.text = label
         showPanel()
         streamsLoading.visibility = View.VISIBLE
+        sourcesRecovery.visibility = View.GONE
         sourceAdapter.update(emptyList())
         filterAdapter.update(emptyList())
         filters.clear()
@@ -695,6 +703,13 @@ class DetailsActivity : BaseActivity() {
             }
             if (status != null) streamsTitle.text = "${getString(status)}\n$label"
             if (list.isEmpty()) {
+                sourcesRecoveryMessage.setText(
+                    if (lookup.incomplete) R.string.availability_recovery_incomplete else R.string.availability_recovery_empty
+                )
+                sourcesRetry.setText(if (lookup.incomplete) R.string.availability_retry_lookup else R.string.availability_retry_sources)
+                sourcesRetry.setOnClickListener { loadStreams(vid) }
+                sourcesRecovery.visibility = View.VISIBLE
+                if (MobileNav.isTv(this@DetailsActivity)) sourcesRetry.requestFocus()
                 if (!lookup.incomplete && Addons.list().isEmpty())
                     toast("Sem fontes: liga a conta Stremio ou instala um add-on de fontes nas Definições.")
                 return@launch

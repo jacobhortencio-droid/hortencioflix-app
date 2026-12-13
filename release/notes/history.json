@@ -1,6 +1,24 @@
 [
   {
     "channel": "stable",
+    "version": "1.9.150",
+    "versionCode": 150,
+    "changes": [
+      "A Pesquisa mantém os resultados disponíveis quando só parte das fontes responde.",
+      "O Android cancela pedidos de reprodução de uma sessão anterior e apresenta diagnósticos sem os dados de acesso da origem.",
+      "Nos Detalhes, podes repetir uma consulta que falhou sem sair do título. A aplicação distingue fontes indisponíveis, resposta incompleta e ausência de opções."
+    ]
+  },
+  {
+    "channel": "beta",
+    "version": "1.9.149-beta",
+    "versionCode": 149,
+    "changes": [
+      "Código reservado para ensaios privados acima da Stable 1.9.148."
+    ]
+  },
+  {
+    "channel": "stable",
     "version": "1.9.148",
     "versionCode": 148,
     "changes": [
@@ -30,6 +48,14 @@
       "O guia de TV organiza as mudanças de horário e o comando Android TV passa para os programas com indicação de foco.",
       "A abertura de Android e Android TV usa as duas faces animadas da marca.",
       "O leitor Android conserva a seleção de legendas e limita a recuperação HLS à fonte atual."
+    ]
+  },
+  {
+    "channel": "beta",
+    "version": "1.9.145-beta",
+    "versionCode": 145,
+    "changes": [
+      "Código reservado para ensaios privados acima da correção Stable 1.9.144."
     ]
   },
   {
