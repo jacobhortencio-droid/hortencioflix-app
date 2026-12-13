@@ -8,6 +8,7 @@ sub init_x()
     m.header = m.top.findNode("header")
     m.skeleton = m.top.findNode("skeleton")
     m.focusTitle = m.top.findNode("focusTitle")
+    m.resultCount = m.top.findNode("resultCount")
     m.hint = m.top.findNode("hint")
     m.inputPane = m.top.findNode("inputPane")
     m.resultsPane = m.top.findNode("resultsPane")
@@ -37,6 +38,7 @@ sub onTyping()
     m.top.lastQuery = ""
     m.rows.content = invalid
     m.focusTitle.text = ""
+    m.resultCount.text = ""
     if Len(m.kbd.text.Trim()) < 2
         m.hint.text = "Resultados"
         m.status.text = "Escreve pelo menos duas letras."
@@ -99,6 +101,7 @@ sub onStart_x()
         m.resultsPane.translation = [80, 154]
         m.rows.itemSize = [1740, 334]
         m.resultsRail.width = 1740
+        m.resultCount.translation = [1525, 22]
         setSearchLoading(true)
         m.lastQuery = q
         m.task = startAddonTask({ kind: "person", name: q, tmdbKey: cfgRead("tmdbKey", ""), traktId: cfgRead("traktId", "") }, "onResults")
@@ -185,6 +188,7 @@ sub runSearch(text as string, save as boolean)
     m.rows.visible = true
     m.status.text = ""
     m.focusTitle.text = ""
+    m.resultCount.text = ""
     setSearchLoading(true)
     m.rows.content = invalid
     m.task = startAddonTask({ kind: "search", query: text }, "onResults")
@@ -201,6 +205,11 @@ sub onResults_x(event as object)
     res = event.getData()
     storeManifests(res)
     setSearchLoading(false)
+    if res.ok = false
+        m.status.text = "Pesquisa indisponível. Volta a introduzir o título para tentar novamente."
+        m.status.visible = true
+        return
+    end if
     if res.rows = invalid or res.rows.Count() = 0
         m.status.text = "Sem resultados para " + Chr(34) + m.lastQuery + Chr(34) + "."
         m.status.visible = true
@@ -208,6 +217,15 @@ sub onResults_x(event as object)
     end if
     m.status.visible = false
     m.rows.visible = true
+    total = 0
+    for each row in res.rows
+        total = total + row.items.Count()
+    end for
+    if total = 1
+        m.resultCount.text = "1 resultado"
+    else
+        m.resultCount.text = total.ToStr() + " resultados"
+    end if
     m.rows.content = buildRowContent(res.rows)
     if cfgRead("reduceMotion", "0") <> "1"
         m.rowsFade.control = "stop"
@@ -262,12 +280,15 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         openKeyboard()
         return true
     end if
-    if key = "right" and m.kbd.isInFocusChain() and m.rows.content <> invalid
+    if key = "right" and (m.kbd.isInFocusChain() or m.history.isInFocusChain()) and m.rows.content <> invalid
         focusSearch(m.rows)
         return true
     else if key = "left" and m.rows.isInFocusChain()
-        focusSearch(m.kbd)
-        return true
+        focused = m.rows.rowItemFocused
+        if focused <> invalid and focused.Count() > 1 and focused[1] = 0
+            focusSearch(m.kbd)
+            return true
+        end if
     else if key = "down" and m.kbd.isInFocusChain() and m.history.visible
         focusSearch(m.history)
         return true

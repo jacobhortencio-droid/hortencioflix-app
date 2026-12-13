@@ -300,9 +300,11 @@ end function
 function loadSearch(addons as object, query as string) as object
     ensureManifests(addons)
     jobs = []
+    missingManifest = false
     q = urlEscape(query)
     for each base in addons
         man = getManifest(base)
+        if man = invalid then missingManifest = true
         if man <> invalid and man.catalogs <> invalid and type(man.catalogs) = "roArray"
             for each cat in man.catalogs
                 if isStr(cat.type) and isStr(cat.id) and catalogSupportsSearch(cat)
@@ -319,11 +321,16 @@ function loadSearch(addons as object, query as string) as object
     end for
     data = httpJsonMany(urls, 25000, 6)
     rows = []
+    answered = false
     for i = 0 to jobs.Count() - 1
-        items = metasToItems(data[i], 40)
-        if items.Count() > 0 then rows.Push({ title: jobs[i].title, items: items })
+        response = data[i]
+        if type(response) = "roAssociativeArray" and type(response.metas) = "roArray"
+            answered = true
+            items = metasToItems(response, 40)
+            if items.Count() > 0 then rows.Push({ title: jobs[i].title, items: items })
+        end if
     end for
-    return { ok: true, rows: rows }
+    return { ok: answered or (jobs.Count() = 0 and not missingManifest), rows: rows }
 end function
 
 ' ---------- Fontes (streams) ----------

@@ -30,8 +30,10 @@
             font="font:LargeBoldSystemFont" color="0xFFF8EFFF" />
         <Group id="resultsPane" translation="[672,154]">
             <Rectangle id="resultsRail" width="1158" height="3" color="0x393443FF" />
-            <Label id="hint" translation="[0,20]" width="1140" height="45" font="font:MediumBoldSystemFont"
+            <Label id="hint" translation="[0,20]" width="930" height="45" font="font:MediumBoldSystemFont"
                 color="0xFFF8EFFF" text="Resultados" />
+            <Label id="resultCount" translation="[943,22]" width="205" height="42" horizAlign="right"
+                font="font:SmallSystemFont" color="0xD4CBDCFF" />
             <Label id="focusTitle" translation="[0,72]" width="1134" height="44" font="font:SmallSystemFont" color="0xFFC55AFF" />
             <SkeletonRows id="skeleton" translation="[0,146]" visible="false" active="false" rows="1" columns="6" />
             <RowList id="rows" translation="[0,122]" itemComponentName="PosterItem"

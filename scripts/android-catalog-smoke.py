@@ -141,6 +141,12 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 }],
             })
         elif endpoint == "catalog/movie/demo.json" or endpoint.startswith("catalog/movie/demo/search="):
+            if endpoint.endswith("search=FalhaTeste"):
+                self.send_json({"error": "Pesquisa indisponível"}, 503)
+                return
+            if endpoint.endswith("search=NenhumTeste"):
+                self.send_json({"metas": []})
+                return
             entries = [title]
             if provider == "metadata" and endpoint == "catalog/movie/demo.json":
                 entries.append({
@@ -555,6 +561,35 @@ def run_guide(emulator):
     print("Android: XMLTV guide opened, advanced an hour and returned to the current programme.")
 
 
+def check_search_states(phone):
+    launcher = "LEANBACK_LAUNCHER" if phone.tv else "LAUNCHER"
+    phone.shell(f"am force-stop {PACKAGE}")
+    phone.shell(
+        f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} "
+        f"-n {ACTIVITY_PREFIX}MainActivity"
+    )
+    navigation = phone.await_node(None, "Pesquisar") if phone.tv else phone.await_node("nav_search")
+    phone.tap(navigation)
+
+    def submit(term):
+        phone.tap(phone.await_node("query"))
+        phone.shell(f"input text {term}; input keyevent KEYCODE_ENTER")
+
+    submit("Teste")
+    phone.await_node("status", "3 títulos para «Teste» · fontes nos detalhes", evidence="search-results")
+    phone.tap(phone.await_node("f_series"))
+    phone.await_node("search_empty_title", "Sem títulos neste filtro", evidence="search-filter")
+    phone.tap(phone.await_node("search_empty_action", "Ver tudo"))
+    phone.await_node("status", "3 títulos para «Teste» · fontes nos detalhes")
+    phone.tap(phone.await_node("clear"))
+    submit("FalhaTeste")
+    phone.await_node("search_empty_title", "Pesquisa indisponível", evidence="search-provider")
+    phone.tap(phone.await_node("clear"))
+    submit("NenhumTeste")
+    phone.await_node("search_empty_title", "Sem resultados para «NenhumTeste»", evidence="search-empty")
+    print("Android: search distinguishes a filter, a provider failure and an empty query result.", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
@@ -562,14 +597,19 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--guide-only", action="store_true")
     mode.add_argument("--archive-only", action="store_true")
+    mode.add_argument("--search-only", action="store_true")
     args = parser.parse_args()
-    for tool in (("adb",) if args.guide_only else ("adb", "ffmpeg")):
+    for tool in (("adb",) if args.guide_only or args.search_only else ("adb", "ffmpeg")):
         if shutil.which(tool) is None:
             parser.error(f"{tool} is required")
     args.output.mkdir(parents=True, exist_ok=True)
-    phone = MobileEmulator(args.serial, args.output, guide_only=args.guide_only)
+    phone = MobileEmulator(args.serial, args.output, guide_only=args.guide_only or args.search_only)
     if args.guide_only:
         run_guide(phone)
+        return
+    if args.search_only:
+        with serve_fixture(None) as port, phone.temporary_addons(port):
+            check_search_states(phone)
         return
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
@@ -580,6 +620,7 @@ def main():
                     check_archive(phone, port)
                     return
                 run_scenario(phone)
+                check_search_states(phone)
                 check_library_filter(phone)
                 check_archive(phone, port)
             except Exception:
