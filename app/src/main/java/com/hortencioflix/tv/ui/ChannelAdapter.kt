@@ -109,6 +109,12 @@ class ChannelAdapter(
         // no telemóvel a estrela é um botão; na TV (e no mosaico) só aparece nos favoritos, como marca
         h.fav.visibility = if (isFav || (touch && !grid)) View.VISIBLE else View.GONE
         h.fav.isClickable = touch
+        h.fav.isFocusable = touch
+        h.fav.contentDescription = ctx.getString(when {
+            touch && isFav -> R.string.channel_remove_favorite
+            touch -> R.string.channel_add_favorite
+            else -> R.string.channel_is_favorite
+        })
         h.fav.setImageResource(if (isFav) R.drawable.ic_star else R.drawable.ic_star_outline)
         h.fav.imageTintList = android.content.res.ColorStateList.valueOf(if (isFav) 0xFFFFC107.toInt() else ctx.themeColor(R.attr.hfMuted))
         val t = System.currentTimeMillis()
