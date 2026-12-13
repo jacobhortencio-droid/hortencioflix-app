@@ -101,10 +101,11 @@ class XtreamActivity : BaseActivity() {
         job = lifecycleScope.launch {
             if (refreshCategories) {
                 cats = withContext(Dispatchers.IO) { if (movies) xt.vodCategories() else xt.seriesCategories() }
+                cats = listOf(Xtream.Category("", "Todas")) + cats.filter { it.id.isNotBlank() }
                 cat = cats.firstOrNull()
                 chips()
             }
-            val category = cat?.id
+            val category = cat?.id?.takeIf { it.isNotBlank() }
             val items = withContext(Dispatchers.IO) { if (movies) xt.vod(category) else xt.series(category) }
             progress.visibility = View.GONE
             adapter.entries = ArrayList<Any>(items)
