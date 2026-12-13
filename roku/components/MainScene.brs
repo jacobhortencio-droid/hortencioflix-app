@@ -52,11 +52,12 @@ sub init_x()
         w.observeField("done", "onWelcomeDone")
         pushScreen(w)
     else
-        ' voltar exatamente onde estavas (ecrãs abertos e o vídeo no mesmo ponto)
-        m.restored = restoreNav()
+        ' A leitura da cache é assíncrona; não bloquear a thread SceneGraph.
+        if cfgRead("restoreState", "1") = "1"
+            queueNav({ op: "read" })
+        end if
     end if
     m.navReady = true
-    if boolOr(m.restored) then saveNav()
     refreshTraktToken()
     if cfgRead("updateUrl", "") <> "" then checkUpdate(false)
     startSyncServer()
@@ -583,6 +584,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         handled = onKeyEvent_x(key, press)
     catch e
         reportCrash("MainScene.onKeyEvent", e)
+        if press and key = "back" then handled = true
     end try
     return handled
 end function
@@ -601,8 +603,9 @@ sub onExitDialog_x()
     dlg.close = true
     if idx = 0
         ' saída pedida: da próxima vez começa no Início
+        m.exitAfterNav = true
         clearNav()
-        m.top.exitApp = true
+        if m.navTask = invalid then m.top.exitApp = true
     end if
 end sub
 sub onExitDialog()
@@ -1079,26 +1082,68 @@ sub saveNav()
         st.player = { url: md.url, title: md.title, format: md.format, kind: md.kind, metaId: md.metaId, metaType: md.metaType, metaName: md.metaName, poster: md.poster, videoId: md.videoId, streamName: md.streamName, subsId: md.videoId }
         js = FormatJson(st)
     end if
-    if js <> "" then WriteAsciiFile(navPath(), js)
+    if js <> "" then queueNav({ op: "write", text: js })
 end sub
 
 sub clearNav()
-    fs = CreateObject("roFileSystem")
-    if fs.Exists(navPath()) then fs.Delete(navPath())
+    queueNav({ op: "clear" })
 end sub
 
-function restoreNav() as boolean
+sub queueNav(request as object)
+    ' Só uma operação de cache em curso. A última gravação/limpeza prevalece.
+    if m.navTask <> invalid
+        m.navPending = request
+        return
+    end if
+    task = CreateObject("roSGNode", "NavStateTask")
+    if task = invalid then return
+    m.navTask = task
+    m.navOperation = request.op
+    task.request = request
+    task.observeField("result", "onNavTaskDone")
+    task.control = "run"
+end sub
+
+sub onNavTaskDone(event as object)
+    task = event.getRoSGNode()
+    if m.navTask = invalid or not task.isSameNode(m.navTask) then return
+    result = event.getData()
+    operation = m.navOperation
+    pending = m.navPending
+    m.navPending = invalid
+    task.unobserveField("result")
+    m.navTask = invalid
+    if operation = "read" and pending = invalid
+        ' Não substituir uma navegação que o utilizador já iniciou.
+        if m.stack.Count() = 1 and m.player = invalid and m.top.dialog = invalid
+            if result <> invalid and result.ok = true and result.state <> invalid
+                try
+                    m.restored = restoreNav(result.state)
+                catch e
+                    m.restoring = false
+                    reportCrash("MainScene.restoreNav", e)
+                end try
+                if boolOr(m.restored)
+                    if m.intro <> invalid then m.intro.callFunc("dismiss")
+                    saveNav()
+                else
+                    clearNav()
+                end if
+            end if
+        end if
+    end if
+    if pending <> invalid then queueNav(pending)
+    if boolOr(m.exitAfterNav) and m.navTask = invalid then m.top.exitApp = true
+end sub
+
+function restoreNav(st as dynamic) as boolean
     if cfgRead("restoreState", "1") <> "1" then return false
-    raw = ReadAsciiFile(navPath())
-    if raw = "" then return false
-    clearNav()
-    st = ParseJson(raw)
     if st = invalid or type(st) <> "roAssociativeArray" then return false
     age = nowEpoch() - Int(numOr(st.t, 0))
     if age < 0 or age > 6 * 3600 then return false
     m.restoring = true
     got = false
-    if st.stack <> invalid
+    if type(st.stack) = "roArray"
         for each d in st.stack
             k = strOr(d.k)
             if k = "details" and d.item <> invalid and strOr(d.item.id) <> ""
