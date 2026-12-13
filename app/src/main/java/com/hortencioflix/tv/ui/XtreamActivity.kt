@@ -38,6 +38,24 @@ class XtreamActivity : BaseActivity() {
         fun open(ctx: Context, listUrl: String, name: String) =
             ctx.startActivity(Intent(ctx, XtreamActivity::class.java).putExtra("url", listUrl).putExtra("name", name))
 
+        /** Resolve only the explicitly encoded account; never guess a legacy provider. */
+        fun openTitle(ctx: Context, meta: MetaItem): Boolean {
+            if (!meta.id.startsWith("xtv:") && !meta.id.startsWith("xts:")) return false
+            if (Prefs.isKids) return true
+            val parts = meta.id.split(':')
+            val scoped = (parts[0] == "xtv" && parts.size == 4) || (parts[0] == "xts" && parts.size == 3)
+            val source = if (scoped) com.hortencioflix.tv.data.Iptv.lists().firstOrNull {
+                Xtream.fromListUrl(it.url)?.accountId == parts[1]
+            } else null
+            if (source == null) {
+                android.widget.Toast.makeText(ctx, "Conta Xtream não identificada. Abre o catálogo da conta original.", android.widget.Toast.LENGTH_LONG).show()
+                return true
+            }
+            ctx.startActivity(Intent(ctx, XtreamActivity::class.java)
+                .putExtra("url", source.url).putExtra("name", source.name).putExtra("title", meta))
+            return true
+        }
+
         /** Shared entry point for TV, mobile and settings; never fall back to a different provider. */
         fun openConfigured(ctx: Context) {
             if (Prefs.isKids) return
@@ -176,7 +194,13 @@ class XtreamActivity : BaseActivity() {
             rv.adapter = a
             rv.visibility = View.VISIBLE
         }
+        val requested = intent.getSerializableExtra("title") as? MetaItem
+        if (requested != null) {
+            type = requested.type
+            intent.removeExtra("title")
+        }
         loadCatalog(refreshCategories = true)
+        if (requested != null) onItem(requested)
     }
 
     private fun chips() {
@@ -290,6 +314,11 @@ class XtreamActivity : BaseActivity() {
             val eps = withContext(Dispatchers.IO) { xt.episodes(m.id.removePrefix("xts:")) }
             progress.visibility = View.GONE
             if (eps.isEmpty()) { toast("Esta série não tem episódios."); return@launch }
+            val resume = eps.firstOrNull { it.id == m.videoId }
+            if (resume != null) {
+                playEpisode(m, eps, resume)
+                return@launch
+            }
             val seasons = eps.map { it.season }.distinct()
             if (seasons.size == 1) pickEpisode(m, eps, seasons[0])
             else choiceDialog(m.name, seasons.map { "Temporada $it  ·  ${eps.count { e -> e.season == it }} episódios" }) { pickEpisode(m, eps, seasons[it]) }
@@ -299,16 +328,23 @@ class XtreamActivity : BaseActivity() {
     private fun pickEpisode(m: MetaItem, all: List<Episode>, season: Int) {
         val list = all.filter { it.season == season }
         choiceDialog("${m.name} · T$season", list.map { e -> (if (Prefs.isWatched(e.id)) "✓ " else "") + "E${e.episode}  ${e.name}" }) { i ->
-            val ep = list[i]
-            val s = xt.streamFor(ep.id) ?: return@choiceDialog
-            progress.visibility = View.VISIBLE
-            lifecycleScope.launch {
-                val found = withContext(Dispatchers.IO) { try { kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "series", ep.season, ep.episode) } } catch (e: Exception) { null } }
-                progress.visibility = View.GONE
-                Session.vod(m, ep.id, listOf(s), 0, found?.subs ?: emptyList(), all, Prefs.resumeFor(ep.id, ""))
-                Session.directStream = { id -> xt.streamFor(id) }
-                PlayerActivity.start(this@XtreamActivity)
+            playEpisode(m, all, list[i])
+        }
+    }
+
+    private fun playEpisode(m: MetaItem, all: List<Episode>, ep: Episode) {
+        val s = xt.streamFor(ep.id) ?: return
+        progress.visibility = View.VISIBLE
+        lifecycleScope.launch {
+            val found = withContext(Dispatchers.IO) {
+                try { kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "series", ep.season, ep.episode) } }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { null }
             }
+            progress.visibility = View.GONE
+            Session.vod(m, ep.id, listOf(s), 0, found?.subs ?: emptyList(), all, Prefs.resumeFor(ep.id, ""))
+            Session.directStream = { id -> xt.streamFor(id) }
+            PlayerActivity.start(this@XtreamActivity)
         }
     }
 }
