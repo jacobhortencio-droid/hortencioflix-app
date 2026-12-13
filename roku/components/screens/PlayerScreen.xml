@@ -13,6 +13,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/PlaybackFallback.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/LiveGuide.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/PlayerScreen.brs" />
     <children>
@@ -68,8 +69,14 @@
             <Rectangle width="1752" height="3" color="0xFFBD73FF" />
             <Label text="Em direto" translation="[32,28]" width="988" font="font:SmallBoldSystemFont" color="0xFFBD73FF" />
             <Label id="cgName" translation="[32,62]" width="988" font="font:LargeBoldSystemFont" color="0xFFF8EEFF" />
-            <Label id="cgNow" translation="[32,140]" width="988" height="84" wrap="true" maxLines="2"
-                font="font:SmallSystemFont" color="0xE5DDE0FF" />
+            <Label id="cgNow" translation="[32,132]" width="988" height="42"
+                font="font:SmallBoldSystemFont" color="0xF6EFE4FF" />
+            <Group id="cgTrack" translation="[32,179]" visible="false">
+                <Rectangle width="956" height="5" color="0x675766FF" />
+                <Rectangle id="cgProgress" height="5" color="0xFFBD73FF" />
+            </Group>
+            <Label id="cgFollowing" translation="[32,202]" width="988" height="38"
+                font="font:SmallestSystemFont" color="0xDCCFDBFF" />
             <Group id="cgNeighbours">
                 <Rectangle translation="[1052,24]" width="668" height="94" color="0x25232DF4" />
                 <Label text="▲  Canal anterior" translation="[1076,32]" width="620" font="font:SmallestSystemFont" color="0xFFBD73FF" />
@@ -79,6 +86,9 @@
                 <Label id="cgNext" translation="[1076,175]" width="620" font="font:SmallSystemFont" color="0xFFF8EEFF" />
             </Group>
         </Group>
+        <Animation id="cgReveal" duration="0.18" easeFunction="outQuad">
+            <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="chGuide.opacity" />
+        </Animation>
         <Timer id="cgTimer" duration="5" repeat="false" />
 
         <Timer id="osdTimer" duration="5" repeat="false" />

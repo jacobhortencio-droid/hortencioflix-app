@@ -9,6 +9,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/GuideSelection.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/ProgrammeArchive.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/LiveGuide.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/IptvScreen.brs" />
     <children>
         <Label id="header" text="TV ao vivo" translation="[80,48]" width="1200" font="font:LargeBoldSystemFont" color="0xE50914FF" />

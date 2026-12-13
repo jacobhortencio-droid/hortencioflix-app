@@ -1,0 +1,28 @@
+sub Main()
+    programmes = [
+        { s: 20, e: 40, t: "Já terminou" }
+        { s: 50, e: 100, t: "Agora" }
+        { s: 120, e: 140, t: "A seguir" }
+        { s: 140, e: 180, t: "Mais tarde" }
+        { s: 180, e: 230, t: "Fora da janela" }
+    ]
+    kept = liveGuideSlice(programmes, 75)
+    guideExpect(kept.Count() = 3 and kept[0].t = "Agora", "bounded snapshot")
+    live = liveGuideAt(kept, 75)
+    guideExpect(live.current.t = "Agora" and live.following.t = "A seguir", "now and next")
+    guideExpect(Abs(live.progress - 0.5) < 0.001, "fraction at midpoint")
+    gap = liveGuideAt(kept, 100)
+    guideExpect(gap.current = invalid and gap.following.t = "A seguir", "stop is exclusive and gap is kept")
+    transition = liveGuideAt(kept, 140)
+    guideExpect(transition.current.t = "Mais tarde" and transition.following = invalid and transition.progress = 0, "switch at schedule boundary")
+    guideExpect(liveGuideAt(kept, 180).current = invalid, "expired schedules do not linger")
+    guideExpect(liveGuideAt(invalid, 75).following = invalid, "missing schedule")
+    print "PASS_LIVE_GUIDE"
+end sub
+
+sub guideExpect(condition as boolean, label as string)
+    if not condition
+        print "FAIL_LIVE_GUIDE " + label
+        stop
+    end if
+end sub

@@ -36,6 +36,10 @@ sub init_x()
     m.cgPrev = m.top.findNode("cgPrev")
     m.cgName = m.top.findNode("cgName")
     m.cgNow = m.top.findNode("cgNow")
+    m.cgFollowing = m.top.findNode("cgFollowing")
+    m.cgTrack = m.top.findNode("cgTrack")
+    m.cgProgress = m.top.findNode("cgProgress")
+    m.cgReveal = m.top.findNode("cgReveal")
     m.cgNext = m.top.findNode("cgNext")
     m.cgTimer = m.top.findNode("cgTimer")
     m.cgTimer.observeField("fire", "hideChGuide")
@@ -1647,7 +1651,9 @@ sub zap(delta as integer)
     md.alts = []
     md.altIndex = 0
     md.headers = []
-    md.epgNow = strOr(ch.e)
+    md.epgNow = ""
+    programme = liveGuideAt(ch.guide, nowEpoch()).current
+    if programme <> invalid then md.epgNow = cleanText(programme.t)
     m.top.media = md
     showChGuide()
 end sub
@@ -1667,28 +1673,40 @@ sub showChGuide()
     n = chs.Count()
     i = Int(numOr(m.md.chIndex, 0))
     if i < 0 or i >= n then return
+    now = nowEpoch()
     m.cgNeighbours.visible = n > 1
     if n > 1
         p = (i - 1 + n) mod n
         q = (i + 1) mod n
-        m.cgPrev.text = (p + 1).ToStr() + ".  " + cleanText(strOr(chs[p].name)) + epgShort(chs[p])
-        m.cgNext.text = (q + 1).ToStr() + ".  " + cleanText(strOr(chs[q].name)) + epgShort(chs[q])
+        m.cgPrev.text = (p + 1).ToStr() + ".  " + cleanText(strOr(chs[p].name)) + epgShort(chs[p], now)
+        m.cgNext.text = (q + 1).ToStr() + ".  " + cleanText(strOr(chs[q].name)) + epgShort(chs[q], now)
     end if
     m.cgName.text = (i + 1).ToStr() + ".  " + cleanText(strOr(chs[i].name))
-    nowT = strOr(chs[i].e)
-    if nowT = "" then nowT = "Sem guia de programação para este canal"
-    m.cgNow.text = nowT
+    guide = liveGuideAt(chs[i].guide, now)
+    m.cgNow.text = "Sem programação confirmada neste momento"
+    m.cgFollowing.text = ""
+    m.cgTrack.visible = guide.current <> invalid
+    if guide.current <> invalid
+        m.cgNow.text = cleanText(guide.current.t)
+        m.cgProgress.width = Int(956 * guide.progress)
+    end if
+    if guide.following <> invalid
+        begins = CreateObject("roDateTime")
+        begins.FromSeconds(guide.following.s)
+        begins.ToLocalTime()
+        time = Right("0" + begins.GetHours().ToStr(), 2) + ":" + Right("0" + begins.GetMinutes().ToStr(), 2)
+        m.cgFollowing.text = time + "   ·   A seguir: " + cleanText(guide.following.t)
+    end if
+    if not m.chGuide.visible and cfgRead("reduceMotion", "0") <> "1" then m.cgReveal.control = "start"
     m.chGuide.visible = true
     m.cgTimer.control = "stop"
     m.cgTimer.control = "start"
 end sub
 
-function epgShort(ch as object) as string
-    e = strOr(ch.e)
-    if e = "" then return ""
-    p = Instr(1, e, "   ·   ")
-    if p > 0 then e = Left(e, p - 1)
-    return "   —   " + e
+function epgShort(ch as object, now as longinteger) as string
+    programme = liveGuideAt(ch.guide, now).current
+    if programme = invalid then return ""
+    return "   —   " + cleanText(programme.t)
 end function
 
 sub hideChGuide()

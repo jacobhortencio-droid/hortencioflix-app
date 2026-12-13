@@ -723,24 +723,32 @@ sub playChannelAt(idx as integer)
         m.top.playRequest = { url: ch.url, title: ch.name, format: guessStreamFormat(ch.url, ""), headers: [], kind: "vod", subtitles: [], autoSubFind: true, subQuery: ch.name, metaId: "", videoId: "" }
         return
     end if
-    chans = []
-    for each x in m.view
-        ' «agora / a seguir» de cada canal, para o mini-guia do leitor
-        e = ""
-        if chans.Count() < 400 then e = nowText(x)
-        chans.Push({ name: x.name, url: x.url, e: e })
-    end for
     m.top.playRequest = {
         url: ch.url,
         title: ch.name,
         format: guessStreamFormat(ch.url, ""),
         headers: [],
         kind: "live",
-        channels: chans,
+        channels: playerChannels(m.view, idx),
         chIndex: idx,
         epgNow: nowText(ch)
     }
 end sub
+
+function playerChannels(channels as object, selected as integer) as object
+    out = []
+    now = nowEpoch()
+    for each ch in channels
+        i = out.Count()
+        item = { name: ch.name, url: ch.url }
+        if i < 400 or Abs(i - selected) < 12
+            guide = liveGuideSlice(programmesFor(ch), now)
+            if guide.Count() > 0 then item.guide = guide
+        end if
+        out.Push(item)
+    end for
+    return out
+end function
 sub onChannelSelected()
     try
         onChannelSelected_x()
@@ -1007,14 +1015,8 @@ sub gotoNumber(n as integer)
                         showMessage("Canal n.º " + n.ToStr(), "Este canal está protegido pelo PIN parental.")
                         return
                     end if
-                    chans = []
-                    for each x in g.channels
-                        e = ""
-                        if chans.Count() < 400 then e = nowText(x)
-                        chans.Push({ name: x.name, url: x.url, e: e })
-                    end for
                     addRecent(ch)
-                    m.top.playRequest = { url: ch.url, title: ch.name, format: guessStreamFormat(ch.url, ""), headers: [], kind: "live", channels: chans, chIndex: i, epgNow: nowText(ch) }
+                    m.top.playRequest = { url: ch.url, title: ch.name, format: guessStreamFormat(ch.url, ""), headers: [], kind: "live", channels: playerChannels(g.channels, i), chIndex: i, epgNow: nowText(ch) }
                     return
                 end if
             end for
