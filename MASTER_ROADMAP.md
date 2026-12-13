@@ -476,5 +476,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-06-03/05** · `63073bb` aplica o atraso às marcações SRT e WebVTT sem alterar o texto. Dois testes JVM passaram, incluindo horário curto WebVTT, localidade árabe, preservação de configurações e limite inferior. Falta a captura da faixa externa em reprodução no Android.
 
-- **HF-16-03/05/06/09/13 e HF-19-09/15** · Stable 1.9.146 publicada de `ce273da`. O candidato passou a migração 144 → 146 e o ciclo isolado 146 → 10146. O feed autenticado anuncia o código correto e preserva os ficheiros legados. Próximos códigos reservados: Beta 147 e Stable 148. O ensaio no feed público é acompanhado em [validação](docs/VALIDATION.md#stable-19146-publicada).
+- **HF-16-03/05/06/09/13 e HF-19-09/15** · Stable 1.9.146 publicada de `ce273da`. Passaram a migração 144 → 146, o ciclo isolado 146 → 10146 e a instalação 144 → 146 pela aplicação usando o feed público. Os dados dos dois perfis foram preservados. O feed mantém os ficheiros legados. Próximos códigos reservados: Beta 147 e Stable 148. [Evidências](docs/VALIDATION.md#stable-19146-publicada)
 - **HF-11-09/14** · `48edcb4` respeita redução de movimento na barra de navegação. A compilação Kotlin passou. Verificação visual, TalkBack e medição de desempenho continuam pendentes.
