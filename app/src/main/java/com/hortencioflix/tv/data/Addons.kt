@@ -319,7 +319,9 @@ object Addons {
         (0 until cats.length()).any { isTvType(cats.optJSONObject(it)?.optString("type") ?: "") }
     }
 
-    private suspend fun search(query: String): List<List<MetaItem>>? = coroutineScope {
+    data class SearchLookup(val items: List<MetaItem>, val incomplete: Boolean)
+
+    suspend fun searchMerged(query: String): SearchLookup = coroutineScope {
         val bases = list()
         ensureManifests(bases)
         val urls = ArrayList<String>()
@@ -339,8 +341,9 @@ object Addons {
                 val response = Http.getJson(url)
                 response?.optJSONArray("metas")?.let { metas(response) }
             }
-        }.awaitAll().filterNotNull()
-        if (responses.isEmpty() && (urls.isNotEmpty() || bases.any { manifests[it] == null })) null else responses
+        }.awaitAll()
+        val incomplete = responses.any { it == null } || bases.any { manifests[it] == null }
+        SearchLookup(mergeSearchRows(responses.filterNotNull()), incomplete)
     }
 
     suspend fun meta(type: String, id: String): JSONObject? = coroutineScope {
@@ -750,8 +753,7 @@ object Addons {
     }
 
     /** Pesquisa com resultados juntos (sem repetidos), filmes e séries. */
-    suspend fun searchMerged(query: String): List<MetaItem>? {
-        val rows = search(query) ?: return null
+    private fun mergeSearchRows(rows: List<List<MetaItem>>): List<MetaItem> {
         val seen = HashSet<String>()
         val movies = ArrayList<MetaItem>()
         val series = ArrayList<MetaItem>()

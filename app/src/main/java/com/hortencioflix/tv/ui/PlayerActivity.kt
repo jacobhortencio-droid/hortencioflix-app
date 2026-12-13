@@ -143,6 +143,8 @@ class PlayerActivity : BaseActivity() {
     private var origSubs: List<com.hortencioflix.tv.data.SubtitleItem> = emptyList()
     private var subtitleReload: Job? = null
     private var shiftedSubtitleDir: File? = null
+    private var pendingResolution: Job? = null
+    private var matchingSubtitles: Job? = null
     private lateinit var nextCard: View
 
     private val hideOsd = Runnable { osd.visibility = View.GONE }
@@ -402,6 +404,9 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun startPlayback() {
+        pendingResolution?.cancel()
+        matchingSubtitles?.cancel()
+        racing?.cancel()
         subtitleReload?.cancel()
         playbackStartup.cancel()
         playbackRetry.reset()
@@ -482,6 +487,7 @@ class PlayerActivity : BaseActivity() {
      * As que dão vídeo de espera, erro ou não respondem ficam marcadas e nunca chegam ao leitor.
      */
     private fun raceAndPlay(startMs: Long, excludeCurrent: Boolean, strictFirst: Boolean = false) {
+        matchingSubtitles?.cancel()
         val type = Session.meta?.type ?: "movie"
         val preferred = if (strictFirst) Session.streamIndex else null
         val order = candidates(excludeCurrent, preferred)
@@ -539,15 +545,18 @@ class PlayerActivity : BaseActivity() {
         val s = Session.streams.getOrNull(idx)
         val meta = Session.meta
         if (s == null || meta == null || Prefs.subLang == "off" || s.filename.length < 8) { playStream(idx, ms); return }
-        lifecycleScope.launch {
-            val vid = Session.videoId
+        val vid = Session.videoId
+        matchingSubtitles?.cancel()
+        matchingSubtitles = lifecycleScope.launch {
             val m = withTimeoutOrNull(1500) { withContext(Dispatchers.IO) { Addons.subtitlesForFile(meta.type, vid, s.filename) } }
-            if (!m.isNullOrEmpty() && Session.videoId == vid) {
+            if (isFinishing || isDestroyed || Session.videoId != vid || Session.streams.getOrNull(idx) != s) return@launch
+            if (!m.isNullOrEmpty()) {
                 Session.subtitles = (m + Session.subtitles).distinctBy { it.url }.take(10)
                 origSubs = Session.subtitles
                 PlayLog.add("💬 Legenda escolhida pelo nome do ficheiro (${m.first().label})")
             }
-            if (!isFinishing && !isDestroyed) playStream(idx, ms)
+            matchingSubtitles = null
+            playStream(idx, ms)
         }
     }
 
@@ -557,9 +566,11 @@ class PlayerActivity : BaseActivity() {
         val vid = Session.videoId
         topTitle.text = meta.name
         showLoading("A preparar o vídeo…")
-        lifecycleScope.launch {
+        pendingResolution = lifecycleScope.launch {
             val subsJob = async { try { withTimeoutOrNull(6000) { Addons.subtitles(meta.type, vid) } ?: emptyList() } catch (e: Exception) { emptyList() } }
             var list = try { Addons.streams(meta.type, vid) } catch (e: Exception) { emptyList() }
+            ensureActive()
+            if (!Session.pending || Session.videoId != vid) return@launch
             if (list.isEmpty()) {
                 // falha passageira (rede, add-on lento) ou filtros demasiado apertados: tenta de novo, sem cache nem limite de qualidade
                 showLoading("A procurar fontes de novo…")
@@ -567,7 +578,8 @@ class PlayerActivity : BaseActivity() {
                 list = try { Addons.streams(meta.type, vid, ignoreMax = true, fresh = true) } catch (e: Exception) { emptyList() }
             }
             val subs = Session.subtitles.ifEmpty { subsJob.await() }
-            if (isFinishing || isDestroyed) return@launch
+            ensureActive()
+            if (isFinishing || isDestroyed || !Session.pending || Session.videoId != vid) return@launch
             if (list.isEmpty()) {
                 hideLoading()
                 dialog().setTitle("Sem fontes")
@@ -579,6 +591,7 @@ class PlayerActivity : BaseActivity() {
             }
             Session.vod(meta, vid, list, 0, subs, Session.episodes, Session.startAt)
             Session.autoPick = true
+            pendingResolution = null
             // nenhuma marcada como pronta: a corrida testa-as na mesma (muitas vezes já estão no debrid)
             startPlayback()
         }
@@ -999,6 +1012,7 @@ class PlayerActivity : BaseActivity() {
         ).createMediaSource(item)
 
     private fun playStream(index: Int, startMs: Long) {
+        matchingSubtitles?.cancel()
         val p = player ?: return
         val s = Session.streams.getOrNull(index) ?: return
         if (index != streamIndex) playbackRetry.reset()

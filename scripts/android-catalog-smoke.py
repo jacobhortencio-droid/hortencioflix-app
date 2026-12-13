@@ -160,10 +160,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 }],
             })
         elif endpoint == "catalog/movie/demo.json" or endpoint.startswith("catalog/movie/demo/search="):
-            if endpoint.endswith("search=FalhaTeste.json"):
+            term = endpoint.partition("/search=")[2]
+            if term == "FalhaTeste.json" or (provider == "offline" and term in {"ParcialTeste.json", "IncertoTeste.json"}):
                 self.send_json({"error": "Pesquisa indisponível"}, 503)
                 return
-            if endpoint.endswith("search=NenhumTeste.json"):
+            if term in {"NenhumTeste.json", "IncertoTeste.json"}:
                 self.send_json({"metas": []})
                 return
             entries = [title]
@@ -466,9 +467,15 @@ class MobileEmulator:
         self.open_track_menu("Áudio")
         self.tap(self.await_node(None, "Inglês", prefix=True, evidence="audio-tracks"))
         deadline = time.monotonic() + 15
+        audio = None
         selected = None
         while time.monotonic() < deadline:
-            prefs = ET.fromstring(self.run_as_app(f"cat {PREFS_FILE}"))
+            try:
+                prefs = ET.fromstring(self.run_as_app(f"if [ -s {PREFS_FILE} ]; then cat {PREFS_FILE}; fi"))
+            except ET.ParseError:
+                # The app may be rewriting its preferences after selecting the track.
+                time.sleep(0.5)
+                continue
             audio = prefs.find("./string[@name='audioLang']")
             memory = prefs.find("./string[@name='trackMem']")
             selected = json.loads(memory.text).get("hf-test-playable", {}).get("a") if memory is not None and memory.text else None
@@ -598,6 +605,8 @@ def run_scenario(phone):
     phone.tap(phone.await_node("poster_fallback", TITLES["offline"]))
     phone.tap(phone.await_node("btn_play", "Procurar fontes"))
     phone.await_node("streams_title", "Não foi possível consultar todas as fontes", prefix=True, evidence="details-unreachable")
+    phone.tap(phone.await_node("sources_retry", "Repetir consulta", evidence="details-recovery"))
+    phone.await_node("streams_title", "Não foi possível consultar todas as fontes", prefix=True)
     phone.tap(phone.await_node("sources_close"))
     phone.await_node("btn_play", "Repetir consulta")
     phone.shell("input keyevent KEYCODE_BACK")
@@ -673,12 +682,12 @@ def check_search_states(phone):
         return
     phone.shell("wm user-rotation lock 1")
     try:
-        verify_search_states(phone)
+        verify_search_states(phone, require_landscape=True)
     finally:
         phone.shell("wm user-rotation lock 0")
 
 
-def verify_search_states(phone):
+def verify_search_states(phone, *, require_landscape=False):
     launcher = "LEANBACK_LAUNCHER" if phone.tv else "LAUNCHER"
     phone.shell(f"am force-stop {PACKAGE}")
     phone.shell(
@@ -704,7 +713,7 @@ def verify_search_states(phone):
     phone.tap(phone.await_node("f_series"))
     phone.await_node("search_empty_title", "Sem títulos neste filtro", evidence="search-filter")
     action = phone.await_node("search_empty_action", "Ver tudo", evidence="search-reset-action")
-    if not phone.tv:
+    if require_landscape:
         width, height = phone.screen_size()
         if width <= height:
             raise RuntimeError("The mobile search recovery action was not tested in landscape.")
@@ -720,6 +729,13 @@ def verify_search_states(phone):
     phone.tap(phone.await_node("clear"))
     submit("NenhumTeste")
     phone.await_node("search_empty_title", "Sem resultados para «NenhumTeste»", evidence="search-empty")
+    phone.tap(phone.await_node("clear"))
+    submit("ParcialTeste")
+    phone.await_node("status", "Algumas fontes não responderam.", contains=True, evidence="search-partial")
+    phone.await_node("poster_fallback", TITLES["playable"])
+    phone.tap(phone.await_node("clear"))
+    submit("IncertoTeste")
+    phone.await_node("search_empty_title", "Pesquisa indisponível", evidence="search-incomplete-empty")
     print("Android: search distinguishes a filter, a provider failure and an empty query result.", flush=True)
 
 
@@ -742,7 +758,7 @@ def main():
         return
     if args.search_only:
         with serve_fixture(None) as port, phone.temporary_addons(port):
-            check_search_states(phone)
+            verify_search_states(phone)
         return
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
