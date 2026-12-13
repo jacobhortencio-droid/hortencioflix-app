@@ -56,10 +56,15 @@ import com.hortencioflix.tv.data.shiftSubtitleCues
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -135,6 +140,8 @@ class PlayerActivity : BaseActivity() {
     private var recsFor = ""
     private var prefetched: Pair<List<com.hortencioflix.tv.data.StreamItem>, List<com.hortencioflix.tv.data.SubtitleItem>>? = null
     private var origSubs: List<com.hortencioflix.tv.data.SubtitleItem> = emptyList()
+    private var subtitleReload: Job? = null
+    private var shiftedSubtitleDir: File? = null
     private lateinit var nextCard: View
 
     private val hideOsd = Runnable { osd.visibility = View.GONE }
@@ -394,6 +401,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun startPlayback() {
+        subtitleReload?.cancel()
         playbackStartup.cancel()
         playbackRetry.reset()
         cancelNetworkRecovery()
@@ -721,27 +729,48 @@ class PlayerActivity : BaseActivity() {
         if (list.isEmpty()) { toast("Não há legendas externas para ajustar."); return }
         val sel = selectedSubLabel()
         val ordered = list.sortedBy { if (it.label == sel) 0 else 1 }
+        val videoId = Session.videoId
+        val stream = Session.streams.getOrNull(streamIndex)
+        subtitleReload?.cancel()
         showLoading("A ajustar legendas…")
-        lifecycleScope.launch {
-            val out = withContext(Dispatchers.IO) {
-                val dir = java.io.File(cacheDir, "subs"); dir.mkdirs()
-                ordered.take(8).mapIndexedNotNull { i, sub ->
-                    if (delay == 0L) return@mapIndexedNotNull sub
-                    val txt = Http.getString(sub.url) ?: return@mapIndexedNotNull null
-                    val ext = if (sub.url.contains(".vtt", true) || txt.startsWith("WEBVTT")) "vtt" else "srt"
-                    val f = java.io.File(dir, "s$i.$ext")
-                    f.writeText(shiftSubtitleCues(txt, delay))
-                    sub.copy(url = Uri.fromFile(f).toString() + (if (ext == "vtt") "#.vtt" else ""))
+        subtitleReload = lifecycleScope.launch {
+            val dir = if (delay == 0L) null else File(cacheDir, "subs-${UUID.randomUUID()}")
+            var cleanup = dir
+            try {
+                val out = withContext(Dispatchers.IO) {
+                    if (dir == null) return@withContext ordered
+                    if (!dir.mkdir()) throw IOException("Subtitle directory could not be created")
+                    ordered.take(8).mapIndexedNotNull { i, sub ->
+                        ensureActive()
+                        val text = Http.getString(sub.url) ?: return@mapIndexedNotNull null
+                        val webVtt = text.removePrefix("\uFEFF").startsWith("WEBVTT") || subtitlePathIsVtt(sub.url)
+                        val extension = if (webVtt) "vtt" else "srt"
+                        val file = File(dir, "s$i.$extension")
+                        file.writeText(shiftSubtitleCues(text, delay))
+                        sub.copy(url = Uri.fromFile(file).toString())
+                    }
                 }
+                if (Session.videoId != videoId || Session.streams.getOrNull(streamIndex) != stream) return@launch
+                if (out.isEmpty()) { hideLoading(); toast("Não foi possível descarregar as legendas."); return@launch }
+                subDelayMs = delay
+                if (delay == 0L) Prefs.remove("subDelay:$videoId") else Prefs.put("subDelay:$videoId", delay.toString())
+                Session.subtitles = out
+                cleanup = shiftedSubtitleDir
+                shiftedSubtitleDir = dir
+                playStream(streamIndex, player?.currentPosition ?: 0L)
+                toast(if (delay == 0L) "Legendas sem atraso" else "Atraso das legendas: ${delay / 1000f} s")
+            } catch (_: IOException) {
+                if (Session.videoId == videoId && Session.streams.getOrNull(streamIndex) == stream) {
+                    hideLoading()
+                    toast("Não foi possível descarregar as legendas.")
+                }
+            } finally {
+                cleanup?.let { withContext(Dispatchers.IO + NonCancellable) { it.deleteRecursively() } }
             }
-            if (out.isEmpty()) { hideLoading(); toast("Não foi possível descarregar as legendas."); return@launch }
-            subDelayMs = delay
-            if (delay == 0L) Prefs.remove("subDelay:" + Session.videoId) else Prefs.put("subDelay:" + Session.videoId, delay.toString())
-            Session.subtitles = out
-            playStream(streamIndex, player?.currentPosition ?: 0L)
-            toast(if (delay == 0L) "Legendas sem atraso" else "Atraso das legendas: ${delay / 1000f} s")
         }
     }
+
+    private fun subtitlePathIsVtt(url: String) = Uri.parse(url).path?.endsWith(".vtt", ignoreCase = true) == true
 
     private fun moreSubtitles() {
         if (Session.archivedProgramme) return
@@ -760,6 +789,7 @@ class PlayerActivity : BaseActivity() {
             if (all.isEmpty()) { toast("Não foram encontradas legendas."); return@launch }
             glassChoice("Legendas disponíveis (${all.size})", all.map { it.label }) { i ->
                 if (Session.videoId != videoId || Session.meta?.id != meta.id) return@glassChoice
+                subtitleReload?.cancel()
                 val chosen = all[i]
                 origSubs = listOf(chosen) + origSubs.filter { it.url != chosen.url }
                 subDelayMs = 0
@@ -985,7 +1015,7 @@ class PlayerActivity : BaseActivity() {
         if (Prefs.subLang != "off" || subtitlePreference != "off") {
             b.setSubtitleConfigurations(Session.subtitles.mapIndexed { i, sub ->
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(sub.url))
-                    .setMimeType(if (sub.url.contains(".vtt", true)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
+                    .setMimeType(if (subtitlePathIsVtt(sub.url)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
                     .setLanguage(iso2(sub.lang))
                     .setLabel(sub.label)
                     .setSelectionFlags(if (i == 0) C.SELECTION_FLAG_DEFAULT else 0)
@@ -2139,8 +2169,10 @@ class PlayerActivity : BaseActivity() {
         pipReceiver = null
         resetDisplayMode()
         handler.removeCallbacksAndMessages(null)
+        subtitleReload?.cancel()
         player?.release()
         player = null
+        shiftedSubtitleDir?.deleteRecursively()
         super.onDestroy()
     }
 }

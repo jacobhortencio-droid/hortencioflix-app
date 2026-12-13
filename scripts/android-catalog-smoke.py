@@ -96,6 +96,20 @@ class FixtureHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
+        if path in {"/captions.vtt", "/captions.srt"}:
+            if path.endswith(".vtt"):
+                payload = b"WEBVTT\n\n00:00.000 --> 01:30.000 align:center\nFixture portuguesa\n"
+                mime = "text/vtt"
+            else:
+                payload = b"1\n00:00:00,000 --> 00:01:30,000\nEnglish fixture\n"
+                mime = "application/x-subrip"
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(payload)
+            return
         if path in {"/live.m3u", "/guide.xml"}:
             self.send_guide_data(path)
             return
@@ -157,7 +171,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
         elif endpoint == f"meta/movie/{title_id}.json":
             self.send_json({"meta": title})
         elif endpoint == f"subtitles/movie/{title_id}.json":
-            self.send_json({"subtitles": []})
+            origin = f"http://{HOST}:{self.server.server_port}"
+            self.send_json({"subtitles": [
+                {"url": f"{origin}/captions.vtt?fixture=1", "lang": "por"},
+                {"url": f"{origin}/captions.srt?fixture=1", "lang": "eng"},
+            ] if provider == "playable" else []})
         elif endpoint == f"stream/movie/{title_id}.json" and provider == "playable":
             self.send_json({"streams": [{
                 "name": "Fixture H.264",
@@ -259,6 +277,8 @@ class MobileEmulator:
             "curatorOn": "0",
             "ptMeta": "0",
             "restoreSession": "0",
+            "subLang": "por",
+            "subColor": "1",
             "subLang": "off",
         })
 
@@ -377,6 +397,31 @@ class MobileEmulator:
             source = self.await_node("text1", "1.9.134")
         self.tap(source)
         self.await_node("message", "•  📺 Canais repetidos juntos", prefix=True, evidence="release-history")
+
+    def check_external_subtitles(self):
+        try:
+            control = self.await_node("btn_subs", timeout=3)
+        except RuntimeError:
+            width, height = self.screen_size()
+            self.shell(f"input tap {width // 3} {height // 2}")
+            control = self.await_node("btn_subs", timeout=6)
+        self.tap(control)
+        self.tap(self.await_node(None, "Atraso", contains=True, evidence="subtitle-tracks"))
+        self.tap(self.await_node(None, "-1,00 s", prefix=True))
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            prefs = self.run_as_app(f"cat {PREFS_FILE}")
+            if b'name="subDelay:hf-test-playable">-1000<' in prefs:
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("The requested external subtitle shift was not recorded.")
+        files = self.run_as_app('cat cache/subs-*/s*.vtt cache/subs-*/s*.srt')
+        for expected in (b"00:00:00.000 --> 00:01:29.000 align:center", b"00:00:00,000 --> 00:01:29,000"):
+            if expected not in files:
+                raise RuntimeError("The external subtitle cue did not shift in both formats.")
+        self.await_video_frame("subtitle-shifted-video")
+        print("Android mobile: applied a one-second offset to WebVTT and SRT during playback.", flush=True)
 
 
 def screenshot_rgb(png, width, height):
@@ -504,6 +549,7 @@ def run_scenario(phone):
     phone.await_video_frame()
     try:
         phone.capture_player_controls()
+        phone.check_external_subtitles()
     finally:
         phone.check_release_history()
 
