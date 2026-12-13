@@ -42,3 +42,9 @@ A janela horária e o nome do canal mantêm-se legíveis durante a navegação. 
 O Início mobile separa a identificação do perfil, a imagem e o texto. Em retrato, a composição é vertical; a partir de 680 dp, a imagem e o painel editorial ficam lado a lado. O monograma ocupa a imagem quando falta uma capa. Fundo vinho, texto marfim e controlos âmbar mantêm legibilidade fora da imagem. Os botões anterior e seguinte têm alvos de 48 dp e conservam o foco. Depois de uma seleção manual, a rotação automática fica suspensa. A mudança de orientação conserva o título selecionado.
 
 Nos Detalhes mobile, um painel opaco sustenta o título e a ação principal. A sinopse abre no próprio ecrã. A abertura e a apresentação das fontes com movimento dependem das preferências Android. Na Android TV, a navegação usa ícones junto das legendas e um contorno de foco âmbar. A biblioteca distingue filtros sem resultados, carregamento e biblioteca vazia.
+
+## Pesquisa Android e Roku
+
+O painel de pesquisa Android usa fundo vinho, texto marfim e ações âmbar. Em mobile, o painel e os filtros ficam acima dos resultados. Em Android TV, o comando percorre uma coluna lateral com campo e filtros, deixando a grelha visível ao lado. A contagem fica acima da grelha e o painel de recuperação apresenta uma ação para limpar, repor o filtro ou repetir. O movimento dos resultados segue as preferências Android.
+
+Na Roku, o painel de resultados mostra a contagem junto ao título. A seta esquerda recua entre os cartazes e regressa ao teclado na primeira posição. Os recentes também dão acesso direto aos resultados pela seta direita.

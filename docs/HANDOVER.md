@@ -165,3 +165,5 @@ A Biblioteca Android manteve o filtro após reiniciar e permitiu repô-lo no emu
 Os QR Stremio e Trakt são gerados localmente desde `360e712`. A compilação debug e o teste JVM de leitura passaram. Verificar o fluxo completo com contas de teste autorizadas e a leitura por câmara.
 
 O proprietário confirmou a atualização para a Stable 1.9.146 pela aplicação num aparelho físico. Manter o GitHub como distribuição Stable normal, com os gates assinados e as regressões existentes.
+
+A Pesquisa Android em `6690f52` tem composições mobile e TV e distingue falha do fornecedor, filtro vazio e resultados vazios. A revisão da Roku altera o foco na fila. `8b5f3d5` isola os ficheiros de legendas ajustadas e acrescenta o ensaio SRT/WebVTT. [CI do lote](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49087413659)

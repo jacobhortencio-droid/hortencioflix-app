@@ -55,3 +55,5 @@ O workflow permite gerar um candidato sem publicar na branch de recuperação. U
 O catálogo distingue os metadados da disponibilidade da fonte. Home e pesquisa encaminham para os detalhes. O ecrã de detalhes pode indicar uma consulta em curso, uma fonte elegível ou um resultado inconclusivo ou vazio. Os leitores mantêm a ordem dos candidatos e recuperam também fontes que ficaram antes do índice atual.
 
 Os filtros e a ordem da biblioteca Android são preferências locais por perfil. A biblioteca continua a usar o catálogo da conta configurada e o progresso do perfil ativo.
+
+A pesquisa Android usa os catálogos configurados que declaram suporte a pesquisa. Uma edição cancela a consulta anterior e limpa os seus resultados da interface. O identificador do vídeo e a fonte ativa delimitam cada ajuste de legendas. Os ficheiros ajustados ficam numa pasta temporária por operação, substituída após preparar as novas faixas.

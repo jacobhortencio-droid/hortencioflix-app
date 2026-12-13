@@ -8,6 +8,11 @@
 
 ## Em desenvolvimento — Biblioteca, reprodução e guia Roku
 
+- Pesquisa Android. Painel por plataforma e ações específicas para filtro vazio, falha de fornecedor e ausência de resultados.
+- Pesquisa Roku. A contagem acompanha os resultados e o comando navega para trás na fila antes de voltar ao teclado.
+- Legendas Android. O ajuste de tempo fica na reprodução a que pertence e não substitui as faixas de outro título.
+
+
 - Biblioteca Android. Filtros e ordenação são lembrados por perfil. O ecrã indica quando falta ligação, quando o filtro está vazio e como voltar a tentar.
 - Android. O guia permite ver programas terminados se a lista M3U indicar o endereço e a retenção da gravação.
 - Android. O ajuste de tempo das legendas SRT e WebVTT preserva o diálogo e funciona independentemente do idioma do dispositivo. As ações Voltar em catálogos e listas são anunciadas pelo leitor de ecrã.
