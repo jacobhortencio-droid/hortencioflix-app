@@ -24,13 +24,13 @@ sub build_x()
         bar.translation = [0, y]
         bar.width = 320
         bar.height = 26
-        bar.color = "0x2A2D36FF"
+        bar.color = "0x26394CFF"
         for i = 0 to m.top.columns - 1
             rc = m.sk.createChild("Rectangle")
             rc.translation = [i * (w + 20), y + 44]
             rc.width = w
             rc.height = h
-            rc.color = "0x23262FFF"
+            rc.color = "0x1D2A3AFF"
         end for
     end for
 end sub

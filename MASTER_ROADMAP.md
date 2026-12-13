@@ -536,3 +536,8 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-02-03/04/07/08/19/22, HF-05-10 e HF-19-01** · O commit `175cef67` passou Platform CI integral (Android JVM/lint/build e emuladores mobile/TV, Roku estático/fixtures) e sideload. [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394474) · [Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394539). A reprodução HLS/MP4 em equipamento físico ainda não está demonstrada.
 - **HF-03-09/10/11/12, HF-11-04/08, HF-12-06, HF-19-01** · Normalização do guia curto Xtream (datas estritas, títulos base64/texto, ordenação, deduplicação, limites), cache/fila/timeout Android, atualização do OSD e indicação atual/seguinte na Roku com lacunas e sobreposições. Testes de regressão Android e Roku incluídos no CI. Estados PARCIAL mantidos até CI deste lote, fornecedor autorizado, XMLTV completo, arquivo e firmware real; o limite do corpo Roku é pós-transferência.
+
+
+### Redesign Cinema (Roku) — 13/12/2026
+
+HF-10-05/06/09, HF-11-01/03/08/09/14, HF-12-01/02/04/05: palco imersivo, menu de seis ações, tipografia/áreas editoriais, cartazes e foco/movimento, superfícies de detalhes/biblioteca/painel. Fonte: Design Blueprint e imagens do proprietário. Estados mantidos PARCIAL até capturas reais e ensaio físico. Sem alteração das permissões, versões, distribuição ou fonte de reprodução.

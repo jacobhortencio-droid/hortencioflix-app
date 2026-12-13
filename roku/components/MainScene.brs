@@ -1,7 +1,7 @@
 ' Cena principal: navegação, sincronização com o Stremio e envio de progresso
 
 sub init_x()
-    m.top.backgroundColor = "0x0F1014FF"
+    m.top.backgroundColor = "0x0B1019FF"
     m.top.backgroundURI = ""
     if glassMode() then m.top.backgroundURI = "pkg:/images/glass_bg_fhd.jpg"
     g = m.global

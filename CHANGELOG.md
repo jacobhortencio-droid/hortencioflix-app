@@ -131,3 +131,8 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Home Android TV com destaque panorâmico, ação direta para os detalhes e contorno visível quando recebe foco.
 - O menu do leitor em direto alterna entre o canal atual e o último sintonizado nesta sessão. Android cancela consultas antigas ao avançar rapidamente.
 - A atualização Android retoma transferências interrompidas se a origem aceitar o intervalo. O APK completo mantém a verificação de integridade, versão e assinante.
+
+
+### Desenvolvimento — Cinema Roku
+- Home: palco panorâmico contínuo, navegação com largura explícita, metadados e sinopse ampliados, cartazes maiores e estado vazio sem destaque antigo. A ação corresponde ao título apresentado, não a outro título focado durante debounce.
+- Cartazes: foco âmbar, redução de movimento, limpeza de itens reciclados e progresso recalculado. Detalhes, biblioteca, menu e skeleton partilham a paleta Cinema. Validação de firmware e capturas pendente.

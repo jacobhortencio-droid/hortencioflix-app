@@ -10,7 +10,9 @@ sub init_x()
     m.bar = m.top.findNode("bar")
     m.fade = m.top.findNode("fade")
     m.poster.observeField("loadStatus", "onLoad")
-    accent = "0xE50914FF"
+    m.reduceMotion = cfgRead("reduceMotion", "0") = "1"
+    m.progress = 0.0
+    accent = "0xFFC16BFF"
     if m.global.hasField("accent") and m.global.accent <> invalid and m.global.accent <> "" then accent = m.global.accent
     m.bar.color = accent
     layout()
@@ -44,6 +46,7 @@ sub layout_x()
     m.barBg.width = w - 8
     m.g.scaleRotateCenter = [w / 2, h / 2]
     m.barWidth = w - 8
+    m.bar.width = Int(m.barWidth * m.progress)
 end sub
 sub layout()
     try
@@ -55,7 +58,17 @@ end sub
 
 sub onContent_x()
     c = m.top.itemContent
-    if c = invalid then return
+    m.reduceMotion = cfgRead("reduceMotion", "0") = "1"
+    m.fade.control = "stop"
+    if c = invalid
+        m.poster.opacity = 0
+        m.poster.uri = ""
+        m.label.text = ""
+        m.progress = 0.0
+        m.barBg.visible = false
+        m.bar.width = 0
+        return
+    end if
     m.label.text = c.title
     if m.poster.uri = c.HDPosterUrl and m.poster.loadStatus = "ready"
         m.poster.opacity = 1
@@ -65,13 +78,15 @@ sub onContent_x()
     end if
     p = 0.0
     if c.hasField("progress") then p = c.progress
+    m.progress = 0.0
     if p > 0.01
         if p > 1 then p = 1
+        m.progress = p
         m.barBg.visible = true
-        m.bar.width = Int(m.barWidth * p)
     else
         m.barBg.visible = false
     end if
+    m.bar.width = Int(m.barWidth * m.progress)
 end sub
 sub onContent()
     try
@@ -82,8 +97,12 @@ sub onContent()
 end sub
 
 sub onLoad_x()
-    if m.poster.loadStatus = "ready"
-        m.fade.control = "start"
+    if m.poster.uri <> "" and m.poster.loadStatus = "ready"
+        if m.reduceMotion
+            m.poster.opacity = 1
+        else
+            m.fade.control = "start"
+        end if
     end if
 end sub
 sub onLoad()
@@ -97,9 +116,15 @@ end sub
 sub onFocus_x()
     f = m.top.focusPercent
     if not m.top.rowListHasFocus and not m.top.gridHasFocus then f = 0
-    s = 1.0 + 0.04 * f
+    s = 1.0
+    if not m.reduceMotion then s = 1.0 + 0.025 * f
     m.g.scale = [s, s]
-    m.focusStroke.opacity = f
+    if m.reduceMotion
+        m.focusStroke.opacity = 0
+        if f >= 0.5 then m.focusStroke.opacity = 1
+    else
+        m.focusStroke.opacity = f
+    end if
 end sub
 sub onFocus()
     try

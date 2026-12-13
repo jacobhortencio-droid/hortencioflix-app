@@ -13,11 +13,11 @@
     <script type="text/brightscript" uri="pkg:/components/widgets/MenuPanel.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x00000088" />
-        <Rectangle translation="[1180,0]" width="740" height="1080" color="0x16181EF4" />
+        <Rectangle translation="[1180,0]" width="740" height="1080" color="0x131D2BF4" />
         <Rectangle id="bar" translation="[1180,0]" width="6" height="1080" color="0xE50914FF" />
         <Label id="title" translation="[1230,70]" width="640" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" wrap="true" maxLines="2" />
         <LabelList id="list" translation="[1220,170]" itemSize="[660,62]" numRows="13"
-            vertFocusAnimationStyle="floatingFocus" color="0xE6E7EAFF" focusedColor="0x0F1014FF"
+            vertFocusAnimationStyle="floatingFocus" color="0xE6E7EAFF" focusedColor="0x0B1019FF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
     </children>
 </component>

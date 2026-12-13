@@ -7,6 +7,8 @@ sub init_x()
     m.account = m.top.findNode("account")
     m.skeleton = m.top.findNode("skeleton")
     m.heroBg = m.top.findNode("heroBg")
+    m.heroKicker = m.top.findNode("heroKicker")
+    m.heroItem = invalid
     m.heroLogo = m.top.findNode("heroLogo")
     m.heroLogoOrigin = m.heroLogo.translation
     m.heroLogoSize = [m.heroLogo.width, m.heroLogo.height]
@@ -216,6 +218,10 @@ sub render_x()
     updateAccount()
     m.skeleton.visible = false
     m.skeleton.active = false
+    m.heroItem = invalid
+    m.heroAction.visible = false
+    m.heroKey = ""
+    m.heroTimer.control = "stop"
     if rows.Count() > 0
         m.status.visible = false
         m.rows.content = buildRowContent(rows)
@@ -227,7 +233,7 @@ sub render_x()
         m.status.visible = true
         m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou os add-ons em Definições."
         m.rows.content = invalid
-        m.heroAction.visible = false
+        clearHero()
         m.focusTarget = m.menu
         if m.top.isInFocusChain() then m.menu.setFocus(true)
     end if
@@ -254,15 +260,41 @@ sub onRowFocused()
     end try
 end sub
 
+sub clearHero()
+    m.heroItem = invalid
+    m.heroKey = ""
+    m.heroFade.control = "stop"
+    m.heroBg.opacity = 0
+    m.heroBg.uri = ""
+    m.heroLogo.visible = false
+    m.heroLogo.uri = ""
+    m.heroTitle.visible = true
+    m.heroTitle.text = "O teu cinema"
+    m.heroKicker.text = "HORTÊNCIOFLIX"
+    m.heroInfo.text = ""
+    m.heroDesc.text = ""
+    m.heroAction.visible = false
+end sub
+
 sub updateHero_x()
     ' com outro ecrã por cima (Explorar, Pesquisa…) o destaque não precisa de mudar
     if not m.top.visible then return
     c = focusedContent(m.rows)
-    if c = invalid then return
+    if c = invalid
+        clearHero()
+        return
+    end if
     id = strOr(c.metaId)
-    m.heroAction.visible = id <> ""
-    if id = m.heroKey then return
-    m.heroKey = id
+    if id = ""
+        clearHero()
+        return
+    end if
+    m.heroItem = itemFromRowFocus(m.rows)
+    m.heroAction.visible = m.heroItem <> invalid
+    key = strOr(c.metaType) + ":" + id + ":" + strOr(c.videoId)
+    if key = m.heroKey then return
+    m.heroKey = key
+    m.heroKicker.text = "EM DESTAQUE"
     bg = strOr(c.bg)
     if bg = "" then bg = metahubBg(id)
     if bg = "" then bg = c.HDPosterUrl
@@ -305,6 +337,7 @@ sub updateHero_x()
         end if
     end if
     if bg <> m.heroBg.uri
+        m.heroFade.control = "stop"
         m.heroBg.opacity = 0
         m.heroBg.uri = bg
     end if
@@ -318,7 +351,7 @@ sub updateHero()
 end sub
 
 sub onHeroBgLoaded_x()
-    if m.heroBg.loadStatus <> "ready" then return
+    if m.heroItem = invalid or m.heroBg.uri = "" or m.heroBg.loadStatus <> "ready" then return
     if cfgRead("reduceMotion", "0") = "1"
         m.heroBg.opacity = 1
     else
@@ -393,8 +426,7 @@ sub onRowSelected_x()
 end sub
 
 sub onHeroAction()
-    item = itemFromRowFocus(m.rows)
-    if item <> invalid then m.top.itemSelected = item
+    if m.heroItem <> invalid and m.heroAction.visible then m.top.itemSelected = m.heroItem
 end sub
 sub onRowSelected()
     try

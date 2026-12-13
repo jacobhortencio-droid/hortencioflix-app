@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Prioridade atual — Redesign Cinema (13/12/2026)
+
+Aplicar as referências fornecidas pelo proprietário (Design Blueprint, Neon e Experiência Cinematográfica). Primeiro lote Roku: Home, navegação, poster, detalhes e biblioteca; verificar o CI, 720p/1080p/4K, menu e foco real. Android mobile/TV a seguir no mesmo esforço. Não publicar até validação. O fluxo do leitor, credenciais e sincronização não foi alterado.
+
 ## Lote de guia TV ao vivo — 13/12/2026 (em validação)
 
 `175cef67` passou [Platform CI integral](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394474) e [sideload Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394539). O lote seguinte normaliza o guia curto Xtream, limita fila/cache/respostas Android, atualiza o OSD e corrige o atual/seguinte da Roku. Confirmar novos testes, emulador e fornecedor autorizado. Não publicar nem alterar certificado.

@@ -12,14 +12,15 @@
         <field id="gridHasFocus" type="boolean" onChange="onFocus" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/PosterItem.brs" />
     <children>
         <Group id="g">
             <Group id="focusStroke" opacity="0">
-                <Rectangle id="border" width="194" height="284" color="0xFFC55AFF" />
-                <Rectangle id="borderInset" width="184" height="274" color="0x0F1014FF" />
+                <Rectangle id="border" width="194" height="284" color="0xFFC16BFF" />
+                <Rectangle id="borderInset" width="184" height="274" color="0x0B1019FF" />
             </Group>
-            <Rectangle id="ph" width="180" height="270" color="0x23262FFF" />
+            <Rectangle id="ph" width="180" height="270" color="0x1D2A3AFF" />
             <Label id="label" translation="[10,10]" width="160" height="250" wrap="true"
                 horizAlign="center" vertAlign="center" font="font:SmallestSystemFont" color="0xC8CAD0FF" />
             <Poster id="poster" width="180" height="270" loadDisplayMode="scaleToFill" opacity="0" />
@@ -27,7 +28,7 @@
                 <Rectangle id="bar" width="0" height="10" />
             </Rectangle>
         </Group>
-        <Animation id="fade" duration="0.35" easeFunction="outQuad">
+        <Animation id="fade" duration="0.18" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="poster.opacity" />
         </Animation>
     </children>
