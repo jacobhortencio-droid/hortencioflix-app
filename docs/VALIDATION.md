@@ -1,5 +1,15 @@
 # Validação da recuperação em 12/12/2026
 
+## Compatibilidade Android–Roku e restauro
+
+A comparação da tag `v1.9.150` (`47d7d36`) com o HEAD inicial `3593931` confirmou que os quatro commits de normalização estavam presentes apenas na continuidade. O ZIP Roku público 0.22.6 usa `/sync.json` e `/sync` na porta 8889, com resposta JSON v1. O ensaio Android usa esse formato, respostas ECP de referência e um instalador Digest simulado. [CI Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49132741745)
+
+O Android agora distingue o registo Roku das preferências Android. A cópia Android v2 inclui perfis secundários. O formato Android v1 continua legível. As definições ausentes na cópia são conservadas. Os testes incluem uma cópia cifrada com reposição de histórico e progresso, um perfil local mantido fora da cópia e respostas de rede controladas. Falta verificar o seletor de ficheiros com uma cópia afetada do proprietário.
+
+O HTML real de `ServerTask.brs` foi renderizado em Chromium a 390 × 844. A página final apresenta etiquetas persistentes, ligação direta ao restauro, seleção do JSON e validação do código antes da submissão. O ensaio usou uma cópia de teste no navegador e as verificações de rotas correram no interpretador BrightScript. A gravação no registo, a cena na televisão e a ligação ao dispositivo aguardam hardware. [Antes](evidence/roku-web/before.webp) · [Depois](evidence/roku-web/after.webp) · [Restauro](evidence/roku-web/restore-after.webp)
+
+HF-03-12 e HF-12-06. O painel de TV ao vivo de `821e7ce` usa o horário do programa para mostrar o título, o progresso e a emissão seguinte. O interpretador confirmou a transição, a lacuna entre programas e a expiração do guia. A validação BrighterScript passou. O leitor e a animação por comando aguardam Roku físico.
+
 ## Detalhes e gravações Roku 0.22.7
 
 | IDs | Código e verificação | Resultado |

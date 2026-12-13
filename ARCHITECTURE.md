@@ -13,6 +13,8 @@
   continua separado.
 
 ## Atual (observação histórica a reconfirmar)
+O Android distingue descoberta SSDP, controlo ECP na porta 8060, sincronização Hortêncioflix na 8889 e instalador de programador na 80. A página Web da Roku na porta 8888 usa um código temporário mostrado na televisão. A cópia Android v2 inclui ficheiros de preferências de perfis secundários. As cópias Android e Roku têm formatos próprios.
+
 Android Kotlin/XML/Views/Leanback, Media3/OkHttp, WorkManager; Roku SceneGraph/BrightScript, Tasks de rede e nó Video; Curador Cloudflare Worker JavaScript, Cache API e KV SYNC. Clientes mantêm estado e integrações locais; Worker agrega fontes e sincronização. Não pressupor que toda a IPTV passa pelo Worker. Android usa sincronização LAN Roku porta 8889 e cloud; ECP é outra interface e não deve ser confundida. PlayerActivity e PlayerScreen concentram responsabilidades; contêm seleção, race, timeout, failover, legendas e prefetch já parcialmente implementados.
 
 ## Alvo incremental

@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Configuração e cópias Roku
+
+O ecrã de configuração gera um código de sessão de seis dígitos. A página exige o código por POST e bloqueia novas tentativas durante um minuto após cinco respostas erradas. O transporte do firmware continua HTTP na rede local. A página dispensa serviços de QR e impede armazenamento em cache. O código permanente de sincronização fica excluído da exportação e do restauro de registo Roku. A cópia Roku pode conter credenciais das integrações e deve ser guardada localmente.
+
 ## Alterações verificadas na branch de trabalho
 
 - O preflight de sincronização inclui expressamente `Authorization`. O Android

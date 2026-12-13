@@ -37,6 +37,8 @@ A Biblioteca usa uma ficha editorial fixa, à esquerda, e filas de cartazes, à 
 
 A Biblioteca Android TV identifica o perfil no cabeçalho e usa filas Leanback com cartazes. A ficha lateral identifica o título em foco, o tempo restante e o progresso. O título entra em 180 ms quando as preferências permitem movimento. A ação «Voltar» tem foco de comando, e os títulos em curso respeitam a preferência de retoma do utilizador.
 
+A configuração Roku pelo telemóvel mostra o endereço local e o código em dois painéis na televisão. A página Web usa etiquetas fixas e dá acesso direto ao restauro. No leitor Roku, o miniguia apresenta o programa atual sobre a barra de progresso, a hora do próximo programa e os canais vizinhos. Sem horários válidos, a informação de canal permanece disponível.
+
 Os modelos anteriores do proprietário não estavam acessíveis. A documentação Roku devolveu 403 neste ambiente. O exemplo oficial SceneGraph serviu de referência para listas nativas e foco por comando. O layout e os recursos deste lote são do Hortêncioflix. Confirmar margens, navegação e animações em aparelho Roku antes de fechar HF-12-01/02/05. [Roku SceneGraph Master Sample](https://github.com/rokudev/scenegraph-master-sample)
 
 ## Guia de televisão

@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 13/12/2026** · A branch de continuidade é `security/hortencioflix-recovery`. Dos 278 IDs principais, 12 estão concluídos, 83 parciais, 179 a validar, 3 testados em servidor e 1 bloqueado. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta.
+**Atualização de 13/12/2026** · A branch de continuidade é `security/hortencioflix-recovery`. Dos 278 IDs principais, 12 estão concluídos, 87 parciais, 175 a validar, 3 testados em servidor e 1 bloqueado. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta.
 
 ## Execução
 
@@ -221,7 +221,7 @@ Prioridade base: **P2**. Dependências de fase: 01.
 - [ ] **HF-08-06** · `A-VALIDAR` · Recuperação offline e fila de operações.
 - [ ] **HF-08-07** · `A-VALIDAR` · Gestão e revogação de dispositivos.
 - [ ] **HF-08-08** · `A-VALIDAR` · Continuidade de reprodução com fonte e posição.
-- [ ] **HF-08-09** · `A-VALIDAR` · Backup automático cifrado e restauro.
+- [ ] **HF-08-09** · `PARCIAL` · Backup automático cifrado e restauro.
 - [ ] **HF-08-10** · `A-VALIDAR` · Separar identidade de perfil e credencial de dispositivo.
 - [ ] **HF-08-11** · `A-VALIDAR` · Migração KV para D1 ou Durable Objects se testes de consistência justificarem.
 - [ ] **HF-08-12** · `A-VALIDAR` · Política de retenção e eliminação.
@@ -333,13 +333,13 @@ Prioridade base: **P2**. Dependências de fase: 01,02,08.
 
 **Gate de aceitação:** Emparelhamento autenticado, comandos autorizados, confirmação de entrega e retoma coerente.
 
-- [ ] **HF-14-01** · `A-VALIDAR` · Emparelhamento local seguro e QR se viável.
+- [ ] **HF-14-01** · `PARCIAL` · Emparelhamento local seguro e QR se viável.
 - [ ] **HF-14-02** · `A-VALIDAR` · Comando remoto complementar.
 - [ ] **HF-14-03** · `A-VALIDAR` · Pesquisa e teclado no telemóvel.
 - [ ] **HF-14-04** · `A-VALIDAR` · Enviar título e continuar na TV.
 - [ ] **HF-14-05** · `A-VALIDAR` · Transferir posição e fonte quando equivalente.
 - [ ] **HF-14-06** · `A-VALIDAR` · Gestão remota de listas e preferências com consentimento.
-- [ ] **HF-14-07** · `A-VALIDAR` · Descoberta de dispositivos e validação ECP por firmware.
+- [ ] **HF-14-07** · `PARCIAL` · Descoberta de dispositivos e validação ECP por firmware.
 - [ ] **HF-14-08** · `A-VALIDAR` · Avaliar Engage REST Roku para Google TV com aprovação.
 - [ ] **HF-14-09** · `A-VALIDAR` · Avaliar Watch Party com autenticação, sincronização e custo.
 - [ ] **HF-14-10** · `A-VALIDAR` · Avaliar assistentes de voz sem assumir APIs disponíveis.
@@ -368,7 +368,7 @@ Prioridade base: **P0**. Dependências de fase: 01.
 - [x] **HF-16-01** · `CONCLUÍDO` · Auditar UpdateWorker e atualizador existente.
 - [x] **HF-16-02** · `CONCLUÍDO` · Manifesto de versões autenticado e verificável.
 - [x] **HF-16-03** · `CONCLUÍDO` · Atualização Android via canal Stable e confirmação do utilizador.
-- [ ] **HF-16-04** · `A-VALIDAR` · Atualização Roku por mecanismo suportado; distinguir ZIP de sideload e loja.
+- [ ] **HF-16-04** · `PARCIAL` · Atualização Roku por mecanismo suportado; distinguir ZIP de sideload e loja.
 - [x] **HF-16-05** · `CONCLUÍDO` · Verificação de checksum e certificado.
 - [x] **HF-16-06** · `CONCLUÍDO` · Preservar applicationId e assinatura original.
 - [x] **HF-16-07** · `CONCLUÍDO` · Histórico de alterações dentro da app.
@@ -438,6 +438,8 @@ Prioridade base: **P0**. Dependências de fase: 00–18 conforme lote.
 - [ ] **HF-19-15** · `PARCIAL` · Registar SHA, versões, certificados, checksums e limites dos testes.
 
 ## Registo de evidência por tarefa
+
+- **HF-08-04, HF-08-09, HF-14-01, HF-14-07 e HF-16-04** · Regressão P0 relatada após a 1.9.150. A tag publicada antecede a normalização Roku. `d47e2b1`, `8b0aa6f` e `e71835a` recuperam os dados de perfis secundários e distinguem os três serviços da Roku. `ceae3e6` inclui a configuração Web no sideload 0.22.8. A aceitação física e o backup automático continuam pendentes. [PR Android](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/7) · [Validação](docs/VALIDATION.md)
 
 - **HF-16-03, HF-16-05, HF-16-06 e HF-16-13** · A Stable 1.9.150 de `47d7d36` foi publicada com o código 150 e o certificado original após migração assinada e atualização isolada. O índice e o manifesto públicos foram verificados. Em Android 14, a instalação pela app preservou os dois perfis de teste. A branch de continuidade reserva 151 para Beta e 152 para Stable. [Distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49120506647) · [Atualização pública](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49121845458)
 - **HF-04-03, HF-04-03a, HF-11-09 e HF-12-05** · `71142bd` acrescenta uma ação de recuperação nos Detalhes Android e Roku. Na Roku, a classificação de fontes separa opções pendentes, falha de consulta e ausência de fontes. Seis casos de classificação passaram no interpretador. A confirmação de foco e navegação Roku em aparelho continua pendente. [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510)
