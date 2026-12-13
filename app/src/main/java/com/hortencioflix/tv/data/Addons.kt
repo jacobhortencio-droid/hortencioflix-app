@@ -375,8 +375,46 @@ object Addons {
 
     data class SearchLookup(val items: List<MetaItem>, val incomplete: Boolean)
 
+    private val searchMarks = Regex("\\p{M}+")
+    private val searchWhitespace = Regex("\\s+")
+    private fun searchText(value: String): String =
+        java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace(searchMarks, "").lowercase(java.util.Locale.ROOT).trim()
+
+    private suspend fun searchXtream(query: String): SearchLookup = withContext(Dispatchers.IO) {
+        if (Prefs.isKids) return@withContext SearchLookup(emptyList(), false)
+        val types = listOf("movie", "series").filter { allowsVod(it, true) }
+        if (types.isEmpty()) return@withContext SearchLookup(emptyList(), false)
+        val words = searchText(query).split(searchWhitespace).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return@withContext SearchLookup(emptyList(), false)
+        val accounts = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url) }.distinctBy { it.accountId }
+        val results = ArrayList<MetaItem>()
+        var partial = accounts.isEmpty() && types.any { vodSource(it) == "xtream" }
+        for (account in accounts) {
+            for (type in types) {
+                coroutineContext.ensureActive()
+                try {
+                    val catalog = if (type == "movie") account.vod(null) else account.series(null)
+                    val matches = catalog.asSequence().filter { item ->
+                        coroutineContext.ensureActive()
+                        val name = searchText(item.name)
+                        words.all { name.contains(it) }
+                    }.take(121).toList()
+                    if (matches.size > 120) partial = true
+                    results.addAll(matches.take(120))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    partial = true
+                }
+            }
+        }
+        SearchLookup(results.distinctBy { it.id }, partial)
+    }
+
     suspend fun searchMerged(query: String): SearchLookup = coroutineScope {
-        val bases = list()
+        val direct = async { searchXtream(query) }
+        val bases = if (!allowsVod("movie", false) && !allowsVod("series", false)) emptyList() else list()
         ensureManifests(bases)
         val urls = ArrayList<String>()
         for (b in bases) {
@@ -386,7 +424,7 @@ object Addons {
                 val c = cats.optJSONObject(i) ?: continue
                 if (!supportsSearch(c)) continue
                 val type = c.optString("type")
-                if (isTvType(type)) continue
+                if (isTvType(type) || !allowsVod(type, false)) continue
                 urls.add("$b/catalog/$type/${pathId(c.optString("id"))}/search=${enc(query)}.json")
             }
         }
@@ -397,7 +435,10 @@ object Addons {
             }
         }.awaitAll()
         val incomplete = responses.any { it == null } || bases.any { manifests[it] == null }
-        SearchLookup(mergeSearchRows(responses.filterNotNull()), incomplete)
+        val xtream = direct.await()
+        val addonItems = mergeSearchRows(responses.filterNotNull()).filter { allowsVod(it.type, false) }
+        val directItems = filterVodRows(listOf("search" to xtream.items)).flatMap { it.second }
+        SearchLookup((directItems + addonItems).distinctBy { it.id }, incomplete || xtream.incomplete)
     }
 
     suspend fun meta(type: String, id: String): JSONObject? = coroutineScope {
