@@ -607,16 +607,19 @@ class MobileHomeFragment : Fragment() {
                 if (width <= 0) return@addOnLayoutChangeListener
                 val ctx = view.context
                 val wide = width >= ctx.dp(680)
-                val height = if (wide) ctx.dp(280) else (width * .53f).toInt().coerceIn(ctx.dp(156), ctx.dp(260))
-                if (wide && composition.orientation != android.widget.LinearLayout.HORIZONTAL) {
-                    composition.orientation = android.widget.LinearLayout.HORIZONTAL
-                    stage.layoutParams = android.widget.LinearLayout.LayoutParams(0, height, 1.08f)
-                    editorial.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                } else if (!wide && composition.orientation != android.widget.LinearLayout.VERTICAL) {
-                    composition.orientation = android.widget.LinearLayout.VERTICAL
-                    stage.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height)
-                    editorial.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                } else if (stage.layoutParams.height != height) {
+                val height = (width * .53f).toInt().coerceIn(ctx.dp(156), ctx.dp(260))
+                val orientation = if (wide) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
+                if (composition.orientation != orientation) {
+                    composition.orientation = orientation
+                    if (wide) {
+                        stage.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.08f)
+                        editorial.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    } else {
+                        stage.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height)
+                        editorial.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    }
+                    layoutControls(wide)
+                } else if (!wide && stage.layoutParams.height != height) {
                     stage.layoutParams = stage.layoutParams.apply { this.height = height }
                 }
             }
@@ -637,6 +640,31 @@ class MobileHomeFragment : Fragment() {
             })
             stage.setOnTouchListener { _, event -> gestures.onTouchEvent(event) }
         }
+        private fun layoutControls(wide: Boolean) {
+            val ctx = itemView.context
+            val head = itemView.findViewById<View>(R.id.hero_masthead)
+            head.layoutParams = head.layoutParams.apply { height = ctx.dp(if (wide) 52 else 64) }
+            val row = itemView.findViewById<android.widget.LinearLayout>(R.id.hero_controls)
+            row.orientation = if (wide) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
+            val details = itemView.findViewById<Button>(R.id.hero_details)
+            details.layoutParams = (details.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                width = if (wide) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
+                weight = if (wide) 1f else 0f
+                topMargin = if (wide) 0 else ctx.dp(12)
+                gravity = android.view.Gravity.START
+            }
+            details.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (wide) 0 else R.drawable.ic_chevron, 0)
+            controls.layoutParams = (controls.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                width = if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT
+                topMargin = if (wide) 0 else ctx.dp(4)
+                marginStart = if (wide) ctx.dp(8) else 0
+            }
+            row.setPadding(0, if (wide) ctx.dp(8) else 0, 0, 0)
+            title.textSize = if (wide) 24f else 30f
+            title.maxLines = if (wide) 2 else 3
+            desc.maxLines = if (wide) 2 else 3
+        }
+
         val image: ImageView = v.findViewById(R.id.hero_image)
         val title: TextView = v.findViewById(R.id.hero_title)
         val info: TextView = v.findViewById(R.id.hero_info)
