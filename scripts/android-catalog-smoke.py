@@ -435,10 +435,6 @@ def run_scenario(phone):
 
 
 def run_guide(emulator):
-    emulator.adb("root")
-    emulator.adb("wait-for-device")
-    if emulator.shell("id -u").strip() != "0":
-        raise RuntimeError("The live guide scenario requires root on a disposable AVD.")
     with serve_fixture(None) as port, emulator.temporary_preferences({
         "iptvLast": f"http://{HOST}:{port}/live.m3u",
         "iptvLastName": "Estações de validação",
@@ -446,7 +442,14 @@ def run_guide(emulator):
         "hideDead": "0",
         "askedNotif": "1",
     }):
-        emulator.shell(f"am start -W -n {ACTIVITY_PREFIX}IptvActivity")
+        launcher = "LEANBACK_LAUNCHER" if emulator.tv else "LAUNCHER"
+        emulator.shell(
+            f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} "
+            f"-n {ACTIVITY_PREFIX}MainActivity"
+        )
+        live = (emulator.await_node(None, "📺  TV ao vivo") if emulator.tv
+                else emulator.await_node("nav_live"))
+        emulator.tap(live)
         emulator.await_node("status", "guia carregado", contains=True)
         emulator.tap(emulator.await_node("btn_guide"))
         emulator.await_node(None, "Emissão Horizonte", prefix=True, evidence="guide-now")
