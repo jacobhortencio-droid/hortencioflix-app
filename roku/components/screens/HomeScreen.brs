@@ -375,7 +375,7 @@ sub onFocusedChild()
 end sub
 
 sub onMenu_x()
-    names = ["explore", "search", "iptv", "torbox", "settings"]
+    names = ["explore", "search", "library", "iptv", "torbox", "settings"]
     idx = m.menu.buttonSelected
     if idx >= 0 and idx < names.Count() then m.top.menuSelected = names[idx]
 end sub

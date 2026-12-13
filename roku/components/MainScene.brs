@@ -320,6 +320,10 @@ sub openMenuScreen(name as dynamic)
         tagNav(s, { k: "menu", n: "search" })
         pushScreen(s)
         s.start = true
+    else if name = "library"
+        s = CreateObject("roSGNode", "LibraryScreen")
+        s.observeField("itemSelected", "onItemSelected")
+        pushScreen(s)
     else if name = "iptv"
         s = CreateObject("roSGNode", "IptvScreen")
         s.observeField("playRequest", "onPlayRequest")
