@@ -235,6 +235,9 @@ object Addons {
     const val XTREAM_SERIES_ROW = "Xtream · Séries da minha conta"
 
     fun isXtreamHomeRow(title: String): Boolean = title == XTREAM_MOVIES_ROW || title == XTREAM_SERIES_ROW
+    const val M3U_MOVIES_ROW = "M3U · Filmes"
+    const val M3U_SERIES_ROW = "M3U · Séries"
+    fun isM3uHomeRow(title: String): Boolean = title == M3U_MOVIES_ROW || title == M3U_SERIES_ROW
 
     /** Independent catalog policies. Unknown values retain the hybrid default. */
     fun vodSource(type: String): String = Prefs.str(if (type == "series") "vodSourceSeries" else "vodSourceMovie", "hybrid")
@@ -249,6 +252,7 @@ object Addons {
     fun filterVodRows(rows: List<Pair<String, List<MetaItem>>>): List<Pair<String, List<MetaItem>>> {
         val accounts = if (Prefs.isKids) emptySet() else Iptv.lists()
             .mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
+        val m3uSources = M3uCatalog.currentSourceIds()
         return rows.mapNotNull { (title, items) ->
             val allowed = items.filter { item ->
                 val xtream = item.id.startsWith("xtv:") || item.id.startsWith("xts:")
@@ -256,7 +260,7 @@ object Addons {
                 val iptv = item.id.startsWith("iptv:")
                 allowsVod(item.type, if (xtream) "xtream" else if (m3u || iptv) "m3u" else "addons") &&
                     (!xtream || item.id.split(':').getOrNull(1) in accounts) &&
-                    (!m3u || M3uCatalog.isCurrent(item.id))
+                    (!m3u || M3uCatalog.isCurrent(item.id, m3uSources))
             }
             if (allowed.isEmpty()) null else title to allowed
         }
@@ -306,8 +310,8 @@ object Addons {
             if (!allowsVod("movie", "m3u") && !allowsVod("series", "m3u")) emptyList()
             else {
                 val items = M3uCatalog.load().items.filter { allowsVod(it.type, "m3u") }
-                listOf("M3U · Filmes" to items.filter { it.type == "movie" }.take(60),
-                    "M3U · Séries" to items.filter { it.type == "series" }.take(60))
+                listOf(M3U_MOVIES_ROW to items.filter { it.type == "movie" }.take(60),
+                    M3U_SERIES_ROW to items.filter { it.type == "series" }.take(60))
                     .filter { it.second.isNotEmpty() }
             }
         }

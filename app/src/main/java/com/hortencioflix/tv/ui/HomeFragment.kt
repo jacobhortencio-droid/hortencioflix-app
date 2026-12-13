@@ -110,6 +110,8 @@ class HomeFragment : BrowseSupportFragment() {
                 when (t) {
                     Addons.XTREAM_MOVIES_ROW -> XtreamActivity.openConfigured(ctx, "movie")
                     Addons.XTREAM_SERIES_ROW -> XtreamActivity.openConfigured(ctx, "series")
+                    Addons.M3U_MOVIES_ROW -> CatalogActivity.openM3u(ctx, "movie")
+                    Addons.M3U_SERIES_ROW -> CatalogActivity.openM3u(ctx, "series")
                     else -> Addons.catalogRefs[t]?.let { CatalogActivity.openRef(ctx, it, t) }
                 }
             }
@@ -158,7 +160,7 @@ class HomeFragment : BrowseSupportFragment() {
             sel.addClassPresenter(ActionItem::class.java, ActionPresenter())
             val a = ArrayObjectAdapter(sel)
             a.addAll(0, items)
-            if (Addons.isXtreamHomeRow(t) || Addons.catalogRefs[t] != null) a.add(ActionItem("more:$t", "Ver tudo ›"))
+            if (Addons.isXtreamHomeRow(t) || Addons.isM3uHomeRow(t) || Addons.catalogRefs[t] != null) a.add(ActionItem("more:$t", "Ver tudo ›"))
             rowsAdapter.add(ListRow(HeaderItem(id++, t), a))
         }
         refreshContinue()

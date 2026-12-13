@@ -14,6 +14,8 @@ import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.MetaItem
+import com.hortencioflix.tv.data.M3uCatalog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -23,12 +25,18 @@ class CatalogActivity : BaseActivity() {
         fun openRef(ctx: Context, ref: Addons.CatalogRef, title: String) =
             ctx.startActivity(Intent(ctx, CatalogActivity::class.java).putExtra("ref", ref).putExtra("title", title))
 
+        fun openM3u(ctx: Context, type: String) =
+            ctx.startActivity(Intent(ctx, CatalogActivity::class.java).putExtra("m3uType", type))
+
         fun explore(ctx: Context, type: String = "movie") =
             ctx.startActivity(Intent(ctx, CatalogActivity::class.java).putExtra("explore", type))
     }
 
     private var ref: Addons.CatalogRef? = null
     private var explore = false
+    private var m3u = false
+    private var directItems: List<MetaItem>? = null
+    private var directPartial = false
     private var type = "movie"
     private var catalogs: List<Addons.CatalogRef> = emptyList()
     private var genre: String? = null
@@ -84,7 +92,14 @@ class CatalogActivity : BaseActivity() {
         @Suppress("DEPRECATION")
         val r = intent.getSerializableExtra("ref") as? Addons.CatalogRef
         val ex = intent.getStringExtra("explore")
-        if (ex != null) {
+        val directType = intent.getStringExtra("m3uType")
+        if (directType != null) {
+            m3u = true
+            type = if (directType == "series") "series" else "movie"
+            titleView.text = if (type == "series") Addons.M3U_SERIES_ROW else Addons.M3U_MOVIES_ROW
+            if (!Addons.allowsVod(type, "m3u")) { finish(); return }
+            reset()
+        } else if (ex != null) {
             explore = true
             type = ex
             titleView.text = "Explorar"
@@ -136,13 +151,16 @@ class CatalogActivity : BaseActivity() {
     }
 
     private fun loadMore() {
+        if (m3u) { loadM3uPage(); return }
         val r = ref ?: run { empty.text = "Não há catálogos deste tipo nos teus add-ons."; empty.visibility = View.VISIBLE; return }
         if (loading || ended) return
         loading = true
         empty.visibility = View.GONE
         if (items.isEmpty()) progress.visibility = View.VISIBLE
         job = lifecycleScope.launch {
-            val page = try { Addons.catalogPage(r, genre ?: r.fixedGenre, skip) } catch (e: Exception) { emptyList() }
+            val page = try { Addons.catalogPage(r, genre ?: r.fixedGenre, skip) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { emptyList() }
             progress.visibility = View.GONE
             val fresh = page.filter { m -> items.none { it.id == m.id } }
             if (fresh.isEmpty() || !r.supportsSkip) ended = true
@@ -155,4 +173,42 @@ class CatalogActivity : BaseActivity() {
             loading = false
         }
     }
+
+    private fun loadM3uPage() {
+        if (loading || ended || !Addons.allowsVod(type, "m3u")) return
+        loading = true
+        empty.visibility = View.GONE
+        if (items.isEmpty()) progress.visibility = View.VISIBLE
+        job = lifecycleScope.launch {
+            try {
+                val all = directItems ?: M3uCatalog.load().let { result ->
+                    directPartial = result.incomplete
+                    Addons.filterVodRows(listOf("m3u" to result.items.filter { it.type == type }))
+                        .flatMap { it.second }.also { directItems = it }
+                }
+                if (!Addons.allowsVod(type, "m3u") || isFinishing) return@launch
+                val end = minOf(skip + 60, all.size)
+                val page = all.subList(skip, end)
+                items.addAll(page)
+                adapter.appendEntries(page)
+                skip = end
+                ended = skip >= all.size
+                titleView.text = (if (type == "series") Addons.M3U_SERIES_ROW else Addons.M3U_MOVIES_ROW) +
+                    " · ${all.size}" + if (directPartial) " (parcial)" else ""
+                if (items.isEmpty()) {
+                    empty.text = if (directPartial) "Não foi possível carregar todas as listas." else "Sem conteúdos M3U deste tipo."
+                    empty.visibility = View.VISIBLE
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                empty.text = "Não foi possível carregar o catálogo M3U."
+                empty.visibility = View.VISIBLE
+            } finally {
+                progress.visibility = View.GONE
+                loading = false
+            }
+        }
+    }
+
 }
