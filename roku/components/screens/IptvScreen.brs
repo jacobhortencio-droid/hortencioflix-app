@@ -1246,8 +1246,9 @@ sub openGrid()
     m.gridTop = m.gridRow - 3
     if m.gridTop < 0 then m.gridTop = 0
     now = nowEpoch()
-    m.gridStart = now - (now mod 1800)
+    m.gridStart = guideWindow(now, now, 0)
     m.gridCol = -1
+    m.gridSelection = invalid
     m.gridAtTime = now
     if m.grid <> invalid then m.top.removeChild(m.grid)
     m.grid = CreateObject("roSGNode", "Group")
@@ -1319,7 +1320,7 @@ sub renderGrid()
     wEnd = m.gridStart + 3 * 3600
     ch = m.view[m.gridRow]
     focused = gridProgs(ch)
-    m.gridCol = guideSlotAt(focused, m.gridAtTime)
+    m.gridCol = guideSlotAt(focused, m.gridAtTime, m.gridSelection)
     focusTitle = "Programação indisponível"
     if m.epgTask <> invalid and m.epgFor = strOr(ch.url) then focusTitle = "A consultar a programação…"
     focusTime = ""
@@ -1341,7 +1342,7 @@ sub renderGrid()
         gridLabel(g, x, 205, 200, 39, hhmm(m.gridStart + i * 1800), "0xB9B5BFFF", "font:SmallestSystemFont")
         gridRect(g, x, 245, 1, rows * rh, "0x302B38FF")
     end for
-    gridLabel(g, 76, 966, 1774, 43, "◀ ▶ Horário     ↑ ↓ Canal     OK Detalhes / ver     Play Emissão     Voltar Grelha de canais", "0xB9B5BFFF", "font:SmallSystemFont")
+    gridLabel(g, 76, 966, 1774, 43, "◀ ▶ Programa     ↑ ↓ Canal     ↶ Agora     OK Detalhes     Play Emissão", "0xB9B5BFFF", "font:SmallSystemFont")
     for r = 0 to rows - 1
         idx = m.gridTop + r
         if idx >= m.view.Count() then exit for
@@ -1401,34 +1402,33 @@ function gridKey(key as string) as boolean
         if key = "up" and m.gridRow > 0 then m.gridRow = m.gridRow - 1
         if key = "down" and m.gridRow + 1 < m.view.Count() then m.gridRow = m.gridRow + 1
         if row = m.gridRow then return true
+        m.gridSelection = invalid
         renderGrid()
         scheduleGuideRefresh()
         return true
     end if
-    if key = "right"
-        if m.gridCol + 1 < progs.Count()
-            m.gridCol = m.gridCol + 1
-            m.gridAtTime = progs[m.gridCol].s
-            if m.gridAtTime < m.gridStart then m.gridAtTime = m.gridStart
-        else if m.gridStart < nowEpoch() + 4 * 3600
-            m.gridStart = m.gridStart + 3600
-            m.gridAtTime = m.gridStart + 60
-            m.gridCol = -1
-        end if
-        renderGrid()
+    if key = "replay"
+        changeGuideWindow(0)
         return true
     end if
-    if key = "left"
-        if m.gridCol > 0
-            m.gridCol = m.gridCol - 1
-            m.gridAtTime = progs[m.gridCol].s
+    if key = "fastforward" or key = "rewind"
+        hours = 3
+        if key = "rewind" then hours = -3
+        changeGuideWindow(hours)
+        return true
+    end if
+    if key = "right" or key = "left"
+        direction = 1
+        if key = "left" then direction = -1
+        idx = m.gridCol + direction
+        if idx >= 0 and idx < progs.Count()
+            m.gridSelection = progs[idx]
+            m.gridAtTime = m.gridSelection.s
             if m.gridAtTime < m.gridStart then m.gridAtTime = m.gridStart
-        else if m.gridStart > nowEpoch() - 2 * 3600
-            m.gridStart = m.gridStart - 3600
-            m.gridAtTime = m.gridStart + 3 * 3600 - 60
-            m.gridCol = -1
+            renderGrid()
+        else
+            changeGuideWindow(direction)
         end if
-        renderGrid()
         return true
     end if
     if key = "play"
@@ -1466,6 +1466,18 @@ function gridKey(key as string) as boolean
     end if
     return true
 end function
+
+sub changeGuideWindow(hours as integer)
+    now = nowEpoch()
+    startTime = guideWindow(m.gridStart, now, hours)
+    if hours <> 0 and startTime = m.gridStart then return
+    m.gridStart = startTime
+    m.gridSelection = invalid
+    m.gridAtTime = startTime
+    if hours = 0 then m.gridAtTime = now
+    if hours < 0 then m.gridAtTime = startTime + 3 * 3600 - 1
+    renderGrid()
+end sub
 
 sub onGridDialogClose()
     try
