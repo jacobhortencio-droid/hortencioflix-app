@@ -529,7 +529,6 @@ def rendered_player_controls(png):
 
 
 def check_library_filter(phone):
-    # The preceding release-history scenario leaves a modal open above Settings.
     phone.shell(f"am force-stop {PACKAGE}")
     phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
     phone.tap(phone.await_node("nav_library"))
@@ -669,6 +668,17 @@ def run_guide(emulator):
 
 
 def check_search_states(phone):
+    if phone.tv:
+        verify_search_states(phone)
+        return
+    phone.shell("wm user-rotation lock 1")
+    try:
+        verify_search_states(phone)
+    finally:
+        phone.shell("wm user-rotation lock 0")
+
+
+def verify_search_states(phone):
     launcher = "LEANBACK_LAUNCHER" if phone.tv else "LAUNCHER"
     phone.shell(f"am force-stop {PACKAGE}")
     phone.shell(
@@ -693,7 +703,16 @@ def check_search_states(phone):
         phone.await_node("f_all", focused=True, evidence="search-focus")
     phone.tap(phone.await_node("f_series"))
     phone.await_node("search_empty_title", "Sem títulos neste filtro", evidence="search-filter")
-    phone.tap(phone.await_node("search_empty_action", "Ver tudo"))
+    action = phone.await_node("search_empty_action", "Ver tudo", evidence="search-reset-action")
+    if not phone.tv:
+        width, height = phone.screen_size()
+        if width <= height:
+            raise RuntimeError("The mobile search recovery action was not tested in landscape.")
+        _, top, _, bottom = map(int, re.findall(r"\d+", action.get("bounds")))
+        density = int(re.findall(r"density: (\d+)", phone.shell("wm density"))[-1])
+        if bottom - top < 45 * density / 160:
+            raise RuntimeError("The search recovery action is clipped in landscape.")
+    phone.tap(action)
     phone.await_node("status", "3 títulos para «Teste» · fontes nos detalhes")
     phone.tap(phone.await_node("clear"))
     submit("FalhaTeste")
