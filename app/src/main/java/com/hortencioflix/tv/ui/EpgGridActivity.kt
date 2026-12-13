@@ -20,6 +20,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.Channel
 import com.hortencioflix.tv.data.Epg
+import com.hortencioflix.tv.data.IptvLoader
+import com.hortencioflix.tv.data.MetaItem
+import com.hortencioflix.tv.data.StreamItem
 import com.hortencioflix.tv.data.Session
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -264,13 +267,31 @@ class EpgGridActivity : BaseActivity() {
         if (prog == null || (prog.start <= now && prog.end > now)) { playNow(); return }
         val h = SimpleDateFormat("HH:mm", Locale.getDefault())
         val d = SimpleDateFormat("EEEE, d MMM", Locale("pt", "PT"))
-        dialog().setTitle(prog.title)
+        val archive = ch.archive
+        val recordedUrl = archive?.urlFor(prog.start, prog.end, now)
+        val dialog = dialog().setTitle(prog.title)
             .setMessage("${ch.name}\n${d.format(Date(prog.start))} · ${h.format(Date(prog.start))}–${h.format(Date(prog.end))}" +
                 (if (prog.desc.isNotEmpty()) "\n\n${prog.desc}" else "") +
                 (if (prog.end <= now) "\n\nEste programa já terminou." else ""))
-            .setPositiveButton("Ver o canal agora") { _, _ -> playNow() }
             .setNegativeButton("Fechar", null)
-            .show()
+        if (recordedUrl != null && archive != null) {
+            dialog.setPositiveButton(R.string.epg_watch_recording) { _, _ ->
+                val url = archive.urlFor(prog.start, prog.end, System.currentTimeMillis())
+                if (url == null) {
+                    toast(getString(R.string.epg_recording_expired))
+                    return@setPositiveButton
+                }
+                val id = "archive:${row}:${prog.start}"
+                val meta = MetaItem(id, "archive", prog.title, ch.logo, description = prog.desc, info = ch.name)
+                val stream = StreamItem(ch.name, "", prog.title, url, "", mapOf("User-Agent" to IptvLoader.uaFor(url)), 0, true, false)
+                Session.archive(meta, stream)
+                PlayerActivity.start(this)
+            }
+            dialog.setNeutralButton(R.string.epg_watch_live) { _, _ -> playNow() }
+        } else {
+            dialog.setPositiveButton(R.string.epg_watch_live) { _, _ -> playNow() }
+        }
+        dialog.show()
     }
 
     inner class RowsAdapter : RecyclerView.Adapter<RowsAdapter.VH>() {

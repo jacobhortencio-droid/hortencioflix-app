@@ -38,6 +38,7 @@ object Iptv {
         var logo = ""
         var group = ""
         var tvgId = ""
+        var archive: ProgrammeArchive? = null
         var total = 0
         var epgUrl = ""
         for (raw in text.lineSequence()) {
@@ -52,20 +53,27 @@ object Iptv {
                 val comma = line.lastIndexOf(',')
                 name = if (comma >= 0) line.substring(comma + 1).trim() else ""
                 logo = ""; group = ""; tvgId = ""
+                var mode = ""
+                var days = ""
+                var template = ""
                 for (m in attr.findAll(line)) {
                     when (m.groupValues[1].lowercase()) {
                         "tvg-logo" -> logo = m.groupValues[2]
                         "group-title" -> group = m.groupValues[2]
                         "tvg-name" -> if (name.isEmpty()) name = m.groupValues[2]
                         "tvg-id" -> tvgId = m.groupValues[2]
+                        "catchup" -> mode = m.groupValues[2]
+                        "catchup-days" -> days = m.groupValues[2]
+                        "catchup-source" -> template = m.groupValues[2]
                     }
                 }
+                archive = ProgrammeArchive.fromPlaylist(mode, days, template)
             } else if (line.startsWith("#EXTGRP:", true)) {
                 group = line.substring(8).trim()
             } else if (!line.startsWith("#")) {
                 if (name.isNotEmpty() && (line.startsWith("http") || line.startsWith("rtmp"))) {
                     val g = group.ifEmpty { "Outros" }.split(';').first().trim().ifEmpty { "Outros" }
-                    groups.getOrPut(g) { ArrayList() }.add(Channel(name, logo, line, g, tvgId))
+                    groups.getOrPut(g) { ArrayList() }.add(Channel(name, logo, line, g, tvgId, archive))
                     total++
                     if (total >= maxChannels) break
                 }

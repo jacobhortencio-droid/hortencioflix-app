@@ -62,7 +62,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
         origin = f"http://{HOST}:{self.server.server_port}"
         if path == "/live.m3u":
             payload = f'''#EXTM3U url-tvg="{origin}/guide.xml"
-#EXTINF:-1 tvg-id="horizonte" group-title="Teste",Canal Horizonte
+#EXTINF:-1 tvg-id="horizonte" group-title="Teste" catchup="default" catchup-days="1" catchup-source="{origin}/archive.mp4?start={{utc}}&duration={{duration}}",Canal Horizonte
 {origin}/horizonte.m3u8
 #EXTINF:-1 tvg-id="noite" group-title="Teste",Canal Noite
 {origin}/noite.m3u8
@@ -73,6 +73,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 return datetime.fromtimestamp(epoch, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
             start = int(time.time()) // 1800 * 1800
             programmes = (
+                ("horizonte", start - 3600, start - 1800, "Arquivo Horizonte"),
                 ("horizonte", start - 1800, start + 3600, "Emissão Horizonte"),
                 ("horizonte", start + 3600, start + 7200, "Jornal Horizonte"),
                 ("noite", start - 1800, start + 7200, "Cinema da Noite"),
@@ -107,7 +108,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             if self.command != "HEAD":
                 self.wfile.write(data)
             return
-        if path == "/test.mp4" and self.server.video is not None:
+        if path in {"/test.mp4", "/archive.mp4"} and self.server.video is not None:
             self.serve_video()
             return
 
@@ -321,13 +322,13 @@ class MobileEmulator:
         lines = self.shell("dumpsys activity activities").splitlines()
         return any(target in line and ("topResumedActivity" in line or "mResumedActivity" in line) for line in lines)
 
-    def await_video_frame(self):
+    def await_video_frame(self, evidence="playback"):
         deadline = time.monotonic() + 55
         while time.monotonic() < deadline:
             if self.foreground("PlayerActivity"):
                 png = self.capture("last-player")
                 if rendered_fixture(png):
-                    (self.output / "playback.png").write_bytes(png)
+                    (self.output / f"{evidence}.png").write_bytes(png)
                     return
             time.sleep(0.5)
         # Preserve diagnostic evidence without weakening the rendered-frame assertion.
@@ -498,24 +499,45 @@ def run_scenario(phone):
         phone.check_release_history()
 
 
-def run_guide(emulator):
-    with serve_fixture(None) as port, emulator.temporary_preferences({
+def guide_preferences(port):
+    return {
         "iptvLast": f"http://{HOST}:{port}/live.m3u",
         "iptvLastName": "Estações de validação",
         "epgUrl": "",
         "hideDead": "0",
         "askedNotif": "1",
-    }):
-        launcher = "LEANBACK_LAUNCHER" if emulator.tv else "LAUNCHER"
-        emulator.shell(
-            f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} "
-            f"-n {ACTIVITY_PREFIX}MainActivity"
-        )
-        live = (emulator.await_node(None, "TV ao vivo", evidence="home-tv-navigation") if emulator.tv
-                else emulator.await_node("nav_live"))
-        emulator.tap(live)
-        emulator.await_node("status", "guia carregado", contains=True)
-        emulator.tap(emulator.await_node("btn_guide"))
+    }
+
+
+def open_guide(emulator):
+    launcher = "LEANBACK_LAUNCHER" if emulator.tv else "LAUNCHER"
+    emulator.shell(
+        f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} "
+        f"-n {ACTIVITY_PREFIX}MainActivity"
+    )
+    live = (emulator.await_node(None, "TV ao vivo", evidence="home-tv-navigation") if emulator.tv
+            else emulator.await_node("nav_live"))
+    emulator.tap(live)
+    emulator.await_node("status", "guia carregado", contains=True)
+    emulator.tap(emulator.await_node("btn_guide"))
+
+
+def check_archive(phone, port):
+    with phone.temporary_preferences(guide_preferences(port)):
+        open_guide(phone)
+        phone.tap(phone.await_node(None, "← 1 h"))
+        phone.tap(phone.await_node(None, "Arquivo Horizonte", prefix=True))
+        phone.tap(phone.await_node(None, "Ver gravação", evidence="archive-offer"))
+        phone.await_video_frame("archive-playback")
+        prefs = phone.run_as_app(f"cat {PREFS_FILE}")
+        if b"/archive.mp4" in prefs:
+            raise RuntimeError("The recording URL was persisted in the application preferences.")
+    print("Android mobile: the past programme opened and displayed the fixture recording.", flush=True)
+
+
+def run_guide(emulator):
+    with serve_fixture(None) as port, emulator.temporary_preferences(guide_preferences(port)):
+        open_guide(emulator)
         emulator.await_node(None, "Emissão Horizonte", prefix=True, evidence="guide-now")
         if not emulator.foreground("EpgGridActivity"):
             raise RuntimeError("Opening the guide did not enter the TV schedule activity.")
@@ -551,6 +573,7 @@ def main():
             try:
                 run_scenario(phone)
                 check_library_filter(phone)
+                check_archive(phone, port)
             except Exception:
                 with contextlib.suppress(subprocess.SubprocessError):
                     (args.output / "last-anr.txt").write_text(phone.shell("dumpsys activity lastanr"))
