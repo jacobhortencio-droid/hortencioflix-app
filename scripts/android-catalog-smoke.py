@@ -413,6 +413,28 @@ def rendered_player_controls(png):
     return count_light_text(22, 5, 154, 16) >= 24 and count_light_text(24, 26, 213, 49) >= 24
 
 
+def capture_home_landscape(phone):
+    phone.shell("wm user-rotation lock 1")
+    try:
+        phone.await_node("hero_title", "Segundo destaque de teste")
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            width, height = phone.screen_size()
+            if width > height:
+                phone.await_node("hero_position", "2 / 2", evidence="home-landscape")
+                return
+            time.sleep(0.4)
+        raise RuntimeError("The mobile emulator did not rotate to landscape.")
+    finally:
+        phone.shell("wm user-rotation free")
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            width, height = phone.screen_size()
+            if height > width:
+                break
+            time.sleep(0.4)
+
+
 def run_scenario(phone):
     phone.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
     phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
@@ -420,6 +442,7 @@ def run_scenario(phone):
     phone.tap(phone.await_node("hero_next"))
     phone.await_node("hero_title", "Segundo destaque de teste")
     phone.await_node("hero_position", "2 / 2", evidence="home-metadata-next")
+    capture_home_landscape(phone)
     phone.tap(phone.await_node("hero_previous"))
     phone.await_node("hero_title", TITLES["metadata"])
     phone.tap(phone.await_node("hero_details", "Ver detalhes", evidence="home-metadata"))

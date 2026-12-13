@@ -255,6 +255,9 @@ class MobileHomeFragment : Fragment() {
     private val handler = Handler(Looper.getMainLooper())
     private var hero: List<MetaItem> = emptyList()
     private var heroIndex = 0
+    private var restoredHeroId: String? = null
+    private var restoredHeroType: String? = null
+    private var heroControlledByUser = false
     private var continueItems: List<MetaItem> = emptyList()
     private var library: List<MetaItem> = emptyList()
     private var newEps: List<MetaItem> = emptyList()
@@ -286,6 +289,9 @@ class MobileHomeFragment : Fragment() {
         inflater.inflate(R.layout.fragment_mobile_home, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        restoredHeroId = savedInstanceState?.getString("hero.id")
+        restoredHeroType = savedInstanceState?.getString("hero.type")
+        if (savedInstanceState != null) heroControlledByUser = savedInstanceState.getBoolean("hero.manual")
         refresh = view.findViewById(R.id.refresh)
         val ctx = requireContext()
         refresh.setProgressBackgroundColorSchemeColor(ctx.themeColor(R.attr.hfPanel))
@@ -298,6 +304,27 @@ class MobileHomeFragment : Fragment() {
         rowsView = rows
         adapter.rebuild()
         load(false)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        val selected = hero.getOrNull(heroIndex)
+        outState.putString("hero.id", selected?.id ?: restoredHeroId)
+        outState.putString("hero.type", selected?.type ?: restoredHeroType)
+        outState.putBoolean("hero.manual", heroControlledByUser)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun updateHero(items: List<MetaItem>) {
+        val current = hero.getOrNull(heroIndex)
+        val selectedId = restoredHeroId ?: current?.id
+        val selectedType = restoredHeroType ?: current?.type
+        hero = items.take(6)
+        val index = hero.indexOfFirst { it.id == selectedId && it.type == selectedType }
+        heroIndex = index.coerceAtLeast(0)
+        if (index >= 0) {
+            restoredHeroId = null
+            restoredHeroType = null
+        }
     }
 
     override fun onResume() {
@@ -350,8 +377,7 @@ class MobileHomeFragment : Fragment() {
                         loaded = true
                         catalogs = cached.first
                         continueItems = cached.second
-                        hero = catalogs.first().second.take(6)
-                        heroIndex = 0
+                        updateHero(catalogs.first().second)
                         adapter.rebuild()
                     }
                 }
@@ -367,8 +393,9 @@ class MobileHomeFragment : Fragment() {
                 }
                 if (rows.isNotEmpty() || catalogs.isEmpty()) {
                     catalogs = rows
-                    hero = rows.firstOrNull()?.second?.take(6) ?: emptyList()
-                    heroIndex = 0
+                    updateHero(rows.firstOrNull()?.second.orEmpty())
+                    restoredHeroId = null
+                    restoredHeroType = null
                 }
                 catalogueStatus = HomeCatalogueStatus.afterLoad(rows.isNotEmpty(), catalogs.isNotEmpty(), hasSources())
                 adapter.rebuild()
@@ -553,13 +580,14 @@ class MobileHomeFragment : Fragment() {
 
     private fun heroStep(dir: Int) {
         if (hero.size < 2) return
+        heroControlledByUser = true
         heroIndex = (heroIndex + dir + hero.size) % hero.size
         heroHolder?.bind(hero[heroIndex])
         scheduleRotation()
     }
 
     private fun allowsRotation() =
-        isResumed && heroHolder?.itemView?.hasFocus() != true && context?.allowsEditorialMotion() == true
+        !heroControlledByUser && isResumed && heroHolder?.itemView?.hasFocus() != true && context?.allowsEditorialMotion() == true
 
     private fun scheduleRotation() {
         handler.removeCallbacks(rotate)
