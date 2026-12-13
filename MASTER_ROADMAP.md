@@ -480,3 +480,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-11-09/14** · `48edcb4` respeita redução de movimento na barra de navegação. A compilação Kotlin passou. Verificação visual, TalkBack e medição de desempenho continuam pendentes.
 
 - **HF-11-05 e HF-08** · Filtro e reposição da Biblioteca passaram em Android mobile após reinício do processo. A aceitação do conjunto inclui ainda diferentes perfis e as outras superfícies. [Evidência do filtro](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49083144470/artifacts/16663222953)
+
+- **HF-03-13** · Android 14 reproduziu a gravação M3U do programa, com a janela e o URL declarados pelo fornecedor simulado. O teste inspecionou as preferências e confirmou que não continham a URL resolvida. Mantém-se parcial para fornecedores, arquivo Xtream e Roku. [Evidência](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49084019058/artifacts/16664085063)
