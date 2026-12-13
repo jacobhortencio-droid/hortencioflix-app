@@ -761,7 +761,11 @@ def main():
     if search:
         with serve_fixture(None) as port, phone.temporary_addons(port):
             if args.search_landscape:
-                check_search_states(phone)
+                phone.shell("wm user-rotation lock 0; wm size 2340x1080")
+                try:
+                    verify_search_states(phone, require_landscape=True)
+                finally:
+                    phone.shell("wm size reset")
             else:
                 verify_search_states(phone)
         return
