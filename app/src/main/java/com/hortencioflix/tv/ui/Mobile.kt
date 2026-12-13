@@ -199,7 +199,10 @@ class MetaGridAdapter(
                 rv.adapter = RowAdapter(e.items.map { Row(it) }, chip = true, onClick = { _, r -> onChip?.invoke(r.title) })
             }
             is LibraryMessage -> {
-                holder.itemView.findViewById<TextView>(R.id.library_message_title).setText(e.title)
+                holder.itemView.findViewById<TextView>(R.id.library_message_title).apply {
+                    setText(e.title)
+                    androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
+                }
                 holder.itemView.findViewById<TextView>(R.id.library_message_body).setText(e.message)
                 holder.itemView.findViewById<Button>(R.id.library_message_action).apply {
                     visibility = if (e.action == 0) View.GONE else View.VISIBLE
@@ -766,6 +769,7 @@ class LibraryFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         RecyclerView(requireContext()).apply {
+            id = R.id.library_grid
             clipToPadding = false
             setPadding(context.dp(16), context.dp(8), context.dp(16), context.dp(16))
         }

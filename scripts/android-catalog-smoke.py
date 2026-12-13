@@ -415,6 +415,7 @@ def rendered_player_controls(png):
 
 def check_library_filter(phone):
     phone.tap(phone.await_node("nav_library"))
+    phone.await_node("library_grid")
     phone.tap(phone.await_node(None, "Séries"))
     phone.await_node("library_message_title", "Sem títulos neste filtro", evidence="library-filtered")
     phone.shell(f"am force-stop {PACKAGE}")
