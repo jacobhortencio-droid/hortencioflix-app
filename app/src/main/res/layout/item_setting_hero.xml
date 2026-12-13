@@ -63,6 +63,8 @@
         </LinearLayout>
 
         <ImageView
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:alpha="0.6"

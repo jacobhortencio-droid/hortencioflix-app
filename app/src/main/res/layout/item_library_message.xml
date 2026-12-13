@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="22dp"
+    android:background="@drawable/hero_editorial_surface"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/library_message_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/hf_display"
+        android:textColor="#FFF5EC"
+        android:textSize="21sp" />
+
+    <TextView
+        android:id="@+id/library_message_body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/hf_body"
+        android:lineSpacingExtra="2dp"
+        android:textColor="#DDD2D9"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/library_message_action"
+        style="@android:style/Widget.Material.Button.Borderless"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/hero_primary"
+        android:fontFamily="@font/hf_body"
+        android:minHeight="48dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:textAllCaps="false"
+        android:textColor="#201016"
+        android:textSize="14sp" />
+</LinearLayout>

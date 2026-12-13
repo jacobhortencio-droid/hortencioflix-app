@@ -36,10 +36,15 @@ def generate_video(path):
     subprocess.run(
         [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
-            "-f", "lavfi", "-i", "color=c=0x29ee3a:s=320x180:r=12", "-t", "135",
+            "-f", "lavfi", "-i", "color=c=0x29ee3a:s=320x180:r=12",
+            "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+            "-f", "lavfi", "-i", "sine=frequency=550:sample_rate=48000",
+            "-map", "0:v", "-map", "1:a", "-map", "2:a", "-t", "135",
             "-c:v", "libx264", "-threads", "2", "-preset", "ultrafast",
             "-pix_fmt", "yuv420p", "-b:v", "4M", "-minrate", "4M", "-maxrate", "4M",
-            "-bufsize", "4M", "-x264-params", "nal-hrd=cbr:force-cfr=1", "-movflags", "+faststart", str(path),
+            "-bufsize", "4M", "-x264-params", "nal-hrd=cbr:force-cfr=1",
+            "-c:a", "aac", "-b:a", "48k", "-metadata:s:a:0", "language=por", "-metadata:s:a:1", "language=eng",
+            "-movflags", "+faststart", str(path),
         ],
         check=True,
         timeout=90,
@@ -62,7 +67,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
         origin = f"http://{HOST}:{self.server.server_port}"
         if path == "/live.m3u":
             payload = f'''#EXTM3U url-tvg="{origin}/guide.xml"
-#EXTINF:-1 tvg-id="horizonte" group-title="Teste",Canal Horizonte
+#EXTINF:-1 tvg-id="horizonte" group-title="Teste" catchup="default" catchup-days="1" catchup-source="{origin}/archive.mp4?start={{utc}}&duration={{duration}}",Canal Horizonte
 {origin}/horizonte.m3u8
 #EXTINF:-1 tvg-id="noite" group-title="Teste",Canal Noite
 {origin}/noite.m3u8
@@ -73,6 +78,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 return datetime.fromtimestamp(epoch, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
             start = int(time.time()) // 1800 * 1800
             programmes = (
+                ("horizonte", start - 3600, start - 1800, "Arquivo Horizonte"),
                 ("horizonte", start - 1800, start + 3600, "Emissão Horizonte"),
                 ("horizonte", start + 3600, start + 7200, "Jornal Horizonte"),
                 ("noite", start - 1800, start + 7200, "Cinema da Noite"),
@@ -95,6 +101,20 @@ class FixtureHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
+        if path in {"/captions.vtt", "/captions.srt"}:
+            if path.endswith(".vtt"):
+                payload = b"WEBVTT\n\n00:00.000 --> 01:30.000 align:center\nFixture portuguesa\n"
+                mime = "text/vtt"
+            else:
+                payload = b"1\n00:00:00,000 --> 00:01:30,000\nEnglish fixture\n"
+                mime = "application/x-subrip"
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(payload)
+            return
         if path in {"/live.m3u", "/guide.xml"}:
             self.send_guide_data(path)
             return
@@ -107,7 +127,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
             if self.command != "HEAD":
                 self.wfile.write(data)
             return
-        if path == "/test.mp4" and self.server.video is not None:
+        if path in {"/test.mp4", "/archive.mp4"} and self.server.video is not None:
             self.serve_video()
             return
 
@@ -140,6 +160,12 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 }],
             })
         elif endpoint == "catalog/movie/demo.json" or endpoint.startswith("catalog/movie/demo/search="):
+            if endpoint.endswith("search=FalhaTeste.json"):
+                self.send_json({"error": "Pesquisa indisponível"}, 503)
+                return
+            if endpoint.endswith("search=NenhumTeste.json"):
+                self.send_json({"metas": []})
+                return
             entries = [title]
             if provider == "metadata" and endpoint == "catalog/movie/demo.json":
                 entries.append({
@@ -150,7 +176,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
         elif endpoint == f"meta/movie/{title_id}.json":
             self.send_json({"meta": title})
         elif endpoint == f"subtitles/movie/{title_id}.json":
-            self.send_json({"subtitles": []})
+            origin = f"http://{HOST}:{self.server.server_port}"
+            self.send_json({"subtitles": [
+                {"url": f"{origin}/captions.vtt?fixture=1", "lang": "por"},
+                {"url": f"{origin}/captions.srt?fixture=1", "lang": "eng"},
+            ] if provider == "playable" else []})
         elif endpoint == f"stream/movie/{title_id}.json" and provider == "playable":
             self.send_json({"streams": [{
                 "name": "Fixture H.264",
@@ -252,6 +282,9 @@ class MobileEmulator:
             "curatorOn": "0",
             "ptMeta": "0",
             "restoreSession": "0",
+            "subLang": "por",
+            "subColor": "1",
+            "audioLang": "por",
             "subLang": "off",
         })
 
@@ -275,7 +308,7 @@ class MobileEmulator:
             else:
                 self.run_as_app(f"rm -f {PREFS_FILE}")
 
-    def await_node(self, resource, text=None, *, prefix=False, contains=False, evidence=None, timeout=45):
+    def await_node(self, resource, text=None, *, prefix=False, contains=False, evidence=None, timeout=45, focused=False):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
@@ -291,6 +324,8 @@ class MobileEmulator:
                 if resource_id == "android:id/aerr_wait":
                     raise RuntimeError("Android displayed an application-not-responding dialog.")
                 if resource is not None and not resource_id.endswith(f":id/{resource}"):
+                    continue
+                if focused and node.get("focused") != "true":
                     continue
                 shown = node.get("text", "")
                 match = text is None or shown == text or (prefix and shown.startswith(text)) or (contains and text in shown)
@@ -321,13 +356,13 @@ class MobileEmulator:
         lines = self.shell("dumpsys activity activities").splitlines()
         return any(target in line and ("topResumedActivity" in line or "mResumedActivity" in line) for line in lines)
 
-    def await_video_frame(self):
+    def await_video_frame(self, evidence="playback"):
         deadline = time.monotonic() + 55
         while time.monotonic() < deadline:
             if self.foreground("PlayerActivity"):
                 png = self.capture("last-player")
                 if rendered_fixture(png):
-                    (self.output / "playback.png").write_bytes(png)
+                    (self.output / f"{evidence}.png").write_bytes(png)
                     return
             time.sleep(0.5)
         # Preserve diagnostic evidence without weakening the rendered-frame assertion.
@@ -371,6 +406,65 @@ class MobileEmulator:
         self.tap(source)
         self.await_node("message", "•  📺 Canais repetidos juntos", prefix=True, evidence="release-history")
 
+    def open_track_menu(self, control_id):
+        # Media3's surface can prevent UIAutomator from dumping the player window.
+        # Verify the toolbar is visible in the landscape fixture before tapping it.
+        x = {"btn_subs": 0.215, "btn_audio": 0.37}[control_id]
+        width, height = self.screen_size()
+        for _ in range(3):
+            if rendered_player_controls(self.capture("track-toolbar")):
+                self.shell(f"input tap {round(width * x)} {round(height * 0.26)}")
+                return
+            self.shell(f"input tap {width // 3} {height // 2}")
+            time.sleep(0.4)
+        raise RuntimeError("The player toolbar was not visible before opening the track menu.")
+
+    def check_external_subtitles(self):
+        self.open_track_menu("btn_subs")
+        self.tap(self.await_node(None, "Atraso", contains=True, evidence="subtitle-tracks"))
+        self.tap(self.await_node(None, "-1,00 s", prefix=True))
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            prefs = self.run_as_app(f"cat {PREFS_FILE}")
+            if b'name="subDelay:hf-test-playable">-1000<' in prefs:
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("The requested external subtitle shift was not recorded.")
+        files = self.run_as_app('cat cache/subs-*/s*.vtt cache/subs-*/s*.srt')
+        for expected in (b"00:00:00.000 --> 00:01:29.000 align:center", b"00:00:00,000 --> 00:01:29,000"):
+            if expected not in files:
+                raise RuntimeError("The external subtitle cue did not shift in both formats.")
+        self.await_video_frame("subtitle-shifted-video")
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            png = self.capture("subtitle-candidate")
+            width, height = 240, 108
+            rgb = screenshot_rgb(png, width, height)
+            colors = zip(rgb[::3], rgb[1::3], rgb[2::3])
+            visible = sum(1 for index, (red, green, blue) in enumerate(colors)
+                          if 55 <= index // width < 102 and red > 180 and green > 180 and blue < 90)
+            if visible >= 12:
+                (self.output / "subtitle-visible.png").write_bytes(png)
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("The selected external subtitle was not visible over the fixture video.")
+        print("Android mobile: applied a one-second offset to WebVTT and SRT during playback.", flush=True)
+
+    def check_audio_preference(self):
+        self.open_track_menu("btn_audio")
+        self.tap(self.await_node(None, "Inglês", prefix=True, evidence="audio-tracks"))
+        self.open_track_menu("btn_audio")
+        self.await_node(None, "✓ Inglês", prefix=True, evidence="audio-selected")
+        prefs = ET.fromstring(self.run_as_app(f"cat {PREFS_FILE}"))
+        audio = prefs.find("./string[@name='audioLang']")
+        memory = prefs.find("./string[@name='trackMem']")
+        selected = json.loads(memory.text).get("hf-test-playable", {}).get("a") if memory is not None and memory.text else None
+        if audio is None or audio.text != "por" or selected not in {"eng", "en"}:
+            raise RuntimeError("Selecting a title's audio track changed the profile default or failed to persist.")
+        print("Android mobile: selected English audio and preserved the profile's Portuguese default.", flush=True)
+
 
 def screenshot_rgb(png, width, height):
     return subprocess.run(
@@ -411,6 +505,23 @@ def rendered_player_controls(png):
     # The generated green fixture has no white text of its own. Check the
     # title and the separate action row above Media3's native controls.
     return count_light_text(22, 5, 154, 16) >= 24 and count_light_text(24, 26, 213, 49) >= 24
+
+
+def check_library_filter(phone):
+    # The preceding release-history scenario leaves a modal open above Settings.
+    phone.shell(f"am force-stop {PACKAGE}")
+    phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
+    phone.tap(phone.await_node("nav_library"))
+    phone.await_node("library_grid")
+    phone.tap(phone.await_node(None, "Séries"))
+    phone.await_node("library_message_title", "Sem títulos neste filtro", evidence="library-filtered")
+    phone.shell(f"am force-stop {PACKAGE}")
+    phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
+    phone.tap(phone.await_node("nav_library"))
+    phone.await_node("library_message_title", "Sem títulos neste filtro", evidence="library-filter-restored")
+    phone.tap(phone.await_node("library_message_action", "Ver tudo"))
+    phone.await_node(None, "● Tudo")
+    print("Android mobile: library filter survived process restart and could be reset.", flush=True)
 
 
 def capture_home_landscape(phone):
@@ -478,30 +589,51 @@ def run_scenario(phone):
     phone.tap(phone.await_node("sources_close"))
     phone.tap(phone.await_node("btn_play", "▶ Ver", evidence="details-ready"))
     phone.await_video_frame()
-    try:
-        phone.capture_player_controls()
-    finally:
-        phone.check_release_history()
+    phone.capture_player_controls()
+    phone.check_external_subtitles()
+    phone.check_audio_preference()
+    phone.check_release_history()
 
 
-def run_guide(emulator):
-    with serve_fixture(None) as port, emulator.temporary_preferences({
+def guide_preferences(port):
+    return {
         "iptvLast": f"http://{HOST}:{port}/live.m3u",
         "iptvLastName": "Estações de validação",
         "epgUrl": "",
         "hideDead": "0",
         "askedNotif": "1",
-    }):
-        launcher = "LEANBACK_LAUNCHER" if emulator.tv else "LAUNCHER"
-        emulator.shell(
-            f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} "
-            f"-n {ACTIVITY_PREFIX}MainActivity"
-        )
-        live = (emulator.await_node(None, "TV ao vivo", evidence="home-tv-navigation") if emulator.tv
-                else emulator.await_node("nav_live"))
-        emulator.tap(live)
-        emulator.await_node("status", "guia carregado", contains=True)
-        emulator.tap(emulator.await_node("btn_guide"))
+    }
+
+
+def open_guide(emulator):
+    launcher = "LEANBACK_LAUNCHER" if emulator.tv else "LAUNCHER"
+    emulator.shell(
+        f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} "
+        f"-n {ACTIVITY_PREFIX}MainActivity"
+    )
+    live = (emulator.await_node(None, "TV ao vivo", evidence="home-tv-navigation") if emulator.tv
+            else emulator.await_node("nav_live"))
+    emulator.tap(live)
+    emulator.await_node("status", "guia carregado", contains=True)
+    emulator.tap(emulator.await_node("btn_guide"))
+
+
+def check_archive(phone, port):
+    with phone.temporary_preferences(guide_preferences(port)):
+        open_guide(phone)
+        phone.tap(phone.await_node(None, "← 1 h"))
+        phone.tap(phone.await_node(None, "Arquivo Horizonte", prefix=True))
+        phone.tap(phone.await_node("button1", "VER GRAVAÇÃO", evidence="archive-offer"))
+        phone.await_video_frame("archive-playback")
+        prefs = phone.run_as_app(f"cat {PREFS_FILE}")
+        if b"/archive.mp4" in prefs:
+            raise RuntimeError("The recording URL was persisted in the application preferences.")
+    print("Android mobile: the past programme opened and displayed the fixture recording.", flush=True)
+
+
+def run_guide(emulator):
+    with serve_fixture(None) as port, emulator.temporary_preferences(guide_preferences(port)):
+        open_guide(emulator)
         emulator.await_node(None, "Emissão Horizonte", prefix=True, evidence="guide-now")
         if not emulator.foreground("EpgGridActivity"):
             raise RuntimeError("Opening the guide did not enter the TV schedule activity.")
@@ -516,26 +648,75 @@ def run_guide(emulator):
     print("Android: XMLTV guide opened, advanced an hour and returned to the current programme.")
 
 
+def check_search_states(phone):
+    launcher = "LEANBACK_LAUNCHER" if phone.tv else "LAUNCHER"
+    phone.shell(f"am force-stop {PACKAGE}")
+    phone.shell(
+        f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} "
+        f"-n {ACTIVITY_PREFIX}MainActivity"
+    )
+    navigation = phone.await_node(None, "Pesquisar") if phone.tv else phone.await_node("nav_search")
+    phone.tap(navigation)
+
+    def submit(term):
+        phone.tap(phone.await_node("query"))
+        phone.shell(f"input text {term}; input keyevent KEYCODE_ENTER")
+
+    submit("Teste")
+    phone.await_node("status", "3 títulos para «Teste» · fontes nos detalhes", evidence="search-results")
+    if phone.tv:
+        phone.shell("input keyevent KEYCODE_DPAD_DOWN")
+        try:
+            phone.await_node("f_all", focused=True, timeout=5)
+        except RuntimeError:
+            phone.shell("input keyevent KEYCODE_DPAD_DOWN")
+        phone.await_node("f_all", focused=True, evidence="search-focus")
+    phone.tap(phone.await_node("f_series"))
+    phone.await_node("search_empty_title", "Sem títulos neste filtro", evidence="search-filter")
+    phone.tap(phone.await_node("search_empty_action", "Ver tudo"))
+    phone.await_node("status", "3 títulos para «Teste» · fontes nos detalhes")
+    phone.tap(phone.await_node("clear"))
+    submit("FalhaTeste")
+    phone.await_node("search_empty_title", "Pesquisa indisponível", evidence="search-provider")
+    phone.tap(phone.await_node("clear"))
+    submit("NenhumTeste")
+    phone.await_node("search_empty_title", "Sem resultados para «NenhumTeste»", evidence="search-empty")
+    print("Android: search distinguishes a filter, a provider failure and an empty query result.", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--guide-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--guide-only", action="store_true")
+    mode.add_argument("--archive-only", action="store_true")
+    mode.add_argument("--search-only", action="store_true")
     args = parser.parse_args()
-    for tool in (("adb",) if args.guide_only else ("adb", "ffmpeg")):
+    for tool in (("adb",) if args.guide_only or args.search_only else ("adb", "ffmpeg")):
         if shutil.which(tool) is None:
             parser.error(f"{tool} is required")
     args.output.mkdir(parents=True, exist_ok=True)
-    phone = MobileEmulator(args.serial, args.output, guide_only=args.guide_only)
+    phone = MobileEmulator(args.serial, args.output, guide_only=args.guide_only or args.search_only)
     if args.guide_only:
         run_guide(phone)
+        return
+    if args.search_only:
+        with serve_fixture(None) as port, phone.temporary_addons(port):
+            check_search_states(phone)
         return
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
         generate_video(video)
         with serve_fixture(video) as port, phone.temporary_addons(port), phone.confirmed_fullscreen():
             try:
+                if args.archive_only:
+                    check_archive(phone, port)
+                    return
                 run_scenario(phone)
+                check_search_states(phone)
+                check_library_filter(phone)
+                check_archive(phone, port)
             except Exception:
                 with contextlib.suppress(subprocess.SubprocessError):
                     (args.output / "last-anr.txt").write_text(phone.shell("dumpsys activity lastanr"))

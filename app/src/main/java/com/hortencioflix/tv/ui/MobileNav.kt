@@ -59,18 +59,28 @@ object MobileNav {
 
     fun select(a: Activity, key: String, animate: Boolean = true) {
         val ind = a.findViewById<View?>(R.id.nav_indicator)
+        val motion = animate && a.allowsEditorialMotion()
         for ((k, id) in ids) {
             val v = a.findViewById<View?>(id) ?: continue
             val was = v.isSelected
             v.isSelected = k == key
+            val icon = v.findViewById<View>(R.id.nav_icon)
+            if (was != v.isSelected || !motion) {
+                icon.animate().withEndAction(null).cancel()
+                icon.scaleX = 1f
+                icon.scaleY = 1f
+            }
             if (k != key) continue
-            if (animate && !was) {
-                val icon = v.findViewById<View>(R.id.nav_icon)
-                icon.animate().scaleX(1.2f).scaleY(1.2f).setDuration(120).withEndAction { icon.animate().scaleX(1f).scaleY(1f).setDuration(160).start() }.start()
+            if (motion && !was) {
+                icon.animate().scaleX(1.15f).scaleY(1.15f).setDuration(110).withEndAction {
+                    icon.animate().scaleX(1f).scaleY(1f).setDuration(150).start()
+                }.start()
             }
             if (ind != null) v.post {
+                if (!v.isSelected) return@post
                 val x = v.left + (v.width - ind.width) / 2f
-                if (animate) ind.animate().translationX(x).setDuration(240).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                ind.animate().cancel()
+                if (motion) ind.animate().translationX(x).setDuration(210).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
                 else ind.translationX = x
             }
         }

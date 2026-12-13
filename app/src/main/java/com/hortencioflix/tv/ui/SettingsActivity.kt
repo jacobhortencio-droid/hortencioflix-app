@@ -1,6 +1,8 @@
 package com.hortencioflix.tv.ui
 
 import android.app.AlertDialog
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.ImageView
@@ -18,6 +20,8 @@ import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.Http
 import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.Stremio
+import com.hortencioflix.tv.data.linkQrPixels
+import com.google.zxing.WriterException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -419,9 +423,7 @@ class SettingsActivity : BaseActivity() {
             tv.textSize = 18f
             tv.setTextColor(this@SettingsActivity.themeColor(R.attr.hfText))
             box.addView(tv)
-            val qr = ImageView(this@SettingsActivity)
-            box.addView(qr, LinearLayout.LayoutParams(dp(180), dp(180)).apply { topMargin = dp(12) })
-            qr.load("https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=10&data=" + Addons.enc(dc.url))
+            addLinkQr(box, dc.url, 180)
             val dlg = dialog().setTitle("Ligar ao Trakt").setView(box).setNegativeButton("Cancelar", null).create()
             dlg.show()
             val job = lifecycleScope.launch {
@@ -766,9 +768,8 @@ class SettingsActivity : BaseActivity() {
             tv.textSize = 18f
             tv.setTextColor(this@SettingsActivity.themeColor(R.attr.hfText))
             box.addView(tv)
-            val qr = ImageView(this@SettingsActivity)
-            box.addView(qr, LinearLayout.LayoutParams(dp(200), dp(200)).apply { topMargin = dp(12) })
-            qr.load("https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&data=" + Addons.enc("$link?code=$code"))
+            val address = Uri.parse(link).buildUpon().appendQueryParameter("code", code).build().toString()
+            addLinkQr(box, address, 200)
             val dlg: AlertDialog = dialog().setTitle("Ligar conta Stremio").setView(box).setNegativeButton("Cancelar", null).create()
             dlg.setOnDismissListener { linkJob?.cancel() }
             dlg.show()
@@ -790,6 +791,24 @@ class SettingsActivity : BaseActivity() {
                 toast("O código expirou. Tenta de novo.")
             }
         }
+    }
+
+    private suspend fun addLinkQr(box: LinearLayout, address: String, sizeDp: Int) {
+        val size = dp(sizeDp).coerceIn(200, 600)
+        val bitmap = withContext(Dispatchers.Default) {
+            try {
+                Bitmap.createBitmap(linkQrPixels(address, size), size, size, Bitmap.Config.ARGB_8888)
+            } catch (_: WriterException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        } ?: return
+        val qr = ImageView(this).apply {
+            contentDescription = getString(R.string.settings_link_qr)
+            setImageBitmap(bitmap)
+        }
+        box.addView(qr, LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply { topMargin = dp(12) })
     }
 
     private fun torbox() {

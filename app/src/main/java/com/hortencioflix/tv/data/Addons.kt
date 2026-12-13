@@ -319,10 +319,10 @@ object Addons {
         (0 until cats.length()).any { isTvType(cats.optJSONObject(it)?.optString("type") ?: "") }
     }
 
-    suspend fun search(query: String): List<Pair<String, List<MetaItem>>> = coroutineScope {
+    private suspend fun search(query: String): List<List<MetaItem>>? = coroutineScope {
         val bases = list()
         ensureManifests(bases)
-        val jobs = ArrayList<Pair<String, String>>()
+        val urls = ArrayList<String>()
         for (b in bases) {
             val man = manifests[b] ?: continue
             val cats = man.optJSONArray("catalogs") ?: continue
@@ -331,11 +331,16 @@ object Addons {
                 if (!supportsSearch(c)) continue
                 val type = c.optString("type")
                 if (isTvType(type)) continue
-                jobs.add("${typeLabel(type)} · ${man.optString("name")}" to "$b/catalog/$type/${pathId(c.optString("id"))}/search=${enc(query)}.json")
+                urls.add("$b/catalog/$type/${pathId(c.optString("id"))}/search=${enc(query)}.json")
             }
         }
-        jobs.map { (title, url) -> async(Dispatchers.IO) { title to metas(Http.getJson(url)) } }
-            .awaitAll().filter { it.second.isNotEmpty() }
+        val responses = urls.distinct().map { url ->
+            async(Dispatchers.IO) {
+                val response = Http.getJson(url)
+                response?.optJSONArray("metas")?.let { metas(response) }
+            }
+        }.awaitAll().filterNotNull()
+        if (responses.isEmpty() && (urls.isNotEmpty() || bases.any { manifests[it] == null })) null else responses
     }
 
     suspend fun meta(type: String, id: String): JSONObject? = coroutineScope {
@@ -745,14 +750,14 @@ object Addons {
     }
 
     /** Pesquisa com resultados juntos (sem repetidos), filmes e séries. */
-    suspend fun searchMerged(query: String): List<MetaItem> {
-        val rows = search(query)
+    suspend fun searchMerged(query: String): List<MetaItem>? {
+        val rows = search(query) ?: return null
         val seen = HashSet<String>()
         val movies = ArrayList<MetaItem>()
         val series = ArrayList<MetaItem>()
         val other = ArrayList<MetaItem>()
-        for ((_, items) in rows) for (m in items) {
-            if (!seen.add(m.id)) continue
+        for (items in rows) for (m in items) {
+            if (!seen.add("${m.type}:${m.id}")) continue
             when (m.type) { "movie" -> movies.add(m); "series" -> series.add(m); else -> other.add(m) }
         }
         // intercalar filmes e séries para os melhores resultados de ambos aparecerem no topo

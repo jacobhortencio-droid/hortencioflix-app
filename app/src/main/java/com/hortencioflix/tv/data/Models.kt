@@ -41,7 +41,14 @@ data class StreamItem(
 
 data class SubtitleItem(val url: String, val lang: String, val label: String) : Serializable
 
-data class Channel(val name: String, val logo: String, val url: String, val group: String, val tvgId: String = "") : Serializable
+data class Channel(
+    val name: String,
+    val logo: String,
+    val url: String,
+    val group: String,
+    val tvgId: String = "",
+    val archive: ProgrammeArchive? = null,
+) : Serializable
 
 data class ChannelGroup(val title: String, val channels: List<Channel>)
 

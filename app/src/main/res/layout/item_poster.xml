@@ -30,6 +30,8 @@
 
         <ImageView
             android:id="@+id/poster_image"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:scaleType="centerCrop" />
@@ -46,7 +48,7 @@
             android:paddingEnd="5dp"
             android:paddingBottom="1dp"
             android:textColor="#FFD54F"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
 

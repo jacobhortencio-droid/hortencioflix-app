@@ -52,13 +52,19 @@ import com.hortencioflix.tv.data.Session
 import com.hortencioflix.tv.data.Stremio
 import com.hortencioflix.tv.data.TrackMemory
 import com.hortencioflix.tv.data.hasHlsPlaylistPath
+import com.hortencioflix.tv.data.shiftSubtitleCues
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -134,6 +140,8 @@ class PlayerActivity : BaseActivity() {
     private var recsFor = ""
     private var prefetched: Pair<List<com.hortencioflix.tv.data.StreamItem>, List<com.hortencioflix.tv.data.SubtitleItem>>? = null
     private var origSubs: List<com.hortencioflix.tv.data.SubtitleItem> = emptyList()
+    private var subtitleReload: Job? = null
+    private var shiftedSubtitleDir: File? = null
     private lateinit var nextCard: View
 
     private val hideOsd = Runnable { osd.visibility = View.GONE }
@@ -296,7 +304,7 @@ class PlayerActivity : BaseActivity() {
                         if (p.duration > 120_000) reachedLong = true
                         handler.postDelayed({ Prefs.remove("playGuard") }, 15_000)
                     }
-                    if (!reachedReady && !Session.live) Session.meta?.let { m -> Session.streams.getOrNull(streamIndex)?.let {
+                    if (!reachedReady && !Session.live && !Session.archivedProgramme) Session.meta?.let { m -> Session.streams.getOrNull(streamIndex)?.let {
                         Addons.rememberSource(m.id, it)
                         com.hortencioflix.tv.data.LastSource.save(Session.videoId, it)
                     } }
@@ -393,6 +401,7 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun startPlayback() {
+        subtitleReload?.cancel()
         playbackStartup.cancel()
         playbackRetry.reset()
         cancelNetworkRecovery()
@@ -414,6 +423,10 @@ class PlayerActivity : BaseActivity() {
         skipHint.visibility = View.GONE
         if (Session.live) {
             playChannel(Session.channelIndex)
+            return
+        }
+        if (Session.archivedProgramme) {
+            playStream(Session.streamIndex, 0L)
             return
         }
         if (Session.pending) { resolvePending(); return }
@@ -711,42 +724,56 @@ class PlayerActivity : BaseActivity() {
         glassChoice("Atraso das legendas", labels) { reloadSubtitles(origSubs, values[it]) }
     }
 
-    private fun shiftSubtitle(text: String, delay: Long): String {
-        val re = Regex("(\\d{1,2}):(\\d{2}):(\\d{2})([,.])(\\d{3})")
-        return re.replace(text) { m ->
-            val ms = ((m.groupValues[1].toLong() * 3600 + m.groupValues[2].toLong() * 60 + m.groupValues[3].toLong()) * 1000 + m.groupValues[5].toLong() + delay).coerceAtLeast(0)
-            String.format("%02d:%02d:%02d%s%03d", ms / 3600000, (ms / 60000) % 60, (ms / 1000) % 60, m.groupValues[4], ms % 1000)
-        }
-    }
-
     /** Volta a carregar o vídeo com as legendas desfasadas (ou novas), mantendo a posição. */
     private fun reloadSubtitles(list: List<com.hortencioflix.tv.data.SubtitleItem>, delay: Long) {
         if (list.isEmpty()) { toast("Não há legendas externas para ajustar."); return }
         val sel = selectedSubLabel()
         val ordered = list.sortedBy { if (it.label == sel) 0 else 1 }
+        val videoId = Session.videoId
+        val stream = Session.streams.getOrNull(streamIndex)
+        subtitleReload?.cancel()
         showLoading("A ajustar legendas…")
-        lifecycleScope.launch {
-            val out = withContext(Dispatchers.IO) {
-                val dir = java.io.File(cacheDir, "subs"); dir.mkdirs()
-                ordered.take(8).mapIndexedNotNull { i, sub ->
-                    if (delay == 0L) return@mapIndexedNotNull sub
-                    val txt = Http.getString(sub.url) ?: return@mapIndexedNotNull null
-                    val ext = if (sub.url.contains(".vtt", true) || txt.startsWith("WEBVTT")) "vtt" else "srt"
-                    val f = java.io.File(dir, "s$i.$ext")
-                    f.writeText(shiftSubtitle(txt, delay))
-                    sub.copy(url = Uri.fromFile(f).toString() + (if (ext == "vtt") "#.vtt" else ""))
+        subtitleReload = lifecycleScope.launch {
+            val dir = if (delay == 0L) null else File(cacheDir, "subs-${UUID.randomUUID()}")
+            var cleanup = dir
+            try {
+                val out = withContext(Dispatchers.IO) {
+                    if (dir == null) return@withContext ordered
+                    if (!dir.mkdir()) throw IOException("Subtitle directory could not be created")
+                    ordered.take(8).mapIndexedNotNull { i, sub ->
+                        ensureActive()
+                        val text = Http.getString(sub.url) ?: return@mapIndexedNotNull null
+                        val webVtt = text.removePrefix("\uFEFF").startsWith("WEBVTT") || subtitlePathIsVtt(sub.url)
+                        val extension = if (webVtt) "vtt" else "srt"
+                        val file = File(dir, "s$i.$extension")
+                        file.writeText(shiftSubtitleCues(text, delay))
+                        sub.copy(url = Uri.fromFile(file).toString())
+                    }
                 }
+                if (Session.videoId != videoId || Session.streams.getOrNull(streamIndex) != stream) return@launch
+                if (out.isEmpty()) { hideLoading(); toast("Não foi possível descarregar as legendas."); return@launch }
+                subDelayMs = delay
+                if (delay == 0L) Prefs.remove("subDelay:$videoId") else Prefs.put("subDelay:$videoId", delay.toString())
+                Session.subtitles = out
+                cleanup = shiftedSubtitleDir
+                shiftedSubtitleDir = dir
+                playStream(streamIndex, player?.currentPosition ?: 0L)
+                toast(if (delay == 0L) "Legendas sem atraso" else "Atraso das legendas: ${delay / 1000f} s")
+            } catch (_: IOException) {
+                if (Session.videoId == videoId && Session.streams.getOrNull(streamIndex) == stream) {
+                    hideLoading()
+                    toast("Não foi possível descarregar as legendas.")
+                }
+            } finally {
+                cleanup?.let { withContext(Dispatchers.IO + NonCancellable) { it.deleteRecursively() } }
             }
-            if (out.isEmpty()) { hideLoading(); toast("Não foi possível descarregar as legendas."); return@launch }
-            subDelayMs = delay
-            if (delay == 0L) Prefs.remove("subDelay:" + Session.videoId) else Prefs.put("subDelay:" + Session.videoId, delay.toString())
-            Session.subtitles = out
-            playStream(streamIndex, player?.currentPosition ?: 0L)
-            toast(if (delay == 0L) "Legendas sem atraso" else "Atraso das legendas: ${delay / 1000f} s")
         }
     }
 
+    private fun subtitlePathIsVtt(url: String) = Uri.parse(url).path?.endsWith(".vtt", ignoreCase = true) == true
+
     private fun moreSubtitles() {
+        if (Session.archivedProgramme) return
         val meta = Session.meta ?: return
         val videoId = Session.videoId
         toast("A procurar legendas…")
@@ -762,6 +789,7 @@ class PlayerActivity : BaseActivity() {
             if (all.isEmpty()) { toast("Não foram encontradas legendas."); return@launch }
             glassChoice("Legendas disponíveis (${all.size})", all.map { it.label }) { i ->
                 if (Session.videoId != videoId || Session.meta?.id != meta.id) return@glassChoice
+                subtitleReload?.cancel()
                 val chosen = all[i]
                 origSubs = listOf(chosen) + origSubs.filter { it.url != chosen.url }
                 subDelayMs = 0
@@ -978,16 +1006,16 @@ class PlayerActivity : BaseActivity() {
         streamIndex = index
         Session.streamIndex = index
         // Se a app morrer a meio do arranque desta fonte, no próximo arranque ela fica marcada como má.
-        Prefs.put("playGuard", Addons.sourceSignature(s))
+        if (!Session.archivedProgramme) Prefs.put("playGuard", Addons.sourceSignature(s))
         val playUrl = resolved.remove(s.url) ?: s.url
         val b = MediaItem.Builder().setUri(playUrl)
         if (hasHlsPlaylistPath(playUrl)) b.setMimeType(MimeTypes.APPLICATION_M3U8)
-        val mem = TrackMemory.get(Session.meta?.id)
+        val mem = if (Session.archivedProgramme) null else TrackMemory.get(Session.meta?.id)
         val subtitlePreference = mem?.sub.orEmpty().ifEmpty { Prefs.subLang }
         if (Prefs.subLang != "off" || subtitlePreference != "off") {
             b.setSubtitleConfigurations(Session.subtitles.mapIndexed { i, sub ->
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(sub.url))
-                    .setMimeType(if (sub.url.contains(".vtt", true)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
+                    .setMimeType(if (subtitlePathIsVtt(sub.url)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
                     .setLanguage(iso2(sub.lang))
                     .setLabel(sub.label)
                     .setSelectionFlags(if (i == 0) C.SELECTION_FLAG_DEFAULT else 0)
@@ -1090,6 +1118,10 @@ class PlayerActivity : BaseActivity() {
     private fun onTimeout() {
         playbackStartup.cancel()
         loadStartedAt = 0
+        if (Session.archivedProgramme) {
+            archiveUnavailable()
+            return
+        }
         if (Session.live) {
             if (chStreamIdx + 1 < chStreams.size) {
                 chStreamIdx++
@@ -1207,6 +1239,10 @@ class PlayerActivity : BaseActivity() {
             }
         }
         cancelNetworkRecovery()
+        if (Session.archivedProgramme) {
+            archiveUnavailable()
+            return
+        }
         failedSources.add(streamIndex)
         Prefs.remove("playGuard")
         PlayLog.add("❌ ${PlayLog.label(Session.streams.getOrNull(streamIndex))} — ${error.errorCodeName}: ${(error.cause?.message ?: error.message).orEmpty()}")
@@ -1244,6 +1280,10 @@ class PlayerActivity : BaseActivity() {
     private fun sourceEmpty(resumeAt: Long) {
         val p = player ?: return
         p.stop()
+        if (Session.archivedProgramme) {
+            archiveUnavailable()
+            return
+        }
         Prefs.remove("playGuard")
         PlayLog.add("⚠ ${PlayLog.label(Session.streams.getOrNull(streamIndex))} — " + (if (resumeAt > 0) "parou a meio (${resumeAt / 60000} min)" else "terminou sem tocar (link vazio ou expirado)"))
         SourceStats.fail(Session.streams.getOrNull(streamIndex))
@@ -1260,6 +1300,17 @@ class PlayerActivity : BaseActivity() {
                 "\n\nVê os detalhes em Definições › Diagnóstico › Últimas reproduções.")
             .setPositiveButton("Escolher fonte") { _, _ -> chooseSource() }
             .setNegativeButton("Sair") { _, _ -> exit() }
+            .show()
+    }
+
+    private fun archiveUnavailable() {
+        loadStartedAt = 0L
+        player?.stop()
+        hideLoading()
+        dialog().setTitle(R.string.epg_recording_unavailable)
+            .setMessage(R.string.epg_recording_unavailable_message)
+            .setPositiveButton(android.R.string.ok) { _, _ -> exit() }
+            .setOnCancelListener { exit() }
             .show()
     }
 
@@ -1509,7 +1560,7 @@ class PlayerActivity : BaseActivity() {
 
     private fun saveProgress(push: Boolean) {
         val p = player ?: return
-        if (Session.live) return
+        if (Session.live || Session.archivedProgramme) return
         val meta = Session.meta ?: return
         val pos = p.currentPosition
         val dur = p.duration
@@ -1536,6 +1587,7 @@ class PlayerActivity : BaseActivity() {
     // ---------- Trakt ----------
 
     private fun scrobble(action: String) {
+        if (Session.archivedProgramme) return
         val m = Session.meta ?: return
         if (!com.hortencioflix.tv.data.Trakt.linked) return
         val p = player ?: return
@@ -1784,7 +1836,7 @@ class PlayerActivity : BaseActivity() {
             labels.add("Desligadas")
             actions.add {
                 p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
-                if (!Session.live) com.hortencioflix.tv.data.TrackMemory.setSub(Session.meta?.id, "off")
+                if (!Session.live && !Session.archivedProgramme) com.hortencioflix.tv.data.TrackMemory.setSub(Session.meta?.id, "off")
             }
         }
         for (g in p.currentTracks.groups) {
@@ -1809,12 +1861,11 @@ class PlayerActivity : BaseActivity() {
                         .setTrackTypeDisabled(type, false)
                         .setOverrideForType(TrackSelectionOverride(group, j))
                         .build()
-                    if (type == C.TRACK_TYPE_AUDIO && !lng.isNullOrEmpty()) Prefs.audioLang = lng
                     // fica guardado para este título: os próximos episódios abrem igual
-                    if (!Session.live) {
+                    if (!Session.live && !Session.archivedProgramme) {
                         val id = Session.meta?.id
-                        if (type == C.TRACK_TYPE_AUDIO && !lng.isNullOrEmpty()) com.hortencioflix.tv.data.TrackMemory.setAudio(id, lng)
-                        if (type == C.TRACK_TYPE_TEXT) com.hortencioflix.tv.data.TrackMemory.setSub(id, if (lng.isNullOrEmpty() || lng == "und") "on" else lng)
+                        if (type == C.TRACK_TYPE_AUDIO && !lng.isNullOrEmpty()) TrackMemory.setAudio(id, lng)
+                        if (type == C.TRACK_TYPE_TEXT) TrackMemory.setSub(id, if (lng.isNullOrEmpty() || lng == "und") "on" else lng)
                     }
                 }
             }
@@ -1825,7 +1876,7 @@ class PlayerActivity : BaseActivity() {
         }
         if (type == C.TRACK_TYPE_TEXT) {
             labels.add("🎨  Aspeto das legendas…"); actions.add { subtitleLook() }
-            if (!Session.live) {
+            if (!Session.live && !Session.archivedProgramme) {
                 labels.add("⏱  Atraso (${subDelayMs / 1000f} s)…"); actions.add { subtitleDelay() }
                 labels.add("🔎  Procurar mais legendas…"); actions.add { moreSubtitles() }
             }
@@ -1950,14 +2001,17 @@ class PlayerActivity : BaseActivity() {
         cancelNetworkRecovery()
         channelLookup?.cancel()
         recordBandwidth()
-        if (!Session.live) { saveProgress(false); com.hortencioflix.tv.data.CloudSync.syncQuietly(force = true) }
-        Prefs.remove("playSession")
+        if (!Session.live && !Session.archivedProgramme) {
+            saveProgress(false)
+            com.hortencioflix.tv.data.CloudSync.syncQuietly(force = true)
+        }
+        if (!Session.archivedProgramme) Prefs.remove("playSession")
         if (!Session.live) scrobble("stop")
         saveProgress(true)
-        if (!Session.live) com.hortencioflix.tv.data.RokuSync.syncQuietly()
+        if (!Session.live && !Session.archivedProgramme) com.hortencioflix.tv.data.RokuSync.syncQuietly()
         player?.pause()
         player?.stop()
-        mainToFront()
+        if (!Session.archivedProgramme) mainToFront()
         finish()
     }
 
@@ -2114,8 +2168,10 @@ class PlayerActivity : BaseActivity() {
         pipReceiver = null
         resetDisplayMode()
         handler.removeCallbacksAndMessages(null)
+        subtitleReload?.cancel()
         player?.release()
         player = null
+        shiftedSubtitleDir?.deleteRecursively()
         super.onDestroy()
     }
 }

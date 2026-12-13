@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/hfBg"
+    android:orientation="horizontal"
+    android:paddingStart="40dp"
+    android:paddingEnd="40dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="24dp"
+    android:baselineAligned="false">
+
+    <LinearLayout
+        android:layout_width="264dp"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="16dp"
+        android:orientation="vertical">
+
+        <include layout="@layout/search_controls" />
+
+        <TextView android:id="@+id/f_all" style="@style/ToggleChip"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:layout_marginTop="8dp" android:layout_marginEnd="0dp"
+            android:background="@drawable/search_filter" android:textColor="#FFF8EF"
+            android:text="@string/library_all" />
+        <TextView android:id="@+id/f_movie" style="@style/ToggleChip"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:layout_marginTop="8dp" android:layout_marginEnd="0dp"
+            android:background="@drawable/search_filter" android:textColor="#FFF8EF"
+            android:text="@string/library_movies" />
+        <TextView android:id="@+id/f_series" style="@style/ToggleChip"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:layout_marginTop="8dp" android:layout_marginEnd="0dp"
+            android:background="@drawable/search_filter" android:textColor="#FFF8EF"
+            android:text="@string/library_series" />
+    </LinearLayout>
+
+    <include layout="@layout/search_results"
+        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" />
+</LinearLayout>

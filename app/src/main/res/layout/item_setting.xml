@@ -33,7 +33,7 @@
             android:maxLines="1"
             android:textAllCaps="true"
             android:textColor="?attr/hfAccent"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
 
