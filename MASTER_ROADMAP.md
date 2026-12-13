@@ -470,3 +470,8 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-11-11/13** · A primeira captura em paisagem mostrou os controlos do destaque fora da área visível. O ajuste junta a ação e a mudança de título na mesma fila em ecrãs largos, com alvos de 48 dp. [Diagnóstico](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49080949645/artifacts/16662273134)
 
 - **HF-11-01/03/11/13, HF-12-02/04 e HF-19-10** · PR #4 em `ce273da`. Capturas em Android mobile e Android TV, incluindo paisagem, validação da seleção e foco direcional. Mantêm-se abertas a revisão em aparelhos, as escalas de letra e as restantes superfícies. [Capturas e resultados](docs/VALIDATION.md#lote-editorial-android-e-atalhos-do-guia-roku)
+
+- **HF-11-13 e HF-19-03** · `4daf069` corrigiu rótulos Voltar, alvos de toque, imagens redundantes e textos pequenos. Compilação e lint local aprovados. Os ensaios TalkBack e de letra ampliada mantêm-se abertos.
+- **HF-03-13 e HF-11-05** · A reprodução de gravações M3U usa a origem declarada, mantém a URL em memória e apresenta um erro específico do arquivo. Em `6ba2bc2`, o teste da Biblioteca arranca de novo após o ensaio de Definições. [Ensaio Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49083144470)
+
+- **HF-06-04/06** · `63073bb` aplica o atraso às marcações SRT e WebVTT sem alterar o texto. Dois testes JVM passaram, incluindo horário curto WebVTT, localidade árabe, preservação de configurações e limite inferior. Falta a captura da faixa externa em reprodução no Android.

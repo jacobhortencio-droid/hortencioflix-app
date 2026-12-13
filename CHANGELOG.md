@@ -6,10 +6,11 @@
 - Android TV. A navegação usa ícones e texto, com contorno de foco visível.
 - Android. Este candidato reúne também a nova abertura, a grelha de TV e as melhorias de recuperação de reprodução e de legendas dos lotes anteriores.
 
-## Em desenvolvimento — Biblioteca e guia Roku
+## Em desenvolvimento — Biblioteca, reprodução e guia Roku
 
 - Biblioteca Android. Filtros e ordenação são lembrados por perfil. O ecrã indica quando falta ligação, quando o filtro está vazio e como voltar a tentar.
 - Android. O guia permite ver programas terminados se a lista M3U indicar o endereço e a retenção da gravação.
+- Android. O ajuste de tempo das legendas SRT e WebVTT preserva o diálogo e funciona independentemente do idioma do dispositivo. As ações Voltar em catálogos e listas são anunciadas pelo leitor de ecrã.
 - Roku. A grelha mantém a seleção em programas sobrepostos. As teclas de avanço e recuo navegam por janelas e a repetição regressa ao horário atual.
 
 ## Stable 1.9.144
