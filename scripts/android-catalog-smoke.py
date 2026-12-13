@@ -127,7 +127,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 }],
             })
         elif endpoint == "catalog/movie/demo.json" or endpoint.startswith("catalog/movie/demo/search="):
-            self.send_json({"metas": [title]})
+            entries = [title]
+            if provider == "metadata" and endpoint == "catalog/movie/demo.json":
+                entries.append({**title, "id": f"{title_id}-second", "name": "Segundo destaque de teste"})
+            self.send_json({"metas": entries})
         elif endpoint == f"meta/movie/{title_id}.json":
             self.send_json({"meta": title})
         elif endpoint == f"subtitles/movie/{title_id}.json":
@@ -397,6 +400,11 @@ def rendered_player_controls(png):
 def run_scenario(phone):
     phone.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
     phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
+    phone.await_node("hero_title", TITLES["metadata"])
+    phone.tap(phone.await_node("hero_next"))
+    phone.await_node("hero_title", "Segundo destaque de teste")
+    phone.await_node("hero_position", "2 / 2", evidence="home-metadata-next")
+    phone.tap(phone.await_node("hero_previous"))
     phone.await_node("hero_title", TITLES["metadata"])
     phone.tap(phone.await_node("hero_details", "Ver detalhes", evidence="home-metadata"))
 
