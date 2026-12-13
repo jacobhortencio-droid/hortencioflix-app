@@ -679,7 +679,7 @@ sub onMenuSelected_x()
             if strOr(p.id) <> cur then out.Push(p)
         end for
         cfgWrite("profiles", FormatJson(out))
-        for each k in ["progress", "iptvFav", "iptvRecent", "trackPrefs", "watched", "searchHist"]
+        for each k in ["progress", "vodProgress", "iptvFav", "iptvRecent", "trackPrefs", "watched", "searchHist"]
             cfgDelete(k + "_" + cur)
         end for
         switchProfile("main")

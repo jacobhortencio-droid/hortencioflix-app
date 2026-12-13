@@ -91,6 +91,23 @@ sub run_x()
     else if kind = "subfind"
         res = findSubsByTitle(req.addons, req.title, req.langs)
     end if
+    if kind = "directvod" and res.ok
+        res.sourceKey = directTaskKey("source:" + sOr(req.url))
+        for each g in res.groups
+            for each item in g.channels
+                if item.seriesId <> invalid
+                    item.directKey = directTaskKey("series:" + sOr(item.seriesId))
+                else if type(item.directEpisodes) = "roArray"
+                    item.directKey = directTaskKey("series:" + sOr(g.title) + Chr(10) + sOr(item.name))
+                    directIndexEpisodes(item.directEpisodes)
+                else
+                    item.directKey = directTaskKey("video:" + sOr(item.url))
+                end if
+            end for
+        end for
+    else if kind = "directepisodes" and res.ok
+        directIndexEpisodes(res.channels)
+    end if
     res.kind = kind
     res.manifests = m.manifests
     m.top.result = res
@@ -2521,3 +2538,26 @@ function directGroupSeries(entries as object) as object
     end for
     return out
 end function
+
+
+' Opaque identifiers only. Keep the exact URL in memory, never in VOD history.
+function directTaskKey(value as string) as string
+    if value = "" then return ""
+    try
+        bytes = CreateObject("roByteArray")
+        bytes.FromAsciiString(value)
+        digest = CreateObject("roEVPDigest")
+        digest.Setup("sha256")
+        result = LCase(sOr(digest.Process(bytes)))
+        if Len(result) = 64 then return Left(result, 32)
+    catch e
+        ' Older firmware without a digest must not prevent playback.
+    end try
+    return ""
+end function
+
+sub directIndexEpisodes(entries as object)
+    for each item in entries
+        item.directKey = directTaskKey("video:" + sOr(item.url))
+    end for
+end sub

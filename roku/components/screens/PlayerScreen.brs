@@ -208,6 +208,13 @@ sub onMedia_x()
         pushStremio(false)
     end if
     m.md = m.top.media
+    m.subTask = invalid
+    m.probeTask = invalid
+    m.resolveTask = invalid
+    m.segTask = invalid
+    m.preTask = invalid
+    m.nextTask = invalid
+    m.nextSubTask = invalid
     m.attempting = false
     if not m.fromRetry
         m.autoTries = 0
@@ -238,6 +245,11 @@ sub onMedia_x()
     hideNextCard()
     m.video.control = "stop"
     m.video.content = invalid
+    if boolOr(m.md.directVod) and not directPlaybackCurrent()
+        setStatus("Fonte ou perfil indisponível.")
+        m.top.finished = true
+        return
+    end if
     ttl = strOr(m.md.title)
     if strOr(m.md.epgNow) <> "" then ttl = ttl + "   ·   " + strOr(m.md.epgNow)
     showOsd(ttl)
@@ -260,7 +272,12 @@ sub onMedia_x()
         prepare(qr)
         return
     end if
-    resume = findResume(strOr(m.md.videoId), strOr(m.md.metaId))
+    resume = 0
+    if boolOr(m.md.directVod)
+        resume = directHistoryResume(directHistoryRows(), strOr(m.md.directSourceKey), strOr(m.md.directGroupKey), strOr(m.md.directVideoKey))
+    else
+        resume = findResume(strOr(m.md.videoId), strOr(m.md.metaId))
+    end if
     if resume > 30 and boolOr(m.md.autoResume)
         ' a app voltou ao que estavas a ver: continua no mesmo ponto sem perguntar
         m.md.autoResume = false
@@ -323,7 +340,7 @@ sub prepare(startPos as integer)
         ' as legendas não chegaram a tempo na página do título: procura-as aqui
         m.waitSubs = true
         m.subTask = startAddonTask({ kind: "subtitles", type: strOr(m.md.metaType), id: strOr(m.md.subsId) }, "onSubFound")
-    else if boolOr(m.md.autoSubFind)
+    else if boolOr(m.md.autoSubFind) and subLangPref() <> "off"
         q = strOr(m.md.subQuery)
         if q = "" then q = strOr(m.md.title)
         m.waitSubs = true
@@ -1038,6 +1055,14 @@ end sub
 
 sub saveLocal(done as boolean)
     md = m.md
+    if boolOr(md.directVod)
+        dur = m.video.duration
+        pos = m.video.position
+        if dur > 0 and directPlaybackCurrent()
+            directHistorySave(md, pos, dur, done or pos / dur > 0.92)
+        end if
+        return
+    end if
     if strOr(md.metaId) = "" then return
     dur = m.video.duration
     curPos = m.video.position
@@ -2534,13 +2559,7 @@ end sub
 ' Advance inside the source selected by the user, without contacting streaming add-ons.
 sub playNextDirect()
     if not hasNextEpisode() then return
-    if isKidProfile() or currentProfileId() <> strOr(m.md.directProfile) then return
-    source = strOr(m.md.directSource)
-    found = false
-    for each item in getIptvLists()
-        if strOr(item.u) = source then found = true
-    end for
-    if not found
+    if not directPlaybackCurrent()
         hideNextCard()
         setStatus("A lista original foi removida.")
         return
@@ -2551,8 +2570,9 @@ sub playNextDirect()
     if Left(LCase(url), 7) <> "http://" and Left(LCase(url), 8) <> "https://" then return
     if adultLocked() and isAdultText(strOr(ep.title)) then return
     hideNextCard()
-    m.video.control = "stop"
+    if m.started then saveLocal(true)
     m.started = false
+    m.video.control = "stop"
     m.subTask = invalid
     m.probeTask = invalid
     md = m.md
@@ -2563,5 +2583,18 @@ sub playNextDirect()
     md.epIndex = index
     md.subtitles = []
     md.videoId = ""
+    md.directVideoKey = strOr(ep.key)
     m.top.media = md
 end sub
+
+
+function directPlaybackCurrent() as boolean
+    if isKidProfile() or currentProfileId() <> strOr(m.md.directProfile) then return false
+    if adultLocked() and isAdultText(strOr(m.md.title)) then return false
+    source = strOr(m.md.directSource)
+    if source = "" then return false
+    for each item in getIptvLists()
+        if strOr(item.u) = source then return true
+    end for
+    return false
+end function

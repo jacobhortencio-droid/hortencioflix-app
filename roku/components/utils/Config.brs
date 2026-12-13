@@ -63,7 +63,7 @@ sub trimRegistry()
     sec = CreateObject("roRegistrySection", "streambox")
     reg = CreateObject("roRegistry")
     ' do menos importante para o mais importante (as listas pessoais e os lembretes são os últimos)
-    order = ["searchHist", "badSrc", "homeKnown", "subDelays", "doneRecent", "iptvRecent", "trackPrefs", "watched", "progress", "iptvFav", "reminders", "lists"]
+    order = ["searchHist", "badSrc", "homeKnown", "subDelays", "doneRecent", "iptvRecent", "trackPrefs", "watched", "vodProgress", "progress", "iptvFav", "reminders", "lists"]
     for pass = 1 to 3
         for each base in order
             if reg.GetSpaceAvailable() >= 4000 then return
@@ -449,6 +449,7 @@ end sub
 
 ' Posição (segundos) onde retomar um vídeo, local ou da conta Stremio
 function findResume(videoId as string, metaId as string) as integer
+    if videoId = "" or metaId = "" then return 0
     for each x in getProgress()
         if strOr(x.v) = videoId then return Int(numOr(x.t, 0))
     end for
@@ -1710,3 +1711,68 @@ function lastSrcFind(videoId as string) as dynamic
     if x = invalid or nowEpoch() - Int(numOr(x.at, 0)) > 30 * 86400 then return invalid
     return x
 end function
+
+
+' Direct VOD history is separate from Stremio and per-profile.
+function directHistoryKeyValid(key as dynamic) as boolean
+    if key = invalid or GetInterface(key, "ifString") = invalid then return false
+    return CreateObject("roRegex", "^[0-9a-f]{32}$", "").IsMatch(key)
+end function
+
+function directHistoryClean(row as dynamic) as dynamic
+    if type(row) <> "roAssociativeArray" then return invalid
+    if not directHistoryKeyValid(row.s) or not directHistoryKeyValid(row.g) or not directHistoryKeyValid(row.v) then return invalid
+    if not isNum(row.t) or not isNum(row.d) then return invalid
+    if row.d <= 0 or row.d > 172800 or row.t < 0 or row.t > row.d then return invalid
+    done = boolOr(row.done)
+    pos = Int(row.t)
+    if done then pos = 0
+    return { s: row.s, g: row.g, v: row.v, t: pos, d: Int(row.d), done: done }
+end function
+
+function directHistoryMerge(rows as dynamic, entry as dynamic) as object
+    out = []
+    clean = directHistoryClean(entry)
+    if clean <> invalid then out.Push(clean)
+    if type(rows) <> "roArray" then return out
+    for each row in rows
+        if out.Count() >= 12 then exit for
+        item = directHistoryClean(row)
+        if item <> invalid
+            duplicate = false
+            for each saved in out
+                if saved.s = item.s and saved.g = item.g then duplicate = true
+            end for
+            if not duplicate then out.Push(item)
+        end if
+    end for
+    return out
+end function
+
+function directHistoryRows() as object
+    return directHistoryMerge(cfgJsonArray(pkey("vodProgress")), invalid)
+end function
+
+function directHistoryFind(rows as object, sourceKey as string, groupKey as string) as dynamic
+    if sourceKey = "" or groupKey = "" then return invalid
+    for each row in rows
+        if row.s = sourceKey and row.g = groupKey then return row
+    end for
+    return invalid
+end function
+
+function directHistoryResume(rows as object, sourceKey as string, groupKey as string, videoKey as string) as integer
+    row = directHistoryFind(rows, sourceKey, groupKey)
+    if row = invalid then return 0
+    if row.v <> videoKey or row.done then return 0
+    return Int(row.t)
+end function
+
+sub directHistorySave(md as object, pos as float, dur as float, done as boolean)
+    if isKidProfile() or currentProfileId() <> strOr(md.directProfile) then return
+    if dur <= 0 or dur > 172800 or pos < 0 or pos > dur then return
+    if not done and pos < 20 then return
+    row = directHistoryClean({ s: md.directSourceKey, g: md.directGroupKey, v: md.directVideoKey, t: Int(pos), d: Int(dur), done: done })
+    if row = invalid then return
+    cfgWrite(pkey("vodProgress"), FormatJson(directHistoryMerge(directHistoryRows(), row)))
+end sub

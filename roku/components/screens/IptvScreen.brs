@@ -6,6 +6,10 @@ sub init_x()
     m.vodMode = false
     m.episodeTask = invalid
     m.episodeTitle = ""
+    m.episodeGroupKey = ""
+    m.episodePending = invalid
+    m.directSourceKey = ""
+    m.vodProfile = currentProfileId()
     m.episodeParent = []
     m.vodPage = 0
     m.vodFiltered = []
@@ -175,6 +179,10 @@ sub selectSource(i as integer)
     if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
     m.episodeTask = invalid
     m.episodeTitle = ""
+    m.episodeGroupKey = ""
+    m.episodePending = invalid
+    m.directSourceKey = ""
+    m.vodProfile = currentProfileId()
     m.task = invalid
     m.groupTask = invalid
     resetGuide()
@@ -222,6 +230,7 @@ end sub
 sub onLoaded_x(event as object)
     if m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
     res = event.getData()
+    if m.vodMode and (isKidProfile() or m.vodProfile <> currentProfileId() or not directSourceCurrent()) then return
     if res.ok and not m.vodMode
         if not m.global.hasField("iptvLast") then m.global.addField("iptvLast", "assocarray", false)
         m.global.iptvLast = { url: m.loadingUrl, result: res }
@@ -247,6 +256,7 @@ sub onParsed(res as object)
     end if
     m.status.text = ""
     m.groups = res.groups
+    if m.vodMode then m.directSourceKey = strOr(res.sourceKey)
     m.vodPartial = res.partial = true
     m.epgUrl = ""
     if m.cur >= 0 and m.cur < m.sources.Count() then m.epgUrl = strOr(m.sources[m.cur].e)
@@ -289,6 +299,10 @@ sub renderGroups(focusIdx as integer)
     if m.vodMode then label = "Pesquisar título…"
     labels.Push(label)
     m.groupMap.Push({ k: "search" })
+    if m.vodMode
+        labels.Push("Histórico e retoma")
+        m.groupMap.Push({ k: "vodHistory" })
+    end if
     favs = getFavs()
     if not m.vodMode and favs.Count() > 0
         labels.Push("Favoritos (" + favs.Count().ToStr() + ")")
@@ -324,8 +338,12 @@ end sub
 function firstGroupIndex() as integer
     if not m.vodMode and (getFavs().Count() > 0 or getRecents().Count() > 0) then return 2
     for each g in m.groups
-        if not adultLocked() or not isAdultText(strOr(g.title)) then return 2
+        if not adultLocked() or not isAdultText(strOr(g.title))
+            if m.vodMode then return 3
+            return 2
+        end if
     end for
+    if m.vodMode then return 2
     return 0
 end function
 
@@ -347,12 +365,17 @@ sub showGroupAt(idx as integer)
     if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
     m.episodeTask = invalid
     m.episodeTitle = ""
+    m.episodeGroupKey = ""
+    m.episodePending = invalid
     m.curGroupKey = key
     m.status.text = ""
     if e.k = "fav"
         showChannels(savedChannels(getFavs()))
     else if e.k = "recent"
         showChannels(savedChannels(getRecents()))
+    else if e.k = "vodHistory"
+        showChannels(directHistoryTitles())
+        if m.view.Count() = 0 then m.status.text = "Ainda não há histórico desta fonte neste perfil."
     else
         g = m.groups[e.i]
         if g.channels <> invalid
@@ -436,6 +459,8 @@ sub showChannels(list as object, page = 0 as integer)
         favSet[strOr(f.u)] = true
     end for
     root = CreateObject("roSGNode", "ContentNode")
+    history = []
+    if m.vodMode then history = directHistoryRows()
     for each ch in view
         c = root.createChild("ContentNode")
         t = cleanText(ch.name)
@@ -445,6 +470,19 @@ sub showChannels(list as object, page = 0 as integer)
         if m.vodMode
             c.description = "Reprodução direta"
             if ch.seriesId <> invalid or ch.directEpisodes <> invalid then c.description = "Abrir episódios"
+            groupKey = strOr(ch.directKey)
+            if m.episodeTitle <> "" then groupKey = m.episodeGroupKey
+            record = directHistoryFind(history, m.directSourceKey, groupKey)
+            if record <> invalid
+                if m.episodeTitle = "" or record.v = strOr(ch.directKey)
+                    if record.done
+                        c.description = "Visto"
+                        if ch.seriesId <> invalid or ch.directEpisodes <> invalid then c.description = "Último episódio visto"
+                    else
+                        c.description = "Retomar · " + formatTime(Int(record.t))
+                    end if
+                end if
+            end if
         else
             c.description = nowText(ch)
         end if
@@ -734,6 +772,7 @@ sub onGroupSelected_x()
             askText("Pesquisar canal", "Nome (ou parte do nome) do canal", "", "search")
         end if
     else
+        if e.k = "vodHistory" then m.curGroupKey = ""
         showGroupAt(idx)
         if m.view.Count() > 0 then focusOn(m.channelsList)
     end if
@@ -759,6 +798,8 @@ sub runSearch(q as string)
     if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
     m.episodeTask = invalid
     m.episodeTitle = ""
+    m.episodeGroupKey = ""
+    m.episodePending = invalid
     m.curGroupKey = "search"
     showChannels(found)
     if found.Count() = 0
@@ -779,7 +820,7 @@ sub playChannelAt(idx as integer)
     if idx < 0 or idx >= m.view.Count() then return
     ch = m.view[idx]
     if m.vodMode
-        if isKidProfile() or (adultLocked() and isAdultText(strOr(ch.name))) then return
+        if isKidProfile() or m.vodProfile <> currentProfileId() or (adultLocked() and isAdultText(strOr(ch.name))) then return
         if not directSourceCurrent()
             showMessage("Fonte indisponível", "A lista foi removida. Reabre a fonte.")
             return
@@ -788,16 +829,25 @@ sub playChannelAt(idx as integer)
             m.episodeParent = m.rawView
             m.episodeParentPage = m.vodPage
             m.episodeTitle = strOr(ch.name)
+            m.episodeGroupKey = strOr(ch.directKey)
             showChannels(ch.directEpisodes)
+            focusDirectEpisode()
             focusOn(m.channelsList)
         else if ch.seriesId <> invalid
             m.episodeParent = m.rawView
             m.episodeParentPage = m.vodPage
             if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
-            m.episodeTitle = strOr(ch.name)
+            m.episodeTitle = ""
+            m.episodeGroupKey = ""
+            m.episodePending = { title: strOr(ch.name), key: strOr(ch.directKey) }
             m.status.text = "A carregar episódios…"
             m.episodeTask = startAddonTask({ kind: "directepisodes", url: m.sources[m.cur].u, seriesId: ch.seriesId }, "onDirectEpisodes")
         else if strOr(ch.url) <> ""
+            if m.episodeTask <> invalid
+                m.episodeTask.unobserveField("result")
+                m.episodeTask = invalid
+                m.episodePending = invalid
+            end if
             query = strOr(ch.name)
             if m.episodeTitle <> "" then query = m.episodeTitle + " " + strOr(ch.marker)
             eps = []
@@ -806,13 +856,15 @@ sub playChannelAt(idx as integer)
                 for each item in m.vodFiltered
                     if strOr(item.url) <> ""
                         if item.url = ch.url then epIndex = eps.Count()
-                        eps.Push({ url: item.url, label: strOr(item.marker), title: m.episodeTitle + " " + strOr(item.marker) })
+                        eps.Push({ url: item.url, key: strOr(item.directKey), label: strOr(item.marker), title: m.episodeTitle + " " + strOr(item.marker) })
                     end if
                 end for
             end if
             mediaType = strOr(ch.mediaType)
             if mediaType = "" then mediaType = "movie"
-            m.top.playRequest = { url: ch.url, title: query, format: guessStreamFormat(ch.url, ""), headers: [], kind: "vod", subtitles: [], autoSubFind: true, subQuery: query, metaId: "", videoId: "", metaType: mediaType, metaName: m.episodeTitle, directVod: true, directSource: m.sources[m.cur].u, directProfile: currentProfileId(), episodes: eps, epIndex: epIndex }
+            groupKey = strOr(ch.directKey)
+            if m.episodeTitle <> "" then groupKey = m.episodeGroupKey
+            m.top.playRequest = { url: ch.url, title: query, format: guessStreamFormat(ch.url, ""), headers: [], kind: "vod", subtitles: [], autoSubFind: true, subQuery: query, metaId: "", videoId: "", metaType: mediaType, metaName: m.episodeTitle, directVod: true, directSource: m.sources[m.cur].u, directProfile: currentProfileId(), directSourceKey: m.directSourceKey, directGroupKey: groupKey, directVideoKey: strOr(ch.directKey), episodes: eps, epIndex: epIndex }
         end if
         return
     end if
@@ -1327,8 +1379,10 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
             if page >= 0 and page * 150 < m.vodFiltered.Count() then showChannels(m.rawView, page)
             return true
         end if
-        if key = "back" and m.episodeTitle <> ""
+        if key = "back" and (m.episodeTitle <> "" or m.episodeTask <> invalid)
             m.episodeTitle = ""
+            m.episodeGroupKey = ""
+            m.episodePending = invalid
             if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
             m.episodeTask = invalid
             showChannels(m.episodeParent, m.episodeParentPage)
@@ -1673,18 +1727,66 @@ sub onDirectEpisodes(event as object)
         if not node.isSameNode(m.episodeTask) then return
         node.unobserveField("result")
         m.episodeTask = invalid
-        if not m.vodMode or isKidProfile() or not directSourceCurrent() then return
+        if not m.vodMode or isKidProfile() or m.vodProfile <> currentProfileId() or not directSourceCurrent() then return
+        pending = m.episodePending
+        m.episodePending = invalid
+        if pending = invalid then return
         result = event.getData()
         if type(result) <> "roAssociativeArray" then return
         if result.ok and type(result.channels) = "roArray"
             m.status.text = ""
+            m.episodeTitle = pending.title
+            m.episodeGroupKey = pending.key
             showChannels(result.channels)
+            focusDirectEpisode()
             focusOn(m.channelsList)
         else
             m.episodeTitle = ""
+            m.episodeGroupKey = ""
             m.status.text = "Não foi possível carregar os episódios."
         end if
     catch e
         reportCrash("IptvScreen.onDirectEpisodes", e)
     end try
+end sub
+
+
+' Resolve only against the current catalog and parental policy.
+function directHistoryTitles() as object
+    out = []
+    if not directSourceCurrent() or isKidProfile() or m.vodProfile <> currentProfileId() then return out
+    rows = directHistoryRows()
+    wanted = {}
+    for each row in rows
+        if row.s = m.directSourceKey then wanted[row.g] = true
+    end for
+    if wanted.Count() = 0 then return out
+    matches = {}
+    for each g in m.groups
+        if type(g.channels) = "roArray" and (not adultLocked() or not isAdultText(strOr(g.title)))
+            for each ch in g.channels
+                key = strOr(ch.directKey)
+                if wanted.DoesExist(key) and (not adultLocked() or not isAdultText(strOr(ch.name))) then matches[key] = ch
+            end for
+        end if
+    end for
+    for each row in rows
+        if row.s = m.directSourceKey and matches.DoesExist(row.g) then out.Push(matches[row.g])
+    end for
+    return out
+end function
+
+sub focusDirectEpisode()
+    record = directHistoryFind(directHistoryRows(), m.directSourceKey, m.episodeGroupKey)
+    if record = invalid then return
+    for i = 0 to m.vodFiltered.Count() - 1
+        if strOr(m.vodFiltered[i].directKey) = record.v
+            target = i
+            if record.done and i + 1 < m.vodFiltered.Count() then target = i + 1
+            page = Int(target / 150)
+            if page <> m.vodPage then showChannels(m.rawView, page)
+            m.channelsList.jumpToItem = target - page * 150
+            return
+        end if
+    end for
 end sub
