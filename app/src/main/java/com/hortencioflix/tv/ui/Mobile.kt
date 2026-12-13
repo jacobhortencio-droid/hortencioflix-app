@@ -237,7 +237,7 @@ class PosterAdapter(private var items: List<MetaItem>, private val onLong: ((Met
 fun continueMenu(ctx: android.content.Context, m: MetaItem, done: () -> Unit) {
     ctx.dialog().setTitle(m.name)
         .setItems(arrayOf("▶  Continuar a ver", "✕  Remover de «Continuar a ver»")) { _, w ->
-            if (w == 0) ctx.startActivity(Intent(ctx, DetailsActivity::class.java).putExtra("meta", m).putExtra("play", true))
+            if (w == 0) DetailsActivity.open(ctx, m, true)
             else {
                 Thread { HomeData.removeContinue(m.id) }.start()
                 done()
@@ -250,8 +250,7 @@ fun resumeOnTap() = com.hortencioflix.tv.data.Prefs.str("continueTap") == "play"
 
 private fun Fragment.openMeta(m: MetaItem, play: Boolean = false) {
     val ctx = context ?: return
-    if (m.id.startsWith("iptv:")) { val a = activity; if (a != null && IptvVod.resume(a, m)) return }
-    ctx.startActivity(Intent(ctx, DetailsActivity::class.java).putExtra("meta", m).putExtra("play", play))
+    DetailsActivity.open(ctx, m, play)
 }
 
 // ---------------- Início (telemóvel) ----------------
@@ -303,6 +302,15 @@ class MobileHomeFragment : Fragment() {
     private var loadJob: Job? = null
     private var enrichmentJob: Job? = null
     private var loaded = false
+    private var sourceKey = ""
+    private var generation = 0
+    private var continueJob: Job? = null
+
+    private fun currentSourceKey(): String = listOf(Prefs.profileId, Prefs.isKids.toString(),
+        Addons.vodSource("movie"), Addons.vodSource("series"),
+        com.hortencioflix.tv.data.Iptv.lists().map { java.security.MessageDigest.getInstance("SHA-256")
+            .digest(it.url.toByteArray(Charsets.UTF_8)).joinToString("") { b -> "%02x".format(b.toInt() and 255) } }.sorted().joinToString(","),
+        Addons.list().sorted().joinToString(",")).joinToString("|")
     private var rowsView: RecyclerView? = null
     private var animatedOnce = false
 
@@ -361,7 +369,9 @@ class MobileHomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         scheduleRotation()
-        if (catalogueStatus == HomeCatalogueStatus.NO_SOURCES && hasSources()) {
+        if (sourceKey != currentSourceKey()) {
+            load(false)
+        } else if (catalogueStatus == HomeCatalogueStatus.NO_SOURCES && hasSources()) {
             load(false)
         } else if (loaded) refreshContinue()
     }
@@ -374,6 +384,8 @@ class MobileHomeFragment : Fragment() {
 
     override fun onDestroyView() {
         handler.removeCallbacks(rotate)
+        generation++
+        continueJob?.cancel()
         loadJob?.cancel()
         loadJob = null
         enrichmentJob?.cancel()
@@ -386,15 +398,37 @@ class MobileHomeFragment : Fragment() {
     }
 
     private fun refreshContinue() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            continueItems = withContext(Dispatchers.IO) { HomeData.continueItems() }
+        continueJob?.cancel()
+        val request = generation
+        val key = currentSourceKey()
+        continueJob = viewLifecycleOwner.lifecycleScope.launch {
+            val items = withContext(Dispatchers.IO) { HomeData.continueItems() }
+            if (request != generation || key != currentSourceKey()) return@launch
+            continueItems = items
             adapter.rebuild()
         }
     }
 
     private fun load(force: Boolean) {
-        if (loadJob?.isActive == true) return
+        val key = currentSourceKey()
+        val changed = sourceKey != key
+        if (loadJob?.isActive == true && !changed && !force) return
+        loadJob?.cancel()
+        continueJob?.cancel()
         enrichmentJob?.cancel()
+        val request = ++generation
+        val profile = Prefs.profileId
+        sourceKey = key
+        if (changed) {
+            catalogs = emptyList()
+            continueItems = emptyList()
+            library = emptyList()
+            newEps = emptyList()
+            traktWatch = emptyList()
+            traktRecs = emptyList()
+            updateHero(emptyList())
+            loaded = false
+        }
         val scope = viewLifecycleOwner.lifecycleScope
         val activeRefresh = refresh
         catalogueStatus = HomeCatalogueStatus.LOADING
@@ -404,6 +438,7 @@ class MobileHomeFragment : Fragment() {
                 if (catalogs.isEmpty() && !force) {
                     // Mostrar logo o que ficou guardado da última vez.
                     val cached = withContext(Dispatchers.IO) { HomeData.loadRows() to HomeData.continueItems() }
+                    if (request != generation || key != currentSourceKey()) return@launch
                     if (cached.first.isNotEmpty()) {
                         loaded = true
                         catalogs = cached.first
@@ -414,10 +449,12 @@ class MobileHomeFragment : Fragment() {
                 }
                 withContext(Dispatchers.IO) { HomeData.syncIfNeeded(force) }
                 val rows = Addons.homeRows()
-                if (rows.isNotEmpty()) withContext(Dispatchers.IO) { HomeData.saveRows(rows) }
+                if (request != generation || key != currentSourceKey()) return@launch
+                if (rows.isNotEmpty()) withContext(Dispatchers.IO) { HomeData.saveRows(rows, profile) }
                 val lists = withContext(Dispatchers.IO) { HomeData.continueItems() to Stremio.libraryItems() }
+                if (request != generation || key != currentSourceKey()) return@launch
                 continueItems = lists.first
-                library = lists.second
+                library = Addons.filterVodRows(listOf("library" to lists.second)).flatMap { it.second }
                 if (!animatedOnce && rows.isNotEmpty()) {
                     animatedOnce = true
                     if (context?.allowsEditorialMotion() == true) rowsView?.animateIn()
@@ -439,6 +476,7 @@ class MobileHomeFragment : Fragment() {
                             catch (e: CancellationException) { throw e }
                             catch (e: Exception) { emptyList() }
                         }
+                        if (request != generation || key != currentSourceKey()) return@launch
                         if (episodes != newEps) {
                             newEps = episodes
                             adapter.rebuild()
@@ -450,6 +488,7 @@ class MobileHomeFragment : Fragment() {
                             catch (e: CancellationException) { throw e }
                             catch (e: Exception) { emptyList<MetaItem>() to emptyList() }
                         }
+                        if (request != generation || key != currentSourceKey()) return@launch
                         if (r.first != traktWatch || r.second != traktRecs) {
                             traktWatch = r.first
                             traktRecs = r.second
@@ -463,12 +502,12 @@ class MobileHomeFragment : Fragment() {
                 catalogueStatus = HomeCatalogueStatus.afterLoad(false, catalogs.isNotEmpty(), hasSources())
                 adapter.rebuild()
             } finally {
-                activeRefresh.isRefreshing = false
+                if (request == generation) activeRefresh.isRefreshing = false
             }
         }
     }
 
-    private fun hasSources() = Prefs.isKids || Addons.list().isNotEmpty()
+    private fun hasSources() = Prefs.isKids || Addons.list().isNotEmpty() || com.hortencioflix.tv.data.Iptv.lists().isNotEmpty()
 
     // Destaque, atalhos, estado do catálogo e filas.
     private inner class HomeAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -595,8 +634,17 @@ class MobileHomeFragment : Fragment() {
         fun bind(t: String, items: List<MetaItem>) {
             title.text = t
             val ref = Addons.catalogRefs[t]
-            more.visibility = if (ref != null) View.VISIBLE else View.GONE
-            more.setOnClickListener { if (ref != null) CatalogActivity.openRef(requireContext(), ref, t) }
+            more.visibility = if (ref != null || Addons.isXtreamHomeRow(t) || Addons.isM3uHomeRow(t)) View.VISIBLE else View.GONE
+            more.setOnClickListener {
+                val ctx = context ?: return@setOnClickListener
+                when (t) {
+                    Addons.XTREAM_MOVIES_ROW -> XtreamActivity.openConfigured(ctx, "movie")
+                    Addons.XTREAM_SERIES_ROW -> XtreamActivity.openConfigured(ctx, "series")
+                    Addons.M3U_MOVIES_ROW -> CatalogActivity.openM3u(ctx, "movie")
+                    Addons.M3U_SERIES_ROW -> CatalogActivity.openM3u(ctx, "series")
+                    else -> if (ref != null) CatalogActivity.openRef(ctx, ref, t)
+                }
+            }
             val isContinue = t == CONTINUE
             // Adaptador novo por fila: o comportamento muda consoante a fila.
             list.adapter = if (isContinue) PosterAdapter(items, onLong = { m ->

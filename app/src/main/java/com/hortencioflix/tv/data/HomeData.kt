@@ -53,13 +53,14 @@ object HomeData {
         }
         val accounts = if (Prefs.isKids) emptySet() else Iptv.lists()
             .mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
+        val m3uSources = M3uCatalog.currentSourceIds()
         return (local + remote).filter {
             val direct = it.id.startsWith("xtv:") || it.id.startsWith("xts:")
             val parts = it.id.split(':')
             val valid = !direct || (!Prefs.isKids && parts.getOrNull(1) in accounts)
             val m3u = it.id.startsWith("m3u:")
             val iptv = it.id.startsWith("iptv:")
-            valid && (!m3u || M3uCatalog.isCurrent(it.id)) &&
+            valid && (!m3u || M3uCatalog.isCurrent(it.id, m3uSources)) &&
                 Addons.allowsVod(it.type, if (direct) "xtream" else if (m3u || iptv) "m3u" else "addons") && seen.add(it.id) && it.id !in hid
         }.take(20)
     }
@@ -131,7 +132,7 @@ object HomeData {
 
     // ---------- Cache do Início (abre logo com os dados da última vez) ----------
 
-    private fun cacheFile() = File(Prefs.app.filesDir, if (Prefs.profileId == "main") "home_cache.json" else "home_cache_${Prefs.profileId}.json")
+    private fun cacheFile(profile: String = Prefs.profileId) = File(Prefs.app.filesDir, if (profile == "main") "home_cache.json" else "home_cache_${profile}.json")
 
     private fun metaToJson(m: MetaItem) = JSONObject().put("i", m.id).put("t", m.type).put("n", m.name).put("p", m.poster)
         .put("b", m.background).put("d", m.description).put("f", m.info).put("v", m.videoId)
@@ -139,7 +140,7 @@ object HomeData {
     private fun metaFromJson(o: JSONObject) = MetaItem(o.optString("i"), o.optString("t"), o.optString("n"), o.optString("p"),
         o.optString("b"), o.optString("d"), o.optString("f"), o.optString("v"))
 
-    fun saveRows(rows: List<Pair<String, List<MetaItem>>>) {
+    @Synchronized fun saveRows(rows: List<Pair<String, List<MetaItem>>>, profile: String = Prefs.profileId) {
         try {
             val a = JSONArray()
             for ((t, items) in rows) {
@@ -147,15 +148,24 @@ object HomeData {
                 for (m in items) arr.put(metaToJson(m))
                 a.put(JSONObject().put("t", t).put("i", arr))
             }
-            cacheFile().writeText(a.toString())
+            if (Prefs.profileId != profile) return
+            val atomic = android.util.AtomicFile(cacheFile(profile))
+            val stream = atomic.startWrite()
+            try {
+                stream.write(a.toString().toByteArray(Charsets.UTF_8))
+                atomic.finishWrite(stream)
+            } catch (e: Exception) {
+                atomic.failWrite(stream)
+                throw e
+            }
         } catch (e: Exception) {
         }
     }
 
-    fun loadRows(): List<Pair<String, List<MetaItem>>> = try {
+    @Synchronized fun loadRows(): List<Pair<String, List<MetaItem>>> = try {
         val f = cacheFile()
         if (!f.exists()) emptyList() else {
-            val a = JSONArray(f.readText())
+            val a = JSONArray(android.util.AtomicFile(f).readFully().toString(Charsets.UTF_8))
             Addons.filterVodRows((0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o ->
                 val arr = o.optJSONArray("i") ?: JSONArray()
                 o.optString("t") to (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { metaFromJson(it) }

@@ -22,6 +22,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.Episode
+import com.hortencioflix.tv.data.Addons
+import com.hortencioflix.tv.data.Iptv
 import com.hortencioflix.tv.data.MetaItem
 import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.SubFinder
@@ -87,6 +89,13 @@ class XtreamActivity : BaseActivity() {
     }
 
     private lateinit var xt: Xtream
+    private var initialProfile = ""
+    private var playbackJob: Job? = null
+    private fun currentAccount(mediaType: String): Xtream? {
+        if (isFinishing || isDestroyed || Prefs.profileId != initialProfile || !Addons.allowsVod(mediaType, "xtream")) return null
+        return Iptv.lists().asSequence().mapNotNull { Xtream.fromListUrl(it.url) }.firstOrNull { it.accountId == xt.accountId }
+    }
+    private fun unavailable() = toast("Conta ou fonte Xtream indisponível neste perfil.")
     private var type = "movie"
     private var cats: List<Xtream.Category> = emptyList()
     private var cat: Xtream.Category? = null
@@ -123,7 +132,9 @@ class XtreamActivity : BaseActivity() {
         setContentView(R.layout.activity_catalog)
         val x = Xtream.fromListUrl(intent.getStringExtra("url") ?: "")
         if (x == null) { toast("Esta lista não é uma conta Xtream."); finish(); return }
-        xt = x
+        initialProfile = Prefs.profileId
+        xt = Iptv.lists().asSequence().mapNotNull { Xtream.fromListUrl(it.url) }.firstOrNull { it.accountId == x.accountId }
+            ?: run { unavailable(); finish(); return }
         findViewById<TextView>(R.id.cat_title).text = intent.getStringExtra("name") ?: "Xtream"
         findViewById<View>(R.id.back).setOnClickListener { finish() }
         progress = findViewById(R.id.progress)
@@ -212,6 +223,10 @@ class XtreamActivity : BaseActivity() {
             type = requested.type
             intent.removeExtra("title")
         }
+        if (!Addons.allowsVod(type, "xtream")) {
+            type = if (type == "movie") "series" else "movie"
+            if (!Addons.allowsVod(type, "xtream") || requested != null) { unavailable(); finish(); return }
+        }
         loadCatalog(refreshCategories = true)
         if (requested != null) onItem(requested)
     }
@@ -222,11 +237,12 @@ class XtreamActivity : BaseActivity() {
     }
 
     private fun chips() {
-        typesAdapter.update(listOf("movie" to "🎬 Filmes", "series" to "📺 Séries").map { (k, v) -> Row((if (k == type) "● " else "") + v, tag = k) })
+        typesAdapter.update(listOf("movie" to "🎬 Filmes", "series" to "📺 Séries").filter { Addons.allowsVod(it.first, "xtream") }.map { (k, v) -> Row((if (k == type) "● " else "") + v, tag = k) })
         catAdapter.update(cats.map { c -> Row((if (c == cat) "● " else "") + c.name, tag = c) })
     }
 
     private fun loadCatalog(refreshCategories: Boolean = false, force: Boolean = false) {
+        val account = currentAccount(type) ?: run { unavailable(); finish(); return }
         job?.cancel()
         searchJob?.cancel()
         val request = ++generation
@@ -243,16 +259,17 @@ class XtreamActivity : BaseActivity() {
         adapter.entries = emptyList()
         val movies = type == "movie"
         job = lifecycleScope.launch {
+            try {
             if (refreshCategories) {
-                cats = withContext(Dispatchers.IO) { if (movies) xt.vodCategories() else xt.seriesCategories() }
+                cats = withContext(Dispatchers.IO) { if (movies) account.vodCategories() else account.seriesCategories() }
+                if (request != generation || currentAccount(type) == null) return@launch
                 cats = listOf(Xtream.Category("", "Todas")) + cats.filter { it.id.isNotBlank() }
                 cat = cats.firstOrNull()
                 chips()
             }
             val category = cat?.id?.takeIf { it.isNotBlank() }
-            try {
-                val items = withContext(Dispatchers.IO) { if (movies) xt.vod(category, force) else xt.series(category, force) }
-                if (request != generation) return@launch
+                val items = withContext(Dispatchers.IO) { if (movies) account.vod(category, force) else account.series(category, force) }
+                if (request != generation || currentAccount(type) == null) return@launch
                 catalog = items
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -315,43 +332,51 @@ class XtreamActivity : BaseActivity() {
     }
 
     private fun onItem(m: MetaItem) {
-        if (m.id.startsWith("xtv:")) {
-            val s = xt.streamFor(m.id) ?: return
+        if (playbackJob?.isActive == true) return
+        val account = currentAccount(m.type) ?: run { unavailable(); return }
+        if (m.id.startsWith("xtv:") && m.type == "movie") {
+            if (account.streamFor(m.id) == null) return
             progress.visibility = View.VISIBLE
-            lifecycleScope.launch {
+            playbackJob = lifecycleScope.launch {
                 val found = withContext(Dispatchers.IO) { try { kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "movie") } } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
                 progress.visibility = View.GONE
-                Session.vod(m, m.id, listOf(s), 0, found?.subs ?: emptyList(), emptyList(), Prefs.resumeFor(m.id, m.id))
+                val s = currentAccount("movie")?.streamFor(m.id) ?: run { unavailable(); return@launch }
+                Session.vod(m, m.id, listOf(s), 0, found?.takeIf { it.type == "movie" }?.subs ?: emptyList(), emptyList(), Prefs.resumeFor(m.id, m.id))
                 if (found != null && found.subs.isEmpty()) toast("Não encontrei legendas para «${found.title}».")
                 PlayerActivity.start(this@XtreamActivity)
             }
             return
         }
+        if (!m.id.startsWith("xts:") || m.type != "series") return
         progress.visibility = View.VISIBLE
-        lifecycleScope.launch {
-            val eps = withContext(Dispatchers.IO) { xt.episodes(m.id.removePrefix("xts:")) }
-            progress.visibility = View.GONE
+        playbackJob = lifecycleScope.launch {
+            val eps = try { withContext(Dispatchers.IO) { account.episodes(m.id.removePrefix("xts:")) } }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { toast("Não foi possível carregar os episódios."); return@launch }
+                finally { if (!loadingCatalog) progress.visibility = View.GONE }
+            if (currentAccount("series") == null) { unavailable(); return@launch }
             if (eps.isEmpty()) { toast("Esta série não tem episódios."); return@launch }
             val resume = eps.firstOrNull { it.id == m.videoId }
             if (resume != null) {
                 playEpisode(m, eps, resume)
                 return@launch
             }
-            val seasons = eps.map { it.season }.distinct()
+            val seasons = eps.map { it.season }.distinct().sorted()
             if (seasons.size == 1) pickEpisode(m, eps, seasons[0])
-            else choiceDialog(m.name, seasons.map { "Temporada $it  ·  ${eps.count { e -> e.season == it }} episódios" }) { pickEpisode(m, eps, seasons[it]) }
+            else choiceDialog(m.name, seasons.map { "Temporada $it  ·  ${eps.count { e -> e.season == it }} episódios" }) { i -> seasons.getOrNull(i)?.let { pickEpisode(m, eps, it) } }
         }
     }
 
     private fun pickEpisode(m: MetaItem, all: List<Episode>, season: Int) {
-        val list = all.filter { it.season == season }
+        if (currentAccount("series") == null) { unavailable(); return }
+        val list = all.filter { it.season == season }.sortedBy { it.episode }
         choiceDialog("${m.name} · T$season", list.map { e -> (if (Prefs.isWatched(e.id)) "✓ " else "") + "E${e.episode}  ${e.name}" }) { i ->
-            playEpisode(m, all, list[i])
+            list.getOrNull(i)?.let { playEpisode(m, all, it) }
         }
     }
 
     private fun playEpisode(m: MetaItem, all: List<Episode>, ep: Episode) {
-        val s = xt.streamFor(ep.id) ?: return
+        if (currentAccount("series")?.streamFor(ep.id) == null) { unavailable(); return }
         progress.visibility = View.VISIBLE
         lifecycleScope.launch {
             val found = withContext(Dispatchers.IO) {
@@ -360,8 +385,15 @@ class XtreamActivity : BaseActivity() {
                 catch (_: Exception) { null }
             }
             progress.visibility = View.GONE
-            Session.vod(m, ep.id, listOf(s), 0, found?.subs ?: emptyList(), all, Prefs.resumeFor(ep.id, ""))
-            Session.directStream = { id -> xt.streamFor(id) }
+            val account = currentAccount("series") ?: run { unavailable(); return@launch }
+            val s = account.streamFor(ep.id) ?: return@launch
+            val profile = initialProfile
+            val identity = account.accountId
+            Session.vod(m, ep.id, listOf(s), 0, found?.takeIf { it.type == "series" }?.subs ?: emptyList(), all, Prefs.resumeFor(ep.id, ""))
+            Session.directStream = { id ->
+                if (Prefs.profileId != profile || !Addons.allowsVod("series", "xtream")) null
+                else Iptv.lists().asSequence().mapNotNull { Xtream.fromListUrl(it.url) }.firstOrNull { it.accountId == identity }?.streamFor(id)
+            }
             PlayerActivity.start(this@XtreamActivity)
         }
     }

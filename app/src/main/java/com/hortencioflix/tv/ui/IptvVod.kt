@@ -49,11 +49,11 @@ object IptvVod {
                 catch (_: Exception) { null }
             }
             if (a.isFinishing || a.isDestroyed || Prefs.isKids || Prefs.profileId != profile ||
-                !Addons.allowsVod(hint, "m3u")) return@launch
+                !Addons.allowsVod(hint, "m3u") || (id.startsWith("m3u:") && !M3uCatalog.isCurrent(id))) return@launch
             val type = hint
             val epLabel = if (type == "series" && p?.season != null && p.episode != null) "  ·  T${p.season} E${p.episode}" else ""
             val matched = found?.takeIf { it.type == type }
-            val meta = MetaItem(id, type, (matched?.title ?: p?.title ?: ch.name) + epLabel, matched?.poster?.ifEmpty { ch.logo } ?: ch.logo)
+            val meta = MetaItem(id, type, (matched?.title ?: p?.title ?: ch.name) + epLabel, M3uCatalog.safePoster(matched?.poster?.ifEmpty { ch.logo } ?: ch.logo))
             if (!id.startsWith("m3u:")) Prefs.put("iptvVod:$id", JSONObject().put("url", ch.url).put("name", ch.name).put("logo", ch.logo).put("group", ch.group).toString())
             val stream = StreamItem("IPTV", "", ch.name, ch.url, ch.name, emptyMap(), Addons.quality(ch.name), true, false)
             val subs = matched?.subs ?: emptyList()
@@ -72,7 +72,9 @@ object IptvVod {
             if (Prefs.isKids || !Addons.allowsVod(m.type, "m3u")) return true
             val profile = Prefs.profileId
             a.lifecycleScope.launch {
-                val channel = M3uCatalog.resolve(m.id)
+                val channel = try { M3uCatalog.resolve(m.id) }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { null }
                 if (a.isFinishing || a.isDestroyed || Prefs.profileId != profile) return@launch
                 if (channel == null) a.toast("Conteúdo indisponível na lista M3U original.")
                 else openInternal(a, channel, m.id) {}

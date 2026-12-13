@@ -13,8 +13,8 @@ object FileName {
     private val sitePrefix = Regex("^\\s*(www\\.)?[\\w-]+\\.(org|com|net|to|se|cc|me|in|xyz|info|io|tv|ws|lol|nu)\\s*[-–:]\\s*", I)
     private val bracket = Regex("^\\s*\\[[^\\]]*\\]\\s*")
     private val ext = Regex("\\.(mkv|mp4|avi|ts|m4v|mov|wmv|webm)$", I)
-    private val se = Regex("\\bS(\\d{1,2})\\s?E(\\d{1,3})\\b", I)
-    private val sx = Regex("\\b(\\d{1,2})x(\\d{2,3})\\b", I)
+    private val se = Regex("\\b[ST](\\d{1,3})[ ._-]*E(\\d{1,4})\\b", I)
+    private val sx = Regex("\\b(\\d{1,3})x(\\d{1,4})\\b", I)
     private val year = Regex("\\b(19[3-9]\\d|20[0-4]\\d)\\b")
     private val junk = Regex("\\b(2160p|1080p|720p|480p|4k|uhd|web[- ]?dl|webrip|web|bluray|blu[- ]ray|brrip|bdrip|hdtv|dvdrip|multi|remux|hdr|x264|x265|h264|h265|hevc|proper|repack|complete|season)\\b", I)
 

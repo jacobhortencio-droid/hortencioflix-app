@@ -54,7 +54,7 @@ internal object M3uCatalog {
             }
             val old = snapshot
             if (!force && old != null && old.sources == keys &&
-                SystemClock.elapsedRealtime() - old.at < if (old.incomplete) PARTIAL_TTL else TTL) {
+                SystemClock.elapsedRealtime() - old.at < (if (old.incomplete) PARTIAL_TTL else TTL)) {
                 return@withLock Addons.SearchLookup(old.entries.values.map { it.meta }, old.incomplete)
             }
             val entries = LinkedHashMap<String, Entry>()
@@ -92,7 +92,7 @@ internal object M3uCatalog {
         if (!isCurrent(id)) return null
         val old = snapshot
         val cached = old?.entries?.get(id)
-        if (cached != null && old != null && SystemClock.elapsedRealtime() - old.at < TTL && isCurrent(id)) return cached.channel
+        if (cached != null && old != null && SystemClock.elapsedRealtime() - old.at < (if (old.incomplete) PARTIAL_TTL else TTL) && isCurrent(id)) return cached.channel
         load()
         return snapshot?.entries?.get(id)?.channel?.takeIf { isCurrent(id) }
     }
