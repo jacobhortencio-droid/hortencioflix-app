@@ -11,6 +11,7 @@ sub Main()
     expectWeb(Left(handleRequest(webRequest("POST", "/restore", "code=642975&data=invalid")), 12) = "HTTP/1.1 400", "payload checked after correct code")
     pageHtml = handleRequest(webRequest("GET", "/", ""))
     expectWeb(Instr(1, pageHtml, "Content-Security-Policy") > 0 and Instr(1, pageHtml, "642975") = 0, "session code excluded from the page")
+    expectWeb(Instr(1, handleRequest(webRequest("GET", "/backup-file.js", "")), "selected.text()") > 0, "local file script available during configuration")
     m.top.syncOnly = true
     expectWeb(Left(handleRequest(webRequest("GET", "/", "")), 12) = "HTTP/1.1 404", "sync listener has no Web configuration")
     print "PASS_BACKUP_WEB"

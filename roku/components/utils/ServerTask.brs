@@ -147,6 +147,7 @@ function handleRequest(buf as string) as string
     if path = "/sync.json" or path = "/sync" then return handleSync(method, path, query, buf)
     if m.top.syncOnly then return httpResponse("404 Not Found", "text/plain", "", "")
     if path = "/" and method = "GET" then return webResponse("200 OK", "")
+    if path = "/backup-file.js" and method = "GET" then return httpResponse("200 OK", "application/javascript; charset=utf-8", backupFileScript(), "")
     if path <> "/save" and path <> "/restore" and path <> "/backup.json" then return httpResponse("404 Not Found", "text/plain", "", "")
     if method <> "POST" then return httpResponse("405 Method Not Allowed", "text/plain", "", "Allow: POST" + Chr(13) + Chr(10))
     now = nowEpoch()
@@ -177,7 +178,7 @@ end function
 
 function webResponse(code as string, message as string) as string
     crlf = Chr(13) + Chr(10)
-    headers = "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + crlf
+    headers = "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + crlf
     headers = headers + "Referrer-Policy: no-referrer" + crlf
     return httpResponse(code, "text/html; charset=utf-8", page(message), headers)
 end function
@@ -248,9 +249,9 @@ function sv(v as dynamic) as string
 end function
 
 function page(msg as string) as string
-    css = ":root{color-scheme:dark}*{box-sizing:border-box}body{font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#120f17;color:#f7edf4;margin:0}header,main{max-width:700px;margin:auto;padding:20px clamp(16px,5vw,44px)}header{padding-top:32px;background:linear-gradient(125deg,#34202e,#16121d);border-top:4px solid #ffc55a}h1{font-size:clamp(27px,6vw,40px);line-height:1.15;margin:8px 0}h2{font-size:20px;margin:22px 0 10px}p{color:#d6c5d4;line-height:1.55}header p:first-child{color:#ffc55a}form{background:#221a29;border:1px solid #4f3d52;border-radius:14px;padding:16px;margin-bottom:14px}input,textarea,button{width:100%;min-height:44px;font:inherit;margin:7px 0;border-radius:8px;padding:10px 12px}input,textarea{border:1px solid #736177;background:#17121b;color:#fff}textarea{resize:vertical}label{display:block;margin-top:10px}button{background:#ffc55a;color:#221824;border:0;font-weight:700}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}.msg{background:#3c2939;border-left:4px solid #ffc55a;padding:14px;line-height:1.5}"
+    css = ":root{color-scheme:dark}*{box-sizing:border-box}body{font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#120f17;color:#f7edf4;margin:0}header,main{max-width:700px;margin:auto;padding:20px clamp(16px,5vw,44px)}header{padding-top:32px;background:linear-gradient(125deg,#34202e,#16121d);border-top:4px solid #ffc55a}h1{font-size:clamp(27px,6vw,40px);line-height:1.15;margin:8px 0}h2{font-size:20px;margin:22px 0 10px}p{color:#d6c5d4;line-height:1.55}header p:first-child{color:#ffc55a}form{background:#221a29;border:1px solid #4f3d52;border-radius:14px;padding:16px;margin-bottom:14px}input,textarea,button{width:100%;min-height:44px;font:inherit;margin:7px 0;border-radius:8px;padding:10px 12px}input,textarea{border:1px solid #736177;background:#17121b;color:#fff}textarea{resize:vertical}label{display:block;margin-top:10px}button{background:#ffc55a;color:#221824;border:0;font-weight:700}header a{display:inline-flex;min-height:44px;align-items:center;color:#ffc55a}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}.msg{background:#3c2939;border-left:4px solid #ffc55a;padding:14px;line-height:1.5}"
     h = "<!doctype html><html lang=" + Chr(34) + "pt" + Chr(34) + "><head><meta charset=" + Chr(34) + "utf-8" + Chr(34) + "><meta name=" + Chr(34) + "viewport" + Chr(34) + " content=" + Chr(34) + "width=device-width,initial-scale=1" + Chr(34) + "><title>Hortêncioflix</title><style>" + css + "</style></head><body>"
-    h = h + "<header><p>Hortêncioflix &middot; Roku</p><h1>Configurar a televisão</h1><p>Usa o código que está na TV. A sessão termina quando fechas esse ecrã.</p></header><main>"
+    h = h + "<header><p>Hortêncioflix &middot; Roku</p><h1>Configurar a televisão</h1><p>Usa o código que está na TV. A sessão termina quando fechas esse ecrã.</p><a href=#restore-backup>Restaurar uma cópia</a></header><main>"
     if msg <> "" then h = h + "<div role=status class=msg>" + htmlEsc(msg) + "</div>"
     h = h + formBlock("Chave TorBox", "torbox", "<label>Chave API<input name=v type=password autocomplete=off></label>")
     h = h + formBlock("Adicionar add-on Stremio", "addon", "<label>Endereço do manifesto<input name=v placeholder='https://…/manifest.json ou stremio://…'></label>")
@@ -260,9 +261,17 @@ function page(msg as string) as string
     h = h + formBlock("App Trakt", "trakt", "<label>Client ID<input name=id></label><label>Client Secret<input name=secret type=password></label><p>Cria em trakt.tv/oauth/applications (Redirect URI: urn:ietf:wg:oauth:2.0:oob).</p>")
     h = h + formBlock("Endereço de atualizações (opcional)", "update", "<label>Endereço do JSON com versão e notas<input name=v type=url></label>")
     h = h + "<h2>Cópia de segurança Roku</h2><form method=post action=/backup.json><p>Guarda este ficheiro num local seguro. A cópia pode incluir credenciais de serviços.</p>" + webCodeInput() + "<button>Descarregar cópia</button></form>"
-    h = h + "<form method=post action=/restore><label>Copia o conteúdo do ficheiro JSON da Roku<textarea name=data rows=5 required spellcheck=false></textarea></label>" + webCodeInput() + "<button>Restaurar na Roku</button></form>"
-    h = h + "</main></body></html>"
+    h = h + "<form id=restore-backup method=post action=/restore><label>Abre um ficheiro JSON da Roku<input id=backup-file type=file accept='.json,application/json'></label><p id=backup-file-status role=status></p><label>Conteúdo da cópia<textarea id=backup-data name=data rows=5 required spellcheck=false></textarea></label>" + webCodeInput() + "<button>Restaurar na Roku</button></form>"
+    h = h + "</main><script src='/backup-file.js' defer></script></body></html>"
     return h
+end function
+
+function backupFileScript() as string
+    js = "const file=document.getElementById('backup-file'),data=document.getElementById('backup-data'),status=document.getElementById('backup-file-status');"
+    js = js + "file.addEventListener('change',async()=>{const selected=file.files[0];data.value='';status.textContent='';"
+    js = js + "if(!selected)return;if(selected.size>262144){status.textContent='O ficheiro é demasiado grande.';return;}"
+    js = js + "try{const text=await selected.text();if(file.files[0]!==selected)return;data.value=text;status.textContent='Ficheiro pronto para restaurar.';}"
+    return js + "catch{if(file.files[0]===selected)status.textContent='Não foi possível ler o ficheiro. Podes colar o conteúdo.';}});"
 end function
 
 function formBlock(title as string, field as string, inputs as string) as string
