@@ -7,7 +7,7 @@
 
 ## Em desenvolvimento — guia Android e Roku 0.22.7
 
-- Android. O guia separa a janela horária dos controlos. Em Android TV, o foco identifica o programa, o canal e a hora. O guia conserva a janela e o filtro após mudanças de configuração.
+- Android. O guia separa a janela horária dos controlos. Em Android TV, o comando passa da barra de horário para os programas. O cabeçalho acompanha o programa, o canal e a hora em foco. O guia conserva a janela e o filtro após mudanças de configuração.
 - TV ao vivo. A grelha destaca o canal e o programa selecionados, apresenta a sinopse e a hora no cabeçalho e conserva o horário ao mudar de canal. O botão Play abre a emissão diretamente. A grelha retém o foco até o utilizador regressar à lista. Quando falta programação XMLTV para o canal, consulta o guia curto da conta Xtream quando disponível.
 
 - Reprodução Android. O leitor deteta HLS pelo endereço resolvido. Uma tentativa HLS num canal não altera o formato da fonte seguinte. As escolhas de legendas por título continuam a aplicar-se ao mudar de fonte. Escolher uma legenda externa ativa-a no título atual e as pesquisas de episódios anteriores deixam de aparecer.

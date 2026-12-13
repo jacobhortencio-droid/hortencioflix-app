@@ -459,3 +459,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-02-06/08 e HF-06-06** · O leitor Android infere HLS pelo URI resolvido e limita a tentativa alternativa à fonte atual. A escolha de legendas por título prevalece sobre a configuração geral ao preparar a fonte. Nove testes JVM de formato, arranque e reconexão passaram. Reprodução real com legendas externas continua por verificar.
 
 - **HF-16-03** · Aceitação em Android 14. Passaram 135 → 144 no feed público e 144 → 10144 no ambiente isolado. A entrega manual do APK original mantém a migração das versões 141 e 143. O acesso ao canal privado continua em HF-16-08. [Teste legado](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49058453606)
+
+- **HF-12-02** · O guia Android TV passou a seleção direcional de um programa da grelha e a verificação do respetivo cabeçalho, com captura em emulador 1080p. Continua parcial para os restantes percursos e hardware. [Evidência](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059939095/artifacts/16654060617)
