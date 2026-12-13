@@ -35,6 +35,7 @@ require(Regex("[0-9a-f]{40}").matches(buildCommit)) { "SHA de compilação invá
 android {
     namespace = "com.hortencioflix.tv"
     compileSdk = 34
+    if (providers.gradleProperty("hfSignedUpdateTest").orNull == "true") testBuildType = "release"
 
     defaultConfig {
         applicationId = versionValue("android.packageName")
@@ -42,6 +43,7 @@ android {
         targetSdk = 34
         versionCode = versionCodeFor(releaseChannel)
         versionName = versionValue("android.$releaseChannel.versionName")
+        testInstrumentationRunner = "com.hortencioflix.tv.ReleaseManifestInstrumentation"
         buildConfigField("String", "UPDATE_CHANNEL", "\"$releaseChannel\"")
         buildConfigField("String", "BETA_ORIGIN", "\"$betaOrigin\"")
         buildConfigField("String", "BUILD_COMMIT", "\"$buildCommit\"")

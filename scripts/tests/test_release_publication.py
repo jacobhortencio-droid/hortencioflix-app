@@ -163,7 +163,8 @@ class PublicationTests(unittest.TestCase):
     def bundle(self, channel, **zip_args):
         destination = self.root / (channel + '-bundle')
         destination.mkdir()
-        code, version = (136, '1.9.136-beta') if channel == 'beta' else (137, '1.9.137')
+        android = release.read_config(self.config).android[channel]
+        code, version = android.code, android.name
         apk = destination / release.APK_NAME
         apk.write_text(f'{code}\n{version}\n', encoding='ascii')
         roku = destination / release.ROKU_NAME
@@ -239,6 +240,24 @@ class PublicationTests(unittest.TestCase):
         self.assertNotEqual(failed.returncode, 0)
         self.assertEqual(refs, self.distribution_refs())
         self.assertEqual([], list(self.gh.iterdir()))
+
+    def test_stable_hotfix_authenticates_new_index_without_reactivating_legacy_clients(self):
+        config = self.config.read_text().replace('versionCode=137', 'versionCode=144').replace('1.9.137', '1.9.144')
+        self.config.write_text(config)
+        self.git('add', str(self.config))
+        self.git('commit', '-m', 'Configuração da correção Stable')
+        self.git('push', 'origin', 'main')
+        self.commit = self.git('rev-parse', 'HEAD').stdout.strip()
+        stable = self.bundle('stable')
+        self.publish('stable', stable)
+        published = next(sha for sha, ref in (line.split() for line in self.distribution_refs().splitlines())
+                         if ref == 'refs/heads/apk')
+        self.assertEqual((stable / 'release.json').read_text(),
+                         self.git('show', f'{published}:release-v2.json').stdout)
+        self.assertNotIn('release.json', self.git('ls-tree', '--name-only', published).stdout.splitlines())
+        self.assertIn('  release-v2.json', self.git('show', f'{published}:SHA256SUMS').stdout)
+        self.assertEqual('1.9.144', self.git('show', f'{published}:version.txt').stdout.strip())
+        self.publish('stable', stable)
 
     def test_promotes_signed_ancestor_from_current_main_without_rebuilding(self):
         stable = self.bundle('stable')

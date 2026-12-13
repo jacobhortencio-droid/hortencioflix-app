@@ -41,7 +41,7 @@ internal class ReleaseManifest private constructor(
         // O envelope tem apenas dois campos Base64. A validação plana evita processar JSON
         // arbitrário antes de demonstrar a autenticidade do payload.
         private val envelopePattern = Regex(
-            """\s*\{\s*"(payload|signature)"\s*:\s*"([A-Za-z0-9+/=]+)"\s*,\s*"(payload|signature)"\s*:\s*"([A-Za-z0-9+/=]+)"\s*}\s*"""
+            """\s*\{\s*"(payload|signature)"\s*:\s*"([A-Za-z0-9+/=]+)"\s*,\s*"(payload|signature)"\s*:\s*"([A-Za-z0-9+/=]+)"\s*\}\s*"""
         )
 
         fun authenticate(envelope: ByteArray, key: PublicKey, channel: String): ReleaseManifest? {

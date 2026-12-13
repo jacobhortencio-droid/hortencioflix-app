@@ -141,8 +141,95 @@ jobs:
           path: migration/
           if-no-files-found: ignore
 
+  verify-update-cycle:
+    needs: candidate
+    if: inputs.channel == 'stable' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0 emulator system-images;android-34;google_apis;x86_64'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: signed-stable-candidate
+          path: delivery
+      - name: Prepare an isolated, higher version with the original certificate
+        env:
+          HF_CI_MAVEN_MIRROR: '1'
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          HF_KS_PASS: ${{ secrets.KEYSTORE_PASS }}
+        shell: bash
+        run: |
+          test -n "$KEYSTORE_B64" && test -n "$HF_KS_PASS" || exit 1
+          (cd delivery && sha256sum -c SHA256SUMS)
+          umask 077
+          fixture=app/src/androidTest/assets/update-fixture
+          config=release/versions.properties
+          mkdir -p "$fixture" "$RUNNER_TEMP/private-fixture"
+          cp "$config" "$RUNNER_TEMP/private-fixture/production.properties"
+          trap 'cp "$RUNNER_TEMP/private-fixture/production.properties" "$config"; rm -f app/hortencioflix.jks' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 -d > app/hortencioflix.jks
+          baseline=$(python3 scripts/release.py config --channel stable | python3 -c 'import json,sys; print(json.load(sys.stdin)["android_code"])')
+          python3 - "$config" "$baseline" <<'PYTHON'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          stable = int(sys.argv[2]) + 10_000
+          beta = stable + 1
+          overrides = {
+              'android.stable.versionCode': str(stable),
+              'android.stable.versionName': f'1.9.{stable}',
+              'android.beta.versionCode': str(beta),
+              'android.beta.versionName': f'1.9.{beta}-beta',
+          }
+          path.write_text(''.join(
+              f'{key}={overrides[key]}\n' if key in overrides else line
+              for line in path.read_text().splitlines(keepends=True)
+              for key in [line.split('=', 1)[0]]
+          ))
+          PYTHON
+          cp "$config" "$RUNNER_TEMP/private-fixture/versions.properties"
+          gradle -PhfChannel=stable :app:assembleRelease --no-daemon --max-workers=3
+          cp app/build/outputs/apk/release/app-release.apk "$fixture/Hortencioflix-android.apk"
+          python3 scripts/release.py sign --channel stable --commit "$GITHUB_SHA" \
+            --apk "$fixture/Hortencioflix-android.apk" --roku delivery/Hortencioflix-roku.zip \
+            --keystore app/hortencioflix.jks --output "$fixture/release.json" --published-code "$baseline"
+          cp "$RUNNER_TEMP/private-fixture/production.properties" "$config"
+          gradle -PhfChannel=stable -PhfSignedUpdateTest=true :app:assembleReleaseAndroidTest --no-daemon --max-workers=3
+          shopt -s nullglob
+          tests=(app/build/outputs/apk/androidTest/release/*.apk)
+          [[ "${#tests[@]}" == 1 ]]
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks app/hortencioflix.jks \
+            --ks-key-alias hortencioflix --ks-pass env:HF_KS_PASS --key-pass env:HF_KS_PASS \
+            --out "$RUNNER_TEMP/private-fixture/test.apk" "${tests[0]}"
+      - name: Install through the signed application's update flow
+        run: |
+          bash scripts/ci-migration-emulator.sh python3 scripts/android_isolated_update.py \
+            --serial emulator-5554 --baseline delivery/Hortencioflix-android.apk \
+            --candidate app/src/androidTest/assets/update-fixture/Hortencioflix-android.apk \
+            --config "$RUNNER_TEMP/private-fixture/versions.properties" \
+            --instrumentation "$RUNNER_TEMP/private-fixture/test.apk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-signed-isolated-update
+          path: migration/
+          if-no-files-found: ignore
+
   publish:
-    needs: [candidate, verify-migration]
+    needs: [candidate, verify-migration, verify-update-cycle]
     if: >-
       github.repository == 'jacobhortencio-droid/hortencioflix-app' &&
       inputs.channel == 'stable' && inputs.publish && github.ref == 'refs/heads/main'
