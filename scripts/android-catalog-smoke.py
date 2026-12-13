@@ -413,6 +413,19 @@ def rendered_player_controls(png):
     return count_light_text(22, 5, 154, 16) >= 24 and count_light_text(24, 26, 213, 49) >= 24
 
 
+def check_library_filter(phone):
+    phone.tap(phone.await_node("nav_library"))
+    phone.tap(phone.await_node(None, "Séries"))
+    phone.await_node("library_message_title", "Sem títulos neste filtro", evidence="library-filtered")
+    phone.shell(f"am force-stop {PACKAGE}")
+    phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
+    phone.tap(phone.await_node("nav_library"))
+    phone.await_node("library_message_title", "Sem títulos neste filtro", evidence="library-filter-restored")
+    phone.tap(phone.await_node("library_message_action", "Ver tudo"))
+    phone.await_node(None, "● Tudo")
+    print("Android mobile: library filter survived process restart and could be reset.", flush=True)
+
+
 def capture_home_landscape(phone):
     phone.shell("wm user-rotation lock 1")
     try:
@@ -535,6 +548,7 @@ def main():
         with serve_fixture(video) as port, phone.temporary_addons(port), phone.confirmed_fullscreen():
             try:
                 run_scenario(phone)
+                check_library_filter(phone)
             except Exception:
                 with contextlib.suppress(subprocess.SubprocessError):
                     (args.output / "last-anr.txt").write_text(phone.shell("dumpsys activity lastanr"))

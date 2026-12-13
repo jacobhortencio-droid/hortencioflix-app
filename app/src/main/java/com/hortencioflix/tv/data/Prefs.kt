@@ -17,7 +17,7 @@ object Prefs {
         private set
 
     /** Chaves que pertencem a cada perfil (o resto — contas, add-ons, listas — é partilhado). */
-    private val PERSONAL = setOf("progress", "watched", "iptvFav", "recentCh", "recentSearch", "hiddenContinue",
+    private val PERSONAL = setOf("progress", "watched", "iptvFav", "recentCh", "recentSearch", "hiddenContinue", "libraryFilter", "librarySort",
         "audioLang", "newEp", "newEpAt", "notifiedEp", "lastChannel")
 
     fun init(ctx: Application) {
