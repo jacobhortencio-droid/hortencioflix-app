@@ -10,6 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -230,6 +231,33 @@ object Addons {
     /** Tipos que pertencem à TV ao vivo e não ao Início. */
     fun isTvType(t: String): Boolean = t == "tv" || t == "channel" || t == "events"
 
+    const val XTREAM_MOVIES_ROW = "Xtream · Filmes da minha conta"
+    const val XTREAM_SERIES_ROW = "Xtream · Séries da minha conta"
+
+    fun isXtreamHomeRow(title: String): Boolean = title == XTREAM_MOVIES_ROW || title == XTREAM_SERIES_ROW
+
+    /** Bound work per account and keep direct-provider failures isolated from add-ons. */
+    private suspend fun xtreamHomeRows(): List<Pair<String, List<MetaItem>>> = withContext(Dispatchers.IO) {
+        if (Prefs.isKids) return@withContext emptyList()
+        val accounts = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url) }.distinctBy { it.accountId }
+        val movies = ArrayList<MetaItem>()
+        val series = ArrayList<MetaItem>()
+        for (account in accounts) {
+            coroutineContext.ensureActive()
+            try {
+                movies.addAll(account.vod(null).asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
+            } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+            coroutineContext.ensureActive()
+            try {
+                series.addAll(account.series(null).asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
+            } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+            if (movies.size >= 60 && series.size >= 60) break
+        }
+        if (Prefs.isKids) return@withContext emptyList()
+        listOf(XTREAM_MOVIES_ROW to movies.distinctBy { it.id }.take(60),
+            XTREAM_SERIES_ROW to series.distinctBy { it.id }.take(60)).filter { it.second.isNotEmpty() }
+    }
+
     /** Filas do Início: um catálogo por fila (sem canais de TV; «Outros» no fim). */
     suspend fun homeRows(): List<Pair<String, List<MetaItem>>> = coroutineScope {
         if (Prefs.isKids) {
@@ -244,6 +272,7 @@ object Addons {
                 async(Dispatchers.IO) { title to metas(Http.getJson("$CINEMETA/catalog/$type/top/genre=$g.json")) }
             }.awaitAll().filter { it.second.isNotEmpty() }
         }
+        val direct = async { xtreamHomeRows() }
         val bases = list()
         ensureManifests(bases)
         val main = ArrayList<Pair<String, String>>()
@@ -272,7 +301,7 @@ object Addons {
             async(Dispatchers.IO) { title to metas(Http.getJson(url)) }
         }.awaitAll().filter { it.second.isNotEmpty() }
         // Ficheiros do TorBox (nomes de torrents): reconhecer títulos ou esconder.
-        res.mapNotNull { (title, items) ->
+        direct.await() + res.mapNotNull { (title, items) ->
             val isFiles = title.contains("torbox", true) && main.none { it.first == title }
             if (!isFiles) title to items
             else if (!Prefs.showTorboxRow) null
