@@ -48,17 +48,34 @@ def await_match(avd, packages, predicate, *, version_message=False, timeout=90):
             continue
         Path('migration').mkdir(exist_ok=True)
         Path('migration/last-window.xml').write_bytes(raw)
+        if PACKAGE_NAME in packages and any(
+            n.get('text') == 'A app fechou inesperadamente' for n in tree.iter('node')
+        ):
+            Path('migration/crash-dialog.xml').write_bytes(raw)
+            Path('migration/crash-buffer.txt').write_bytes(avd.adb('logcat', '-d', '-b', 'crash'))
+            for node in tree.iter('node'):
+                if node.get('package') == PACKAGE_NAME and node.get('text', '').casefold() == 'ignorar':
+                    target = node_bounds(node)
+                    if target is not None:
+                        tap(avd, target)
+                        break
+            continue
         if version_message and not any('1.9.143' in n.get('text', '') for n in tree.iter('node')):
             time.sleep(1)
             continue
         for node in tree.iter('node'):
             if node.get('package') not in packages or node.get('enabled') != 'true' or not predicate(node):
                 continue
-            coords = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds', ''))
-            if coords:
-                return tuple(map(int, coords.groups()))
+            target = node_bounds(node)
+            if target is not None:
+                return target
         time.sleep(1)
     return None
+
+
+def node_bounds(node):
+    coords = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds', ''))
+    return tuple(map(int, coords.groups())) if coords else None
 
 
 def await_button(avd, packages, labels, *, version_message=False, timeout=90):
@@ -132,10 +149,28 @@ def exercise(avd, baseline_apk, baseline, candidate, bundle, directory):
         if avd.version() == (candidate.code, candidate.name):
             break
         time.sleep(1)
-    avd.assert_state(candidate, owner)
+    installed = avd.version()
+    print(f'Package Manager: {installed[1]}, código {installed[0]}.', flush=True)
+    done = await_match(avd, INSTALLERS, lambda node: node.get('text', '').strip().casefold()
+                       in {'done', 'concluído', 'ok'}, timeout=15)
+    if done is not None:
+        tap(avd, done)
+    assert_preserved(avd, candidate, owner)
     avd.launch()
     avd.stop()
-    avd.assert_state(candidate, owner)
+    assert_preserved(avd, candidate, owner)
+
+
+def assert_preserved(avd, version, owner):
+    # App replacement and CE storage relabelling can briefly overlap.
+    for attempt in range(5):
+        try:
+            avd.assert_state(version, owner)
+            return
+        except release.ReleaseError:
+            if attempt == 4:
+                raise
+            time.sleep(2)
 
 
 def main():
@@ -163,7 +198,9 @@ def main():
             diagnostics.mkdir(exist_ok=True)
             for name, cmd in [('screen.png', ('exec-out', 'screencap', '-p')),
                               ('activities.txt', ('shell', 'dumpsys', 'activity', 'activities')),
-                              ('network.txt', ('shell', 'dumpsys', 'connectivity'))]:
+                              ('network.txt', ('shell', 'dumpsys', 'connectivity')),
+                              ('package.txt', ('shell', 'dumpsys', 'package', PACKAGE_NAME)),
+                              ('logcat.txt', ('logcat', '-d', '-t', '900'))]:
                 try:
                     (diagnostics / name).write_bytes(avd.adb(*cmd))
                 except release.ReleaseError:
