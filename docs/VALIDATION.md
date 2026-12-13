@@ -18,6 +18,8 @@ HF-11-11 e HF-17-02. Na branch de continuidade, os dois painéis em paisagem pas
 
 O PR #6 em `833f1f5` passou nos quatro jobs e foi integrado em `47d7d36` com a mesma árvore. O teste de áudio passou após a correção da leitura de preferências no ensaio. A distribuição Stable foi acionada para o SHA integrado com a publicação dependente dos gates de assinatura, migração e atualização isolada. [Checks](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49119118427) · [Distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49120506647)
 
+HF-07-03 e HF-12-02. `622b899` abre a Biblioteca Android TV a partir do Início, em filas para comando. O progresso é lido do perfil atual. A Biblioteca inclui títulos guardados no Stremio e progresso remoto quando está aberto o perfil principal adulto. `assembleDebug` e `lintDebug` offline passaram com 185 avisos e zero erros. O ensaio verifica a entrada na Biblioteca, a abertura dos Detalhes pelo D-pad e o regresso à fila. [Ensaio Android TV](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49121245660)
+
 A recuperação parte de `ebe4e74b13501142e4c1cc17d12ecd8c95fba219`.
 O ramo principal observado era `fa47ef077223f9fe1a6f5d9cf533aefb5c882a4a`.
 O clone inicial estava limpo. A branch de trabalho é `security/hortencioflix-recovery`.

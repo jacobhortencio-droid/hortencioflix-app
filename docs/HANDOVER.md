@@ -8,7 +8,7 @@ O primeiro ensaio mobile do PR #6 confirmou a nova tentativa de consulta e a rep
 
 Na branch `security/hortencioflix-recovery`, `71142bd` acrescenta recuperação de fontes Roku, `7538589` liga gravações M3U ao guia e `852a03d` abre a Biblioteca 0.22.7. O workflow `roku-sideload.yml` aprovou e empacotou o ZIP de `0958085` sem iniciar nova compilação Android. Em aparelho, testar a gravação com uma lista autorizada, a Biblioteca com dois perfis e a retoma pelo comando. [ZIP de teste](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49118617207/artifacts/16677438579)
 
-A Pesquisa Android em paisagem perdeu as medições ponderadas aninhadas e passou no lint local. O teste em `970df56` verifica a vista e a ação de recuperação em Android 14. Esta alteração pertence ao lote posterior à Stable 1.9.150.
+A Pesquisa Android em paisagem perdeu as medições ponderadas aninhadas e passou no lint local. O primeiro ensaio isolado abriu a aplicação em retrato. A revalidação usa uma resolução lógica de 2340 × 1080 e verifica a vista e a ação de recuperação em Android 14. A Biblioteca Android TV foi implementada em `622b899` e tem um ensaio próprio. Ambos pertencem ao lote posterior à Stable 1.9.150. [Pesquisa em paisagem](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49121245817) · [Biblioteca Android TV](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49121245660)
 
 ## Continuidade em 12/12/2026
 

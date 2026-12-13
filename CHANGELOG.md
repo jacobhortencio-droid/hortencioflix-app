@@ -19,6 +19,7 @@
 - Detalhes Android e Roku. O painel explica o resultado da consulta e permite repetir a pesquisa de fontes sem sair do título.
 - Guia Roku 0.22.7. Os programas terminados podem abrir uma gravação quando a lista M3U declara a retenção e o endereço do arquivo. O cabeçalho identifica a gravação antes de abrir o leitor.
 - Biblioteca Roku 0.22.7. Um ecrã próprio reúne o progresso, as listas do perfil e os títulos guardados no Stremio do perfil principal. O botão Play permite retomar na fila «Continuar a ver».
+- Biblioteca Android TV. Abre a partir da navegação do Início e organiza o progresso do perfil e os títulos Stremio em filas para comando.
 
 
 - Pesquisa Android. Painel por plataforma e ações específicas para filtro vazio, falha de fornecedor e ausência de resultados.
