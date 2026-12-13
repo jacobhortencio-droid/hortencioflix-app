@@ -42,3 +42,7 @@ O workflow público usa o mesmo teste para o candidato Stable com o APK público
 No AVD mobile, a fixture H.264 usa a confirmação de modo imersivo previamente aprovada para medir a cor do fotograma sem o aviso de introdução do sistema. A definição é reposta depois do teste. O ensaio distingue catálogo sem fontes, erro de fornecedor e fonte com vídeo confirmado na superfície.
 
 A regressão do manifesto corre no runtime Android, incluindo o envelope Stable assinado, dados inválidos, assinatura adulterada e canal incompatível. A verificação do feed público confirma `release-v2.json`, a ausência de `release.json` e o protocolo legado da 1.9.135. [Regressão Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49056626809) · [Protocolo legado](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49058453606)
+
+## Guia Android
+
+O ensaio de guia usa uma lista M3U e horários XMLTV servidos por um servidor local com dados sintéticos. Em Android mobile e Android TV, abre a TV ao vivo pela navegação normal, confirma o carregamento do guia, captura duas janelas separadas por uma hora e regressa a «Agora». Em TV, a tecla direcional deve passar da barra para um programa e preencher o cabeçalho. A execução guarda a hierarquia acessível e as capturas dos emuladores. [Execução do guia](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059175465)

@@ -39,6 +39,7 @@ Estes são limites conceptuais, não serviços existentes ou obrigação de micr
 - ADR-06: manter release CI separado da validação; artefactos debug não substituem instalação principal.
 - ADR-07: não impor uma janela catch-up por defeito sem evidência do fornecedor. Tratar unidade, timezone, DST, lacunas e duração zero como dados ambíguos.
 - ADR-08: metadata e discovery distinguem disponibilidade real de sugestões externas. Não prometer reprodução sem fonte.
+- ADR-09. Usar `apk/release-v2.json` para a descoberta autenticada Stable. Os clientes 141 e 143 podem falhar ao inicializar o parser quando o endereço anterior devolve um envelope. O endereço anterior permanece indisponível, e as releases continuam a incluir o envelope assinado para ferramentas e auditoria.
 
 ## Contratos e testes
 Documentar esquemas efetivos por versão após inspeção; criar testes de contrato com fixtures de Android/Roku/Worker. Isolar parsers, ranking, playback state machine, políticas de retry, sincronização, armazenamento, telemetria e UI. Migrar em etapas com testes de regressão e feature flags onde úteis.
