@@ -1725,9 +1725,9 @@ function directHistoryClean(row as dynamic) as dynamic
     if not isNum(row.t) or not isNum(row.d) then return invalid
     if row.d <= 0 or row.d > 172800 or row.t < 0 or row.t > row.d then return invalid
     done = boolOr(row.done)
-    pos = Int(row.t)
-    if done then pos = 0
-    return { s: row.s, g: row.g, v: row.v, t: pos, d: Int(row.d), done: done }
+    positionSeconds = Int(row.t)
+    if done then positionSeconds = 0
+    return { s: row.s, g: row.g, v: row.v, t: positionSeconds, d: Int(row.d), done: done }
 end function
 
 function directHistoryMerge(rows as dynamic, entry as dynamic) as object
@@ -1768,11 +1768,11 @@ function directHistoryResume(rows as object, sourceKey as string, groupKey as st
     return Int(row.t)
 end function
 
-sub directHistorySave(md as object, pos as float, dur as float, done as boolean)
+sub directHistorySave(md as object, positionSeconds as float, dur as float, done as boolean)
     if isKidProfile() or currentProfileId() <> strOr(md.directProfile) then return
-    if dur <= 0 or dur > 172800 or pos < 0 or pos > dur then return
-    if not done and pos < 20 then return
-    row = directHistoryClean({ s: md.directSourceKey, g: md.directGroupKey, v: md.directVideoKey, t: Int(pos), d: Int(dur), done: done })
+    if dur <= 0 or dur > 172800 or positionSeconds < 0 or positionSeconds > dur then return
+    if not done and positionSeconds < 20 then return
+    row = directHistoryClean({ s: md.directSourceKey, g: md.directGroupKey, v: md.directVideoKey, t: Int(positionSeconds), d: Int(dur), done: done })
     if row = invalid then return
     cfgWrite(pkey("vodProgress"), FormatJson(directHistoryMerge(directHistoryRows(), row)))
 end sub

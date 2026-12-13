@@ -1057,9 +1057,9 @@ sub saveLocal(done as boolean)
     md = m.md
     if boolOr(md.directVod)
         dur = m.video.duration
-        pos = m.video.position
+        positionSeconds = m.video.position
         if dur > 0 and directPlaybackCurrent()
-            directHistorySave(md, pos, dur, done or pos / dur > 0.92)
+            directHistorySave(md, positionSeconds, dur, done or positionSeconds / dur > 0.92)
         end if
         return
     end if
