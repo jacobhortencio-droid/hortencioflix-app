@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Sincronização em desenvolvimento (HF-08-04/05)
+
+A sincronização LAN escreve apenas com protocolo v2 e revisão válida na Roku; a leitura v1 permanece para diagnóstico, mas a escrita antiga é recusada. A sincronização cloud Android usa uma captura do perfil principal e um compare-and-commit; na Roku a callback confirma o Task, o perfil e o estado capturado. O Android usa uma geração de perfil para rejeitar uma resposta após sair e voltar ao Principal. Estes controlos não tornam o transporte LAN HTTP cifrado, não constituem uma transação distribuída e não resolvem tombstones, autorização por dispositivo ou a consistência do servidor. A aplicação antiga não deve perder dados, mas a sincronização bidirecional exige atualização coordenada. Não publicar antes dos ensaios.
+
 ## Configuração e cópias Roku
 
 O ecrã de configuração gera um código de sessão de seis dígitos. A página exige o código por POST e bloqueia novas tentativas durante um minuto após cinco respostas erradas. O transporte do firmware continua HTTP na rede local. A página dispensa serviços de QR e impede armazenamento em cache. O código permanente de sincronização fica excluído da exportação e do restauro de registo Roku. A cópia Roku pode conter credenciais das integrações e deve ser guardada localmente.

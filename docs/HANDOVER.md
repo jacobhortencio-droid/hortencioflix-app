@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Lote de integridade 13/12/2026 (em validação)
+
+Base `9d0e744`: Platform CI e sideload passaram, mas o [runtime Android–Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49163437358) falhou em RokuBackupRuntime.exerciseLegacySync porque a fixture esperava escrita v1. O lote substitui essa expectativa por v2, protege respostas LAN/cloud contra alterações locais, rejeita escritas v1 na Roku e limita a expansão de episódios. Validar o novo CI e o ensaio em Roku física; não publicar nem alterar assinatura.
+
 ## Retoma em 13/12/2026
 
 ### P0 Android–Roku

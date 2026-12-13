@@ -33,24 +33,29 @@ object SyncMerge {
         return out
     }
 
+    private const val MAX_WATCHED = 4000
+    private const val MAX_RANGE = 501
+    private val episodeRange = Regex("""([0-9]+)(?:-([0-9]+))?""")
+
     /** Roku guarda os episódios vistos como [{m:"tt1", e:"1:1-8,2:3"}]; o Android como "tt1:1:1". */
     fun rokuToIds(arr: JSONArray): Set<String> {
-        val out = HashSet<String>()
+        val out = LinkedHashSet<String>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             val m = o.optString("m")
-            if (m.isEmpty()) continue
+            if (m.isEmpty() || m.contains(':')) continue
             for (part in o.optString("e").split(',')) {
                 val c = part.indexOf(':')
                 if (c <= 0) continue
-                val season = part.substring(0, c).toIntOrNull() ?: continue
-                val range = part.substring(c + 1)
-                val ab = range.split('-').mapNotNull { it.trim().toIntOrNull() }
-                if (ab.isEmpty()) continue
-                val from = ab[0]
-                val to = ab.getOrElse(1) { from }
-                if (to - from > 500) continue
-                for (e in from..to) out.add("$m:$season:$e")
+                val season = part.substring(0, c).toIntOrNull()?.takeIf { it >= 0 } ?: continue
+                val range = episodeRange.matchEntire(part.substring(c + 1).trim()) ?: continue
+                val from = range.groupValues[1].toIntOrNull() ?: continue
+                val to = if (range.groupValues[2].isEmpty()) from else range.groupValues[2].toIntOrNull() ?: continue
+                if (to < from || to.toLong() - from.toLong() >= MAX_RANGE) continue
+                for (e in from..to) {
+                    out.add("$m:$season:$e")
+                    if (out.size >= MAX_WATCHED) return out
+                }
             }
         }
         return out
@@ -60,9 +65,9 @@ object SyncMerge {
         val bySeries = LinkedHashMap<String, MutableMap<Int, MutableSet<Int>>>()
         for (id in ids) {
             val p = id.split(':')
-            if (p.size != 3) continue
-            val s = p[1].toIntOrNull() ?: continue
-            val e = p[2].toIntOrNull() ?: continue
+            if (p.size != 3 || p[0].isEmpty()) continue
+            val s = p[1].toIntOrNull()?.takeIf { it >= 0 } ?: continue
+            val e = p[2].toIntOrNull()?.takeIf { it >= 0 } ?: continue
             bySeries.getOrPut(p[0]) { sortedMapOf() }.getOrPut(s) { sortedSetOf() }.add(e)
         }
         val out = JSONArray()
@@ -74,7 +79,8 @@ object SyncMerge {
                 while (i < list.size) {
                     val a = list[i]
                     var b = a
-                    while (i + 1 < list.size && list[i + 1] == b + 1) { i++; b = list[i] }
+                    while (i + 1 < list.size && list[i + 1].toLong() == b.toLong() + 1 &&
+                        b.toLong() - a.toLong() < MAX_RANGE - 1) { i++; b = list[i] }
                     parts.add(if (a == b) "$s:$a" else "$s:$a-$b")
                     i++
                 }

@@ -78,7 +78,10 @@ object Prefs {
         if (profileId == id) switchProfile("main")
     }
 
+    private var profileEpoch = 0L
+
     @Synchronized fun switchProfile(id: String) {
+        if (profileId != id) profileEpoch++
         sp.edit().putString("profile", id).apply()
         psp = profileSp(id)
         watchedCache = null
@@ -294,6 +297,7 @@ object Prefs {
         global.putString("lastSync", "0")
         if (!global.commit()) throw java.io.IOException("Falhou a gravação das definições.")
         if (stremioChanged) Stremio.discardLibrary()
+        profileEpoch++
         psp = profileSp(selected)
         watchedCache = null
         return count + if (snapshot.prefs.containsKey("profile")) 1 else 0
@@ -361,10 +365,45 @@ object Prefs {
     fun putArray(key: String, arr: JSONArray) = put(key, arr.toString())
 
     private val rokuSyncKeys = listOf("rokuIp", "rokuSyncCode", "watched", "progress", "hiddenContinue", "iptvLists",
-        "iptvFav", "addons", "subLang", "dubPref", "rangePref", "curatorUrl", "curatorOn", "tmdbKey", "cloudSyncId")
+        "iptvFav", "addons", "subLang", "dubPref", "rangePref", "curatorUrl", "curatorOn", "tmdbKey", "cloudSyncId", "cloudSync")
 
-    @Synchronized internal fun rokuSyncState(): Map<String, String>? =
-        if (profileId != "main" || isKids) null else rokuSyncKeys.associateWith { str(it) }
+    private val cloudSyncKeys = listOf("progress", "watched", "doneRecent", "hiddenContinue", "curatorUrl", "cloudSyncId", "cloudSync")
+
+    private fun mainSyncState(keys: List<String>): Map<String, String>? {
+        if (profileId != "main" || isKids) return null
+        return keys.associateWith { key ->
+            str(key, when (key) {
+                "cloudSync", "curatorOn" -> "1"
+                "subLang" -> "por"
+                "rangePref" -> "auto"
+                else -> ""
+            })
+        } + ("__profileEpoch" to profileEpoch.toString())
+    }
+
+    @Synchronized internal fun rokuSyncState(): Map<String, String>? = mainSyncState(rokuSyncKeys)
+
+    @Synchronized internal fun cloudSyncState(): Map<String, String>? = mainSyncState(cloudSyncKeys)
+
+    /** Apply a cloud response only to the main profile and only to its original snapshot. */
+    @Synchronized internal fun applyCloudSync(expected: Map<String, String>, progress: JSONArray?,
+        watched: JSONArray?, syncedAt: Long): Boolean {
+        if (cloudSyncState() != expected) return false
+        val editor = sp.edit().putString("cloudSyncAt", syncedAt.toString())
+        if (progress != null) editor.putString("progress", progress.toString())
+        if (watched != null) editor.putString("watched", watched.toString())
+        val saved = editor.commit()
+        watchedCache = null
+        return saved
+    }
+
+    @Synchronized internal fun recordCloudDone(metaId: String) {
+        if (profileId != "main" || isKids || metaId.isEmpty()) return
+        val a = array("doneRecent")
+        val out = JSONArray().put(metaId)
+        for (i in 0 until a.length()) if (a.optString(i) != metaId && out.length() < 50) out.put(a.optString(i))
+        putArray("doneRecent", out)
+    }
 
     /** Compare-and-commit: never replace Android edits made while a LAN request was pending. */
     @Synchronized internal fun applyRokuSync(expected: Map<String, String>, watched: JSONArray,

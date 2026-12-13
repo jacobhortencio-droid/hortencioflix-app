@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Em desenvolvimento — sincronização e integridade de histórico
+
+- Android: snapshot do perfil principal para LAN e cloud; não aplicar respostas após mudança de perfil ou edição concorrente; gerar identificador cloud antes da captura LAN.
+- Roku: escritas LAN exigem protocolo v2 e revisão; respostas cloud antigas ou de outro estado são descartadas. Android antigo e Roku antiga precisam de atualização coordenada para sincronizar; não são publicados neste lote.
+- Intervalos de episódios malformados, invertidos ou excessivos são rejeitados; conjuntos longos válidos são divididos em blocos e a expansão é limitada.
+- Novos casos de regressão para negociação v1/v2, revisão incorreta, HTTP 409, edição local antes/depois do POST, perfil secundário, mudança de perfil e intervalos. CI e aparelho real ainda por validar.
+
 ## Stable 1.9.152
 
 - Android. Descoberta de Roku na rede local e diagnóstico separado da versão instalada, da sincronização e do instalador.

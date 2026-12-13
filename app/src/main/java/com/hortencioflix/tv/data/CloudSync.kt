@@ -34,50 +34,55 @@ object CloudSync {
         return id
     }
 
-    fun addDone(metaId: String) {
-        if (metaId.isEmpty()) return
-        val a = Prefs.array("doneRecent")
-        val out = JSONArray().put(metaId)
-        for (i in 0 until a.length()) if (a.optString(i) != metaId && out.length() < 50) out.put(a.optString(i))
-        Prefs.putArray("doneRecent", out)
-    }
+    fun addDone(metaId: String) = Prefs.recordCloudDone(metaId)
 
     /** Bloqueante (chamar fora da thread principal). force = ignora o intervalo mínimo de 20 s. */
     fun sync(force: Boolean = false): String {
+        if (Prefs.cloudSyncState() == null) return "A sincronização na nuvem requer o perfil Principal."
         if (!enabled()) return "Sincronização na nuvem desligada (precisa do servidor de Fontes curadas)."
         if (!running.compareAndSet(false, true)) return "Já sincronizado."
         try {
             if (!force && System.currentTimeMillis() - lastAt < 20_000) return "Já sincronizado."
+            id()
+            val initial = Prefs.cloudSyncState() ?: return "O perfil mudou. Tenta novamente."
+            if (initial["cloudSync"] != "1" || !initial.getValue("curatorUrl").startsWith("https://")) return "Sincronização na nuvem desligada."
+            fun localArray(key: String): JSONArray = try {
+                JSONArray(initial.getValue(key))
+            } catch (_: org.json.JSONException) { JSONArray() }
             val body = JSONObject()
                 .put("device", "android")
-                .put("progress", Prefs.progressList())
-                .put("watched", JSONArray(Prefs.array("watched").let { a -> (maxOf(0, a.length() - 3000) until a.length()).map { a.optString(it) } }))
-                .put("done", Prefs.array("doneRecent"))
-                .put("hidden", Prefs.array("hiddenContinue"))
-            val url = Prefs.str("curatorUrl").trimEnd('/') + "/sync"
+                .put("progress", localArray("progress"))
+                .put("watched", JSONArray(localArray("watched").let { a -> (maxOf(0, a.length() - 3000) until a.length()).map { a.optString(it) } }))
+                .put("done", localArray("doneRecent"))
+                .put("hidden", localArray("hiddenContinue"))
+            val url = initial.getValue("curatorUrl").trimEnd('/') + "/sync"
+            if (Prefs.cloudSyncState() != initial) return "Os dados locais mudaram. Tenta novamente."
+            val token = initial.getValue("cloudSyncId")
+            if (token.length < 20) return "Identificador de sincronização inválido."
             val d = client.newCall(Request.Builder().url(url).header("User-Agent", Http.UA)
-                .header("Authorization", "Bearer " + id())
+                .header("Authorization", "Bearer " + token)
                 .post(body.toString().toRequestBody("application/json".toMediaType())).build()).execute().use { r ->
                 if (!r.isSuccessful) return "O servidor respondeu ${r.code}."
                 JSONObject(r.body?.string() ?: "{}")
             }
             if (!d.optBoolean("ok")) return d.optString("error", "Resposta inválida do servidor.")
             // «Continuar a ver»: a junção dos dois lados
-            d.optJSONArray("progress")?.let { p ->
+            val progress = d.optJSONArray("progress")?.let { p ->
                 val out = JSONArray()
                 for (i in 0 until minOf(p.length(), 20)) out.put(p.get(i))
-                Prefs.putArray("progress", out)
+                out
             }
-            // vistos: junta
-            d.optJSONArray("watched")?.let { w ->
-                val local = Prefs.array("watched")
+            // Merge with the original main-profile snapshot, never the currently selected profile.
+            val watched = d.optJSONArray("watched")?.let { w ->
+                val local = localArray("watched")
                 val set = LinkedHashSet<String>()
-                for (i in 0 until local.length()) set.add(local.optString(i))
-                for (i in 0 until w.length()) set.add(w.optString(i))
-                Prefs.putArray("watched", JSONArray(set.toList().takeLast(4000)))
+                for (i in 0 until local.length()) local.optString(i).takeIf { it.isNotEmpty() }?.let(set::add)
+                for (i in 0 until w.length()) w.optString(i).takeIf { it.isNotEmpty() }?.let(set::add)
+                JSONArray(set.toList().takeLast(4000))
             }
-            lastAt = System.currentTimeMillis()
-            Prefs.put("cloudSyncAt", lastAt.toString())
+            val syncedAt = System.currentTimeMillis()
+            if (!Prefs.applyCloudSync(initial, progress, watched, syncedAt)) return "Os dados locais mudaram ou não foi possível gravá-los. Tenta novamente."
+            lastAt = syncedAt
             return "Sincronizado: ${d.optJSONArray("progress")?.length() ?: 0} em «Continuar a ver»."
         } catch (e: Exception) {
             return "Sem ligação ao servidor (${e.javaClass.simpleName})."
@@ -87,6 +92,6 @@ object CloudSync {
     }
 
     fun syncQuietly(force: Boolean = false) {
-        if (enabled()) Thread { try { sync(force) } catch (e: Exception) {} }.start()
+        if (enabled() && Prefs.cloudSyncState() != null) Thread { try { sync(force) } catch (e: Exception) {} }.start()
     }
 }

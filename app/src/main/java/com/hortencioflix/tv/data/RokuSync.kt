@@ -54,13 +54,21 @@ object RokuSync {
     fun sync(): Result = sync(lan)
 
     internal fun sync(client: OkHttpClient): Result {
-        val initial = Prefs.rokuSyncState() ?: return Result(false, "A sincronização Roku requer o perfil Principal em ambos os aparelhos.")
-        val host = RokuAddress.host(initial.getValue("rokuIp")) ?: return Result(false, "Indica um endereço IPv4 local válido da Roku.")
-        val k = initial.getValue("rokuSyncCode").trim()
+        val pairingState = Prefs.rokuSyncState() ?: return Result(false, "A sincronização Roku requer o perfil Principal em ambos os aparelhos.")
+        val host = RokuAddress.host(pairingState.getValue("rokuIp")) ?: return Result(false, "Indica um endereço IPv4 local válido da Roku.")
+        val k = pairingState.getValue("rokuSyncCode").trim()
         if (!validCode(k)) return Result(false, "Indica o código de quatro dígitos apresentado na Roku.")
         if (temporarilyBlocked(host)) return Result(false, "A sincronização está temporariamente bloqueada. Aguarda antes de tentar novamente.")
         if (!running.compareAndSet(false, true)) return Result(false, "Já está a sincronizar.")
         try {
+            // Creating the household identifier must happen before the compare-and-commit snapshot.
+            if (pairingState["cloudSync"] == "1" && pairingState["curatorUrl"].orEmpty().startsWith("https://")) CloudSync.id()
+            val initial = Prefs.rokuSyncState() ?: return Result(false, "O perfil mudou. Tenta novamente.")
+            if (RokuAddress.host(initial.getValue("rokuIp")) != host || initial.getValue("rokuSyncCode").trim() != k ||
+                initial["__profileEpoch"] != pairingState["__profileEpoch"]) return Result(false, "O emparelhamento ou perfil mudou. Tenta novamente.")
+            fun localArray(key: String): JSONArray = try {
+                JSONArray(initial.getValue(key))
+            } catch (_: org.json.JSONException) { JSONArray() }
             val base = "http://$host:8889"
             val remote = try {
                 client.newCall(Request.Builder().url("$base/sync.json?k=$k&v=2").build()).execute().use { r ->
@@ -80,7 +88,7 @@ object RokuSync {
             if (Prefs.rokuSyncState() != initial) return Result(false, "Os dados locais mudaram. Tenta novamente.")
 
             // Vistos: junta os dois lados
-            val localWatched = Prefs.array("watched")
+            val localWatched = localArray("watched")
             val ids = LinkedHashSet<String>()
             for (i in 0 until localWatched.length()) ids.add(localWatched.optString(i))
             ids.addAll(SyncMerge.rokuToIds(remote.optJSONArray("watched") ?: JSONArray()))
@@ -89,15 +97,17 @@ object RokuSync {
             val done = remote.optJSONArray("done") ?: JSONArray()
             for (i in 0 until done.length()) finished.add(done.optString(i))
             for (id in ids) if (!id.contains(':')) finished.add(id)
-            val hidden = Prefs.array("hiddenContinue")
+            val hidden = localArray("hiddenContinue")
             for (i in 0 until hidden.length()) finished.add(hidden.optString(i))
 
-            val progress = SyncMerge.progress(Prefs.progressList(), remote.optJSONArray("progress") ?: JSONArray(), finished)
-            val lists = SyncMerge.byUrl(Prefs.iptvLists(), remote.optJSONArray("iptvLists") ?: JSONArray(), 15)
-            val favs = SyncMerge.byUrl(Prefs.favorites(), remote.optJSONArray("iptvFav") ?: JSONArray(), 40)
+            val progress = SyncMerge.progress(localArray("progress"), remote.optJSONArray("progress") ?: JSONArray(), finished)
+            val lists = SyncMerge.byUrl(localArray("iptvLists"), remote.optJSONArray("iptvLists") ?: JSONArray(), 15)
+            val favs = SyncMerge.byUrl(localArray("iptvFav"), remote.optJSONArray("iptvFav") ?: JSONArray(), 40)
             // Add-ons adicionados à mão: junta os dois lados (sem repetidos)
             val addons = LinkedHashSet<String>()
-            Prefs.localAddons().forEach { addons.add(Addons.normalize(it)) }
+            val localAddons = localArray("addons")
+            if (initial.getValue("addons").isEmpty()) addons.add(Addons.normalize(Addons.CINEMETA))
+            for (i in 0 until localAddons.length()) localAddons.optString(i).takeIf { it.isNotEmpty() }?.let { addons.add(Addons.normalize(it)) }
             remote.optJSONArray("addons")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.startsWith("http") }?.let { addons.add(Addons.normalize(it)) } }
 
             // Envia para a Roku (já junto)
@@ -130,14 +140,14 @@ object RokuSync {
                 .put("addons", JSONArray(addons.toList()))
                 // Preferências de reprodução: as do telemóvel passam para a Roku
                 .put("prefs", JSONObject()
-                    .put("subLang", Prefs.subLang)
-                    .put("dubPref", Prefs.str("dubPref"))
-                    .put("rangePref", Prefs.str("rangePref", "auto"))
+                    .put("subLang", initial.getValue("subLang"))
+                    .put("dubPref", initial.getValue("dubPref"))
+                    .put("rangePref", initial.getValue("rangePref"))
                     // servidor de fontes curadas (vazio = desligado na Roku também)
-                    .put("curatorUrl", Prefs.str("curatorUrl"))
-                    .put("curatorOn", Prefs.str("curatorOn", "1"))
-                    .put("tmdbKey", Prefs.str("tmdbKey"))
-                    .put("cloudSyncId", if (CloudSync.enabled()) CloudSync.id() else "")
+                    .put("curatorUrl", initial.getValue("curatorUrl"))
+                    .put("curatorOn", initial.getValue("curatorOn"))
+                    .put("tmdbKey", initial.getValue("tmdbKey"))
+                    .put("cloudSyncId", if (initial["cloudSync"] == "1" && initial.getValue("curatorUrl").startsWith("https://")) initial.getValue("cloudSyncId") else "")
                     .put("iptvUa", iptvUa))
             if (Prefs.rokuSyncState() != initial) return Result(false, "Os dados locais mudaram. Tenta novamente.")
             val ok = try {

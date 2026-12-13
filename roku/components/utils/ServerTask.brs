@@ -334,17 +334,16 @@ function handleSync(method as string, path as string, query as string, buf as st
     he = Instr(1, buf, Chr(13) + Chr(10) + Chr(13) + Chr(10))
     d = ParseJson(Mid(buf, he + 4))
     if type(d) <> "roAssociativeArray" then return httpResponse("400 Bad Request", "application/json", "{" + Chr(34) + "ok" + Chr(34) + ":false}", "")
-    revision = ""
-    if q.v = "2" or d.v = 2
-        if d.v <> 2 or not syncRevisionMatches(strOr(m.syncRevision), m.syncRevisionUntil, strOr(m.syncState), d.revision, now, syncState()) then return syncConflict()
-        revision = m.syncRevision
-        m.syncRevision = ""
-        m.syncState = ""
-        for each key in ["progress", "watched", "iptvLists", "iptvFav", "addons"]
-            if type(d[key]) <> "roArray" then return httpResponse("400 Bad Request", "application/json", FormatJson({ ok: false }), "")
-        end for
-        if currentProfileId() <> "main" or isKidProfile() then return syncConflict()
-    end if
+    ' Legacy writes must not bypass the revision contract.
+    if not syncWriteVersion(q.v, d.v) then return syncConflict()
+    if not syncRevisionMatches(strOr(m.syncRevision), m.syncRevisionUntil, strOr(m.syncState), d.revision, now, syncState()) then return syncConflict()
+    for each key in ["progress", "watched", "iptvLists", "iptvFav", "addons"]
+        if type(d[key]) <> "roArray" then return httpResponse("400 Bad Request", "application/json", FormatJson({ ok: false }), "")
+    end for
+    if currentProfileId() <> "main" or isKidProfile() then return syncConflict()
+    revision = m.syncRevision
+    m.syncRevision = ""
+    m.syncState = ""
     if d.progress <> invalid and type(d.progress) = "roArray" then cfgWrite("progress", FormatJson(firstN(d.progress, 12)))
     if d.watched <> invalid and type(d.watched) = "roArray" then cfgWrite("watched", FormatJson(firstN(d.watched, 25)))
     if d.iptvLists <> invalid and type(d.iptvLists) = "roArray" then cfgWrite("iptvLists", FormatJson(firstN(d.iptvLists, 15)))
@@ -404,8 +403,7 @@ function handleSync(method as string, path as string, query as string, buf as st
         if keep.Count() > 0 or d.addons.Count() = 0 then setUserAddons(keep)
     end if
     m.top.changed = "sync"
-    if revision <> "" then return httpResponse("200 OK", "application/json", FormatJson({ ok: true, v: 2, revision: revision }), "")
-    return httpResponse("200 OK", "application/json", "{" + Chr(34) + "ok" + Chr(34) + ":true}", "")
+    return httpResponse("200 OK", "application/json", FormatJson({ ok: true, v: 2, revision: revision }), "")
 end function
 
 function firstN(arr as object, n as integer) as object
@@ -425,6 +423,11 @@ function syncState() as string
         values.Push(cfgRead(key, ""))
     end for
     return FormatJson(values)
+end function
+
+function syncWriteVersion(queryVersion as dynamic, bodyVersion as dynamic) as boolean
+    if not isStrVal(queryVersion) or not isNum(bodyVersion) then return false
+    return queryVersion = "2" and bodyVersion = 2
 end function
 
 function syncRevisionMatches(expected as string, expires as dynamic, previous as string, received as dynamic, now as dynamic, current as string) as boolean

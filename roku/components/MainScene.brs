@@ -1283,15 +1283,26 @@ end sub
 sub cloudSync()
     cur = cfgRead("curatorUrl", "")
     id = cfgRead("cloudSyncId", "")
-    if Left(LCase(cur), 8) <> "https://" or Len(id) < 20 or currentProfileId() <> "main" then return
-    if m.cloudTask <> invalid and m.cloudTask.state = "run" then return
+    if Left(LCase(cur), 8) <> "https://" or Len(id) < 20 or currentProfileId() <> "main" or isKidProfile() then return
+    if m.cloudTask <> invalid then return
     if Right(cur, 1) = "/" then cur = Left(cur, Len(cur) - 1)
     body = FormatJson({ device: "roku", progress: getProgress(), watchedRoku: cfgJsonArray(pkey("watched")), done: cfgJsonArray(pkey("doneRecent")) })
+    m.cloudSnapshot = cloudLocalState()
     m.cloudTask = startAddonTask({ kind: "cloudsync", url: cur + "/sync?d=roku", body: body, token: id }, "onCloudSync")
 end sub
 
+function cloudLocalState() as string
+    return FormatJson([currentProfileId(), cfgRead("curatorUrl", ""), cfgRead("cloudSyncId", ""), cfgRead("progress", ""), cfgRead("watched", ""), cfgRead("doneRecent", "")])
+end function
+
 sub onCloudSync(event as object)
     try
+        node = event.getRoSGNode()
+        if m.cloudTask = invalid then return
+        if not node.isSameNode(m.cloudTask) then return
+        node.unobserveField("result")
+        m.cloudTask = invalid
+        if currentProfileId() <> "main" or isKidProfile() or strOr(m.cloudSnapshot) <> cloudLocalState() then return
         r = event.getData()
         if r = invalid or r.ok <> true then return
         if r.progress <> invalid and type(r.progress) = "roArray"

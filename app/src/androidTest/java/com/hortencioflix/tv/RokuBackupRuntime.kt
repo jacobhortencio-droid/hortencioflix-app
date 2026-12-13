@@ -55,7 +55,8 @@ internal object RokuBackupRuntime {
         check(ecp("""<apps><app id="dev">Missing version</app></apps>""") == null)
         check(ecp("""<apps><app id="dev" version="0.22.6"/><app id="dev" version="0.22.7"/></apps>""") == null)
         check(ecp("invalid") == null)
-        exerciseLegacySync()
+        exerciseSyncRevision()
+        exerciseCloudProfileGuard(child.id)
 
         val zip = File.createTempFile("roku-runtime", ".zip", app.cacheDir)
         try {
@@ -86,32 +87,68 @@ internal object RokuBackupRuntime {
         }
     }
 
-    private fun exerciseLegacySync() {
+    private fun exerciseSyncRevision() {
         Prefs.put("rokuIp", "http://192.168.1.10:8888/")
         Prefs.put("rokuSyncCode", "1234")
         Prefs.put("watched", """["tt-local"]""")
         Prefs.put("progress", "[]")
-        fun fixture(accept: Boolean) = OkHttpClient.Builder().addInterceptor { chain ->
-            val request = chain.request()
-            check(request.url.host == "192.168.1.10" && request.url.port == 8889)
-            check(request.url.queryParameter("k") == "1234")
-            val response = Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
-            if (request.method == "GET") {
-                check(request.url.encodedPath == "/sync.json")
-                val body = """{"ok":true,"v":1,"app":"hortencioflix-roku","version":"0.22.6","watched":[],
-                    "progress":[{"m":"tt-remote","v":"tt-remote","t":25,"d":100,"a":1000}],"iptvLists":[],"iptvFav":[],"addons":[]}"""
-                response.code(200).message("OK").body(body.toResponseBody()).build()
-            } else {
-                check(request.url.encodedPath == "/sync")
-                val buffer = Buffer()
-                checkNotNull(request.body).writeTo(buffer)
-                check(JSONObject(buffer.readUtf8()).getJSONArray("progress").getJSONObject(0).getString("m") == "tt-remote")
-                response.code(if (accept) 200 else 503).message("Fixture")
-                    .body("""{"ok":$accept}""".toResponseBody()).build()
-            }
-        }.build()
-        check(!RokuSync.sync(fixture(accept = false)).ok && Prefs.progressList().length() == 0)
-        check(RokuSync.sync(fixture(accept = true)).ok && Prefs.progressList().getJSONObject(0).getInt("t") == 25)
+        Prefs.put("curatorUrl", "https://example.invalid")
+        Prefs.put("cloudSync", "1")
+        Prefs.remove("cloudSyncId")
+        var posts = 0
+        fun fixture(version: Int = 2, status: Int = 200, replyRevision: String = "123-456",
+            remoteProfile: String = "main", duringGet: () -> Unit = {}, duringPost: () -> Unit = {}) =
+            OkHttpClient.Builder().addInterceptor { chain ->
+                val request = chain.request()
+                check(request.url.host == "192.168.1.10" && request.url.port == 8889)
+                check(request.url.queryParameter("k") == "1234" && request.url.queryParameter("v") == "2")
+                val response = Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                if (request.method == "GET") {
+                    check(request.url.encodedPath == "/sync.json")
+                    duringGet()
+                    val snapshot = JSONObject("""{"ok":true,"app":"hortencioflix-roku","watched":[],
+                        "progress":[{"m":"tt-remote","v":"tt-remote","t":25,"d":100,"a":1000}],"iptvLists":[],"iptvFav":[],"addons":[]}""")
+                        .put("v", version).put("profile", remoteProfile).put("revision", "123-456")
+                    response.code(200).message("OK").body(snapshot.toString().toResponseBody()).build()
+                } else {
+                    posts++
+                    check(request.url.encodedPath == "/sync")
+                    val buffer = Buffer()
+                    checkNotNull(request.body).writeTo(buffer)
+                    val body = JSONObject(buffer.readUtf8())
+                    check(body.getInt("v") == 2 && body.getString("revision") == "123-456")
+                    check(body.getJSONArray("progress").getJSONObject(0).getString("m") == "tt-remote")
+                    check(body.getJSONObject("prefs").getString("cloudSyncId").length == 28)
+                    duringPost()
+                    response.code(status).message("Fixture").body(JSONObject()
+                        .put("ok", status == 200).put("v", 2).put("revision", replyRevision).toString().toResponseBody()).build()
+                }
+            }.build()
+        check(!RokuSync.sync(fixture(version = 1)).ok && posts == 0 && Prefs.progressList().length() == 0)
+        check(!RokuSync.sync(fixture(remoteProfile = "child")).ok && posts == 0)
+        check(!RokuSync.sync(fixture(duringGet = { Prefs.put("watched", """["tt-local","tt-edit"]""") })).ok && posts == 0)
+        check(!RokuSync.sync(fixture(status = 409)).ok && posts == 1 && Prefs.progressList().length() == 0)
+        check(!RokuSync.sync(fixture(replyRevision = "123-999")).ok && posts == 2 && Prefs.progressList().length() == 0)
+        check(!RokuSync.sync(fixture(duringPost = { Prefs.put("watched", """["tt-local","tt-edit","tt-post"]""") })).ok &&
+            posts == 3 && Prefs.progressList().length() == 0 && Prefs.array("watched").getString(2) == "tt-post")
+        check(RokuSync.sync(fixture()).ok && posts == 4 && Prefs.progressList().getJSONObject(0).getInt("t") == 25)
         check(Prefs.array("watched").getString(0) == "tt-local")
+    }
+
+    private fun exerciseCloudProfileGuard(childId: String) {
+        val before = checkNotNull(Prefs.cloudSyncState())
+        val original = Prefs.str("progress")
+        Prefs.switchProfile(childId)
+        check(Prefs.cloudSyncState() == null && Prefs.rokuSyncState() == null)
+        check(!RokuSync.sync(OkHttpClient.Builder().addInterceptor { error("Secondary profile must not connect") }.build()).ok)
+        val childProgress = Prefs.str("progress")
+        check(!Prefs.applyCloudSync(before, org.json.JSONArray(), null, 1L))
+        check(Prefs.str("progress") == childProgress)
+        Prefs.switchProfile("main")
+        check(!Prefs.applyCloudSync(before, org.json.JSONArray(), null, 2L))
+        check(Prefs.str("progress") == original)
+        val current = checkNotNull(Prefs.cloudSyncState())
+        check(Prefs.applyCloudSync(current, null, null, 3L))
+        check(Prefs.str("progress") == original)
     }
 }

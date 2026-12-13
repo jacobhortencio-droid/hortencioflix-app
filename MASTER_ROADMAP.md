@@ -519,3 +519,8 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-16-03 e HF-19-09** · O ensaio 146 → 148 pelo feed público passou em Android 14 e preservou os dados dos dois perfis. A confirmação física do proprietário continua documentada para a 1.9.146. [Evidências](docs/VALIDATION.md#stable-19148-publicada)
 
 - **HF-04-03 e HF-11-05** · O ensaio Android confirmou os estados de pesquisa parcial com títulos e consulta inconclusiva sem títulos. A confirmação do percurso Roku continua por fazer em aparelho. [Capturas Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49114147660/artifacts/16676735628)
+
+
+### Lote de integridade de sincronização — 13/12/2026
+
+- **HF-08-04/05, HF-01-15, HF-07-03, HF-19-01/10** · Implementação no código: sincronização LAN v2 obrigatória para escritas, captura do perfil principal e geração no Android, recusa de respostas cloud obsoletas nas duas plataformas, identificação cloud inicializada antes da captura LAN e limites no formato de episódios. A fixture antiga que esperava escrita v1 foi substituída por cenários negativos e positivos v2. Estados principais permanecem PARCIAL: validar o CI deste commit, firmware real, alterações concorrentes e tombstones; não contabilizar como concluídos apenas por código gravado.

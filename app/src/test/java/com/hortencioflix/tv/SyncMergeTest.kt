@@ -30,6 +30,22 @@ class SyncMergeTest {
         assertEquals("1:1-3,2:5", e)
     }
 
+    @Test fun malformedAndOversizedEpisodeRangesAreRejected() {
+        val remote = JSONArray().put(JSONObject().put("m", "tt1")
+            .put("e", "0:0,1:1-3,1:4-nope,1:6-8-9,-1:2,1:10-9,1:1-1000,1:2147483646-2147483647"))
+        assertEquals(setOf("tt1:0:0", "tt1:1:1", "tt1:1:2", "tt1:1:3",
+            "tt1:1:2147483646", "tt1:1:2147483647"), SyncMerge.rokuToIds(remote))
+    }
+
+    @Test fun longValidSeasonRoundTripsInBoundedChunks() {
+        val ids = (1..1200).map { "tt9:1:$it" }
+        val encoded = SyncMerge.idsToRoku(ids)
+        assertEquals(ids.toSet(), SyncMerge.rokuToIds(encoded))
+        val many = JSONArray()
+        for (i in 1..20) many.put(JSONObject().put("m", "tt$i").put("e", "1:1-501"))
+        assertEquals(4000, SyncMerge.rokuToIds(many).size)
+    }
+
     @Test fun listsByUrlAndAscii() {
         val a = JSONArray().put(JSONObject().put("n", "A").put("u", "x"))
         val b = JSONArray().put(JSONObject().put("n", "B").put("u", "x")).put(JSONObject().put("n", "C").put("u", "y"))
