@@ -26,7 +26,7 @@ O ensaio em Android 14 instalou a Stable 1.9.148 de referência, usou o feed pú
 
 HF-07-03 e HF-12-02. `622b899` abre a Biblioteca Android TV a partir do Início, em filas para comando. O progresso é lido do perfil atual. A Biblioteca inclui títulos guardados no Stremio e progresso remoto quando está aberto o perfil principal adulto. `assembleDebug` e `lintDebug` offline passaram com 185 avisos e zero erros. O ensaio em Android TV 14 confirmou a entrada na Biblioteca, a abertura dos Detalhes pelo D-pad e o regresso à fila. [Capturas](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49121245660/artifacts/16679566731)
 
-A primeira captura da Biblioteca deixava o título longo truncado no cartaz quando a fila tinha um único item. A ficha editorial em `7e57607` dá espaço ao nome completo, ao tempo restante e à barra de progresso. A compilação e o lint offline passaram. [Revalidação Android TV](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49122093422)
+A primeira captura da Biblioteca deixava o título longo truncado no cartaz quando a fila tinha um único item. Na captura de 1920 × 1080 de `7e57607`, a ficha lateral mostra o nome completo, quatro minutos restantes e a barra de progresso. O ensaio repetiu o percurso pelo D-pad até aos Detalhes e confirmou o regresso à ficha. A compilação e o lint offline passaram. [Antes](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49121245660/artifacts/16679566731) · [Depois](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49122093422/artifacts/16679756555)
 
 A recuperação parte de `ebe4e74b13501142e4c1cc17d12ecd8c95fba219`.
 O ramo principal observado era `fa47ef077223f9fe1a6f5d9cf533aefb5c882a4a`.

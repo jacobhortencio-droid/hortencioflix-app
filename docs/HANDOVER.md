@@ -8,7 +8,7 @@ O ensaio pelo feed público passou em Android 14. A aplicação instalada descob
 
 Na branch `security/hortencioflix-recovery`, `71142bd` acrescenta recuperação de fontes Roku, `7538589` liga gravações M3U ao guia e `852a03d` abre a Biblioteca 0.22.7. O workflow `roku-sideload.yml` aprovou e empacotou o ZIP de `0958085` sem iniciar nova compilação Android. Em aparelho, testar a gravação com uma lista autorizada, a Biblioteca com dois perfis e a retoma pelo comando. [ZIP de teste](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49118617207/artifacts/16677438579)
 
-A Pesquisa Android em paisagem passou o ensaio a 2340 × 1080. A Biblioteca Android TV em `622b899` passou o percurso pelo D-pad até aos Detalhes e o regresso à fila. A ficha que acompanha o título em foco foi acrescentada em `7e57607` após rever a primeira captura. Estes ecrãs pertencem ao lote posterior à Stable 1.9.150. [Pesquisa em paisagem](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49121245817) · [Biblioteca com ficha de progresso](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49122093422)
+A Pesquisa Android em paisagem passou o ensaio a 2340 × 1080. A Biblioteca Android TV em `7e57607` passou o percurso pelo D-pad até aos Detalhes e o regresso à ficha de título e progresso. Estes ecrãs pertencem ao lote posterior à Stable 1.9.150. [Pesquisa em paisagem](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49121245817/artifacts/16678539356) · [Biblioteca com ficha de progresso](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49122093422/artifacts/16679756555)
 
 ## Continuidade em 12/12/2026
 
