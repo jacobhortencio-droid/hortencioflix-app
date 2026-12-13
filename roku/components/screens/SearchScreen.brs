@@ -221,7 +221,9 @@ sub onResults_x(event as object)
     for each row in res.rows
         total = total + row.items.Count()
     end for
-    if total = 1
+    if res.incomplete = true
+        m.resultCount.text = "Parcial · " + total.ToStr()
+    else if total = 1
         m.resultCount.text = "1 resultado"
     else
         m.resultCount.text = total.ToStr() + " resultados"

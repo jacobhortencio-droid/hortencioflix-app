@@ -321,16 +321,17 @@ function loadSearch(addons as object, query as string) as object
     end for
     data = httpJsonMany(urls, 25000, 6)
     rows = []
-    answered = false
+    answered = 0
     for i = 0 to jobs.Count() - 1
         response = data[i]
         if type(response) = "roAssociativeArray" and type(response.metas) = "roArray"
-            answered = true
+            answered = answered + 1
             items = metasToItems(response, 40)
             if items.Count() > 0 then rows.Push({ title: jobs[i].title, items: items })
         end if
     end for
-    return { ok: answered or (jobs.Count() = 0 and not missingManifest), rows: rows }
+    incomplete = missingManifest or answered < jobs.Count()
+    return { ok: rows.Count() > 0 or not incomplete, incomplete: incomplete, rows: rows }
 end function
 
 ' ---------- Fontes (streams) ----------

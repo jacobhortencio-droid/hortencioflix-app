@@ -42,6 +42,7 @@ class SearchActivity : BaseActivity() {
     private var lastQuery = ""
     private var loading = false
     private var failed = false
+    private var incomplete = false
     private var cellWidth = 0
     private lateinit var chips: Map<String, TextView>
     private lateinit var grid: RecyclerView
@@ -156,6 +157,7 @@ class SearchActivity : BaseActivity() {
         lastQuery = q
         results = emptyList()
         failed = false
+        incomplete = false
         loading = q.length >= 2
         render()
         if (loading) job = lifecycleScope.launch { delay(600); search(q) }
@@ -172,6 +174,7 @@ class SearchActivity : BaseActivity() {
         if (lastQuery != q) return
         loading = true
         failed = false
+        incomplete = false
         results = emptyList()
         render()
         val items = try {
@@ -182,7 +185,8 @@ class SearchActivity : BaseActivity() {
             null
         }
         if (lastQuery != q) return
-        results = items.orEmpty()
+        results = items?.items.orEmpty()
+        incomplete = items?.incomplete == true
         failed = items == null
         loading = false
         render()
@@ -209,8 +213,12 @@ class SearchActivity : BaseActivity() {
             val list = results.filter { pass(it) }
             when {
                 loading -> status.text = getString(R.string.search_loading, lastQuery)
-                list.isNotEmpty() -> status.text = resources.getQuantityString(R.plurals.availability_search_discovery_results, list.size, list.size, lastQuery)
-                failed -> showEmpty(getString(R.string.search_retry_title), R.string.search_retry_body, R.string.home_retry) { submit(lastQuery) }
+                list.isNotEmpty() -> {
+                    val summary = resources.getQuantityString(R.plurals.availability_search_discovery_results, list.size, list.size, lastQuery)
+                    status.text = if (incomplete) getString(R.string.search_partial_results, summary) else summary
+                }
+                failed || (incomplete && results.isEmpty()) ->
+                    showEmpty(getString(R.string.search_retry_title), R.string.search_retry_body, R.string.home_retry) { submit(lastQuery) }
                 results.isNotEmpty() -> showEmpty(getString(R.string.search_filtered_title), R.string.search_filtered_body, R.string.library_show_all) {
                     filter = "all"
                     render()

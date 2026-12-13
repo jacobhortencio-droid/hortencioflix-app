@@ -160,10 +160,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 }],
             })
         elif endpoint == "catalog/movie/demo.json" or endpoint.startswith("catalog/movie/demo/search="):
-            if endpoint.endswith("search=FalhaTeste.json"):
+            term = endpoint.partition("/search=")[2]
+            if term == "FalhaTeste.json" or (provider == "offline" and term in {"ParcialTeste.json", "IncertoTeste.json"}):
                 self.send_json({"error": "Pesquisa indisponível"}, 503)
                 return
-            if endpoint.endswith("search=NenhumTeste.json"):
+            if term in {"NenhumTeste.json", "IncertoTeste.json"}:
                 self.send_json({"metas": []})
                 return
             entries = [title]
@@ -720,6 +721,13 @@ def verify_search_states(phone):
     phone.tap(phone.await_node("clear"))
     submit("NenhumTeste")
     phone.await_node("search_empty_title", "Sem resultados para «NenhumTeste»", evidence="search-empty")
+    phone.tap(phone.await_node("clear"))
+    submit("ParcialTeste")
+    phone.await_node("status", "Algumas fontes não responderam.", contains=True, evidence="search-partial")
+    phone.await_node("poster_fallback", TITLES["playable"])
+    phone.tap(phone.await_node("clear"))
+    submit("IncertoTeste")
+    phone.await_node("search_empty_title", "Pesquisa indisponível", evidence="search-incomplete-empty")
     print("Android: search distinguishes a filter, a provider failure and an empty query result.", flush=True)
 
 

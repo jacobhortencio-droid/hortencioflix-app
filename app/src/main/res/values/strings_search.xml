@@ -11,4 +11,5 @@
     <string name="search_filtered_body">Há resultados noutras categorias.</string>
     <string name="search_retry_title">Pesquisa indisponível</string>
     <string name="search_retry_body">Tenta de novo para voltar a consultar as fontes.</string>
+    <string name="search_partial_results">%1$s\nAlgumas fontes não responderam.</string>
 </resources>
