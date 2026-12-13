@@ -747,18 +747,23 @@ def main():
     mode.add_argument("--guide-only", action="store_true")
     mode.add_argument("--archive-only", action="store_true")
     mode.add_argument("--search-only", action="store_true")
+    mode.add_argument("--search-landscape", action="store_true")
     args = parser.parse_args()
-    for tool in (("adb",) if args.guide_only or args.search_only else ("adb", "ffmpeg")):
+    search = args.search_only or args.search_landscape
+    for tool in (("adb",) if args.guide_only or search else ("adb", "ffmpeg")):
         if shutil.which(tool) is None:
             parser.error(f"{tool} is required")
     args.output.mkdir(parents=True, exist_ok=True)
-    phone = MobileEmulator(args.serial, args.output, guide_only=args.guide_only or args.search_only)
+    phone = MobileEmulator(args.serial, args.output, guide_only=args.guide_only or search)
     if args.guide_only:
         run_guide(phone)
         return
-    if args.search_only:
+    if search:
         with serve_fixture(None) as port, phone.temporary_addons(port):
-            verify_search_states(phone)
+            if args.search_landscape:
+                check_search_states(phone)
+            else:
+                verify_search_states(phone)
         return
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
