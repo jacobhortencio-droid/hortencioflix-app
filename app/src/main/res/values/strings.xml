@@ -53,4 +53,6 @@
     <string name="library_settings">Abrir definições</string>
     <string name="library_empty">A biblioteca está vazia</string>
     <string name="library_empty_body">Guarda um filme ou uma série a partir dos Detalhes.</string>
+    <string name="tv_library_profile">Perfil · %1$s</string>
+    <string name="tv_library_empty_body">Quando começares a ver um título, podes retomá-lo aqui.</string>
 </resources>

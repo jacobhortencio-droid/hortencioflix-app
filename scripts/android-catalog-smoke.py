@@ -739,6 +739,36 @@ def verify_search_states(phone, *, require_landscape=False):
     print("Android: search distinguishes a filter, a provider failure and an empty query result.", flush=True)
 
 
+def check_tv_library(phone):
+    if not phone.tv:
+        raise RuntimeError("This library scenario requires an Android TV emulator.")
+    with serve_fixture(None) as port:
+        title = TITLES["playable"]
+        progress = [{"m": "hf-test-playable", "v": "hf-test-playable", "n": title,
+                     "p": f"http://{HOST}:{port}/brand-artwork.png", "y": "movie", "t": 60, "d": 300}]
+        with phone.temporary_preferences({
+            "addons": json.dumps([f"http://{HOST}:{port}/playable"]),
+            "stremioAddons": "[]", "askedNotif": "1", "curatorOn": "0",
+            "continueTap": "details", "restoreSession": "0", "profile": "main",
+            "profiles": "[]", "progress": json.dumps(progress), "hiddenContinue": "[]",
+        }):
+            phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
+            phone.tap(phone.await_node(None, "Biblioteca", evidence="tv-library-entry"))
+            phone.await_node("tv_library_profile", "Perfil · Principal")
+            phone.await_node("tv_library_feature_title", title, evidence="tv-library-progress")
+            phone.await_node(None, "faltam 4 min")
+            back = phone.await_node("tv_library_back", "Voltar")
+            phone.shell("input keyevent KEYCODE_DPAD_DOWN")
+            if back.get("focused") != "true":
+                phone.shell("input keyevent KEYCODE_DPAD_DOWN")
+            phone.shell("input keyevent KEYCODE_DPAD_CENTER")
+            phone.await_node("title", title, evidence="tv-library-details")
+            phone.shell("input keyevent KEYCODE_BACK")
+            phone.await_node("tv_library_title", "Biblioteca")
+            phone.await_node("tv_library_feature_title", title, evidence="tv-library-return")
+    print("Android TV: the library displayed profile progress and returned to the shelf after opening details with D-pad.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
@@ -747,18 +777,23 @@ def main():
     mode.add_argument("--guide-only", action="store_true")
     mode.add_argument("--archive-only", action="store_true")
     mode.add_argument("--search-only", action="store_true")
+    mode.add_argument("--library-tv", action="store_true")
     args = parser.parse_args()
-    for tool in (("adb",) if args.guide_only or args.search_only else ("adb", "ffmpeg")):
+    no_video = args.guide_only or args.search_only or args.library_tv
+    for tool in (("adb",) if no_video else ("adb", "ffmpeg")):
         if shutil.which(tool) is None:
             parser.error(f"{tool} is required")
     args.output.mkdir(parents=True, exist_ok=True)
-    phone = MobileEmulator(args.serial, args.output, guide_only=args.guide_only or args.search_only)
+    phone = MobileEmulator(args.serial, args.output, guide_only=no_video)
     if args.guide_only:
         run_guide(phone)
         return
     if args.search_only:
         with serve_fixture(None) as port, phone.temporary_addons(port):
             verify_search_states(phone)
+        return
+    if args.library_tv:
+        check_tv_library(phone)
         return
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"

@@ -34,11 +34,13 @@ object HomeData {
         return if (p.size >= 3) "T${p[1]} E${p[2]}" else ""
     }
 
-    fun continueItems(): List<MetaItem> {
+    fun continueItems(includeStremio: Boolean = true): List<MetaItem> {
         val seen = HashSet<String>()
         val hidden = Prefs.array("hiddenContinue")
         val hid = (0 until hidden.length()).map { hidden.optString(it) }.toSet()
-        val remote = Stremio.continueItems().map { if (it.info.isNotEmpty()) it else it.copy(info = epLabel(it.videoId)) }
+        val remote = if (includeStremio) {
+            Stremio.continueItems().map { if (it.info.isNotEmpty()) it else it.copy(info = epLabel(it.videoId)) }
+        } else emptyList()
         val byId = remote.associateBy { it.id }
         val local = localContinue().map { m ->
             if (m.name.isNotEmpty() && m.poster.isNotEmpty()) m

@@ -189,6 +189,7 @@ jobs:
             sleep 2
             adb -e exec-out screencap -p > smoke/home-directional.png
             python3 scripts/android-catalog-smoke.py --search-only --serial "$(adb -e get-serialno)" --output smoke/search
+            python3 scripts/android-catalog-smoke.py --library-tv --serial "$(adb -e get-serialno)" --output smoke/library
           fi
           python3 scripts/android-catalog-smoke.py --guide-only --serial "$(adb -e get-serialno)" --output smoke/guide
       - name: Store emulator results

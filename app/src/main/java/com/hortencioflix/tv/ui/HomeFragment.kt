@@ -62,6 +62,7 @@ class HomeFragment : BrowseSupportFragment() {
         val actions = ArrayObjectAdapter(ActionPresenter())
         actions.add(ActionItem("search", getString(R.string.tv_home_search)))
         actions.add(ActionItem("live", getString(R.string.tv_home_live)))
+        if (isTv) actions.add(ActionItem("library", getString(R.string.library_title)))
         actions.add(ActionItem("explore", getString(R.string.tv_home_explore)))
         if (Prefs.torboxKey.isNotEmpty()) actions.add(ActionItem("torbox", getString(R.string.tv_home_torbox)))
         actions.add(ActionItem("settings", getString(R.string.tv_home_settings)))
@@ -80,6 +81,7 @@ class HomeFragment : BrowseSupportFragment() {
         when (key) {
             "search" -> startActivity(Intent(ctx, SearchActivity::class.java))
             "live" -> startActivity(Intent(ctx, IptvActivity::class.java))
+            "library" -> startActivity(Intent(ctx, TvLibraryActivity::class.java))
             "settings" -> startActivity(Intent(ctx, SettingsActivity::class.java))
             "reload" -> load(true)
             "explore" -> CatalogActivity.explore(ctx)

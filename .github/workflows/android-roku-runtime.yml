@@ -1,0 +1,63 @@
+name: Android Roku and backup runtime
+
+on:
+  push:
+    branches: [security/hortencioflix-recovery]
+    paths:
+      - 'app/src/**/java/com/hortencioflix/tv/data/BackupSnapshot.kt'
+      - 'app/src/**/java/com/hortencioflix/tv/data/Prefs.kt'
+      - 'app/src/**/java/com/hortencioflix/tv/data/Roku*.kt'
+      - 'app/src/androidTest/java/com/hortencioflix/tv/RokuBackupRuntime.kt'
+      - '.github/workflows/android-roku-runtime.yml'
+  pull_request:
+    paths:
+      - 'app/src/**/java/com/hortencioflix/tv/data/BackupSnapshot.kt'
+      - 'app/src/**/java/com/hortencioflix/tv/data/Prefs.kt'
+      - 'app/src/**/java/com/hortencioflix/tv/data/Roku*.kt'
+      - 'app/src/androidTest/java/com/hortencioflix/tv/RokuBackupRuntime.kt'
+      - '.github/workflows/android-roku-runtime.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android-roku-backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0 emulator system-images;android-34;google_apis;x86_64'
+      - name: Build the test APKs and run focused unit tests
+        env:
+          HF_CI_MAVEN_MIRROR: '1'
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest --tests '*RokuBackupTest' --tests '*RokuAddressTest' --no-daemon --max-workers=3
+      - name: Restore profiles and verify the Roku protocol fixtures on Android
+        run: |
+          bash scripts/ci-migration-emulator.sh bash -e -o pipefail -c '
+            adb -s emulator-5554 install app/build/outputs/apk/debug/app-debug.apk
+            adb -s emulator-5554 install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb -s emulator-5554 shell am instrument -w -r -e rokuBackup true \
+              com.hortencioflix.tv.debug.test/com.hortencioflix.tv.ReleaseManifestInstrumentation |
+              tr -d "\r" | tee migration/roku-backup.txt
+            grep -Fxq "INSTRUMENTATION_RESULT: stream=PASS_ANDROID_ROKU_BACKUP" migration/roku-backup.txt
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-roku-backup
+          path: |
+            migration/
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
