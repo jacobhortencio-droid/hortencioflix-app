@@ -48,7 +48,8 @@ class SearchActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_search)
+        val tv = MobileNav.isTv(this)
+        setContentView(if (tv) R.layout.activity_search_tv else R.layout.activity_search)
         query = findViewById(R.id.query)
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
@@ -59,7 +60,6 @@ class SearchActivity : BaseActivity() {
         val clear = findViewById<View>(R.id.clear)
         ViewCompat.setAccessibilityHeading(findViewById(R.id.search_heading), true)
         ViewCompat.setAccessibilityHeading(emptyTitle, true)
-        val tv = MobileNav.isTv(this)
         filter = savedInstanceState?.getString("searchFilter") ?: "all"
 
         grid = findViewById(R.id.grid)
