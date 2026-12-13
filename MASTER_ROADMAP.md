@@ -502,3 +502,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-11-05/11/13** · `483f321` corrige o corte da ação de reposição do filtro em paisagem e introduz uma disposição própria para telemóvel na horizontal. [Diagnóstico e capturas](docs/VALIDATION.md#pesquisa-android-e-faixas-de-reprodução)
 
 - **HF-11-05/11/13, HF-12-01/02 e HF-06-03/05/06** · O PR #5 passou em Android mobile e TV. As capturas comprovam a recuperação da Pesquisa em paisagem, foco TV, legenda WebVTT e faixa de áudio escolhida. A integração é `60015b5` e a distribuição assinada segue no run `49113184290`. [Evidência](docs/VALIDATION.md#pesquisa-android-e-faixas-de-reprodução)
+
+- **HF-04-03 e HF-11-05** · `08c92be` conserva resultados disponíveis e indica a resposta parcial quando algumas fontes falham. Se as fontes consultadas não devolverem títulos e outra falhar, a Pesquisa oferece nova tentativa. Compilação e lint Android e validação estática Roku passaram. [Ensaio Android](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49113549042)

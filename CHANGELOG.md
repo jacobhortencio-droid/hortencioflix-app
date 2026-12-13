@@ -8,6 +8,9 @@
 
 ## Em desenvolvimento — Biblioteca, reprodução e guia Roku
 
+- Pesquisa Android e Roku. Os resultados disponíveis mantêm-se à vista quando só parte das fontes responde.
+
+
 - Pesquisa Android. Painel por plataforma e ações específicas para filtro vazio, falha de fornecedor e ausência de resultados.
 - Pesquisa Roku. A contagem acompanha os resultados e o comando navega para trás na fila antes de voltar ao teclado.
 - Legendas Android. O ajuste de tempo fica na reprodução a que pertence e não substitui as faixas de outro título.

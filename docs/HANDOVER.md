@@ -185,3 +185,5 @@ O menu de áudio e as preferências em `49092291822` confirmaram inglês no tít
 A Pesquisa mobile revelou um botão de recuperação cortado em paisagem. A revisão `483f321` dá um painel próprio aos resultados, e o teste exige que «Ver tudo» fique visível. O HEAD de validação do PR #5 está em `7676390`, run `49094666793`.
 
 Os quatro checks do PR #5 passaram e o merge `60015b5` preserva a árvore validada. O workflow de distribuição `49113184290` exige migração e atualização assinadas antes de publicar. Depois da publicação, o ensaio 146 → 148 preparado em `b498e4e` usa o feed público.
+
+A continuação após o PR #5 inclui respostas parciais da Pesquisa em `08c92be`. O ensaio direcionado `49113549042` valida separadamente a combinação de fornecedores saudáveis e HTTP 503. A Stable 148 usa a árvore de `60015b5`.
