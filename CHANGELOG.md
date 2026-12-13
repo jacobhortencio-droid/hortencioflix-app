@@ -172,3 +172,7 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Home: atualizações seletivas de filas e destaque, sem animação global da lista; imagem e texto animam apenas o título alterado. Seleção manual por padrão, rotação opcional em Definições.
 - Retrato compacto: imagem reduzida, CTA/paginação em linha quando há largura, títulos e sinopse proporcionados; títulos de fila com foco consistente.
 - CI: concorrência separada por SHA; smoke manual exige avanço/recuo/avanço e preservação em paisagem. Novos testes da política de layout. Correção mobile ainda por confirmar em emulador.
+
+
+### Desenvolvimento — Cinema, âncora da Home
+- Mostrar o primeiro destaque quando chega acima da fila inicialmente visível, sem interferir com quem já percorreu o catálogo. Preservar DiffUtil e seleção manual. Smoke mobile ainda por confirmar.

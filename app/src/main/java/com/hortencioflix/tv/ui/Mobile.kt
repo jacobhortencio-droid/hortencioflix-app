@@ -614,6 +614,12 @@ class MobileHomeFragment : Fragment() {
                 next.add(HomeRow("section:$occurrence:$title", 1, title = title, items = items.toList()))
             }
             val previous = rows
+            // RecyclerView can preserve the old first visible shortcut when a hero is
+            // inserted above it. Reveal the new hero only when the user was at the top.
+            val list = rowsView
+            val manager = list?.layoutManager as? LinearLayoutManager
+            val revealHero = next.firstOrNull()?.type == 0 && previous.firstOrNull()?.type != 0 &&
+                (list == null || !list.canScrollVertically(-1))
             val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
                 override fun getOldListSize() = previous.size
                 override fun getNewListSize() = next.size
@@ -622,6 +628,7 @@ class MobileHomeFragment : Fragment() {
             }, false)
             rows = next
             diff.dispatchUpdatesTo(this)
+            if (revealHero) manager?.scrollToPositionWithOffset(0, 0)
         }
 
         override fun getItemViewType(position: Int) = rows[position].type

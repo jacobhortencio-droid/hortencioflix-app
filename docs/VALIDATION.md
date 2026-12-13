@@ -392,3 +392,7 @@ Base 878dd8c: Roku e sideload aprovados. Evidência do lote 2a65854: XML de aces
 ## Cinema — regressão do carrossel e nova validação
 
 Run 49174543020 da base 0bd55cf: android e Roku aprovados, Android TV smoke aprovado, Android mobile falhou em hero_next. Artefacto 16701716551 mostra o título e posição 1/2 antes e depois. Causa não comprovada. Novo smoke testa avanço, recuo e avanço sem rotação automática; mantém ensaios em paisagem. A configuração de CI por SHA não cancela uma revisão quando outra chega. Nenhuma aprovação de hardware nem do novo HEAD até execução dos testes.
+
+
+## Cinema — primeira apresentação do destaque
+Run 49177003993: Android build/JVM/lint, TV e Roku aprovados; mobile falhou na espera de hero_title, antes de testar o carrossel. Correção de âncora inicial preparada; mantém os testes existentes, sem reduzir asserções. Confirmar o resultado da revisão seguinte em emulador.

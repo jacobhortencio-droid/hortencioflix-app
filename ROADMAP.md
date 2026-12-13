@@ -75,3 +75,6 @@ Cinema: portal local Roku e estabilidade do carrossel Android; verificar fixture
 
 
 Cinema: estabilizar interação e legibilidade da Home mobile; seleção manual por padrão, rotação opcional, atualizações de filas por diff, CI independente por commit. Gate: smoke mobile completo, capturas e hardware. Nenhuma publicação.
+
+
+Cinema: corrigir âncora inicial da Home sem remover DiffUtil; validar o smoke mobile antes de encerrar a regressão. Recursos de marca em revisões independentes.

@@ -90,3 +90,6 @@ O portal de configuração Roku mantém as rotas POST e o código de sessão, us
 ## Cinema — snapshots de Home
 
 HomeAdapter representa as filas por snapshots de tipo, identidade e conteúdo, com DiffUtil; o destaque tem atualização própria por posição e seleção explícita no bind. Evita reconstruir todos os holders ao enriquecer catálogo e remove a animação global que deslocava a lista interativa. O carrossel é manual por padrão, com rotação opcional e interrupção ao tocar. A política pura CinemaHeroLayout tem variante de retrato compacto. CI distingue SHA para preservar resultados de cada revisão.
+
+
+A Home usa scrollToPositionWithOffset(0, 0) após inserir pela primeira vez a linha de destaque acima dos atalhos, apenas quando a lista ainda se encontra no topo. DiffUtil mantém as restantes atualizações seletivas; não é um scroll global em cada refresh.

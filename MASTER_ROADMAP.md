@@ -560,3 +560,7 @@ HF-11-06/07/09/11/13/14, HF-10-05/06: portal local Roku responsivo com secções
 ### Cinema — interação e validação da Home (13/12/2026)
 
 HF-11-01/09/11/13/14 e HF-10-09: snapshots imutáveis da Home e DiffUtil evitam rebind global ao carregar filas; destaque manual por padrão, rotação opcional nas Definições e pausa durante interação; composição compacta em retrato e controlos em linha quando cabem. CI por SHA evita cancelar a execução de uma revisão por outra. Smoke exige avanço, recuo e novo avanço reais. Base 0bd55cf falhou no smoke mobile; Android TV, JVM, lint e Roku passaram. Estados permanecem PARCIAL até confirmação em execução e capturas.
+
+
+### Cinema — correção da âncora inicial da Home
+HF-11-01/09/11/13: quando o destaque chega depois dos atalhos, manter o topo da lista se o utilizador ainda estiver no topo. Não reposicionar quem já desceu no catálogo. Base fec584f: Android build, JVM, lint, TV e Roku aprovados; mobile falhou na primeira apresentação do destaque. Correção ainda requer smoke em execução; estado PARCIAL.

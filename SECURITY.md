@@ -80,3 +80,6 @@ Portal Roku: aviso explícito de HTTP local, confirmação de restauro no client
 ### Cinema — interação
 
 A refatoração da Home preserva o filtro de catálogo, contexto de perfil e origens existentes. Sem novas permissões, serviços, credenciais ou alterações à distribuição. CI mantém contents: read; a execução de várias revisões não autoriza publicação. Validar estabilidade e seleção de conteúdo em emulador.
+
+
+Correção visual da âncora da Home: sem alterações de autorização, fontes, dados de perfil, permissões ou distribuição.

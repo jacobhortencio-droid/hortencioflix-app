@@ -244,3 +244,7 @@ Base 878dd8c: Roku CI e sideload aprovados; Android em execução à consulta. L
 ## Retoma Cinema — Home e CI
 
 Base `0bd55cf`: [Platform CI 49174543020](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49174543020). Android build/JVM/lint, TV smoke, Roku e sideload aprovados; mobile falhou no segundo destaque após toque em hero_next. Artefacto android-smoke-mobile 16701716551: captura e XML antes/depois mostram botão visível e título 1/2 inalterado. Não prova a causa exata. Novo lote: snapshots/DiffUtil, sem animação global ou troca automática por padrão, opção em Definições, layout compacto, teste manual mais forte e concorrência CI por SHA. Confirmar build e UI no HEAD antes de fechar. Sem publicar, sem alterar assinatura.
+
+
+## Retoma Cinema — âncora inicial
+Base `fec584f`: [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49177003993), Roku, build/JVM/lint Android e TV aprovados; mobile falhou antes do primeiro toque, ao aguardar hero_title (linha 602). O artefacto 16703031660 mostra a fila de atalhos visível e o destaque fora da área inicial. Correção isolada da âncora quando a lista está no topo; não fechar antes do smoke. Marca em commits separados. Sem publicar ou alterar assinatura.
