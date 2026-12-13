@@ -496,7 +496,7 @@ def run_guide(emulator):
             f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} "
             f"-n {ACTIVITY_PREFIX}MainActivity"
         )
-        live = (emulator.await_node(None, "📺  TV ao vivo") if emulator.tv
+        live = (emulator.await_node(None, "TV ao vivo", evidence="home-tv-navigation") if emulator.tv
                 else emulator.await_node("nav_live"))
         emulator.tap(live)
         emulator.await_node("status", "guia carregado", contains=True)
