@@ -14,7 +14,7 @@ export ADB_VENDOR_KEYS="$ANDROID_USER_HOME/adbkey"
 mkdir -p "$ANDROID_AVD_HOME" migration
 avd_path="$ANDROID_AVD_HOME/migration.avd"
 printf 'no\n' | avdmanager create avd --force --name migration \
-  --package 'system-images;android-34;google_apis;x86_64' --device pixel_5 --path "$avd_path"
+  --package 'system-images;android-34;android-tv;x86' --device tv_1080p --path "$avd_path"
 test -s "$avd_path/config.ini"
 if [[ ! -f "$ANDROID_AVD_HOME/migration.ini" ]]; then
   printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$avd_path" > "$ANDROID_AVD_HOME/migration.ini"
