@@ -484,3 +484,5 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-03-13** · Android 14 reproduziu a gravação M3U do programa, com a janela e o URL declarados pelo fornecedor simulado. O teste inspecionou as preferências e confirmou que não continham a URL resolvida. Mantém-se parcial para fornecedores, arquivo Xtream e Roku. [Evidência](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49084019058/artifacts/16664085063)
 
 - **HF-01-14a** · `PARCIAL` · Prioridade P1. Os QR de ligação Stremio e Trakt são gerados no dispositivo em `360e712`. A compilação Android e o teste de leitura do código passaram. Falta confirmar a leitura e a ligação com contas de teste autorizadas. [Registo de validação](docs/VALIDATION.md#biblioteca-e-gravações-no-android)
+
+- **HF-16-03 e HF-19-11** · O proprietário confirmou a atualização para a Stable 1.9.146 pela própria aplicação num aparelho Android físico. A evidência de campo complementa os ensaios automatizados. A distribuição Stable pelo GitHub passa a ser o fluxo normal das versões aprovadas. [Validação](docs/VALIDATION.md#stable-19146-publicada)

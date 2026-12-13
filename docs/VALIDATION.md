@@ -268,3 +268,7 @@ A hierarquia Android comprovou a ação de gravação para um programa passado. 
 O ensaio direcionado passou em Android 14. O guia abriu o programa passado, pediu a gravação ao fornecedor simulado com o início UTC e a duração declarados e o leitor apresentou um fotograma H.264. A URL da gravação ficou fora das preferências inspecionadas. O ensaio usou o APK de `6ba2bc2`. Fornecedores reais, arquivo Xtream e Roku ainda estão por validar. [Fotograma e diálogo](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49084019058/artifacts/16664085063)
 
 Em `360e712`, a geração local dos QR de ligação passou a compilação e o lint Android debug e um teste JVM de leitura do QR com parâmetros codificados. ZXing Core 3.5.3 é Apache 2.0, sem dependências transitivas de produção declaradas. A consulta OSV desta versão não devolveu avisos. Falta confirmar a leitura por câmara e a autenticação com contas autorizadas.
+
+### Confirmação em aparelho físico
+
+O proprietário confirmou nesta sessão que instalou a Stable 1.9.146 diretamente pelo atualizador da aplicação num aparelho Android físico. A confirmação cobre o sucesso da instalação. A versão de partida, o modelo e o estado dos dados no aparelho não foram especificados. Os ensaios automatizados anteriores mantêm as suas evidências próprias.

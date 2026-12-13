@@ -163,3 +163,5 @@ Na branch de continuidade, a navegação Android em `48edcb4` usa a redução de
 A Biblioteca Android manteve o filtro após reiniciar e permitiu repô-lo no emulador. O ensaio direcionado `49084019058` renderizou a gravação M3U em Android 14 com o mesmo APK e verificou que o endereço não passou para as preferências. A próxima confirmação de arquivo usa um fornecedor autorizado, com os horários e a retenção reais. [Capturas](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49083144470/artifacts/16663222953) · [Arquivo em emulador](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49084019058)
 
 Os QR Stremio e Trakt são gerados localmente desde `360e712`. A compilação debug e o teste JVM de leitura passaram. Verificar o fluxo completo com contas de teste autorizadas e a leitura por câmara.
+
+O proprietário confirmou a atualização para a Stable 1.9.146 pela aplicação num aparelho físico. Manter o GitHub como distribuição Stable normal, com os gates assinados e as regressões existentes.
