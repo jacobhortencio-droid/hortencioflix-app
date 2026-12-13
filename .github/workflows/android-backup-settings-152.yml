@@ -1,0 +1,40 @@
+name: Stable 152 Android backup settings
+
+on:
+  push:
+    branches: [test/android-backup-settings-152]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools emulator system-images;android-34;google_apis;x86_64'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hortencioflix-Android-debug
+          github-token: ${{ github.token }}
+          run-id: 49132754756
+          path: delivery
+      - name: Restore via Android Settings with the verified PR APK
+        run: |
+          (cd delivery && sha256sum -c SHA256SUMS)
+          bash scripts/ci-migration-emulator.sh bash -e -c '
+            adb -s emulator-5554 install -g delivery/Hortencioflix-android-debug.apk
+            python3 scripts/android-backup-settings-smoke.py --serial emulator-5554 --output migration
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-backup-settings
+          path: migration/
+          if-no-files-found: ignore
