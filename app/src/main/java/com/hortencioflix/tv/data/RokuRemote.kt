@@ -2,11 +2,9 @@ package com.hortencioflix.tv.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
-import java.util.concurrent.TimeUnit
 
 /**
  * «Enviar para a TV» e teclado da Roku, pelo protocolo de controlo da Roku (ECP, porta 8060, na rede de casa).
@@ -14,17 +12,14 @@ import java.util.concurrent.TimeUnit
  * recebe o pedido na hora (roInput) e começa a reproduzir.
  */
 object RokuRemote {
-    private val lan by lazy {
-        OkHttpClient.Builder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(6, TimeUnit.SECONDS).build()
-    }
+    private val lan get() = RokuConnection.client
 
-    val available get() = Prefs.str("rokuIp").isNotBlank()
+    val available get() = RokuAddress.host(Prefs.str("rokuIp")) != null
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
     private fun post(path: String): Boolean {
-        val ip = Prefs.str("rokuIp").trim()
-        if (ip.isEmpty()) return false
+        val ip = RokuAddress.host(Prefs.str("rokuIp")) ?: return false
         return try {
             lan.newCall(Request.Builder().url("http://$ip:8060/$path").post(ByteArray(0).toRequestBody(null)).build())
                 .execute().use { it.isSuccessful }

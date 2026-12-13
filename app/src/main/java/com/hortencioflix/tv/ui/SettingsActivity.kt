@@ -27,6 +27,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.hortencioflix.tv.data.BackupCrypto
+import com.hortencioflix.tv.data.BackupSnapshot
+import com.hortencioflix.tv.data.RokuAddress
+import com.hortencioflix.tv.data.RokuConnection
+import com.hortencioflix.tv.data.RokuSync
+import com.hortencioflix.tv.data.readBounded
 
 class SettingsActivity : BaseActivity() {
     private lateinit var adapter: SettingsAdapter
@@ -35,38 +41,83 @@ class SettingsActivity : BaseActivity() {
     private var section = ""
     private var searchJob: Job? = null
     private var linkJob: Job? = null
-    private var pendingExport = ""
+    private var rokuJob: Job? = null
+    private var pendingExport: String? = null
 
     private val exportLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val text = pendingExport
+        pendingExport = null
         if (uri == null) return@registerForActivityResult
-        try {
-            contentResolver.openOutputStream(uri)?.use { it.write(pendingExport.toByteArray()) }
-            toast("Cópia de segurança guardada.")
-        } catch (e: Exception) { toast("Não foi possível guardar: ${e.message}") }
+        if (text == null) {
+            toast("A cópia expirou enquanto o seletor estava aberto. Cria uma nova cópia.")
+            return@registerForActivityResult
+        }
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val output = contentResolver.openOutputStream(uri) ?: throw java.io.IOException()
+                    output.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                }
+                toast("Cópia de segurança guardada.")
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                toast("Não foi possível guardar a cópia neste ficheiro.")
+            }
+        }
     }
 
     private val importLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
-        try {
-            val txt = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
-            importText(txt)
-        } catch (e: Exception) { toast("Ficheiro inválido: ${e.message}") }
+        lifecycleScope.launch {
+            val bytes = try {
+                withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)?.use { stream ->
+                        stream.readBounded(BackupSnapshot.MAX_BYTES) ?: throw BackupSnapshot.Invalid("A cópia é demasiado grande.")
+                    }
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (invalid: BackupSnapshot.Invalid) {
+                toast(invalid.message.orEmpty())
+                return@launch
+            } catch (_: Exception) {
+                null
+            }
+            if (bytes == null) toast("Não foi possível ler o ficheiro.") else importText(bytes.toString(Charsets.UTF_8))
+        }
     }
 
     private fun importText(txt: String) {
-        val o = try { org.json.JSONObject(txt) } catch (e: Exception) { null }
-        if (o == null || o.optString("app") != "hortencioflix") { toast("Isto não é uma cópia de segurança da Hortêncioflix."); return }
-        if (o.has("enc")) {
-            inputDialog("Palavra-passe da cópia", "palavra-passe", "", password = true) { p ->
-                val plain = com.hortencioflix.tv.data.BackupCrypto.decrypt(o, p)
-                if (plain == null) toast("Palavra-passe errada ou ficheiro danificado.") else importText(plain)
-            }
+        val o = try { BackupSnapshot.envelope(txt) } catch (invalid: BackupSnapshot.Invalid) {
+            toast(invalid.message.orEmpty())
             return
         }
-        val n = Prefs.importAll(o)
-        Prefs.put("lastSync", "0")
-        toast("Restauradas $n definições. Reabre a app para aplicar tudo.")
-        refresh()
+        if (o.has("enc")) {
+            inputDialog("Palavra-passe da cópia", "palavra-passe", "", password = true) { p ->
+                lifecycleScope.launch {
+                    val plain = withContext(Dispatchers.Default) { BackupCrypto.decrypt(o, p) }
+                    if (plain == null) toast("Palavra-passe errada ou ficheiro danificado.")
+                    else restoreBackup { BackupSnapshot.envelope(plain) }
+                }
+            }
+        } else restoreBackup { o }
+    }
+
+    private fun restoreBackup(document: () -> org.json.JSONObject) {
+        lifecycleScope.launch {
+            try {
+                val n = withContext(Dispatchers.IO) { Prefs.importAll(BackupSnapshot.decode(document())) }
+                toast("Restauradas $n definições. Reabre a app para atualizar as integrações.")
+                refresh()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (invalid: BackupSnapshot.Invalid) {
+                toast(invalid.message.orEmpty())
+            } catch (_: Exception) {
+                toast("Não foi possível concluir o restauro. Verifica o espaço disponível e tenta novamente.")
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -329,7 +380,7 @@ class SettingsActivity : BaseActivity() {
     private fun askProtect(onText: (String) -> Unit) {
         choiceDialog("Como guardar a cópia?", listOf(
             "🔒  Encriptada com palavra-passe (recomendado)",
-            "🧹  Sem chaves nem contas — pode partilhar-se à vontade",
+            "🧹  Sem credenciais nem configurações de ligação",
             "⚠️  Sem proteção (chaves visíveis)…"
         )) { w ->
             when (w) {
@@ -337,15 +388,36 @@ class SettingsActivity : BaseActivity() {
                     if (p.length < 6) { toast("Palavra-passe demasiado curta (mínimo 6)."); return@inputDialog }
                     inputDialog("Repete a palavra-passe", "", "", password = true) { p2 ->
                         if (p2 != p) toast("As palavras-passe não coincidem. Tenta de novo.")
-                        else onText(com.hortencioflix.tv.data.BackupCrypto.encrypt(Prefs.exportAll().toString(), p))
+                        else makeBackup(onText, password = p)
                     }
                 }
-                1 -> onText(Prefs.exportAll(withSecrets = false).toString(2))
+                1 -> makeBackup(onText, withSecrets = false)
                 else -> dialog().setTitle("Guardar sem proteção?")
                     .setMessage("O ficheiro vai ter as tuas chaves do TorBox, Trakt, GitHub e da Roku em texto legível. Quem o tiver fica com acesso a essas contas.\n\nSó o faças se o ficheiro nunca sair das tuas mãos.")
-                    .setPositiveButton("Guardar assim") { _, _ -> onText(Prefs.exportAll().toString(2)) }
+                    .setPositiveButton("Guardar assim") { _, _ -> makeBackup(onText) }
                     .setNegativeButton("Cancelar", null)
                     .show()
+            }
+        }
+    }
+
+    private fun makeBackup(onText: (String) -> Unit, password: String? = null, withSecrets: Boolean = true) {
+        lifecycleScope.launch {
+            try {
+                val text = withContext(Dispatchers.Default) {
+                    val snapshot = Prefs.exportAll(withSecrets)
+                    val plain = if (password == null) snapshot.toString(2) else snapshot.toString()
+                    val max = if (password == null) BackupSnapshot.MAX_BYTES else (BackupSnapshot.MAX_BYTES - 512) / 2
+                    if (plain.toByteArray(Charsets.UTF_8).size > max) throw BackupSnapshot.Invalid("A cópia é demasiado grande para ser restaurada.")
+                    if (password == null) plain else BackupCrypto.encrypt(plain, password)
+                }
+                onText(text)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (invalid: BackupSnapshot.Invalid) {
+                toast(invalid.message.orEmpty())
+            } catch (_: Exception) {
+                toast("Não foi possível preparar a cópia de segurança.")
             }
         }
     }
@@ -357,12 +429,55 @@ class SettingsActivity : BaseActivity() {
                     0 -> askProtect { pendingExport = it; exportLauncher.launch("hortencioflix-backup.json") }
                     1 -> importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                     2 -> askProtect { txt -> startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, txt), "Partilhar cópia")) }
-                    3 -> inputDialog("Colar cópia de segurança", "{\"app\":\"hortencioflix\"…}", "") { importText(it) }
+                    3 -> {
+                        val text = android.widget.EditText(this).apply {
+                            hint = "Cola aqui o conteúdo do ficheiro JSON"
+                            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                            minLines = 4
+                            maxLines = 8
+                        }
+                        dialog().setTitle("Colar cópia de segurança").setView(text)
+                            .setPositiveButton("Restaurar") { _, _ -> importText(text.text.toString()) }
+                            .setNegativeButton("Cancelar", null).show()
+                    }
                 }
             } catch (e: Exception) {
                 toast("Esta ação não está disponível neste aparelho.")
             }
         }
+    }
+
+    private fun selectRokuAddress(input: String) {
+        val host = RokuAddress.host(input)
+        if (host == null && input.isNotBlank()) {
+            toast("Usa um endereço IPv4 local ou cola o endereço apresentado pela Roku.")
+            return
+        }
+        val previous = Prefs.str("rokuIp")
+        if (previous.isNotEmpty() && RokuAddress.host(previous) != host) {
+            // Credentials belong to the previously selected device.
+            for (key in listOf("rokuSyncCode", "rokuPass", "rokuLastSync", "rokuInstalled", "rokuAuto")) Prefs.remove(key)
+        }
+        Prefs.put("rokuIp", host.orEmpty())
+        refresh()
+    }
+
+    private fun findRoku() {
+        if (rokuJob?.isActive == true) return
+        rokuJob = lifecycleScope.launch {
+            toast("A procurar a Roku na rede local…")
+            val devices = withContext(Dispatchers.IO) { RokuConnection.discover() }
+            if (devices.isEmpty()) {
+                dialog().setTitle("Nenhuma Roku encontrada")
+                    .setMessage("Confirma que os dois aparelhos estão na mesma rede. Podes escrever o endereço indicado na Roku em Definições › Rede › Acerca de.")
+                    .setPositiveButton("Introduzir endereço") { _, _ -> enterRokuAddress() }
+                    .setNegativeButton("Fechar", null).show()
+            } else choiceDialog("Escolher a Roku", devices) { selectRokuAddress(devices[it]) }
+        }
+    }
+
+    private fun enterRokuAddress() {
+        inputDialog("Endereço da Roku", "IPv4 ou endereço da página de configuração", Prefs.str("rokuIp"), onOk = ::selectRokuAddress)
     }
 
     private fun debridMenu() {
@@ -547,8 +662,10 @@ class SettingsActivity : BaseActivity() {
         }
         rows.add(Row("Histórico de versões", "Alterações por versão da Hortêncioflix", tag = "releaseHistory"))
         rows.add(Row("Roku: endereço IP", Prefs.str("rokuIp").ifEmpty { "Não definido — na Roku: Definições › Rede › Acerca de" }, tag = "rokuIp"))
+        rows.add(Row("Encontrar a Roku", "Procurar aparelhos na rede local", tag = "rokuDiscover"))
+        rows.add(Row("Testar a ligação à Roku", "Versão instalada, sincronização e instalador", tag = "rokuDiagnose"))
         rows.add(Row("Roku: palavra-passe de programador", if (Prefs.str("rokuPass").isNotEmpty()) "Configurada" else "A que escolheste ao ativar o modo de programador", tag = "rokuPass"))
-        rows.add(Row("Roku: código de sincronização", Prefs.str("rokuSyncCode").ifEmpty { "Vê na Roku: Definições › Sincronizar com a app Android" }, tag = "rokuSyncCode"))
+        rows.add(Row("Roku: código de sincronização", if (RokuSync.validCode(Prefs.str("rokuSyncCode"))) "Configurado" else "Vê na Roku: Definições › Sincronizar com a app Android", tag = "rokuSyncCode"))
         if (Prefs.str("curatorUrl").isNotEmpty()) rows.add(Row("Sincronizar na nuvem", (if (com.hortencioflix.tv.data.CloudSync.enabled()) "Ligado" else "Desligado") + " — «Continuar a ver» e vistos iguais no telemóvel e na Roku em qualquer rede (pelo teu servidor). Toca para sincronizar agora", tag = "cloudSync"))
         rows.add(Row("Sincronizar com a Roku agora", Prefs.str("rokuLastSync").toLongOrNull()?.let { "Última vez: " + java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.US).format(java.util.Date(it)) + " — também é automático" } ?: "«Continuar a ver», vistos, listas e favoritos IPTV iguais nos dois aparelhos", tag = "rokuSync"))
         if (Prefs.str("rokuIp").isNotEmpty()) rows.add(Row("Escrever na TV", "Usa o teclado do telemóvel para escrever na Roku (ex.: na pesquisa)", tag = "rokuType"))
@@ -660,9 +777,23 @@ class SettingsActivity : BaseActivity() {
                     toast(if (ok) "Enviado para a TV." else "A Roku não respondeu — confirma o endereço IP.")
                 }
             }
-            "rokuIp" -> inputDialog("IP da Roku", "192.168.1.50", Prefs.str("rokuIp")) { Prefs.put("rokuIp", it.trim()); refresh() }
+            "rokuIp" -> enterRokuAddress()
+            "rokuDiscover" -> findRoku()
+            "rokuDiagnose" -> {
+                if (rokuJob?.isActive == true) return
+                val host = Prefs.str("rokuIp")
+                val code = Prefs.str("rokuSyncCode").trim()
+                rokuJob = lifecycleScope.launch {
+                    toast("A testar a ligação à Roku…")
+                    val report = withContext(Dispatchers.IO) { RokuConnection.diagnose(host, code) }
+                    dialog().setTitle("Diagnóstico da Roku").setMessage(report).setPositiveButton("Fechar", null).show()
+                }
+            }
             "rokuPass" -> inputDialog("Palavra-passe de programador da Roku", "", Prefs.str("rokuPass"), password = true) { Prefs.put("rokuPass", it); refresh() }
-            "rokuSyncCode" -> inputDialog("Código de sincronização da Roku", "4 dígitos", Prefs.str("rokuSyncCode")) { Prefs.put("rokuSyncCode", it.trim()); refresh() }
+            "rokuSyncCode" -> inputDialog("Código de sincronização da Roku", "4 dígitos", Prefs.str("rokuSyncCode"), password = true) {
+                if (it.isNotEmpty() && !RokuSync.validCode(it)) toast("O código da Roku tem quatro dígitos.")
+                else { Prefs.put("rokuSyncCode", it); refresh() }
+            }
             "rokuSync" -> {
                 if (!com.hortencioflix.tv.data.RokuSync.configured) { toast("Indica o IP da Roku e o código de sincronização."); return }
                 toast("A sincronizar com a Roku…")

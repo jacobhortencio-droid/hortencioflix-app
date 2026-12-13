@@ -20,22 +20,28 @@ import java.util.concurrent.TimeUnit
 object RokuUpdater {
     private const val MAX_ECP_RESPONSE = 256 * 1024
 
-    val configured get() = Prefs.str("rokuIp").isNotEmpty() && Prefs.str("rokuPass").isNotEmpty()
+    val configured get() = RokuAddress.host(Prefs.str("rokuIp")) != null && Prefs.str("rokuPass").isNotEmpty()
 
     private val lan by lazy {
-        Http.client.newBuilder().connectTimeout(4, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS)
+        RokuConnection.client.newBuilder().connectTimeout(4, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS)
             .callTimeout(120, TimeUnit.SECONDS).followRedirects(false).build()
     }
 
     // Uma resposta ECP válida sem o canal dev representa uma primeira instalação.
     // Uma resposta indisponível impede a substituição, pois a versão não foi confirmada.
-    private data class Installed(val version: String?)
+    internal data class Installed(val version: String?)
 
-    private fun installed(ip: String): Installed? = try {
+    internal fun installed(ip: String): Installed? = try {
         val request = Request.Builder().url("http://$ip:8060/query/apps").build()
-        lan.newCall(request).execute().use { response ->
+        RokuConnection.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return null
             val xml = response.body?.byteStream()?.readBounded(MAX_ECP_RESPONSE) ?: return null
+            parseInstalled(xml)
+        }
+    } catch (_: Exception) { null }
+
+    internal fun parseInstalled(xml: ByteArray): Installed? {
+        return try {
             val parser = Xml.newPullParser()
             parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
             parser.setInput(xml.inputStream(), "UTF-8")
@@ -60,8 +66,8 @@ object RokuUpdater {
                 }
             }
             if (apps) Installed(version) else null
-        }
-    } catch (_: Exception) { null }
+        } catch (_: Exception) { null }
+    }
 
     /** A Roku está a mostrar a Hortêncioflix neste momento? */
     private fun inUse(ip: String): Boolean? = try {
@@ -82,7 +88,7 @@ object RokuUpdater {
     fun update(ctx: Context, force: Boolean = false): Outcome {
         val ip = RokuAddress.host(Prefs.str("rokuIp")) ?: return Outcome(false, "Indica um endereço IPv4 local válido da Roku.")
         val pass = Prefs.str("rokuPass")
-        if (ip.isEmpty() || pass.isEmpty()) return Outcome(false, "Falta o IP da Roku ou a palavra-passe de programador.")
+        if (pass.isEmpty()) return Outcome(false, "Falta a palavra-passe de programador.")
         val release = ReleaseTransport.latest(ctx, "stable")
             ?: return Outcome(false, "O canal estável está indisponível ou aguarda uma publicação assinada.")
         val want = release.roku.version
@@ -131,7 +137,7 @@ object RokuUpdater {
         }
     }
 
-    private fun install(ip: String, pass: String, zip: File): Outcome {
+    internal fun install(ip: String, pass: String, zip: File, client: okhttp3.OkHttpClient = lan): Outcome {
         val url = "http://$ip/plugin_install"
         fun body() = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("mysubmit", "Replace")
@@ -139,28 +145,34 @@ object RokuUpdater {
             .build()
         return try {
             // 1.º pedido (sem o ficheiro): a Roku responde 401 com os dados da autenticação «digest»
-            val challenge = lan.newCall(Request.Builder().url(url).build()).execute().use { r ->
+            val challenge = client.newCall(Request.Builder().url(url).build()).execute().use { r ->
                 if (r.code != 401) return Outcome(false, "Resposta inesperada da Roku (${r.code}). O modo de programador está ativo e o IP está certo?")
                 r.header("WWW-Authenticate") ?: return Outcome(false, "A Roku não pediu autenticação.")
             }
             fun field(n: String) = Regex("$n=\"([^\"]*)\"").find(challenge)?.groupValues?.get(1) ?: ""
             val realm = field("realm")
             val nonce = field("nonce")
-            val qop = if (challenge.contains("auth")) "auth" else ""
+            val qop = field("qop")
+            val algorithm = Regex("""(?i)\balgorithm\s*=\s*"?([\w-]+)""").find(challenge)?.groupValues?.get(1)
+            if (!challenge.startsWith("Digest ", ignoreCase = true) || realm.isEmpty() || nonce.isEmpty() ||
+                (algorithm != null && !algorithm.equals("MD5", true)) ||
+                (qop.isNotEmpty() && "auth" !in qop.split(',').map(String::trim))) {
+                return Outcome(false, "O instalador pediu um método de autenticação incompatível.")
+            }
             val cnonce = md5(System.nanoTime().toString()).take(16)
             val nc = "00000001"
             val ha1 = md5("rokudev:$realm:$pass")
             val ha2 = md5("POST:/plugin_install")
-            val resp = if (qop.isNotEmpty()) md5("$ha1:$nonce:$nc:$cnonce:$qop:$ha2") else md5("$ha1:$nonce:$ha2")
+            val resp = if (qop.isNotEmpty()) md5("$ha1:$nonce:$nc:$cnonce:auth:$ha2") else md5("$ha1:$nonce:$ha2")
             var auth = "Digest username=\"rokudev\", realm=\"$realm\", nonce=\"$nonce\", uri=\"/plugin_install\", response=\"$resp\""
-            if (qop.isNotEmpty()) auth += ", qop=$qop, nc=$nc, cnonce=\"$cnonce\""
+            if (qop.isNotEmpty()) auth += ", qop=auth, nc=$nc, cnonce=\"$cnonce\""
             val opaque = field("opaque")
             if (opaque.isNotEmpty()) auth += ", opaque=\"$opaque\""
-            lan.newCall(Request.Builder().url(url).header("Authorization", auth).post(body()).build()).execute().use { r ->
+            client.newCall(Request.Builder().url(url).header("Authorization", auth).post(body()).build()).execute().use { r ->
                 val html = r.body?.byteStream()?.readBounded(MAX_ECP_RESPONSE)?.toString(Charsets.UTF_8).orEmpty()
                 when {
                     r.code == 401 -> Outcome(false, "Palavra-passe de programador da Roku errada.")
-                    html.contains("Success", true) || html.contains("Identical to previous version", true) -> Outcome(true, "Instalado.")
+                    r.isSuccessful && (html.contains("Success", true) || html.contains("Identical to previous version", true)) -> Outcome(true, "Instalado.")
                     r.isSuccessful -> Outcome(false, "A Roku recusou o pacote: " + Regex("<font color=\"red\">([^<]+)").find(html)?.groupValues?.get(1).orEmpty().ifEmpty { "erro desconhecido" })
                     else -> Outcome(false, "Erro da Roku (${r.code}).")
                 }
