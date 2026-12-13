@@ -467,9 +467,15 @@ class MobileEmulator:
         self.open_track_menu("Áudio")
         self.tap(self.await_node(None, "Inglês", prefix=True, evidence="audio-tracks"))
         deadline = time.monotonic() + 15
+        audio = None
         selected = None
         while time.monotonic() < deadline:
-            prefs = ET.fromstring(self.run_as_app(f"cat {PREFS_FILE}"))
+            try:
+                prefs = ET.fromstring(self.run_as_app(f"if [ -s {PREFS_FILE} ]; then cat {PREFS_FILE}; fi"))
+            except ET.ParseError:
+                # The app may be rewriting its preferences after selecting the track.
+                time.sleep(0.5)
+                continue
             audio = prefs.find("./string[@name='audioLang']")
             memory = prefs.find("./string[@name='trackMem']")
             selected = json.loads(memory.text).get("hf-test-playable", {}).get("a") if memory is not None and memory.text else None
