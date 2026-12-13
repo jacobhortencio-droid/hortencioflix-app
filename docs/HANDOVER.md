@@ -173,3 +173,5 @@ O PR #5 prepara a Stable Android 1.9.148. O ZIP público Roku mantém 0.22.6. A 
 A mudança de sessão Android cancela a procura anterior de fontes e a associação de legendas por ficheiro em `5cf4024`. Este commit segue na branch de continuidade. A revisão em emulador deve verificar a troca de título enquanto a fonte está em resolução.
 
 A Pesquisa do PR #5 passou em Android TV a 1080p, incluindo foco D-pad, filtro e falha de fornecedor. A produção continua na Stable 1.9.146 enquanto a revalidação mobile do menu de faixas segue no run `49089393764`. A mudança de protocolo de ensaio em `9063e9b` usa a tecla Opções do leitor.
+
+O ensaio mobile chegou ao ajuste de legendas pela tecla Opções. O problema seguinte foi isolado à fixture, que desligava as legendas depois de definir português. A correção e a compatibilidade de URLs WebVTT seguem em `49090212127`. Confirmar esta execução antes de integrar o PR #5.
