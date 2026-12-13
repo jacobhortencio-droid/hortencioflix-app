@@ -4,11 +4,13 @@
 
 | IDs | Código e verificação | Resultado |
 |---|---|---|
-| HF-04-03a, HF-05-15, HF-11-09, HF-12-05 | `71142bd`, Platform CI Android e Roku, seis casos BrightScript | BrighterScript passou e o interpretador confirmou a classificação das fontes. Foco Roku requer aparelho. [Execução](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510) |
+| HF-04-03a, HF-05-15, HF-11-09, HF-12-05 | `71142bd`, Platform CI Android e Roku, seis casos BrightScript | Os quatro jobs passaram. O Android 14 mobile recebeu respostas HTTP 503 do fornecedor de teste, apresentou «Repetir consulta» e voltou a consultar. O ensaio TV verificou o guia e o foco de pesquisa com D-pad. BrighterScript passou e o interpretador confirmou a classificação. Foco Roku requer aparelho. [Execução](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510) |
 | HF-03-13, HF-12-06 | `7538589`, `roku/tests/ProgrammeArchiveTest.brs`, BrighterScript 0.73.9, ZIP de teste | 17 verificações no interpretador, incluindo retenção, endereços inválidos e três casos XMLTV. `unzip -t` passou. SHA-256 `f05d47349073f292295f777c39e927b646565007aae6635c440e07437982782a`. Teste sem assinatura para instalação em modo de programador. Foco, arranque do vídeo e zapping precisam de Roku físico. |
-| HF-07-03, HF-07-06, HF-12-02 | `852a03d`, BrighterScript 0.73.9 e ZIP de teste | Validação estática e teste de integridade passaram. SHA-256 `ba5e84f4e8d95c5dcaf6870595b3b0568a60b46b4e20f6bfaddd69167044e003`. Confirmar em aparelho a navegação, o isolamento de perfis e a retoma. |
+| HF-07-03, HF-07-06, HF-12-02 | `852a03d`, BrighterScript 0.73.9 e ZIP de teste de `0958085` | Validação estática e teste de integridade passaram. SHA-256 `ba5e84f4e8d95c5dcaf6870595b3b0568a60b46b4e20f6bfaddd69167044e003`. Confirmar em aparelho a navegação, o isolamento de perfis e a retoma. [ZIP 0.22.7](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49118617207/artifacts/16677438579) |
 
 A janela da grelha Roku inclui até duas horas anteriores para canais com arquivo M3U. A retenção do fornecedor continua a determinar se a ação está disponível. O URL de reprodução fica em memória. O arquivo Xtream continua pendente.
+
+A comparação em Android 14, com duas capturas de 1080 × 2340, mostra que o estado anterior deixava a área de fontes vazia sob o título. A nova captura apresenta explicação e botão âmbar visíveis sem fechar o painel. Foram comparadas `catalog/details-unreachable.png` e `catalog/details-recovery.png`. Os modelos originais do proprietário continuam indisponíveis entre os anexos e recursos do projeto consultados. [Antes](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49094666793/artifacts/16668636045) · [Depois](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510/artifacts/16677448494)
 
 A recuperação parte de `ebe4e74b13501142e4c1cc17d12ecd8c95fba219`.
 O ramo principal observado era `fa47ef077223f9fe1a6f5d9cf533aefb5c882a4a`.
