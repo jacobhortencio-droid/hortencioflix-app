@@ -139,3 +139,7 @@ O guia Android mobile foi validado em emulador na horizontal. A captura comprova
 O CI `49058568528` passou em mobile e Android TV. A revisão em TV levou ao ajuste de foco D-pad em `34b3800`. A execução `49059939095` confirmou o foco no programa e o preenchimento do cabeçalho a 1080p. O lote de legendas Android está na branch de continuidade e pede um ensaio com faixas externas autorizadas. [Execução de foco](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059939095)
 
 A execução final do guia passou Android, Roku, mobile e TV. A integração está em `7667c47` e o APK debug correspondente foi compilado. O próximo ensaio de aceitação conjunta usa uma Roku física para verificar D-pad, horários e EPG Xtream com fornecedor autorizado. No Android, verificar as legendas escolhidas no leitor com uma faixa externa autorizada. [CI final](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059939095) · [ZIP de teste Roku 0.22.7](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059939095/artifacts/16653640383)
+
+### Lote editorial e Stable 1.9.146
+
+O Início mobile, os Detalhes e a navegação Android TV foram renovados. O PR #4 reúne a entrega Android para a Stable 1.9.146 e conserva o ZIP público Roku 0.22.6. O roteiro da Beta privada continua independente. O desenvolvimento inclui também a biblioteca com filtros por perfil e o guia Roku 0.22.7 com atalhos. O ZIP novo requer ensaio Roku físico. [PR #4](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/4)

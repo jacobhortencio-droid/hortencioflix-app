@@ -53,3 +53,5 @@ A execução manual no ramo principal valida um candidato assinado. A publicaç�
 O workflow permite gerar um candidato sem publicar na branch de recuperação. Um ensaio separado sem acesso ao keystore instala o APK sobre uma referência com o certificado original e verifica os dados de dois perfis, a recusa de uma assinatura de teste e a rejeição de downgrade. O job de publicação em `main` requer também a migração pelo fluxo da própria aplicação para um APK de teste assinado. Esse ensaio usa um emulador offline e simula uma transferência interrompida antes de abrir o instalador Android. A verificação histórica 134 para 135 tem um job próprio sem segredos.
 
 O catálogo distingue os metadados da disponibilidade da fonte. Home e pesquisa encaminham para os detalhes. O ecrã de detalhes pode indicar uma consulta em curso, uma fonte elegível ou um resultado inconclusivo ou vazio. Os leitores mantêm a ordem dos candidatos e recuperam também fontes que ficaram antes do índice atual.
+
+Os filtros e a ordem da biblioteca Android são preferências locais por perfil. A biblioteca continua a usar o catálogo da conta configurada e o progresso do perfil ativo.

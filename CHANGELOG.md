@@ -1,5 +1,16 @@
 # Changelog — registo histórico parcial para fusão
 
+## Candidato Stable 1.9.146
+
+- Android mobile. O Início dá espaço próprio à imagem e conserva o título escolhido ao mudar de orientação. Os Detalhes ganham sinopse expansível, regresso dedicado e um painel de leitura separado da imagem.
+- Android TV. A navegação usa ícones e texto, com contorno de foco visível.
+- Android. Este candidato reúne também a nova abertura, a grelha de TV e as melhorias de recuperação de reprodução e de legendas dos lotes anteriores.
+
+## Em desenvolvimento — Biblioteca e guia Roku
+
+- Biblioteca Android. Filtros e ordenação são lembrados por perfil. O ecrã indica quando falta ligação, quando o filtro está vazio e como voltar a tentar.
+- Roku. A grelha mantém a seleção em programas sobrepostos. As teclas de avanço e recuo navegam por janelas e a repetição regressa ao horário atual.
+
 ## Stable 1.9.144
 
 - Android. Corrige o parser do manifesto no runtime Android e muda a descoberta Stable para `release-v2.json`. Mantém o APK e os ficheiros usados pelos clientes legados.

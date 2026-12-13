@@ -228,3 +228,11 @@ As preferências de legendas dos commits `123ca4f` e `512f76b` foram compiladas 
 A execução `49059939095` confirmou a navegação D-pad em Android TV após a mudança de janela. A captura de 1920 × 1080 mostra «Jornal Horizonte» em foco e o cabeçalho correspondente, «Canal Horizonte · 04:00 – 05:00». A hierarquia acessível confirma que o foco está no programa. [Capturas Android TV com foco](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059939095/artifacts/16654060617)
 
 O Platform CI de `34b3800` passou nos quatro jobs Android, Roku, mobile e TV. O relatório contém 71 testes JVM aprovados e zero erros de lint. Os 224 avisos distribuem-se por 99 de internacionalização, 57 de correção, 39 de desempenho, 16 de acessibilidade e 13 de usabilidade. O APK debug da integração `7667c47`, versão 1.9.146-debug, código 1 e assinatura debug, compilou localmente e contém o SHA de origem. SHA-256 `4fba0940a36d7c61050cb46141fc801dc8922133258287af233e9a87e107e5b9`. [CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059939095) · [Relatórios](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059939095/artifacts/16653706442) · [Capturas Android mobile](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059939095/artifacts/16653911668)
+
+### Lote editorial Android e atalhos do guia Roku
+
+O ponto de partida confirmado no GitHub foi `8a72dac`. As referências acessíveis incluíam capturas Android de compilações anteriores e os recursos de marca do repositório. Os anexos e o dossier acessíveis continham relatórios, pacotes e capturas. Os modelos externos do proprietário não estavam disponíveis nesse conjunto.
+
+O guia Roku em `2e39b3c` passou onze casos de seleção temporal e janelas no interpretador e a validação BrighterScript 0.73.9. O ZIP 0.22.7 passou a verificação de integridade, SHA-256 `23ecfca7d3b95681806e623e88078e2a7d252c2921b0e896ffaa4d10d129c29e`. Comando e dados de fornecedor em aparelho físico permanecem por verificar.
+
+O PR #4 prepara 1.9.146 Android com o mesmo certificado, package e versão Roku publicada. Verificou-se byte a byte que o ZIP Roku do candidato coincide com o pacote público 0.22.6. SHA-256 `a4b88b3af113c764732166beb9c303137f66b58970ccb7ebc72288533ac8e0a8`. [PR #4](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/4)

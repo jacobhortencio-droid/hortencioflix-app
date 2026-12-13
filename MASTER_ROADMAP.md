@@ -271,15 +271,15 @@ Prioridade base: **P1**. Dependências de fase: 04,10.
 
 - [ ] **HF-11-01** · `PARCIAL` · Home cinematográfica com fontes reais e destaque em português.
 - [ ] **HF-11-02** · `A-VALIDAR` · Carrosséis inteligentes e transição cartaz-detalhe.
-- [ ] **HF-11-03** · `A-VALIDAR` · Detalhes filmes, séries e temporadas.
+- [ ] **HF-11-03** · `PARCIAL` · Detalhes filmes, séries e temporadas.
 - [ ] **HF-11-04** · `PARCIAL` · Redesign TV ao vivo e leitor.
-- [ ] **HF-11-05** · `A-VALIDAR` · Pesquisa, biblioteca e transferências.
+- [ ] **HF-11-05** · `PARCIAL` · Pesquisa, biblioteca e transferências.
 - [ ] **HF-11-06** · `A-VALIDAR` · Definições e gestão de fontes.
 - [ ] **HF-11-07** · `A-VALIDAR` · Onboarding e emparelhamento.
 - [ ] **HF-11-08** · `PARCIAL` · Estados vazios, loading, skeleton e erros recuperáveis.
-- [ ] **HF-11-09** · `A-VALIDAR` · Microinterações, feedback háptico e animações.
+- [ ] **HF-11-09** · `PARCIAL` · Microinterações, feedback háptico e animações.
 - [ ] **HF-11-10** · `A-VALIDAR` · Profundidade e efeitos 3D seletivos.
-- [ ] **HF-11-11** · `A-VALIDAR` · Layouts tablet e landscape próprios.
+- [ ] **HF-11-11** · `PARCIAL` · Layouts tablet e landscape próprios.
 - [ ] **HF-11-12** · `PARCIAL` · Edge-to-edge e insets corretos.
 - [ ] **HF-11-13** · `PARCIAL` · Navegação acessível, TalkBack e fontes grandes.
 - [ ] **HF-11-14** · `PARCIAL` · Reduced motion e desempenho em equipamentos modestos.
@@ -461,3 +461,7 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-16-03** · Aceitação em Android 14. Passaram 135 → 144 no feed público e 144 → 10144 no ambiente isolado. A entrega manual do APK original mantém a migração das versões 141 e 143. O acesso ao canal privado continua em HF-16-08. [Teste legado](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49058453606)
 
 - **HF-12-02** · O guia Android TV passou a seleção direcional de um programa da grelha e a verificação do respetivo cabeçalho, com captura em emulador 1080p. Continua parcial para os restantes percursos e hardware. [Evidência](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059939095/artifacts/16654060617)
+
+- **HF-10-05/06/09, HF-11-01/03/09/11/13/14, HF-12-02/04** · Início editorial Android, Detalhes com sinopse e navegação Android TV implementados. O teste cobre mudança de título, rotação e preservação da seleção. A revisão de capturas e a distribuição integram o PR #4. [PR #4](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/4)
+- **HF-11-05 e HF-08** · Biblioteca Android com filtro e ordenação por perfil. Inclui estados de carregamento, falha e ausência de resultados. Ensaio de persistência em emulador preparado.
+- **HF-03-09/12/22** · A grelha Roku conserva a seleção explícita onde os horários se sobrepõem, regressa ao horário atual pelo comando e navega por janelas. Onze casos em interpretador passaram. Mantém-se em aberto a aceitação no aparelho e o catch-up do fornecedor.

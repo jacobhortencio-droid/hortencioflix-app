@@ -36,3 +36,9 @@ Os modelos anteriores do proprietário não estavam acessíveis. A documentaçã
 ## Guia de televisão
 
 A janela horária e o nome do canal mantêm-se legíveis durante a navegação. O guia Android apresenta os controlos de horário abaixo da janela, independentemente da largura disponível. Em TV, o cabeçalho identifica o programa em foco. No Roku, a linha lateral e o contorno do programa tornam o foco visível sem alterar a posição dos cartões. Mudar de canal preserva o ponto horário. O botão Play abre a emissão; OK usa o programa em foco.
+
+## Início e Detalhes Android
+
+O Início mobile separa a identificação do perfil, a imagem e o texto. Em retrato, a composição é vertical; a partir de 680 dp, a imagem e o painel editorial ficam lado a lado. O monograma ocupa a imagem quando falta uma capa. Fundo vinho, texto marfim e controlos âmbar mantêm legibilidade fora da imagem. Os botões anterior e seguinte têm alvos de 48 dp e conservam o foco. Depois de uma seleção manual, a rotação automática fica suspensa. A mudança de orientação conserva o título selecionado.
+
+Nos Detalhes mobile, um painel opaco sustenta o título e a ação principal. A sinopse abre no próprio ecrã. A abertura e a apresentação das fontes com movimento dependem das preferências Android. Na Android TV, a navegação usa ícones junto das legendas e um contorno de foco âmbar. A biblioteca distingue filtros sem resultados, carregamento e biblioteca vazia.
