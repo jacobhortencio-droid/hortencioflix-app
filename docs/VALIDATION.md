@@ -282,3 +282,5 @@ As primeiras capturas comprovaram a coluna lateral e o filtro vazio na Android T
 Os modelos visuais externos anteriormente enviados continuam indisponíveis nos recursos acessíveis. As capturas anteriores do próprio produto serviram de base. A medição das combinações da Pesquisa dá 16,28:1 para o título, 9,50:1 para a ajuda do campo e 11,37:1 para o texto sobre o botão âmbar. [Base de comparação mobile](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49081753579/artifacts/16663041068)
 
 O PR #5 prepara Android 1.9.148 e conserva o mesmo conteúdo Roku 0.22.6 da distribuição pública. A publicação depende do CI, da revisão das capturas e dos gates assinados. [PR #5](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/5)
+
+O commit de desenvolvimento `5cf4024` passou nove testes JVM direcionados de início de reprodução, reconexão e legendas e lint Android sem erros. A troca de título durante pedidos concorrentes ainda precisa de ser verificada no runtime. O gerador de fixture do PR #5 foi verificado por `ffprobe` e produz H.264 com duas faixas AAC identificadas como português e inglês.

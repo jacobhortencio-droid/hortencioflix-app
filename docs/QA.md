@@ -46,3 +46,9 @@ A regressão do manifesto corre no runtime Android, incluindo o envelope Stable 
 ## Guia Android
 
 O ensaio de guia usa uma lista M3U e horários XMLTV servidos por um servidor local com dados sintéticos. Em Android mobile e Android TV, abre a TV ao vivo pela navegação normal, confirma o carregamento do guia, captura duas janelas separadas por uma hora e regressa a «Agora». Em TV, a tecla direcional deve passar da barra para um programa e preencher o cabeçalho. A execução guarda a hierarquia acessível e as capturas dos emuladores. [Execução do guia](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49059175465)
+
+### Pesquisa e faixas Android
+
+A validação de Pesquisa abre o ecrã pela navegação normal em mobile e Android TV. O fornecedor local devolve respostas distintas para resultados, catálogo vazio e HTTP 503. O ensaio também verifica a recuperação de um filtro vazio e, em TV, o foco ao passar do campo para os filtros com o comando. As capturas são guardadas com as hierarquias Android correspondentes.
+
+A fixture de reprodução tem vídeo H.264, duas faixas AAC e legendas externas SRT e WebVTT. O ensaio verifica o ajuste comandado no leitor, os dois ficheiros temporários e a presença visual de legendas sobre o vídeo. A seleção de inglês tem de ficar no título, conservando português nas preferências do perfil. A série de nove testes JVM do leitor em `5cf4024` passou com lint sem erros. A troca rápida entre títulos requer ainda ensaio em runtime.
