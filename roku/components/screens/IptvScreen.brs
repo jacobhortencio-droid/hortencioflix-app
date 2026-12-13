@@ -6,6 +6,9 @@ sub init_x()
     m.vodMode = false
     m.episodeTask = invalid
     m.episodeTitle = ""
+    m.episodeParent = []
+    m.vodPage = 0
+    m.vodFiltered = []
     hdr = m.top.findNode("header")
     if hdr <> invalid then hdr.color = accentColor()
     m.header = m.top.findNode("header")
@@ -117,7 +120,7 @@ sub onTvSources_x(event as object)
         m.pendingKey = ""
     end if
     idx = sourceIndex(want)
-    if curKey <> "" and want = curKey
+    if curKey <> "" and want = curKey and sourceIndex(curKey) >= 0
         m.cur = sourceIndex(curKey)
         updateSummary()
         renderGroups(m.groupsList.itemFocused)
@@ -186,7 +189,8 @@ sub selectSource(i as integer)
     m.view = []
     m.curGroupKey = ""
     m.channelsList.content = invalid
-    if src.kind = "addon" then m.vodMode = false
+    if src.kind = "addon" or isKidProfile() then m.vodMode = false
+    if not m.vodMode then m.top.findNode("hint").text = "OK em «Listas» para mudar de fonte · * opções · Cima/Baixo muda de canal"
     m.header.text = "TV ao vivo · " + src.n
     if m.vodMode then m.header.text = "Filmes e séries · " + src.n
     if src.kind = "addon"
@@ -257,7 +261,7 @@ sub onParsed(res as object)
 end sub
 
 sub updateSummary()
-    if m.cur < 0 then return
+    if m.cur < 0 or m.cur >= m.sources.Count() then return
     src = m.sources[m.cur]
     total = 0
     for each g in m.groups
@@ -318,9 +322,11 @@ end sub
 
 ' Primeiro item útil: favoritos, recentes ou a primeira categoria
 function firstGroupIndex() as integer
-    idx = 2
-    if getFavs().Count() = 0 and getRecents().Count() = 0 and m.groups.Count() = 0 then idx = 0
-    return idx
+    if not m.vodMode and (getFavs().Count() > 0 or getRecents().Count() > 0) then return 2
+    for each g in m.groups
+        if not adultLocked() or not isAdultText(strOr(g.title)) then return 2
+    end for
+    return 0
 end function
 
 function savedChannels(arr as object) as object
@@ -388,7 +394,7 @@ sub onGroupLoaded(event as object)
     end try
 end sub
 
-sub showChannels(list as object)
+sub showChannels(list as object, page = 0 as integer)
     m.rawView = list
     locked = adultLocked()
     hideOff = cfgRead("hideOffline", "0") = "1"
@@ -397,15 +403,34 @@ sub showChannels(list as object)
     for each ch in list
         ok = true
         if locked and isAdultText(strOr(ch.name)) then ok = false
-        if hideOff and m.offline.DoesExist(strOr(ch.url)) then ok = false
+        if not m.vodMode and hideOff and m.offline.DoesExist(strOr(ch.url)) then ok = false
         if ok
             total = total + 1
             ' listas enormes: desenhar milhares de linhas bloqueia a TV — mostra as primeiras 1500
-            if view.Count() < 1500 then view.Push(ch)
+            if m.vodMode or view.Count() < 1500 then view.Push(ch)
         end if
     end for
+    if m.vodMode
+        m.vodFiltered = view
+        m.vodPage = page
+        if m.vodPage < 0 then m.vodPage = 0
+        if m.vodPage * 150 >= view.Count() then m.vodPage = 0
+        first = m.vodPage * 150
+        last = first + 149
+        if last >= view.Count() then last = view.Count() - 1
+        view = []
+        if first <= last
+            for i = first to last
+                view.Push(m.vodFiltered[i])
+            end for
+        end if
+        pages = Int((total + 149) / 150)
+        if pages = 0 then pages = 1
+        m.top.findNode("hint").text = "Página " + (m.vodPage + 1).ToStr() + "/" + pages.ToStr() + " · " + total.ToStr() + " títulos · << / >> páginas · * listas"
+    else if total > view.Count()
+        m.status.text = "A mostrar " + view.Count().ToStr() + " de " + total.ToStr() + " canais — usa «Pesquisar canal…» para os outros."
+    end if
     m.view = view
-    if total > view.Count() then m.status.text = "A mostrar " + view.Count().ToStr() + " de " + total.ToStr() + " canais — usa «Pesquisar canal…» para os outros."
     favSet = {}
     for each f in getFavs()
         favSet[strOr(f.u)] = true
@@ -419,7 +444,7 @@ sub showChannels(list as object)
         c.HDPosterUrl = strOr(ch.logo)
         if m.vodMode
             c.description = "Reprodução direta"
-            if ch.seriesId <> invalid then c.description = "Abrir episódios"
+            if ch.seriesId <> invalid or ch.directEpisodes <> invalid then c.description = "Abrir episódios"
         else
             c.description = nowText(ch)
         end if
@@ -428,7 +453,7 @@ sub showChannels(list as object)
     end for
     m.channelsList.content = root
     m.epgLabel.text = ""
-    loadXmlGuideForView()
+    if not m.vodMode then loadXmlGuideForView()
 end sub
 
 ' ---------- Guia de programação (EPG) ----------
@@ -696,6 +721,7 @@ end sub
 
 sub onGroupSelected_x()
     idx = m.groupsList.itemSelected
+    if idx < 0 or idx >= m.groupMap.Count() then return
     e = m.groupMap[idx]
     if e.k = "lists"
         openListsMenu()
@@ -724,9 +750,9 @@ sub runSearch(q as string)
     ql = LCase(q)
     found = []
     for each g in m.groups
-        if g.channels <> invalid
+        if g.channels <> invalid and (not adultLocked() or not isAdultText(strOr(g.title)))
             for each ch in g.channels
-                if found.Count() < 300 and Instr(1, LCase(strOr(ch.name)), ql) > 0 then found.Push(ch)
+                if (m.vodMode or found.Count() < 300) and Instr(1, LCase(strOr(ch.name)), ql) > 0 then found.Push(ch)
             end for
         end if
     end for
@@ -758,7 +784,15 @@ sub playChannelAt(idx as integer)
             showMessage("Fonte indisponível", "A lista foi removida. Reabre a fonte.")
             return
         end if
-        if ch.seriesId <> invalid
+        if ch.directEpisodes <> invalid and type(ch.directEpisodes) = "roArray"
+            m.episodeParent = m.rawView
+            m.episodeParentPage = m.vodPage
+            m.episodeTitle = strOr(ch.name)
+            showChannels(ch.directEpisodes)
+            focusOn(m.channelsList)
+        else if ch.seriesId <> invalid
+            m.episodeParent = m.rawView
+            m.episodeParentPage = m.vodPage
             if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
             m.episodeTitle = strOr(ch.name)
             m.status.text = "A carregar episódios…"
@@ -766,7 +800,19 @@ sub playChannelAt(idx as integer)
         else if strOr(ch.url) <> ""
             query = strOr(ch.name)
             if m.episodeTitle <> "" then query = m.episodeTitle + " " + strOr(ch.marker)
-            m.top.playRequest = { url: ch.url, title: query, format: guessStreamFormat(ch.url, ""), headers: [], kind: "vod", subtitles: [], autoSubFind: true, subQuery: query, metaId: "", videoId: "" }
+            eps = []
+            epIndex = -1
+            if m.episodeTitle <> ""
+                for each item in m.vodFiltered
+                    if strOr(item.url) <> ""
+                        if item.url = ch.url then epIndex = eps.Count()
+                        eps.Push({ url: item.url, label: strOr(item.marker), title: m.episodeTitle + " " + strOr(item.marker) })
+                    end if
+                end for
+            end if
+            mediaType = strOr(ch.mediaType)
+            if mediaType = "" then mediaType = "movie"
+            m.top.playRequest = { url: ch.url, title: query, format: guessStreamFormat(ch.url, ""), headers: [], kind: "vod", subtitles: [], autoSubFind: true, subQuery: query, metaId: "", videoId: "", metaType: mediaType, metaName: m.episodeTitle, directVod: true, directSource: m.sources[m.cur].u, directProfile: currentProfileId(), episodes: eps, epIndex: epIndex }
         end if
         return
     end if
@@ -1274,6 +1320,21 @@ end sub
 function onKeyEvent_x(key as string, press as boolean) as boolean
     if not press then return false
     if m.gridOn = true then return gridKey(key)
+    if m.vodMode and m.channelsList.hasFocus()
+        if key = "fastforward" or key = "rewind"
+            page = m.vodPage + 1
+            if key = "rewind" then page = m.vodPage - 1
+            if page >= 0 and page * 150 < m.vodFiltered.Count() then showChannels(m.rawView, page)
+            return true
+        end if
+        if key = "back" and m.episodeTitle <> ""
+            m.episodeTitle = ""
+            if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
+            m.episodeTask = invalid
+            showChannels(m.episodeParent, m.episodeParentPage)
+            return true
+        end if
+    end if
     if key = "options"
         if m.channelsList.hasFocus() and not m.vodMode
             openChannelMenu()

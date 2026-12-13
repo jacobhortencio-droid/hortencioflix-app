@@ -220,6 +220,12 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run validate
+      - name: Direct VOD regression fixtures
+        working-directory: roku
+        shell: bash
+        run: |
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Http.brs components/utils/AddonTask.brs tests/DirectVodTest.brs | tee direct-vod-results.txt
+          grep -Fx 'PASS_DIRECT_VOD' direct-vod-results.txt
       - name: Package and verify Roku sideload ZIP
         run: |
           mkdir -p delivery

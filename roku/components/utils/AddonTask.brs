@@ -945,7 +945,9 @@ function loadM3u(url as string, vodOnly = false as boolean) as object
     end for
     out = []
     for each g in order
-        out.Push({ title: g, channels: groups[g] })
+        entries = groups[g]
+        if vodOnly then entries = directGroupSeries(entries)
+        out.Push({ title: g, channels: entries })
     end for
     message = "A lista não tem canais."
     if vodOnly then message = "A lista não tem filmes ou episódios reconhecidos."
@@ -1450,7 +1452,9 @@ function isStopWord(w as string) as boolean
 end function
 
 function parseMediaTitle(raw as string) as object
+    episodeInfo = directEpisodeParts(raw)
     s = raw
+    if episodeInfo <> invalid then s = episodeInfo.name
     rxExt = CreateObject("roRegex", "\.(mkv|mp4|avi|ts|m4v|mov|wmv|webm)$", "i")
     s = rxExt.ReplaceAll(s, "")
     rxSep = CreateObject("roRegex", "[\._\[\]\(\)\|]", "")
@@ -1485,28 +1489,36 @@ function parseMediaTitle(raw as string) as object
             end if
         end if
     end for
+    if episodeInfo <> invalid
+        season = episodeInfo.season
+        episode = episodeInfo.episode
+    end if
     return { name: name, year: year, season: season, episode: episode }
 end function
 
 function findSubsByTitle(addons as object, title as string, langs as dynamic) as object
     t = parseMediaTitle(title)
-    if Len(t.name) < 2 then return { ok: false, subtitles: [] }
+    if Len(t.name) < 2 or Len(t.name) > 300 or Instr(1, title, "://") > 0 then return { ok: false, subtitles: [] }
     mtype = "movie"
-    if t.season > 0 then mtype = "series"
+    if t.episode > 0 then mtype = "series"
     url = "https://v3-cinemeta.strem.io/catalog/" + mtype + "/top/search=" + CreateObject("roUrlTransfer").Escape(t.name) + ".json"
     data = httpJsonMany([url], 8000, 1)
     d = data[0]
     if d = invalid or d.metas = invalid or type(d.metas) <> "roArray" or d.metas.Count() = 0 then return { ok: false, subtitles: [] }
-    pick = d.metas[0]
-    if t.year > 0
-        for each x in d.metas
-            ri = LCase(sOr(x.releaseInfo))
-            if Left(ri, 4) = Str(t.year).Trim() then
-                pick = x
-                exit for
+    pick = invalid
+    matches = 0
+    for each x in d.metas
+        if type(x) = "roAssociativeArray"
+            if LCase(sOr(x.name).Trim()) = LCase(t.name.Trim())
+                yearOk = t.year = 0 or Left(sOr(x.releaseInfo), 4) = Str(t.year).Trim()
+                if yearOk
+                    pick = x
+                    matches = matches + 1
+                end if
             end if
-        end for
-    end if
+        end if
+    end for
+    if matches <> 1 then return { ok: false, subtitles: [] }
     id = sOr(pick.id)
     if Left(id, 2) <> "tt" then return { ok: false, subtitles: [] }
     if mtype = "series" then id = id + ":" + Str(t.season).Trim() + ":" + Str(t.episode).Trim()
@@ -2285,14 +2297,22 @@ end function
 
 ' Direct VOD, separate from live TV. No provider URL is sent to subtitle services.
 function directVodKind(url as string, title as string) as string
+    lower = LCase(url)
+    if Left(lower, 7) <> "http://" and Left(lower, 8) <> "https://" then return ""
     path = LCase(url.Split("?")[0].Split("#")[0])
-    if Instr(1, path, "/live/") > 0 then return ""
-    if Instr(1, path, "/series/") > 0 then return "series"
-    if Instr(1, path, "/movie/") > 0 then return "movie"
+    slash = Instr(Instr(1, path, "://") + 3, path, "/")
+    if slash = 0 then return ""
+    path = Mid(path, slash)
+    parts = path.Split("/")
+    if parts.Count() >= 5
+        kind = parts[parts.Count() - 4]
+        if kind = "live" then return ""
+        if kind = "series" then return "series"
+        if kind = "movie" then return "movie"
+    end if
     ext = CreateObject("roRegex", "\.(mp4|mkv|avi|mov|m4v|wmv|webm)$", "i")
     if not ext.IsMatch(path) then return ""
-    ep = CreateObject("roRegex", "(^|[^a-z0-9])([st][0-9]{1,3}[ ._-]*e[0-9]{1,4}|[0-9]{1,3}x[0-9]{1,4})([^a-z0-9]|$)", "i")
-    if ep.IsMatch(title) then return "series"
+    if directEpisodeParts(title) <> invalid then return "series"
     return "movie"
 end function
 
@@ -2429,22 +2449,75 @@ function loadDirectEpisodes(url as string, seriesId as dynamic) as object
     for each key in seasons
         entries = seasons[key]
         season = directNumericId(key)
-        if type(entries) = "roArray" and season <> ""
+        if type(entries) = "roArray" and season <> "" and Len(season) <= 3
             for each e in entries
                 if out.Count() >= 3000 then exit for
                 if type(e) = "roAssociativeArray"
                     eid = directNumericId(e.id)
                     ext = directExtension(e.container_extension)
                     ep = directNumericId(e.episode_num)
-                    if eid <> "" and ext <> "" and ep <> "" and not seen.DoesExist(eid)
+                    if eid <> "" and ext <> "" and ep <> "" and Len(ep) <= 4 and Val(ep) > 0 and not seen.DoesExist(eid)
                         seen[eid] = true
                         label = "T" + season + "E" + ep
-                        out.Push({ name: label + " · " + Left(sOr(e.title), 512), marker: label, mediaType: "series", num: 0, logo: "", url: acc.srv + "/series/" + acc.u + "/" + acc.p + "/" + eid + "." + ext })
+                        out.Push({ name: label + " · " + Left(sOr(e.title), 512), marker: label, order: Int(Val(season)) * 10000 + Int(Val(ep)), mediaType: "series", num: 0, logo: "", url: acc.srv + "/series/" + acc.u + "/" + acc.p + "/" + eid + "." + ext })
                     end if
                 end if
             end for
         end if
         if out.Count() >= 3000 then exit for
     end for
+    out.SortBy("order")
     return { ok: out.Count() > 0, channels: out, partial: out.Count() >= 3000, error: "Sem episódios disponíveis." }
+end function
+
+
+' Parse episode markers without guessing an episode number from a movie title.
+function directEpisodeParts(raw as string) as dynamic
+    rx = CreateObject("roRegex", "^(.+?)[ ._-]+[st]([0-9]{1,3})[ ._-]*e([0-9]{1,4})([^0-9]|$)", "i")
+    parts = rx.Match(raw)
+    if parts.Count() < 4
+        rx = CreateObject("roRegex", "^(.+?)[ ._-]+([0-9]{1,3})x([0-9]{1,4})([^0-9]|$)", "i")
+        parts = rx.Match(raw)
+    end if
+    if parts.Count() < 4 then return invalid
+    name = parts[1].Replace(".", " ").Replace("_", " ").Trim()
+    season = Int(Val(parts[2]))
+    episode = Int(Val(parts[3]))
+    if name = "" or episode < 1 then return invalid
+    marker = "T" + season.ToStr() + "E" + episode.ToStr()
+    return { name: name, season: season, episode: episode, marker: marker, order: season * 10000 + episode }
+end function
+
+function directGroupSeries(entries as object) as object
+    out = []
+    grouped = {}
+    for each ch in entries
+        ep = invalid
+        if ch.mediaType = "series" then ep = directEpisodeParts(sOr(ch.name))
+        if ep = invalid
+            out.Push(ch)
+        else
+            key = LCase(ep.name)
+            if not grouped.DoesExist(key)
+                group = { name: ep.name, logo: ch.logo, mediaType: "series", url: "", num: 0, directEpisodes: [], seen: {} }
+                grouped[key] = group
+                out.Push(group)
+            end if
+            group = grouped[key]
+            url = sOr(ch.url)
+            if url <> "" and not group.seen.DoesExist(url)
+                group.seen[url] = true
+                ch.marker = ep.marker
+                ch.order = ep.order
+                ch.name = ep.marker + " · " + ep.name
+                group.directEpisodes.Push(ch)
+            end if
+        end if
+    end for
+    for each key in grouped
+        group = grouped[key]
+        group.directEpisodes.SortBy("order")
+        group.Delete("seen")
+    end for
+    return out
 end function

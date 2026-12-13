@@ -714,6 +714,7 @@ end sub
 
 ' Faltando ~6 min (ou 80 %), procura já as fontes do episódio seguinte: o «Próximo» arranca sem espera
 sub checkPrefetchNext(curPos as float)
+    if boolOr(m.md.directVod) then return
     if strOr(m.md.metaType) <> "series" or not hasNextEpisode() then return
     dur = m.video.duration
     if dur < 600 then return
@@ -739,6 +740,7 @@ end sub
 ' ---------- «A seguir» no fim do filme ----------
 
 sub checkPostPlay(curPos as float)
+    if boolOr(m.md.directVod) then return
     if m.postDone or isLive() or isMini() then return
     if cfgRead("postPlay", "1") <> "1" then return
     t = strOr(m.md.metaType)
@@ -1055,7 +1057,7 @@ end sub
 ' Envia o progresso para a conta Stremio (através da cena principal)
 sub pushStremio(done as boolean)
     md = m.md
-    if m.pushed or isLive() or not stremioLinked() or cfgRead("syncProgress", "1") = "0" or currentProfileId() <> "main" then return
+    if m.pushed or isLive() or boolOr(md.directVod) or not stremioLinked() or cfgRead("syncProgress", "1") = "0" or currentProfileId() <> "main" then return
     id = strOr(md.metaId)
     t = strOr(md.metaType)
     if id = "" or t = "other" or (t <> "movie" and t <> "series") then return
@@ -1354,7 +1356,7 @@ end sub
 ' ---------- Troca de qualidade ----------
 
 function canSwitchQuality() as boolean
-    if isLive() then return false
+    if isLive() or boolOr(m.md.directVod) then return false
     t = strOr(m.md.metaType)
     return strOr(m.md.metaId) <> "" and (t = "movie" or t = "series")
 end function
@@ -1536,6 +1538,10 @@ end sub
 sub playNext()
     if not hasNextEpisode()
         m.top.finished = true
+        return
+    end if
+    if boolOr(m.md.directVod)
+        playNextDirect()
         return
     end if
     hideNextCard()
@@ -2522,4 +2528,40 @@ sub recordBandwidth()
     if b = invalid then return
     k = Int(numOr(b, 0) / 1000)
     if k > 0 then netRecord(k, 0.3)
+end sub
+
+
+' Advance inside the source selected by the user, without contacting streaming add-ons.
+sub playNextDirect()
+    if not hasNextEpisode() then return
+    if isKidProfile() or currentProfileId() <> strOr(m.md.directProfile) then return
+    source = strOr(m.md.directSource)
+    found = false
+    for each item in getIptvLists()
+        if strOr(item.u) = source then found = true
+    end for
+    if not found
+        hideNextCard()
+        setStatus("A lista original foi removida.")
+        return
+    end if
+    index = Int(numOr(m.md.epIndex, -1)) + 1
+    ep = m.md.episodes[index]
+    url = strOr(ep.url)
+    if Left(LCase(url), 7) <> "http://" and Left(LCase(url), 8) <> "https://" then return
+    if adultLocked() and isAdultText(strOr(ep.title)) then return
+    hideNextCard()
+    m.video.control = "stop"
+    m.started = false
+    m.subTask = invalid
+    m.probeTask = invalid
+    md = m.md
+    md.url = url
+    md.title = strOr(ep.title)
+    md.subQuery = md.title
+    md.format = guessStreamFormat(url, "")
+    md.epIndex = index
+    md.subtitles = []
+    md.videoId = ""
+    m.top.media = md
 end sub
