@@ -3,12 +3,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="6dp"
-    android:background="@drawable/item_bg"
+    android:layout_marginBottom="8dp"
+    android:background="@drawable/cinema_channel"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="60dp"
+    android:minHeight="72dp"
     android:orientation="horizontal"
     android:paddingStart="12dp"
     android:paddingTop="8dp"
@@ -18,7 +18,7 @@
 
     <FrameLayout
         android:layout_width="56dp"
-        android:layout_height="40dp"
+        android:layout_height="44dp"
         android:layout_marginEnd="12dp">
 
         <TextView
@@ -95,7 +95,7 @@
             android:id="@+id/ch_progress"
             style="@android:style/Widget.ProgressBar.Horizontal"
             android:layout_width="match_parent"
-            android:layout_height="3dp"
+            android:layout_height="4dp"
             android:layout_marginTop="5dp"
             android:max="100"
             android:progressDrawable="@drawable/progress_track"

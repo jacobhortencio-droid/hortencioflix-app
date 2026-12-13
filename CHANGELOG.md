@@ -141,3 +141,9 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 ### Desenvolvimento — Cinema mobile e abertura
 - Masthead persistente, acesso ao perfil mesmo sem catálogo, atalhos antes do destaque, cartazes com cantos de 12 dp e paginação adaptada à largura e escala tipográfica.
 - Halo radial na abertura Android, tons Cinema e brilho moderado na Roku; duração e preferências de acessibilidade preservadas. Não substitui os ícones publicados.
+
+
+### Desenvolvimento — Cinema Live e leitor
+- Roku: nova composição de TV ao vivo, painel de categorias, canais e programação separados; cores Cinema no OSD/miniguia, foco e selos de canais.
+- Android: cartões de canal com contorno de foco, alvos de 48 dp, controlos de reprodução e timeline Media3 em âmbar, OSD e legendas de contexto com leitura ampliada.
+- Guia Xtream: validação de base64 sem re-encode, parsing de epoch inteiro, deduplicação limitada e mensagens explícitas das fixtures. O CI anterior terminava com «Not implemented»; a causa exata e a aprovação da nova execução ainda precisam de confirmação.

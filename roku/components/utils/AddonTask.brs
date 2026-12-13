@@ -1375,16 +1375,26 @@ function b64(s as dynamic) as string
     raw = s.Trim()
     if raw = "" or Len(raw) > 8192 then return ""
     encoded = CreateObject("roRegex", "^[A-Za-z0-9+/]+={0,2}$", "")
-    if encoded.IsMatch(raw)
-        ba = CreateObject("roByteArray")
-        ba.FromBase64String(raw)
-        canonical = ba.ToBase64String().Replace("=", "")
-        if canonical = raw.Replace("=", "")
-            decoded = ba.ToAsciiString().Trim()
-            controls = CreateObject("roRegex", "[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "")
-            if decoded <> "" and not controls.IsMatch(decoded) then return decoded
-        end if
-    end if
+    if not encoded.IsMatch(raw) then return raw
+    ' Validate the final sextet without re-encoding through platform-specific methods.
+    core = raw.Replace("=", "")
+    n = Len(core)
+    tail = n mod 4
+    padding = Len(raw) - n
+    if tail = 1 then return raw
+    if padding > 0 and (Len(raw) mod 4 <> 0 or padding <> (4 - tail) mod 4) then return raw
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    lastDigit = Instr(1, alphabet, Right(core, 1)) - 1
+    if tail = 2 and lastDigit mod 16 <> 0 then return raw
+    if tail = 3 and lastDigit mod 4 <> 0 then return raw
+    ba = CreateObject("roByteArray")
+    ba.FromBase64String(raw)
+    for each byteValue in ba
+        if byteValue < 32 and byteValue <> 9 and byteValue <> 10 and byteValue <> 13 then return raw
+        if byteValue = 127 then return raw
+    end for
+    decoded = ba.ToAsciiString().Trim()
+    if decoded <> "" then return decoded
     return raw
 end function
 
@@ -1400,19 +1410,21 @@ function parseXtreamEpg(d as dynamic, now = 0 as longinteger) as object
     if type(d.epg_listings) <> "roArray" then return { ok: false }
     if d.epg_listings.Count() > 256 then return { ok: false }
     out = []
-    seen = {}
-    seen.SetModeCaseSensitive()
+    ' At most 256 input rows: compare directly rather than using case-insensitive AA keys.
     for each listing in d.epg_listings
         if type(listing) = "roAssociativeArray"
             startTime = xtreamEpoch(listing.start_timestamp)
             endTime = xtreamEpoch(listing.stop_timestamp)
             title = Left(b64(listing.title), 512)
             if startTime > 0 and endTime > startTime and endTime > now and title <> ""
-                key = startTime.ToStr() + ":" + endTime.ToStr() + ":" + title
-                if not seen.DoesExist(key)
-                    seen[key] = true
-                    out.Push({ t: title, s: startTime, e: endTime, d: Left(b64(listing.description), 400) })
-                end if
+                duplicate = false
+                for each previous in out
+                    if previous.s = startTime and previous.e = endTime and previous.t = title
+                        duplicate = true
+                        exit for
+                    end if
+                end for
+                if not duplicate then out.Push({ t: title, s: startTime, e: endTime, d: Left(b64(listing.description), 400) })
             end if
         end if
     end for
@@ -1428,9 +1440,16 @@ end function
 function xtreamEpoch(value as dynamic) as longinteger
     if value = invalid then return 0
     if isStr(value)
-        digits = CreateObject("roRegex", "^[0-9]{1,10}$", "")
-        if not digits.IsMatch(value.Trim()) then return 0
-        value = Val(value.Trim(), 10)
+        raw = value.Trim()
+        if Len(raw) < 1 or Len(raw) > 10 then return 0
+        parsed = 0&
+        for i = 1 to Len(raw)
+            digit = Asc(Mid(raw, i, 1)) - 48
+            if digit < 0 or digit > 9 then return 0
+            parsed = parsed * 10& + digit
+        end for
+        if parsed < 1 or parsed > 4102444800& then return 0
+        return parsed
     end if
     kind = type(value)
     if kind <> "Integer" and kind <> "roInt" and kind <> "roInteger" and kind <> "LongInteger" and kind <> "roLongInteger" and kind <> "Double" and kind <> "roDouble" then return 0

@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/hf_display"
             android:text="TV ao vivo"
-            android:textColor="?attr/hfAccent"
+            android:textColor="?attr/hfText"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -86,7 +86,9 @@
         android:id="@+id/status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/cinema_channel"
+        android:padding="10dp"
         android:text=""
         android:textColor="?attr/hfMuted"
         android:textSize="14sp" />
@@ -101,7 +103,7 @@
         <EditText
             android:id="@+id/search"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:background="@drawable/search_bg"
             android:drawableStart="@drawable/ic_search"

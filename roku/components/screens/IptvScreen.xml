@@ -12,18 +12,28 @@
     <script type="text/brightscript" uri="pkg:/components/utils/LiveGuide.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/IptvScreen.brs" />
     <children>
-        <Label id="header" text="TV ao vivo" translation="[80,48]" width="1200" font="font:LargeBoldSystemFont" color="0xE50914FF" />
-        <Label id="summary" translation="[80,112]" width="1760" font="font:SmallSystemFont" color="0x8A8D96FF" />
-        <Rectangle translation="[60,160]" width="580" height="840" color="0x181A20FF" />
-        <LabelList id="groups" translation="[80,180]" itemSize="[540,56]" numRows="14"
-            vertFocusAnimationStyle="floatingFocus" color="0xC8CAD0FF" focusedColor="0x0F1014FF"
-            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
-        <MarkupList id="channels" translation="[680,176]" itemComponentName="ChannelItem" itemSize="[1180,72]"
-            itemSpacing="[0,4]" numRows="11" vertFocusAnimationStyle="floatingFocus" />
-        <Label id="status" translation="[700,480]" width="1140" wrap="true" font="font:MediumSystemFont" color="0xC8CAD0FF" />
-        <Label id="hint" translation="[80,1020]" width="1760" font="font:SmallestSystemFont" color="0x6E717AFF"
-            text="OK em «Listas» para mudar de fonte · * num canal: favoritos, guia, n.º do canal, verificar offline · No canal: Cima/Baixo muda" />
-        <Label id="epg" translation="[680,975]" width="1180" font="font:SmallSystemFont" color="0xE6E7EAFF" />
+        <Rectangle width="1920" height="1080" color="0x0B1019FF" />
+        <Rectangle translation="[96,57]" width="56" height="4" color="0xFFC16BFF" />
+        <Label id="header" text="TV ao vivo" translation="[96,70]" width="1728" height="60" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
+        <Label id="summary" translation="[96,132]" width="1728" height="34" font="font:SmallSystemFont" color="0xB8C5D3FF" />
+        <Rectangle translation="[96,182]" width="518" height="720" color="0x131D2BFF" />
+        <Rectangle translation="[96,182]" width="518" height="3" color="0xFFC16BFF" />
+        <Label text="CATEGORIAS" translation="[118,197]" width="474" height="36" font="font:SmallBoldSystemFont" color="0xB8C5D3FF" />
+        <LabelList id="groups" translation="[112,240]" itemSize="[486,54]" numRows="12"
+            vertFocusAnimationStyle="floatingFocus" color="0xF5F2EDFF" focusedColor="0x0B1019FF"
+            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
+            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+        <Rectangle translation="[638,182]" width="1186" height="720" color="0x131D2BFF" />
+        <Label text="CANAIS" translation="[658,197]" width="1146" height="36" font="font:SmallBoldSystemFont" color="0xB8C5D3FF" />
+        <MarkupList id="channels" translation="[650,240]" itemComponentName="ChannelItem" itemSize="[1162,68]"
+            itemSpacing="[0,4]" numRows="9" vertFocusAnimationStyle="floatingFocus"
+            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+        <Label id="status" translation="[674,400]" width="1114" height="320" wrap="true" maxLines="6" font="font:MediumSystemFont" color="0xDCE5EDFF" />
+        <Rectangle translation="[638,916]" width="1186" height="66" color="0x1D2A3AFF" />
+        <Rectangle translation="[638,916]" width="4" height="66" color="0xFFC16BFF" />
+        <Label id="epg" translation="[658,924]" width="1146" height="50" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+        <Label id="hint" translation="[96,990]" width="1728" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF"
+            text="OK em «Listas» para mudar de fonte · * opções · Cima/Baixo muda de canal" />
         <Timer id="epgTimer" duration="0.7" repeat="false" />
         <MenuPanel id="menu" />
     </children>

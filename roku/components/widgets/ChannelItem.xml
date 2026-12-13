@@ -12,15 +12,15 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
     <script type="text/brightscript" uri="pkg:/components/widgets/ChannelItem.brs" />
     <children>
-        <Rectangle translation="[12,8]" width="104" height="56" color="0x23262FFF" />
+        <Rectangle translation="[12,8]" width="104" height="56" color="0x1D2A3AFF" />
         <Poster id="logo" translation="[14,10]" width="100" height="52" loadDisplayMode="scaleToFit" />
-        <Label id="name" translation="[136,0]" width="880" height="72" vertAlign="center" font="font:SmallSystemFont" />
-        <Label id="now" translation="[136,40]" width="880" height="30" font="font:SmallestSystemFont" />
-        <Rectangle id="off" translation="[970,22]" width="80" height="28" color="0x4A4E5AFF" visible="false">
+        <Label id="name" translation="[136,0]" width="814" height="68" vertAlign="center" font="font:SmallSystemFont" />
+        <Label id="now" translation="[136,38]" width="814" height="28" font="font:SmallestSystemFont" />
+        <Rectangle id="off" translation="[962,20]" width="80" height="28" color="0x4A4E5AFF" visible="false">
             <Label width="80" height="28" horizAlign="center" vertAlign="center" text="OFF" font="font:SmallestBoldSystemFont" color="0xFFFFFFFF" />
         </Rectangle>
-        <Rectangle id="fav" translation="[1060,22]" width="70" height="28" color="0xE50914FF" visible="false">
-            <Label width="70" height="28" horizAlign="center" vertAlign="center" text="FAV" font="font:SmallestBoldSystemFont" color="0xFFFFFFFF" />
+        <Rectangle id="fav" translation="[1052,20]" width="70" height="28" color="0xFFC16BFF" visible="false">
+            <Label width="70" height="28" horizAlign="center" vertAlign="center" text="FAV" font="font:SmallestBoldSystemFont" color="0x0B1019FF" />
         </Rectangle>
     </children>
 </component>

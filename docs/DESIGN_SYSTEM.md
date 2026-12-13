@@ -68,3 +68,8 @@ Referências: Design Blueprint fornecido em 13/12 e conceitos visuais Neon/Cinem
 ## Cinema mobile — cabeçalho e adaptação
 
 Cabeçalho persistente com símbolo existente, nome e seletor de perfil, independente da disponibilidade do catálogo. Atalhos acima do destaque, composição com margens, rótulo editorial e botão principal de largura total quando não cabe em linha. Controlos de paginação mantêm alvos de 48 dp; fontes grandes evitam a variante horizontal. A abertura Android tem halo radial nativo e a Roku adapta o fundo e o brilho, sem novos recursos de rede ou dependências. Ícones de distribuição continuam os existentes. Teste smoke exige o perfil na Home; capturas reais e aprovação visual continuam pendentes.
+
+
+## Cinema — leitor e TV ao vivo
+
+Roku: OSD e miniguia usam superfície noite, texto marfim, acento âmbar e margem segura. A lista IPTV tem duas áreas distintas com categorias e canais, programação numa faixa própria, nove linhas de canais sem sobreposição do rodapé; os selos ficam fora do texto. Android: OSD e botões de leitura com contorno de foco, barra Media3 âmbar, metadados até duas linhas, cartões de canal com foco sem ocultar os textos e alvo de favoritos de 48 dp. Não se substitui o motor de reprodução nem se altera a disponibilidade real dos streams. Validar em capturas mobile/TV e hardware Roku; o comportamento e o contraste do foco nativo Roku devem ser observados em firmware real.

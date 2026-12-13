@@ -23,10 +23,10 @@ sub onContent_x()
     m.now.text = c.description
     if c.description <> ""
         m.name.translation = [136, 4]
-        m.name.height = 40
+        m.name.height = 36
     else
         m.name.translation = [136, 0]
-        m.name.height = 72
+        m.name.height = 68
     end if
     onFocus()
 end sub
@@ -40,11 +40,11 @@ end sub
 
 sub onFocus_x()
     if m.top.focusPercent > 0.5 and m.top.listHasFocus
-        m.name.color = "0x0F1014FF"
-        m.now.color = "0x2A2D36FF"
+        m.name.color = "0x0B1019FF"
+        m.now.color = "0x273647FF"
     else
         m.name.color = "0xE6E7EAFF"
-        m.now.color = "0x9A9DA6FF"
+        m.now.color = "0xB8C5D3FF"
     end if
 end sub
 sub onFocus()

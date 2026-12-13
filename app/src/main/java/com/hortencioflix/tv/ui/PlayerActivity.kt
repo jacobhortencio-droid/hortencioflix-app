@@ -894,7 +894,16 @@ class PlayerActivity : BaseActivity() {
      */
     private fun tidyControls() {
         val k = if (Session.live) 0f else 1f
-        exoView("exo_progress")?.let { it.scaleY = k }
+        exoView("exo_progress")?.let {
+            it.scaleY = k
+            (it as? androidx.media3.ui.DefaultTimeBar)?.apply {
+                val amber = androidx.core.content.ContextCompat.getColor(this@PlayerActivity, R.color.cinema_amber)
+                setPlayedColor(amber)
+                setScrubberColor(amber)
+                setBufferedColor(0xAAB8C5D3.toInt())
+                setUnplayedColor(0x6643566A)
+            }
+        }
         exoView("exo_time")?.let { it.scaleX = k; it.scaleY = k }
         for (name in listOf("exo_subtitle", "exo_settings")) exoView(name)?.let {
             it.scaleX = 0f; it.scaleY = 0f; it.isFocusable = false; it.isClickable = false
