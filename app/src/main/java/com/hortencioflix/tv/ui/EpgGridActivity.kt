@@ -173,7 +173,7 @@ class EpgGridActivity : BaseActivity() {
         if (!hasGuide) label.setText(R.string.epg_no_guide)
         if (previousCount > 0) adapter.notifyItemRangeRemoved(0, previousCount)
         if (rows.isNotEmpty()) adapter.notifyItemRangeInserted(0, rows.size)
-        list.post { list.getChildAt(0)?.let { firstBlock(it as ViewGroup)?.requestFocus() } }
+        list.post { focusFirstVisibleProgramme() }
     }
 
     private fun currentWindow(): Long {
@@ -218,6 +218,11 @@ class EpgGridActivity : BaseActivity() {
         }
     }
 
+    private fun focusFirstVisibleProgramme(): Boolean {
+        val firstVisible = (list.getChildAt(0) as? ViewGroup) ?: return false
+        return firstBlock(firstVisible)?.requestFocus() == true
+    }
+
     private fun firstBlock(g: ViewGroup): View? {
         for (i in 0 until g.childCount) { val v = g.getChildAt(i); if (v.isFocusable) return v; if (v is ViewGroup) firstBlock(v)?.let { return it } }
         return null
@@ -235,6 +240,9 @@ class EpgGridActivity : BaseActivity() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val f = currentFocus
             val tag = f?.tag as? BlockTag
+            if (isTv && tag == null && event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && focusFirstVisibleProgramme()) {
+                return true
+            }
             if (tag != null) {
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && tag.last) { focusRow = tag.row; focusEdge = -1; shift(1); return true }
                 if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && tag.first) { focusRow = tag.row; focusEdge = 1; shift(-1); return true }
@@ -321,7 +329,9 @@ class EpgGridActivity : BaseActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(8), 0, dp(6), 0)
                 setTextColor(if (live) Color.WHITE else ctx.themeColor(R.attr.hfText))
-                isFocusable = true; isClickable = true
+                isFocusable = true
+                isFocusableInTouchMode = isTv
+                isClickable = true
                 tag = BlockTag(row, first, last)
                 val bg = GradientDrawable().apply {
                     cornerRadius = dp(6).toFloat()
