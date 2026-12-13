@@ -1284,18 +1284,33 @@ end function
 
 ' Xtream: get_short_epg (títulos em base64)
 function loadXtreamEpg(url as string) as object
-    d = httpJson(url)
+    return parseXtreamEpg(httpJson(url))
+end function
+
+function parseXtreamEpg(d as dynamic) as object
+    if d = invalid or type(d) <> "roAssociativeArray" then return { ok: false }
+    if type(d.epg_listings) <> "roArray" then return { ok: false }
     out = []
-    if d <> invalid and d.epg_listings <> invalid and type(d.epg_listings) = "roArray"
-        for each e in d.epg_listings
-            st = 0
-            en = 0
-            if e.start_timestamp <> invalid then st = Val(e.start_timestamp.ToStr())
-            if e.stop_timestamp <> invalid then en = Val(e.stop_timestamp.ToStr())
-            out.Push({ t: b64(e.title), s: st, e: en, d: b64(e.description) })
-        end for
-    end if
+    for each listing in d.epg_listings
+        if type(listing) = "roAssociativeArray"
+            startTime = xtreamEpoch(listing.start_timestamp)
+            endTime = xtreamEpoch(listing.stop_timestamp)
+            title = b64(listing.title)
+            if startTime > 0 and endTime > startTime and title <> ""
+                out.Push({ t: title, s: startTime, e: endTime, d: b64(listing.description) })
+                if out.Count() = 8 then exit for
+            end if
+        end if
+    end for
+    out.SortBy("s")
     return { ok: true, items: out }
+end function
+
+function xtreamEpoch(value as dynamic) as longinteger
+    if isStr(value) then return Val(value, 10)
+    kind = type(value)
+    if kind = "Integer" or kind = "roInt" or kind = "roInteger" or kind = "LongInteger" or kind = "roLongInteger" or kind = "Double" or kind = "roDouble" then return value
+    return 0
 end function
 
 function xmltvTime(s as string) as integer

@@ -32,7 +32,6 @@ sub init_x()
     m.pendingKey = ""
     m.loadingGroup = -1
     m.offline = {}
-    m.epgCache = {}
     resetGuide()
     m.focusTarget = m.groupsList
 end sub
@@ -408,9 +407,9 @@ end sub
 
 ' ---------- Guia de programação (EPG) ----------
 
-function hhmm(secs as dynamic) as string
+function hhmm(secs as longinteger) as string
     d = CreateObject("roDateTime")
-    d.FromSeconds(Int(numOr(secs, 0)))
+    d.FromSeconds(secs)
     d.ToLocalTime()
     h = d.GetHours()
     mi = d.GetMinutes()
@@ -435,9 +434,10 @@ end function
 
 function programmesFor(ch as object) as dynamic
     url = strOr(ch.url)
-    if m.epgCache.DoesExist(url) then return m.epgCache[url]
     tid = strOr(ch.tid)
     if tid <> "" and m.xmlGuide.DoesExist(tid) then return m.xmlGuide[tid]
+    entry = m.epgCache[url]
+    if entry <> invalid and entry.until > nowEpoch() then return entry.items
     return invalid
 end function
 
@@ -461,6 +461,9 @@ sub resetGuide()
     if m.epgTask <> invalid then m.epgTask.unobserveField("result")
     m.xmlTask = invalid
     m.epgTask = invalid
+    m.epgCache = {}
+    m.epgCache.SetModeCaseSensitive()
+    m.epgTimer.control = "stop"
     m.epgUrl = ""
     m.xmlGuide = {}
     m.xmlGuide.SetModeCaseSensitive()
@@ -540,9 +543,13 @@ sub annotateView()
     end for
 end sub
 
-sub onChannelFocused_x()
+sub scheduleGuideRefresh()
     m.epgTimer.control = "stop"
     m.epgTimer.control = "start"
+end sub
+
+sub onChannelFocused_x()
+    scheduleGuideRefresh()
 end sub
 sub onChannelFocused()
     try
@@ -552,22 +559,28 @@ sub onChannelFocused()
     end try
 end sub
 
+function guideChannelIndex() as integer
+    if m.gridOn then return m.gridRow
+    return m.channelsList.itemFocused
+end function
+
 sub updateEpg_x()
-    idx = m.channelsList.itemFocused
+    idx = guideChannelIndex()
     if idx < 0 or idx >= m.view.Count() then return
     loadXmlGuideForView()
     ch = m.view[idx]
-    url = strOr(ch.url)
-    if not m.epgCache.DoesExist(url)
-        xi = xtreamInfo(url)
-        if xi <> invalid
-            m.epgFor = url
-                        api = xi.server + "/player_api.php?username=" + urlEnc(xi.user) + "&password=" + urlEnc(xi.pass) + "&action=get_short_epg&stream_id=" + xi.id + "&limit=8"
-            m.epgTask = startAddonTask({ kind: "epgxtream", url: api }, "onXtreamEpg")
-            return
-        end if
-    end if
     showEpgPanel(ch)
+    if m.epgTask <> invalid or programmesFor(ch) <> invalid then return
+    url = strOr(ch.url)
+    entry = m.epgCache[url]
+    if entry <> invalid and entry.until > nowEpoch() then return
+    xi = xtreamInfo(url)
+    if xi = invalid then return
+    m.epgFor = url
+    api = xi.server + "/player_api.php?username=" + urlEnc(xi.user) + "&password=" + urlEnc(xi.pass)
+    api = api + "&action=get_short_epg&stream_id=" + urlEnc(xi.id) + "&limit=8"
+    m.epgTask = startAddonTask({ kind: "epgxtream", url: api }, "onXtreamEpg")
+    if m.gridOn then renderGrid()
 end sub
 sub updateEpg()
     try
@@ -580,10 +593,20 @@ end sub
 sub onXtreamEpg_x(event as object)
     if m.epgTask = invalid or not event.getRoSGNode().isSameNode(m.epgTask) then return
     res = event.getData()
-    m.epgCache[m.epgFor] = res.items
-    annotateView()
-    idx = m.channelsList.itemFocused
-    if idx >= 0 and idx < m.view.Count() then showEpgPanel(m.view[idx])
+    url = m.epgFor
+    m.epgTask = invalid
+    if res <> invalid and res.ok
+        m.epgCache[url] = { items: res.items, until: nowEpoch() + 900 }
+        annotateView()
+    else
+        m.epgCache[url] = { items: invalid, until: nowEpoch() + 30 }
+    end if
+    idx = guideChannelIndex()
+    if idx >= 0 and idx < m.view.Count()
+        showEpgPanel(m.view[idx])
+        if strOr(m.view[idx].url) <> url then scheduleGuideRefresh()
+    end if
+    if m.gridOn then renderGrid()
 end sub
 sub onXtreamEpg(event as object)
     try
@@ -1230,7 +1253,7 @@ sub openGrid()
     m.grid = CreateObject("roSGNode", "Group")
     m.top.appendChild(m.grid)
     renderGrid()
-    loadXmlGuideForView()
+    scheduleGuideRefresh()
     m.top.setFocus(true)
 end sub
 
@@ -1298,6 +1321,7 @@ sub renderGrid()
     focused = gridProgs(ch)
     m.gridCol = guideSlotAt(focused, m.gridAtTime)
     focusTitle = "Programação indisponível"
+    if m.epgTask <> invalid and m.epgFor = strOr(ch.url) then focusTitle = "A consultar a programação…"
     focusTime = ""
     focusInfo = "Prime Play para ver a emissão deste canal."
     if m.gridCol >= 0
@@ -1378,7 +1402,7 @@ function gridKey(key as string) as boolean
         if key = "down" and m.gridRow + 1 < m.view.Count() then m.gridRow = m.gridRow + 1
         if row = m.gridRow then return true
         renderGrid()
-        loadXmlGuideForView()
+        scheduleGuideRefresh()
         return true
     end if
     if key = "right"
