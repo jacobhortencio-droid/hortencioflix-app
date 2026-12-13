@@ -229,7 +229,7 @@ object Prefs {
 
     private val BACKUP_EXCLUDED = setOf("library", "playLog", "srcStats", "playSession", "lastSync", "rokuLastSync", "rokuInstalled")
     private val BACKUP_CONNECTIONS = setOf(
-        "traktId", "tmdbKey", "cloudSyncId", "curatorUrl", "rokuIp", "rokuSyncCode",
+        "traktId", "tmdbKey", "stremioEmail", "cloudSyncId", "curatorUrl", "rokuIp", "rokuSyncCode",
         "addons", "stremioAddons", "disabledAddons", "iptvLists", "epgUrl", "iptvFav",
         "recentCh", "lastChannel", "progress", "watched", "hiddenContinue", "trackMem",
     )
@@ -264,6 +264,12 @@ object Prefs {
         val requested = snapshot.prefs["profile"] ?: profileId
         val selected = if (requested == "main" || requested in merged) requested else "main"
         val global = sp.edit()
+        val stremioChanged = snapshot.prefs["stremioKey"]?.let { it != stremioKey } == true
+        if (stremioChanged) {
+            global.remove("library")
+            if (!snapshot.prefs.containsKey("stremioAddons")) global.remove("stremioAddons")
+            if (!snapshot.prefs.containsKey("stremioEmail")) global.remove("stremioEmail")
+        }
         var count = 0
         for ((key, value) in snapshot.prefs) {
             if (key in BACKUP_EXCLUDED || key == "profiles" || key == "profile") continue
@@ -287,6 +293,7 @@ object Prefs {
         if (count == 0 && !snapshot.prefs.containsKey("profile")) throw BackupSnapshot.Invalid("A cópia não contém definições reconhecidas.")
         global.putString("lastSync", "0")
         if (!global.commit()) throw java.io.IOException("Falhou a gravação das definições.")
+        if (stremioChanged) Stremio.discardLibrary()
         psp = profileSp(selected)
         watchedCache = null
         return count + if (snapshot.prefs.containsKey("profile")) 1 else 0
