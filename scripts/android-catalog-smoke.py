@@ -435,7 +435,7 @@ class MobileEmulator:
             rgb = screenshot_rgb(png, width, height)
             colors = zip(rgb[::3], rgb[1::3], rgb[2::3])
             visible = sum(1 for index, (red, green, blue) in enumerate(colors)
-                          if 55 <= index // width < 102 and red > 180 and green > 180 and blue < 90)
+                          if index // width >= height // 2 and red > 180 and green > 180 and blue < 90)
             if visible >= 12:
                 (self.output / "subtitle-visible.png").write_bytes(png)
                 break
