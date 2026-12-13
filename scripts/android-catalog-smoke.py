@@ -458,7 +458,8 @@ def run_guide(emulator):
         emulator.tap(emulator.await_node(None, "1 h →"))
         emulator.await_node(None, "Jornal Horizonte", prefix=True, evidence="guide-forward")
         if emulator.tv:
-            emulator.shell("input keyevent KEYCODE_DPAD_DOWN")
+            # The first key can leave Android touch mode after the toolbar tap.
+            emulator.shell("input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN")
             emulator.await_node(None, " · ", contains=True, evidence="guide-directional")
         emulator.tap(emulator.await_node(None, "Agora"))
         emulator.await_node(None, "Emissão Horizonte", prefix=True)

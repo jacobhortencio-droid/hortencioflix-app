@@ -329,7 +329,9 @@ class EpgGridActivity : BaseActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(8), 0, dp(6), 0)
                 setTextColor(if (live) Color.WHITE else ctx.themeColor(R.attr.hfText))
-                isFocusable = true; isClickable = true
+                isFocusable = true
+                isFocusableInTouchMode = isTv
+                isClickable = true
                 tag = BlockTag(row, first, last)
                 val bg = GradientDrawable().apply {
                     cornerRadius = dp(6).toFloat()
