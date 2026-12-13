@@ -16,6 +16,8 @@ O CI de `71142bd` aprovou 81 testes JVM e registou zero erros de lint. Os 201 av
 
 HF-11-11 e HF-17-02. Na branch de continuidade, os dois painéis em paisagem passam a ser posicionados acima da barra de navegação. O fundo vem do tema Android. `assembleDebug` e `lintDebug` offline passaram, com 185 avisos e zero diagnósticos no layout em paisagem. O ensaio visual da alteração de layout fica pendente no emulador.
 
+O PR #6 em `833f1f5` passou nos quatro jobs e foi integrado em `47d7d36` com a mesma árvore. O teste de áudio passou após a correção da leitura de preferências no ensaio. A distribuição Stable foi acionada para o SHA integrado com a publicação dependente dos gates de assinatura, migração e atualização isolada. [Checks](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49119118427) · [Distribuição](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49120506647)
+
 A recuperação parte de `ebe4e74b13501142e4c1cc17d12ecd8c95fba219`.
 O ramo principal observado era `fa47ef077223f9fe1a6f5d9cf533aefb5c882a4a`.
 O clone inicial estava limpo. A branch de trabalho é `security/hortencioflix-recovery`.
