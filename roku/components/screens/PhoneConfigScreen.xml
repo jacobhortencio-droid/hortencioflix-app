@@ -9,14 +9,19 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/PhoneConfigScreen.brs" />
     <children>
-        <Label id="header" text="Configurar pelo telemóvel" translation="[80,48]" font="font:LargeBoldSystemFont" color="0xE50914FF" />
-        <Label translation="[80,170]" width="1000" wrap="true" font="font:MediumSystemFont" color="0xE6E7EAFF"
-            text="1. Liga o telemóvel à mesma rede Wi-Fi da TV.&#10;2. Lê o código QR ou abre no navegador:" />
-        <Label id="url" translation="[80,320]" width="1000" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
-        <Label translation="[80,420]" width="1000" wrap="true" font="font:SmallSystemFont" color="0x9A9DA6FF"
-            text="Na página podes colar a chave TorBox, add-ons, listas IPTV (com guia EPG), contas Xtream, chaves TMDB/Trakt e fazer cópia de segurança ou restauro das definições. Mantém este ecrã aberto enquanto configuras." />
-        <Label id="status" translation="[80,600]" width="1000" wrap="true" font="font:SmallSystemFont" color="0x1F9D55FF" text="A iniciar…" />
-        <Rectangle translation="[1260,170]" width="540" height="540" color="0xFFFFFFFF" />
-        <Poster id="qr" translation="[1280,190]" width="500" height="500" loadDisplayMode="scaleToFit" />
+        <Rectangle translation="[100,92]" width="1720" height="824" color="0x19141FFF" />
+        <Rectangle translation="[100,92]" width="1720" height="4" color="0xFFC55AFF" />
+        <Poster uri="pkg:/images/wordmark.png" translation="[156,146]" width="300" height="58" loadDisplayMode="scaleToFit" />
+        <Label id="header" text="Configurar pelo telemóvel" translation="[156,236]" width="1030" height="80" font="font:LargeBoldSystemFont" color="0xFFC55AFF" />
+        <Label translation="[156,346]" width="960" wrap="true" font="font:MediumSystemFont" color="0xF4EAF0FF"
+            text="Abre este endereço no navegador do telemóvel ligado à mesma rede." />
+        <Label id="url" translation="[156,456]" width="966" height="68" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+        <Label translation="[156,568]" width="940" wrap="true" font="font:SmallSystemFont" color="0xC6BAC8FF"
+            text="Mantém este ecrã aberto enquanto configuras as fontes ou restauras uma cópia de segurança." />
+        <Label id="status" translation="[156,691]" width="1070" height="182" maxLines="4" wrap="true" font="font:SmallSystemFont" color="0xD9C9D5FF" text="A iniciar…" />
+        <Rectangle translation="[1232,263]" width="515" height="389" color="0x301E2CFF" />
+        <Label translation="[1283,326]" width="414" height="60" horizAlign="center" font="font:MediumBoldSystemFont" color="0xF4EAF0FF" text="Código desta sessão" />
+        <Label id="webCode" translation="[1283,413]" width="414" height="78" horizAlign="center" font="font:LargeBoldSystemFont" color="0xFFC55AFF" />
+        <Label translation="[1283,525]" width="414" height="64" horizAlign="center" font="font:SmallSystemFont" color="0xD9C9D5FF" text="Introduz o código na página." />
     </children>
 </component>

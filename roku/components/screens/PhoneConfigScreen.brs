@@ -2,11 +2,12 @@ sub init_x()
     m.top.findNode("header").color = accentColor()
     m.url = m.top.findNode("url")
     m.status = m.top.findNode("status")
-    m.qr = m.top.findNode("qr")
+    codeLabel = m.top.findNode("webCode")
     ip = ""
     addrs = CreateObject("roDeviceInfo").GetIPAddrs()
     for each k in addrs
-        if ip = "" then ip = addrs[k]
+        address = addrs[k]
+        if ip = "" and address <> invalid and Instr(1, address, ".") > 0 and Instr(1, address, ":") = 0 and Left(address, 4) <> "127." then ip = address
     end for
     if ip = ""
         m.status.text = "A Roku não tem endereço de rede — verifica a ligação Wi-Fi/cabo."
@@ -14,8 +15,10 @@ sub init_x()
     end if
     link = "http://" + ip + ":8888"
     m.url.text = link
-    m.qr.uri = "https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=10&data=" + urlEnc(link)
+    code = (100000 + Rnd(899999)).ToStr()
+    codeLabel.text = code
     m.server = CreateObject("roSGNode", "ServerTask")
+    m.server.webCode = code
     m.server.observeField("status", "onServerStatus")
     m.server.observeField("changed", "onChanged")
     m.server.control = "run"
@@ -31,7 +34,7 @@ end sub
 
 sub onServerStatus_x()
     if m.server.status = "running"
-        m.status.text = "À espera… Abre o endereço no telemóvel (mesma rede Wi-Fi) ou lê o código QR."
+        m.status.text = "À espera do telemóvel na rede local."
     else if m.server.status = "error"
         m.status.text = "Não foi possível abrir o servidor na porta 8888."
     end if

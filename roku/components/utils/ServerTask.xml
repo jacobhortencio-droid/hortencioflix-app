@@ -6,6 +6,7 @@
         <field id="status" type="string" />
         <field id="changed" type="string" alwaysNotify="true" />
         <field id="cancel" type="boolean" />
+        <field id="webCode" type="string" />
         <!-- true: só responde à sincronização com a app Android (nunca expõe chaves nem definições) -->
         <field id="syncOnly" type="boolean" value="false" />
     </interface>

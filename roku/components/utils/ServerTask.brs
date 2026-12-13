@@ -105,6 +105,7 @@ end function
 
 function urlDecode(s as string) as string
     t = s.Replace("+", " ")
+    if Instr(1, t, "%") = 0 then return t
     return CreateObject("roUrlTransfer").Unescape(t)
 end function
 
@@ -126,7 +127,7 @@ end function
 function httpResponse(code as string, ctype as string, body as string, extra as string) as string
     crlf = Chr(13) + Chr(10)
     ' Len conta caracteres; o corpo pode ter acentos (UTF-8), por isso não enviamos Content-Length
-    return "HTTP/1.1 " + code + crlf + "Content-Type: " + ctype + crlf + extra + "Connection: close" + crlf + crlf + body
+    return "HTTP/1.1 " + code + crlf + "Content-Type: " + ctype + crlf + "Cache-Control: no-store" + crlf + extra + "Connection: close" + crlf + crlf + body
 end function
 
 function handleRequest(buf as string) as string
@@ -145,30 +146,40 @@ function handleRequest(buf as string) as string
     end if
     if path = "/sync.json" or path = "/sync" then return handleSync(method, path, query, buf)
     if m.top.syncOnly then return httpResponse("404 Not Found", "text/plain", "", "")
+    if path = "/" and method = "GET" then return webResponse("200 OK", "")
+    if path <> "/save" and path <> "/restore" and path <> "/backup.json" then return httpResponse("404 Not Found", "text/plain", "", "")
+    if method <> "POST" then return httpResponse("405 Method Not Allowed", "text/plain", "", "Allow: POST" + Chr(13) + Chr(10))
+    now = nowEpoch()
+    if m.webLockUntil <> invalid and now < m.webLockUntil then return webResponse("429 Too Many Requests", "Aguarda um minuto antes de repetir o código.")
+    he = Instr(1, buf, Chr(13) + Chr(10) + Chr(13) + Chr(10))
+    form = parseQuery(Mid(buf, he + 4))
+    if m.top.webCode = "" or form.code <> m.top.webCode
+        if m.webFailures = invalid then m.webFailures = 0
+        m.webFailures = m.webFailures + 1
+        if m.webFailures >= 5
+            m.webLockUntil = now + 60
+            m.webFailures = 0
+        end if
+        return webResponse("403 Forbidden", "Confirma o código de seis dígitos que está na TV.")
+    end if
+    m.webFailures = 0
     if path = "/backup.json"
-        return httpResponse("200 OK", "application/json; charset=utf-8", exportSettings(), "Content-Disposition: attachment; filename=" + Chr(34) + "hortencioflix-backup.json" + Chr(34) + Chr(13) + Chr(10))
+        return httpResponse("200 OK", "application/json; charset=utf-8", exportSettings(), "Content-Disposition: attachment; filename=hortencioflix-roku-backup.json" + Chr(13) + Chr(10))
     end if
-    msg = ""
-    if path = "/save"
-        ' formulários enviados por POST: as chaves não ficam no histórico do navegador
-        form = parseQuery(query)
-        if method = "POST"
-            he = Instr(1, buf, Chr(13) + Chr(10) + Chr(13) + Chr(10))
-            form = parseQuery(Mid(buf, he + 4))
-        end if
-        msg = applyForm(form)
-    else if path = "/restore" and method = "POST"
-        he = Instr(1, buf, Chr(13) + Chr(10) + Chr(13) + Chr(10))
-        body = Mid(buf, he + 4)
-        form = parseQuery(body)
-        if form.data <> invalid and importSettings(form.data)
-            msg = "Definições restauradas. Reinicia a app na TV para aplicar tudo."
-            m.top.changed = "restore"
-        else
-            msg = "O ficheiro de cópia de segurança não é válido."
-        end if
+    if path = "/save" then return webResponse("200 OK", applyForm(form))
+    result = importSettings(strOr(form.data))
+    if result <> ""
+        return webResponse("400 Bad Request", result)
     end if
-    return httpResponse("200 OK", "text/html; charset=utf-8", page(msg), "")
+    m.top.changed = "restore"
+    return webResponse("200 OK", "Definições restauradas. Reinicia a app na TV para aplicar tudo.")
+end function
+
+function webResponse(code as string, message as string) as string
+    crlf = Chr(13) + Chr(10)
+    headers = "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + crlf
+    headers = headers + "Referrer-Policy: no-referrer" + crlf
+    return httpResponse(code, "text/html; charset=utf-8", page(message), headers)
 end function
 
 function applyForm(f as object) as string
@@ -237,25 +248,29 @@ function sv(v as dynamic) as string
 end function
 
 function page(msg as string) as string
-    css = "body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1014;color:#e6e7ea;margin:0;padding:16px;max-width:640px;margin:auto}h1{color:#e50914;font-size:26px;margin:8px 0 4px}h2{font-size:17px;margin:24px 0 8px;color:#fff}p{color:#9a9da6;font-size:14px}form{background:#181a20;border-radius:12px;padding:14px;margin-bottom:12px}input,textarea{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #333;background:#0f1014;color:#fff;font-size:16px}button{background:#e50914;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:16px;margin-top:6px;width:100%}.msg{background:#1f9d55;color:#fff;padding:12px;border-radius:8px}a{color:#e0a526}"
+    css = ":root{color-scheme:dark}*{box-sizing:border-box}body{font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:#120f17;color:#f7edf4;margin:0}header,main{max-width:700px;margin:auto;padding:20px clamp(16px,5vw,44px)}header{padding-top:32px;background:linear-gradient(125deg,#34202e,#16121d);border-top:4px solid #ffc55a}h1{font-size:clamp(27px,6vw,40px);line-height:1.15;margin:8px 0}h2{font-size:20px;margin:22px 0 10px}p{color:#d6c5d4;line-height:1.55}header p:first-child{color:#ffc55a}form{background:#221a29;border:1px solid #4f3d52;border-radius:14px;padding:16px;margin-bottom:14px}input,textarea,button{width:100%;min-height:44px;font:inherit;margin:7px 0;border-radius:8px;padding:10px 12px}input,textarea{border:1px solid #736177;background:#17121b;color:#fff}textarea{resize:vertical}label{display:block;margin-top:10px}button{background:#ffc55a;color:#221824;border:0;font-weight:700}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}.msg{background:#3c2939;border-left:4px solid #ffc55a;padding:14px;line-height:1.5}"
     h = "<!doctype html><html lang=" + Chr(34) + "pt" + Chr(34) + "><head><meta charset=" + Chr(34) + "utf-8" + Chr(34) + "><meta name=" + Chr(34) + "viewport" + Chr(34) + " content=" + Chr(34) + "width=device-width,initial-scale=1" + Chr(34) + "><title>Hortêncioflix</title><style>" + css + "</style></head><body>"
-    h = h + "<h1>Hortêncioflix</h1><p>Configura a app da TV a partir do telemóvel. As alterações aplicam-se logo.</p>"
-    if msg <> "" then h = h + "<div class=" + Chr(34) + "msg" + Chr(34) + ">" + htmlEsc(msg) + "</div>"
-    h = h + formBlock("Chave TorBox", "torbox", "<input name=v placeholder='Chave API (torbox.app → Settings)'>")
-    h = h + formBlock("Adicionar add-on Stremio", "addon", "<input name=v placeholder='https://…/manifest.json ou stremio://…'>")
-    h = h + formBlock("Adicionar lista IPTV (M3U)", "m3u", "<input name=n placeholder='Nome da lista'><input name=v placeholder='URL da lista M3U'><input name=epg placeholder='URL do guia EPG (opcional, XMLTV sem .gz)'>")
-    h = h + formBlock("Adicionar conta Xtream Codes", "xtream", "<input name=s placeholder='Servidor (http://exemplo.com:8080)'><input name=u placeholder='Utilizador'><input name=p placeholder='Palavra-passe' type=password>")
-    h = h + formBlock("Chave TMDB (sinopses em português e filmografias de atores)", "tmdb", "<input name=v placeholder='API Key v3 de themoviedb.org'>")
-    h = h + formBlock("App Trakt (Client ID e Secret)", "trakt", "<input name=id placeholder='Client ID'><input name=secret placeholder='Client Secret'><p>Cria em trakt.tv/oauth/applications (Redirect URI: urn:ietf:wg:oauth:2.0:oob).</p>")
-    h = h + formBlock("Endereço de atualizações (opcional)", "update", "<input name=v placeholder='URL de um JSON {version, notes}'>")
-    h = h + "<h2>Cópia de segurança</h2><form><p><a href=/backup.json>Descarregar cópia de segurança (JSON)</a></p></form>"
-    h = h + "<form method=post action=/restore><p>Restaurar: cola aqui o conteúdo do ficheiro de cópia de segurança.</p><textarea name=data rows=5></textarea><button>Restaurar</button></form>"
-    h = h + "</body></html>"
+    h = h + "<header><p>Hortêncioflix &middot; Roku</p><h1>Configurar a televisão</h1><p>Usa o código que está na TV. A sessão termina quando fechas esse ecrã.</p></header><main>"
+    if msg <> "" then h = h + "<div role=status class=msg>" + htmlEsc(msg) + "</div>"
+    h = h + formBlock("Chave TorBox", "torbox", "<label>Chave API<input name=v type=password autocomplete=off></label>")
+    h = h + formBlock("Adicionar add-on Stremio", "addon", "<label>Endereço do manifesto<input name=v placeholder='https://…/manifest.json ou stremio://…'></label>")
+    h = h + formBlock("Adicionar lista IPTV (M3U)", "m3u", "<label>Nome<input name=n></label><label>Endereço M3U<input name=v type=url></label><label>Guia XMLTV sem .gz (opcional)<input name=epg type=url></label>")
+    h = h + formBlock("Adicionar conta Xtream Codes", "xtream", "<label>Servidor<input name=s placeholder='http://exemplo.com:8080'></label><label>Utilizador<input name=u></label><label>Palavra-passe<input name=p type=password></label>")
+    h = h + formBlock("Chave TMDB", "tmdb", "<label>Chave API v3<input name=v type=password autocomplete=off></label>")
+    h = h + formBlock("App Trakt", "trakt", "<label>Client ID<input name=id></label><label>Client Secret<input name=secret type=password></label><p>Cria em trakt.tv/oauth/applications (Redirect URI: urn:ietf:wg:oauth:2.0:oob).</p>")
+    h = h + formBlock("Endereço de atualizações (opcional)", "update", "<label>Endereço do JSON com versão e notas<input name=v type=url></label>")
+    h = h + "<h2>Cópia de segurança Roku</h2><form method=post action=/backup.json><p>Guarda este ficheiro num local seguro. A cópia pode incluir credenciais de serviços.</p>" + webCodeInput() + "<button>Descarregar cópia</button></form>"
+    h = h + "<form method=post action=/restore><label>Copia o conteúdo do ficheiro JSON da Roku<textarea name=data rows=5 required spellcheck=false></textarea></label>" + webCodeInput() + "<button>Restaurar na Roku</button></form>"
+    h = h + "</main></body></html>"
     return h
 end function
 
 function formBlock(title as string, field as string, inputs as string) as string
-    return "<h2>" + title + "</h2><form method=post action=/save><input type=hidden name=f value=" + field + ">" + inputs + "<button>Guardar</button></form>"
+    return "<h2>" + title + "</h2><form method=post action=/save><input type=hidden name=f value=" + field + ">" + inputs + webCodeInput() + "<button>Guardar</button></form>"
+end function
+
+function webCodeInput() as string
+    return "<label>Código da TV<input name=code type=password inputmode=numeric autocomplete=off required minlength=6 maxlength=6 pattern='[0-9]{6}'></label>"
 end function
 
 ' ---------- Sincronização com a app Android (progresso, vistos, listas e favoritos IPTV) ----------

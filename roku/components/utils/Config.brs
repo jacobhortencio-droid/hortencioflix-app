@@ -1072,20 +1072,58 @@ function exportSettings() as string
     sec = CreateObject("roRegistrySection", "streambox")
     pairs = []
     for each k in sec.GetKeyList()
-        pairs.Push({ k: k, v: sec.Read(k) })
+        if k <> "syncCode" then pairs.Push({ k: k, v: sec.Read(k) })
     end for
-    return FormatJson({ app: "hortencioflix", version: appVersion(), pairs: pairs })
+    return FormatJson({ app: "hortencioflix", platform: "roku", version: appVersion(), pairs: pairs })
 end function
 
-function importSettings(json as string) as boolean
-    d = ParseJson(json)
-    if d = invalid or d.pairs = invalid or type(d.pairs) <> "roArray" then return false
-    sec = CreateObject("roRegistrySection", "streambox")
-    for each p in d.pairs
-        if isStrVal(p.k) and p.v <> invalid then sec.Write(p.k, strOr(p.v))
+function backupRegistryPairs(d as dynamic) as dynamic
+    if type(d) <> "roAssociativeArray" then return invalid
+    if d.app <> "hortencioflix" or (d.platform <> invalid and d.platform <> "roku") then return invalid
+    if type(d.pairs) <> "roArray" then return invalid
+    if d.pairs.Count() = 0 or d.pairs.Count() > 1024 then return invalid
+    pairs = {}
+    pairs.SetModeCaseSensitive()
+    for each pair in d.pairs
+        if type(pair) <> "roAssociativeArray" then return invalid
+        if not isStrVal(pair.k) or GetInterface(pair.v, "ifString") = invalid then return invalid
+        if LCase(pair.k) <> "synccode"
+            if pairs.DoesExist(pair.k) then return invalid
+            pairs[pair.k] = pair.v
+        end if
     end for
-    sec.Flush()
-    return true
+    if pairs.Count() = 0 then return invalid
+    return pairs
+end function
+
+function importSettings(json as string) as string
+    d = ParseJson(json.Trim())
+    if type(d) = "roAssociativeArray" and (d.prefs <> invalid or d.enc <> invalid)
+        return "Esta cópia pertence ao Android. Abre o restauro nas Definições da aplicação Android."
+    end if
+    incoming = backupRegistryPairs(d)
+    if incoming = invalid then return "O ficheiro não contém uma cópia de segurança Roku válida."
+    sec = CreateObject("roRegistrySection", "streambox")
+    previous = {}
+    previous.SetModeCaseSensitive()
+    for each key in incoming
+        if sec.Exists(key) then previous[key] = sec.Read(key)
+    end for
+    written = []
+    for each key in incoming
+        if not sec.Write(key, incoming[key]) then exit for
+        written.Push(key)
+    end for
+    if written.Count() = incoming.Count() and sec.Flush() then return ""
+    for each key in written
+        if previous.DoesExist(key)
+            sec.Write(key, previous[key])
+        else
+            sec.Delete(key)
+        end if
+    end for
+    if not sec.Flush() then return "Não foi possível confirmar o restauro nem a reposição. Guarda a cópia e verifica as definições na TV."
+    return "Não foi possível gravar a cópia na Roku. Verifica o espaço disponível."
 end function
 
 function isStrVal(v as dynamic) as boolean
