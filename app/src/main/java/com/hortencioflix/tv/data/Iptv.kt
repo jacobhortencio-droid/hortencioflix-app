@@ -1,10 +1,36 @@
 package com.hortencioflix.tv.data
 
 import org.json.JSONObject
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object Iptv {
     data class Source(val name: String, val url: String)
-    data class Playlist(val groups: List<ChannelGroup>, val epgUrl: String)
+    data class Playlist(val groups: List<ChannelGroup>, val epgUrl: String) {
+        /** The synthetic Todos group may repeat channels. Deduplicate by original URL. */
+        fun vodItems(): List<Channel> = groups.asSequence().flatMap { it.channels.asSequence() }
+            .filter { vodType(it) != null }.distinctBy { it.url }.toList()
+
+        fun liveGroups(): List<ChannelGroup> = groups.mapNotNull { group ->
+            val live = group.channels.filter { vodType(it) == null }
+            if (live.isEmpty()) null else group.copy(channels = live)
+        }
+    }
+
+    private val videoExtensions = setOf("mp4", "mkv", "avi", "mov", "m4v", "wmv", "webm")
+    private val episodeMarker = Regex("(?i)(?:\\bS\\d{1,3}[ ._-]*E\\d{1,4}\\b|\\bT\\d{1,3}[ ._-]*E\\d{1,4}\\b|\\b\\d{1,3}x\\d{1,4}\\b)")
+
+    /** Conservative VOD classification: never infer a film from a live channel's group name. */
+    fun vodType(channel: Channel): String? {
+        val url = channel.url.toHttpUrlOrNull() ?: return null
+        val path = url.pathSegments
+        val kind = path.getOrNull(path.size - 4)
+        if (kind.equals("live", true)) return null
+        if (kind.equals("series", true)) return "series"
+        if (kind.equals("movie", true)) return "movie"
+        if (path.lastOrNull()?.substringAfterLast('.', "")?.lowercase(java.util.Locale.ROOT) !in videoExtensions)
+            return null
+        return if (episodeMarker.containsMatchIn(channel.name)) "series" else "movie"
+    }
 
     /** Listas públicas e legais (canais em sinal aberto). */
     val PUBLIC = listOf(
@@ -41,8 +67,9 @@ object Iptv {
         var archive: ProgrammeArchive? = null
         var total = 0
         var epgUrl = ""
+        if (maxChannels <= 0) return Playlist(emptyList(), epgUrl)
         for (raw in text.lineSequence()) {
-            val line = raw.trim()
+            val line = raw.trim().removePrefix("\uFEFF")
             if (line.isEmpty()) continue
             if (line.startsWith("#EXTM3U", true)) {
                 for (m in attr.findAll(line)) {
@@ -50,7 +77,12 @@ object Iptv {
                     if ((k == "url-tvg" || k == "x-tvg-url") && m.groupValues[2].isNotEmpty()) epgUrl = m.groupValues[2].substringBefore(',').trim()
                 }
             } else if (line.startsWith("#EXTINF", true)) {
-                val comma = line.lastIndexOf(',')
+                // A title or quoted attribute can contain commas; only the first unquoted comma separates metadata.
+                var quoted = false
+                val comma = line.indexOfFirst { c ->
+                    if (c == '"') quoted = !quoted
+                    c == ',' && !quoted
+                }
                 name = if (comma >= 0) line.substring(comma + 1).trim() else ""
                 logo = ""; group = ""; tvgId = ""
                 var mode = ""
@@ -71,7 +103,8 @@ object Iptv {
             } else if (line.startsWith("#EXTGRP:", true)) {
                 group = line.substring(8).trim()
             } else if (!line.startsWith("#")) {
-                if (name.isNotEmpty() && (line.startsWith("http") || line.startsWith("rtmp"))) {
+                val validUrl = line.toHttpUrlOrNull() != null || line.startsWith("rtmp://", true) || line.startsWith("rtmps://", true)
+                if (name.isNotEmpty() && validUrl) {
                     val g = group.ifEmpty { "Outros" }.split(';').first().trim().ifEmpty { "Outros" }
                     groups.getOrPut(g) { ArrayList() }.add(Channel(name, logo, line, g, tvgId, archive))
                     total++
