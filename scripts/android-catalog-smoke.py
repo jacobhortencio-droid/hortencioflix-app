@@ -530,7 +530,7 @@ def check_archive(phone, port):
         open_guide(phone)
         phone.tap(phone.await_node(None, "← 1 h"))
         phone.tap(phone.await_node(None, "Arquivo Horizonte", prefix=True))
-        phone.tap(phone.await_node(None, "Ver gravação", evidence="archive-offer"))
+        phone.tap(phone.await_node("button1", "VER GRAVAÇÃO", evidence="archive-offer"))
         phone.await_video_frame("archive-playback")
         prefs = phone.run_as_app(f"cat {PREFS_FILE}")
         if b"/archive.mp4" in prefs:
@@ -559,7 +559,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--guide-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--guide-only", action="store_true")
+    mode.add_argument("--archive-only", action="store_true")
     args = parser.parse_args()
     for tool in (("adb",) if args.guide_only else ("adb", "ffmpeg")):
         if shutil.which(tool) is None:
@@ -574,6 +576,9 @@ def main():
         generate_video(video)
         with serve_fixture(video) as port, phone.temporary_addons(port), phone.confirmed_fullscreen():
             try:
+                if args.archive_only:
+                    check_archive(phone, port)
+                    return
                 run_scenario(phone)
                 check_library_filter(phone)
                 check_archive(phone, port)
