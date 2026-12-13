@@ -1,8 +1,8 @@
 [
   {
     "channel": "stable",
-    "version": "1.9.145",
-    "versionCode": 145,
+    "version": "1.9.146",
+    "versionCode": 146,
     "changes": [
       "O símbolo da Hortêncioflix forma-se a partir de duas faces animadas na abertura de Android, Android TV e Roku.",
       "No Roku, o Início, a Pesquisa e os Detalhes têm composições próprias para navegação com o comando.",
@@ -13,10 +13,19 @@
   },
   {
     "channel": "beta",
-    "version": "1.9.144-beta",
+    "version": "1.9.145-beta",
+    "versionCode": 145,
+    "changes": [
+      "Código reservado para ensaios privados acima da correção Stable 1.9.144."
+    ]
+  },
+  {
+    "channel": "stable",
+    "version": "1.9.144",
     "versionCode": 144,
     "changes": [
-      "Código reservado para ensaios privados acima da Stable 1.9.143."
+      "Corrige uma falha do atualizador ao ler o manifesto em Android.",
+      "Usa um índice autenticado compatível com as versões anteriores e mantém a verificação do APK e da assinatura."
     ]
   },
   {

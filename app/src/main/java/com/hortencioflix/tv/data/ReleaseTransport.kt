@@ -20,7 +20,10 @@ internal object ReleaseTransport {
     fun latest(ctx: Context, channel: String): ReleaseManifest? {
         val origin = origin(channel, ctx) ?: return null
         return try {
-            val request = origin.request("release.json")
+            // Stable 141 e 143 consultam o nome antigo e abortam no Android
+            // quando encontram um manifesto. O novo caminho mantém esses clientes utilizáveis.
+            val index = if (channel == "stable") "release-v2.json" else "release.json"
+            val request = origin.request(index)
                 .header("Cache-Control", "no-cache").build()
             val envelope = client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
