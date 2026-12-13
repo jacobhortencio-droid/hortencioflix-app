@@ -57,7 +57,7 @@ object HomeData {
             val direct = it.id.startsWith("xtv:") || it.id.startsWith("xts:")
             val parts = it.id.split(':')
             val valid = !direct || (!Prefs.isKids && parts.getOrNull(1) in accounts)
-            valid && seen.add(it.id) && it.id !in hid
+            valid && Addons.allowsVod(it.type, direct) && seen.add(it.id) && it.id !in hid
         }.take(20)
     }
 
@@ -153,10 +153,10 @@ object HomeData {
         val f = cacheFile()
         if (!f.exists()) emptyList() else {
             val a = JSONArray(f.readText())
-            (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o ->
+            Addons.filterVodRows((0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o ->
                 val arr = o.optJSONArray("i") ?: JSONArray()
                 o.optString("t") to (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { metaFromJson(it) }
-            }
+            })
         }
     } catch (e: Exception) {
         emptyList()
