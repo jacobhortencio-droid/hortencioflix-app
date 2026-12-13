@@ -197,6 +197,7 @@ end sub
 ' ---------- Arranque ----------
 
 sub onMedia_x()
+    cancelNetWait()
     ' guarda o progresso do que estava a tocar antes de mudar
     if m.started and not isLive()
         saveLocal(false)
@@ -1104,7 +1105,7 @@ sub onClosing_x()
         ' nenhum temporizador do leitor pode disparar depois de o fechar
         m.startDog.control = "stop"
         m.stallDog.control = "stop"
-        m.netTimer.control = "stop"
+        cancelNetWait()
         m.postTimer.control = "stop"
         m.cgTimer.control = "stop"
         m.attempting = false
@@ -2449,11 +2450,15 @@ sub onStallDog()
 end sub
 
 ' Sem Internet: espera que volte e continua sozinho no mesmo ponto
+sub cancelNetWait()
+    m.netTimer.control = "stop"
+    m.netWaitPos = invalid
+end sub
+
 sub waitForNet()
-    if m.netWaitPos = invalid or m.netWaitPos < 1
-        m.netWaitPos = Int(m.video.position)
-        if m.netWaitPos < 1 then m.netWaitPos = Int(numOr(m.lastPos, 0))
-    end if
+    if m.top.closing or m.netWaitPos <> invalid then return
+    m.netWaitPos = Int(m.video.position)
+    if m.netWaitPos < 1 then m.netWaitPos = Int(numOr(m.lastPos, 0))
     if m.started and not isLive() then saveLocal(false)
     m.video.control = "pause"
     m.attempting = false
@@ -2464,10 +2469,10 @@ end sub
 
 sub onNetTimer()
     try
+        if m.top.closing or m.netWaitPos = invalid then return
         if not netUp() then return
-        m.netTimer.control = "stop"
         resumeAt = numOr(m.netWaitPos, 0)
-        m.netWaitPos = 0
+        cancelNetWait()
         if not isLive() and resumeAt > 5
             m.lastPos = resumeAt
             m.started = true
