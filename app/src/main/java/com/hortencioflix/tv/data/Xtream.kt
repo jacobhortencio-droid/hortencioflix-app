@@ -55,22 +55,26 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
 
     fun vod(categoryId: String?): List<MetaItem> {
         val arr = Http.getJsonArray(api("get_vod_streams", "category_id", categoryId), emptyMap()) ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.take(1500).map { o ->
+        return (0 until arr.length()).asSequence().mapNotNull { arr.optJSONObject(it) }
+            .filter { it.optString("stream_id").isNotBlank() && it.optString("name").isNotBlank() }
+            .distinctBy { it.optString("stream_id") }.map { o ->
             val ext = o.optString("container_extension").ifEmpty { "mp4" }
             val rating = o.optString("rating").takeIf { it.isNotEmpty() && it != "0" }
             MetaItem("xtv:${o.optString("stream_id")}:$ext", "movie", o.optString("name"), o.optString("stream_icon"),
                 info = if (rating != null) "IMDb $rating" else "")
-        }
+        }.toList()
     }
 
     fun series(categoryId: String?): List<MetaItem> {
         val arr = Http.getJsonArray(api("get_series", "category_id", categoryId), emptyMap()) ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.take(1500).map { o ->
+        return (0 until arr.length()).asSequence().mapNotNull { arr.optJSONObject(it) }
+            .filter { it.optString("series_id").isNotBlank() && it.optString("name").isNotBlank() }
+            .distinctBy { it.optString("series_id") }.map { o ->
             val rating = o.optString("rating").takeIf { it.isNotEmpty() && it != "0" }
             MetaItem("xts:${o.optString("series_id")}", "series", o.optString("name"), o.optString("cover"),
                 background = o.optJSONArray("backdrop_path")?.optString(0) ?: "", description = o.optString("plot"),
                 info = if (rating != null) "IMDb $rating" else "")
-        }
+        }.toList()
     }
 
     /** Episódios de uma série (ids «xte:<id>:<ext>»). */
