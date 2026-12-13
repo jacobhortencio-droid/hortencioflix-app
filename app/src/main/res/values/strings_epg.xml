@@ -9,5 +9,6 @@
     <string name="epg_no_guide">Adiciona um guia de programação nas Definições de TV ao vivo.</string>
     <string name="epg_choose_channel">Seleciona um canal</string>
     <string name="epg_no_programmes">Programação indisponível</string>
+    <string name="epg_window_time">%1$s – %2$s</string>
     <string name="epg_programme_time">%1$s · %2$s – %3$s</string>
 </resources>

@@ -45,6 +45,7 @@ class EpgGridActivity : BaseActivity() {
     private var all: List<Channel> = emptyList()
     private var rows: List<Channel> = emptyList()
     private var onlyGuide = true
+    private var hasGuide = false
     private lateinit var list: RecyclerView
     private lateinit var label: TextView
     private lateinit var programmeTitle: TextView
@@ -158,13 +159,20 @@ class EpgGridActivity : BaseActivity() {
 
     private fun applyFilter() {
         val withGuide = all.filter { Epg.hasGuide(it) }
-        if (withGuide.isEmpty()) onlyGuide = false
+        hasGuide = withGuide.isNotEmpty()
+        if (!hasGuide) onlyGuide = false
+        val previousCount = rows.size
+        focusRow = -1
+        focusEdge = 0
+        programmeTitle.setText(R.string.epg_choose_channel)
+        programmeTime.text = ""
         rows = if (onlyGuide) withGuide else all
         filterBtn?.text = if (onlyGuide) getString(R.string.epg_filter_with_guide, withGuide.size)
             else getString(R.string.epg_filter_all, all.size)
         filterBtn?.visibility = if (withGuide.isEmpty() || withGuide.size == all.size) View.GONE else View.VISIBLE
-        if (withGuide.isEmpty()) label.setText(R.string.epg_no_guide)
-        adapter.notifyDataSetChanged()
+        if (!hasGuide) label.setText(R.string.epg_no_guide)
+        if (previousCount > 0) adapter.notifyItemRangeRemoved(0, previousCount)
+        if (rows.isNotEmpty()) adapter.notifyItemRangeInserted(0, rows.size)
         list.post { list.getChildAt(0)?.let { firstBlock(it as ViewGroup)?.requestFocus() } }
     }
 
@@ -192,7 +200,9 @@ class EpgGridActivity : BaseActivity() {
     private fun refreshWindow() {
         val f = SimpleDateFormat("EEE HH:mm", Locale("pt", "PT"))
         val h = SimpleDateFormat("HH:mm", Locale.getDefault())
-        if (all.any { Epg.hasGuide(it) }) label.text = "${f.format(Date(winStart))} – ${h.format(Date(winStart + windowMs))}"
+        if (hasGuide) {
+            label.text = getString(R.string.epg_window_time, f.format(Date(winStart)), h.format(Date(winStart + windowMs)))
+        }
         ruler.removeAllViews()
         if (timelineWidth > 0) for (i in 0 until 6) {
             ruler.addView(TextView(this).apply {
@@ -200,7 +210,7 @@ class EpgGridActivity : BaseActivity() {
                 setTextColor(this@EpgGridActivity.themeColor(R.attr.hfMuted))
             }, LinearLayout.LayoutParams(timelineWidth / 6, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        adapter.notifyDataSetChanged()
+        if (rows.isNotEmpty()) adapter.notifyItemRangeChanged(0, rows.size)
         if (focusRow >= 0) list.post {
             val vh = list.findViewHolderForAdapterPosition(focusRow) as? RowsAdapter.VH
             val row = vh?.timeline
