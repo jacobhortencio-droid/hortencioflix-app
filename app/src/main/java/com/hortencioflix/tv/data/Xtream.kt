@@ -10,6 +10,8 @@ import java.security.MessageDigest
 class Xtream private constructor(private val server: HttpUrl, private val user: String, private val pass: String) {
     companion object {
         private val liveFile = Regex("(\\d+)\\.[A-Za-z0-9]+")
+        private val mediaId = Regex("[0-9]{1,32}")
+        private val mediaExtension = Regex("[A-Za-z0-9]{1,16}")
 
         /** Extrai servidor/utilizador/palavra-passe de um link get.php. */
         fun fromListUrl(url: String): Xtream? {
@@ -17,6 +19,7 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
             if (!u.pathSegments.last().equals("get.php", ignoreCase = true)) return null
             val user = u.queryParameter("username") ?: return null
             val pass = u.queryParameter("password") ?: return null
+            if (user.isBlank() || pass.isBlank()) return null
             val server = u.newBuilder().removePathSegment(u.pathSize - 1).query(null).fragment(null).build()
             return Xtream(server, user, pass)
         }
@@ -26,6 +29,7 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
             val first = u.pathSize - 4
             if (first < 0 || u.pathSegments[first] != "live") return null
             val id = liveFile.matchEntire(u.pathSegments.last())?.groupValues?.get(1) ?: return null
+            if (!mediaId.matches(id) || u.pathSegments[first + 1].isBlank() || u.pathSegments[first + 2].isBlank()) return null
             val base = u.newBuilder().query(null).fragment(null)
             for (index in u.pathSize - 1 downTo first) base.removePathSegment(index)
             return Xtream(base.build(), u.pathSegments[first + 1], u.pathSegments[first + 2]) to id
@@ -58,7 +62,12 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
 
     private fun categories(action: String): List<Category> {
         val arr = Http.getJsonArray(api(action), emptyMap()) ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { Category(it.optString("category_id"), it.optString("category_name")) }
+        return (0 until arr.length()).mapNotNull { i ->
+            val item = arr.optJSONObject(i) ?: return@mapNotNull null
+            val id = item.optString("category_id").trim()
+            val name = item.optString("category_name").trim()
+            if (!mediaId.matches(id) || name.isBlank()) null else Category(id, name)
+        }.distinctBy { it.id }
     }
 
     fun vodCategories() = categories("get_vod_categories")
@@ -80,7 +89,7 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
             parts.size == 1 -> parts[0]
             else -> return emptyList()
         }
-        if (rawId.isBlank()) return emptyList()
+        if (!mediaId.matches(rawId)) return emptyList()
         val d = Http.getJsonAuth(api("get_series_info", "series_id", rawId), emptyMap()) ?: return emptyList()
         val eps = d.optJSONObject("episodes") ?: return emptyList()
         val out = ArrayList<Episode>()
@@ -89,12 +98,14 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
             for (i in 0 until arr.length()) {
                 val e: JSONObject = arr.optJSONObject(i) ?: continue
                 val info = e.optJSONObject("info")
-                val ext = e.optString("container_extension").ifEmpty { "mp4" }
-                out.add(Episode(scoped("xte:${e.optString("id")}:$ext"), e.optInt("season", k.toIntOrNull() ?: 1), e.optInt("episode_num"),
+                val ext = e.optString("container_extension").ifBlank { "mp4" }
+                val id = e.optString("id")
+                if (!mediaId.matches(id) || !mediaExtension.matches(ext)) continue
+                out.add(Episode(scoped("xte:$id:$ext"), e.optInt("season", k.toIntOrNull() ?: 1), e.optInt("episode_num"),
                     e.optString("title"), info?.optString("movie_image") ?: "", info?.optString("plot") ?: "", info?.optString("releasedate") ?: ""))
             }
         }
-        return out.sortedWith(compareBy({ it.season }, { it.episode }))
+        return out.distinctBy { it.id }.sortedWith(compareBy({ it.season }, { it.episode }))
     }
 
     fun streamFor(id: String): StreamItem? {
@@ -104,7 +115,7 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
             encoded.size == 3 -> encoded // legacy ID only within an already selected account
             else -> return null
         }
-        if (parts[1].isEmpty() || parts[2].isEmpty()) return null
+        if (!mediaId.matches(parts[1]) || !mediaExtension.matches(parts[2])) return null
         val kind = when (parts[0]) {
             "xtv" -> "movie"
             "xte" -> "series"
