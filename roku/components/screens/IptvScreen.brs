@@ -533,16 +533,14 @@ end function
 function nowText(ch as object) as string
     progs = programmesFor(ch)
     if progs = invalid then return ""
-    now = nowEpoch()
-    for i = 0 to progs.Count() - 1
-        pr = progs[i]
-        if pr.s <= now and pr.e > now
-            t = "Agora: " + cleanText(pr.t)
-            if i + 1 < progs.Count() then t = t + "   ·   " + hhmm(progs[i + 1].s) + " " + cleanText(progs[i + 1].t)
-            return t
-        end if
-    end for
-    return ""
+    guide = liveGuideAt(progs, nowEpoch())
+    t = ""
+    if guide.current <> invalid then t = "Agora: " + cleanText(guide.current.t)
+    if guide.following <> invalid
+        if t <> "" then t = t + "   ·   "
+        t = t + "A seguir: " + hhmm(guide.following.s) + " " + cleanText(guide.following.t)
+    end if
+    return t
 end function
 
 sub resetGuide()

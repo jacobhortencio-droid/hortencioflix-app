@@ -165,8 +165,16 @@ object Epg {
 
     fun hhmm(ms: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(ms))
 
+    /** Prefer XMLTV, filling missing current/next entries from a valid short account guide. */
+    fun liveNowNext(ch: Channel): Pair<Prog?, Prog?> {
+        val xml = nowNext(ch)
+        if (xml.first != null && xml.second != null) return xml
+        val short = XtreamNow.cachedNowNext(ch.url)
+        return (xml.first ?: short.first) to (xml.second ?: short.second)
+    }
+
     fun describe(ch: Channel): String {
-        val (now, next) = nowNext(ch)
+        val (now, next) = liveNowNext(ch)
         val parts = ArrayList<String>()
         if (now != null) parts.add("▶ ${now.title} · até ${hhmm(now.end)}")
         if (next != null) parts.add("A seguir: ${next.title} · ${hhmm(next.start)}")

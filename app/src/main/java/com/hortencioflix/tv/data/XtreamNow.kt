@@ -2,64 +2,93 @@ package com.hortencioflix.tv.data
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import okhttp3.Request
 import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
-/**
- * «A dar agora» para canais de contas Xtream, pedido só para os canais que estão no ecrã.
- * O guia completo (XMLTV) de uma conta com milhares de canais tem dezenas de MB e muitas vezes não chega
- * a carregar; a API da conta dá o programa atual de um canal em poucos bytes (get_short_epg).
- * Guarda 10 minutos; no máximo 3 pedidos ao mesmo tempo.
- */
+/** Short guide for visible Xtream channels. Bounded workers, queue, cache and response bodies. */
 object XtreamNow {
     data class Now(val title: String, val start: Long, val end: Long)
 
-    private val cache = ConcurrentHashMap<String, Pair<Long, Now?>>()
-    private val inFlight: MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
-    private val pool = Executors.newFixedThreadPool(3)
+    private data class Entry(val loadedAt: Long, val items: List<Epg.Prog>?)
+    private val lock = Any()
+    private val cache = LinkedHashMap<String, Entry>(64, 0.75f, true)
+    private val pending = HashMap<String, MutableList<() -> Unit>>()
+    private val pool = ThreadPoolExecutor(3, 3, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(24))
     private val main = Handler(Looper.getMainLooper())
+    private val client by lazy {
+        Http.client.newBuilder().connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS).callTimeout(12, TimeUnit.SECONDS).build()
+    }
     private const val TTL = 10 * 60_000L
+    private const val EMPTY_TTL = 30_000L
+    private const val CACHE_SIZE = 512
+    private const val MAX_CALLBACKS = 8
 
     fun supports(url: String) = Xtream.fromLiveUrl(url) != null
 
-    /** O que está guardado e ainda está a dar. */
-    fun cached(url: String): Now? {
-        val c = cache[url] ?: return null
-        val n = c.second ?: return null
-        return if (n.end > System.currentTimeMillis()) n else null
+    private fun fresh(entry: Entry): Boolean {
+        val age = SystemClock.elapsedRealtime() - entry.loadedAt
+        val items = entry.items.orEmpty()
+        if (items.isEmpty()) return age in 0 until EMPTY_TTL
+        return age in 0 until TTL && items.any { it.end > System.currentTimeMillis() }
     }
 
-    private fun fresh(url: String): Boolean {
-        val c = cache[url] ?: return false
-        val now = System.currentTimeMillis()
-        return now - c.first < TTL && (c.second == null || c.second!!.end > now)
+    fun cachedNowNext(url: String): Pair<Epg.Prog?, Epg.Prog?> {
+        val items = synchronized(lock) {
+            cache[url]?.takeIf(::fresh)?.items.orEmpty()
+        }
+        return Epg.nowNext(items, System.currentTimeMillis())
     }
 
-    /** Pede o programa atual (se ainda não se sabe). [done] corre na thread principal quando houver novidade. */
+    fun cached(url: String): Now? = cachedNowNext(url).first?.let { Now(it.title, it.start, it.end) }
+
+    /** Join duplicate requests; a saturated queue never grows without bound. Callbacks run on main. */
     fun request(url: String, done: () -> Unit) {
         val (account, id) = Xtream.fromLiveUrl(url) ?: return
-        if (fresh(url) || !inFlight.add(url)) return
-        pool.execute {
-            var found: Now? = null
-            try {
-                val api = account.api("get_short_epg", "stream_id", id) + "&limit=2"
-                val txt = Http.getStringH(api, mapOf("User-Agent" to IptvLoader.uaFor(url)))
-                val arr = if (txt != null && txt.trimStart().startsWith("{")) JSONObject(txt).optJSONArray("epg_listings") else null
-                val now = System.currentTimeMillis()
-                for (i in 0 until (arr?.length() ?: 0)) {
-                    val o = arr!!.optJSONObject(i) ?: continue
-                    val start = (o.str("start_timestamp").toLongOrNull() ?: 0L) * 1000
-                    val end = (o.str("stop_timestamp").toLongOrNull() ?: 0L) * 1000
-                    if (end <= now) continue
-                    val title = try { String(android.util.Base64.decode(o.str("title"), android.util.Base64.DEFAULT), Charsets.UTF_8).trim() } catch (e: Exception) { o.str("title") }
-                    if (title.isNotEmpty() && start <= now + 60_000) { found = Now(title, start, end); break }
-                }
-            } catch (e: Exception) {
+        synchronized(lock) {
+            if (cache[url]?.let(::fresh) == true) return
+            pending[url]?.let { callbacks ->
+                if (callbacks.size < MAX_CALLBACKS) callbacks.add(done)
+                return
             }
-            cache[url] = System.currentTimeMillis() to found
-            inFlight.remove(url)
-            if (found != null) main.post(done)
+            pending[url] = arrayListOf(done)
+        }
+        try {
+            pool.execute {
+                var items: List<Epg.Prog>? = null
+                try {
+                    val api = account.api("get_short_epg", "stream_id", id) + "&limit=8"
+                    val request = Request.Builder().url(api)
+                        .header("User-Agent", IptvLoader.uaFor(url)).build()
+                    items = client.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) null else {
+                            response.body?.byteStream()?.readBounded(XtreamGuide.MAX_BODY_BYTES)?.let {
+                                XtreamGuide.parse(JSONObject(it.toString(Charsets.UTF_8)), System.currentTimeMillis())
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Failures get a short negative TTL rather than repeated requests on every bind.
+                } finally {
+                    val callbacks = synchronized(lock) {
+                        cache[url] = Entry(SystemClock.elapsedRealtime(), items)
+                        while (cache.size > CACHE_SIZE) {
+                            val iterator = cache.entries.iterator()
+                            iterator.next()
+                            iterator.remove()
+                        }
+                        pending.remove(url).orEmpty()
+                    }
+                    main.post { callbacks.forEach { it() } }
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            synchronized(lock) { pending.remove(url) }
         }
     }
 }

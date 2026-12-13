@@ -1,6 +1,10 @@
 # Handover do Hortêncioflix
 
-## Lote de sondagem de fontes — 13/12/2026 (em validação)
+## Lote de guia TV ao vivo — 13/12/2026 (em validação)
+
+`175cef67` passou [Platform CI integral](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394474) e [sideload Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394539). O lote seguinte normaliza o guia curto Xtream, limita fila/cache/respostas Android, atualiza o OSD e corrige o atual/seguinte da Roku. Confirmar novos testes, emulador e fornecedor autorizado. Não publicar nem alterar certificado.
+
+## Lote de sondagem de fontes — 13/12/2026 (validação automatizada aprovada)
 
 O commit anterior `de018c8` passou [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740905), [runtime Android–Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740794) e [sideload](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740795). O novo lote corrige cancelamento de chamadas concorrentes Android, classificação HLS, aquecimento limitado e sondagem Roku via HEAD. Validar os novos testes e reprodução HLS/MP4 em hardware antes de publicar. Não substituir a Stable 1.9.152 nem o ZIP público.
 

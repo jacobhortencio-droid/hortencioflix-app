@@ -366,3 +366,8 @@ O workflow `49113184290` aprovou a migração 146 → 148 e a atualização isol
 O ensaio autenticado do feed público passou em Android 14. A Stable 1.9.146 descobriu, transferiu e instalou a Stable 1.9.148 pela própria aplicação. O Package Manager confirmou o código 148 e o ensaio comparou os dados dos dois perfis antes e depois da instalação. [Evidências](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49114292683/artifacts/16676576805)
 
 O ensaio direcionado da Pesquisa passou em Android 14. Com um fornecedor em HTTP 503 e dois com títulos, a Pesquisa mostrou os títulos e assinalou a resposta parcial. Com um fornecedor em HTTP 503 e os restantes sem títulos, apresentou nova tentativa. O primeiro ensaio isolado parou na verificação de rotação do emulador. A execução final verifica os estados de fonte em retrato, mantendo o critério de paisagem no percurso integral do PR #5. [Capturas](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49114147660/artifacts/16676735628)
+
+
+## Guia TV ao vivo (lote de desenvolvimento)
+
+Base `175cef67`: [Platform CI integral](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394474) e [sideload Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49167394539) aprovados. Novos testes: `XtreamGuideTest.kt`, `XtreamGuideTest.brs` e `LiveGuideTest.brs` (epoch, resposta inválida/excessiva, ordenação, títulos, lacunas e sobreposições). CI do lote ainda não executado; validação física Roku, fornecedor autorizado, XMLTV completo e arquivo continuam necessários.

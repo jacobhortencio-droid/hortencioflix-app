@@ -182,8 +182,11 @@ class IptvActivity : BaseActivity() {
         if (a < 0) return
         for (i in a..b) {
             val ch = shown.getOrNull(i) ?: continue
-            if (!com.hortencioflix.tv.data.XtreamNow.supports(ch.url) || Epg.nowNext(ch).first != null) continue
-            com.hortencioflix.tv.data.XtreamNow.request(ch.url) { if (!isFinishing) channelAdapter.refresh(ch.url, channelsView) }
+            val xml = Epg.nowNext(ch)
+            if (!com.hortencioflix.tv.data.XtreamNow.supports(ch.url) || (xml.first != null && xml.second != null)) continue
+            com.hortencioflix.tv.data.XtreamNow.request(ch.url) {
+                if (!isFinishing && !isDestroyed) channelAdapter.refresh(ch.url, channelsView)
+            }
         }
     }
 

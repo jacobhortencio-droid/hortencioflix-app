@@ -16,6 +16,10 @@
 
 LAN: GET v2 obtém revisão no perfil principal; POST v2 confirma a mesma revisão e estado; respostas sem revisão correspondente não são aplicadas. Android mantém o snapshot de dados/preferências e uma geração de perfil até ao compare-and-commit local. Cloud: a resposta Android é aplicada apenas se o snapshot ainda coincide; na Roku só o Task atual e o estado original podem atualizar o perfil principal. A leitura v1 não autoriza escrita. O contrato ainda precisa de ensaio de concorrência entre dispositivos e não oferece atomicidade distribuída.
 
+## Guia de programação em desenvolvimento
+
+O guia curto Xtream Android usa `XtreamGuide` para normalização e `XtreamNow` para três workers, fila de 24, cache LRU de 512 entradas, limite de resposta de 256 KiB, timeout de 12 s e TTL curto para falhas. O OSD reaproveita XMLTV e preenche lacunas com o guia curto. Na Roku, a normalização e seleção atual/seguinte preservam horários explícitos e limitam a lista após ordenação. A resposta Roku é limitada após o GET; não equivale a limite de bytes antes da transferência. Não se assume timezone de fornecedor nem disponibilidade de arquivo.
+
 ## Atual (observação histórica a reconfirmar)
 O Android distingue descoberta SSDP, controlo ECP na porta 8060, sincronização Hortêncioflix na 8889 e instalador de programador na 80. A página Web da Roku na porta 8888 usa um código temporário mostrado na televisão. A cópia Android v2 inclui ficheiros de preferências de perfis secundários. As cópias Android e Roku têm formatos próprios.
 

@@ -162,6 +162,10 @@ class PlayerActivity : BaseActivity() {
             if (loadStartedAt > 0 && !reachedReady && System.currentTimeMillis() - loadStartedAt > (if (Session.live) 20000 else 30000)) onTimeout()
             if (reachedReady) loadStartedAt = 0
             if (ticks % 10 == 0) saveProgress(ticks % 30 == 0)
+            if (Session.live && ticks % 15 == 0) {
+                updateOverlay()
+                requestLiveGuide(zapToken)
+            }
             handler.postDelayed(this, 1000)
         }
     }
@@ -997,19 +1001,31 @@ class PlayerActivity : BaseActivity() {
         updateOverlay()
     }
 
+    private fun requestLiveGuide(token: Int) {
+        val ch = Session.channels.getOrNull(channelIndex) ?: return
+        val xml = com.hortencioflix.tv.data.Epg.nowNext(ch)
+        if (xml.first != null && xml.second != null) return
+        com.hortencioflix.tv.data.XtreamNow.request(ch.url) {
+            if (!isFinishing && !isDestroyed && Session.live && token == zapToken) updateOverlay()
+        }
+    }
+
     private fun updateOverlay() {
         if (Session.live) {
             val ch = Session.channels.getOrNull(channelIndex)
             val clean = ch?.let { com.hortencioflix.tv.data.ChannelName.of(it.name) }
             topTitle.text = clean?.name ?: ""
-            val epgNow = if (ch != null) com.hortencioflix.tv.data.Epg.nowNext(ch).first else null
-            val xNow = if (ch != null && epgNow == null) com.hortencioflix.tv.data.XtreamNow.cached(ch.url) else null
-            val nowTitle = epgNow?.title ?: xNow?.title
-            val nowEnd = epgNow?.end ?: xNow?.end ?: 0L
+            val guide = ch?.let { com.hortencioflix.tv.data.Epg.liveNowNext(it) }
+            val current = guide?.first
+            val following = guide?.second
             val tags = clean?.badges?.joinToString(" · ") ?: ""
             topSub.text = when {
                 ch == null -> ""
-                nowTitle != null -> "▶ $nowTitle · até ${com.hortencioflix.tv.data.Epg.hhmm(nowEnd)}" + (if (tags.isNotEmpty()) "   ·   $tags" else "")
+                current != null || following != null -> listOfNotNull(
+                    current?.let { "▶ ${it.title} · até ${com.hortencioflix.tv.data.Epg.hhmm(it.end)}" },
+                    following?.let { "A seguir: ${it.title} · ${com.hortencioflix.tv.data.Epg.hhmm(it.start)}" },
+                    tags.takeIf { it.isNotEmpty() }
+                ).joinToString("   ·   ")
                 else -> listOf(tags, com.hortencioflix.tv.data.ChannelFacets.groupLabel(ch.group), "canal ${channelIndex + 1} de ${Session.channels.size}").filter { it.isNotEmpty() }.joinToString("   ·   ")
             }
             btnSources.setText(R.string.player_channels)
@@ -1104,7 +1120,7 @@ class PlayerActivity : BaseActivity() {
         updateOverlay()
         showOsd("${idx + 1}  ·  ${zapName.name}" + (if (zapName.badges.isNotEmpty()) "   " + zapName.badges.joinToString(" · ") else "") + (if (isTv) "\n▲▼ mudar de canal" else ""), 3000)
         // programa atual das contas Xtream (quando não há guia carregado)
-        if (com.hortencioflix.tv.data.XtreamNow.supports(ch.url)) com.hortencioflix.tv.data.XtreamNow.request(ch.url) { if (!isFinishing && token == zapToken) updateOverlay() }
+        requestLiveGuide(token)
         if (ch.url.startsWith("stremio:")) {
             // Canal de um add-on de TV: pedir as fontes ao add-on.
             player?.stop()

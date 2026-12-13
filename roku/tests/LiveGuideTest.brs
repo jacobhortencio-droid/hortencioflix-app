@@ -17,6 +17,12 @@ sub Main()
     guideExpect(transition.current.t = "Mais tarde" and transition.following = invalid and transition.progress = 0, "switch at schedule boundary")
     guideExpect(liveGuideAt(kept, 180).current = invalid, "expired schedules do not linger")
     guideExpect(liveGuideAt(invalid, 75).following = invalid, "missing schedule")
+    unordered = [{ s: 140, e: 180, t: "Later" }, { s: 60, e: 90, t: "Overlap" }, invalid,
+        { s: 50, e: 100, t: "Current" }, { s: 120, e: 140, t: "Next" }, { s: 75, e: 75, t: "Invalid" }]
+    overlap = liveGuideAt(unordered, 75)
+    guideExpect(overlap.current.t = "Current" and overlap.following.t = "Next", "unordered overlapping schedule")
+    kept = liveGuideSlice(unordered, 75)
+    guideExpect(kept.Count() = 3 and kept[0].t = "Current", "sorted bounded slice")
     print "PASS_LIVE_GUIDE"
 end sub
 

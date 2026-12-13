@@ -60,3 +60,6 @@ Lote de integridade de sincronização (HF-08-04/05): escrita LAN v2, isolamento
 
 
 O lote de sondagem de fontes (HF-02-03/04/07/08/19/22 e HF-05-10) acrescenta cancelamento, limites de rede, classificação HLS e recuperação de resultados inconclusivos em Android/Roku. Validação em CI e dispositivos necessária.
+
+
+Guia de TV ao vivo (HF-03-09/10/11/12): normalização do guia curto, fila/cache Android limitados, atualização do OSD e tratamento de lacunas e sobreposições Roku. Validação deste lote e ensaios reais pendentes.

@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Em desenvolvimento — guia de TV ao vivo
+
+- Android: guia Xtream curto com até três pedidos simultâneos, fila limitada, cache de 512 entradas, resposta até 256 KiB e timeout; conserva a programação seguinte e atualiza o leitor em canais ao vivo.
+- Android/Roku: rejeição de datas e intervalos inválidos; títulos em texto/base64, remoção de duplicados, ordenação antes do limite. Roku: programa atual e seguinte corretos com lacunas e sobreposições, mesmo no miniguia.
+- Fixtures JVM/BrightScript e execução do guia no Platform CI. Não é uma nova Stable; a confirmação em fornecedor e hardware continua aberta.
+
 ## Em desenvolvimento — recuperação e sondagem de fontes
 
 - Android: pedidos HTTP da corrida cancelados ao terminar a sessão, ao atingir o orçamento ou ao escolher a fonte. Limite de três chamadas por corrida e de oito candidatos.

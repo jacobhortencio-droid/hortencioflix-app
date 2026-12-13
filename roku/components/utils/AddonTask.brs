@@ -1371,41 +1371,75 @@ end function
 ' ---------- Guia de programação (EPG) ----------
 
 function b64(s as dynamic) as string
-    if not isStr(s) or s = "" then return ""
-    ba = CreateObject("roByteArray")
-    ba.FromBase64String(s)
-    return ba.ToAsciiString()
+    if not isStr(s) then return ""
+    raw = s.Trim()
+    if raw = "" or Len(raw) > 8192 then return ""
+    encoded = CreateObject("roRegex", "^[A-Za-z0-9+/]+={0,2}$", "")
+    if encoded.IsMatch(raw)
+        ba = CreateObject("roByteArray")
+        ba.FromBase64String(raw)
+        canonical = ba.ToBase64String().Replace("=", "")
+        if canonical = raw.Replace("=", "")
+            decoded = ba.ToAsciiString().Trim()
+            controls = CreateObject("roRegex", "[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "")
+            if decoded <> "" and not controls.IsMatch(decoded) then return decoded
+        end if
+    end if
+    return raw
 end function
 
-' Xtream: get_short_epg (títulos em base64)
+' Xtream: get_short_epg (titles may be plain text or base64).
 function loadXtreamEpg(url as string) as object
-    return parseXtreamEpg(httpJson(url))
+    r = httpGet(url, 12000)
+    if not r.ok or Len(r.body) > 262144 then return { ok: false }
+    return parseXtreamEpg(ParseJson(r.body), CreateObject("roDateTime").AsSeconds())
 end function
 
-function parseXtreamEpg(d as dynamic) as object
+function parseXtreamEpg(d as dynamic, now = 0 as longinteger) as object
     if d = invalid or type(d) <> "roAssociativeArray" then return { ok: false }
     if type(d.epg_listings) <> "roArray" then return { ok: false }
+    if d.epg_listings.Count() > 256 then return { ok: false }
     out = []
+    seen = {}
+    seen.SetModeCaseSensitive()
     for each listing in d.epg_listings
         if type(listing) = "roAssociativeArray"
             startTime = xtreamEpoch(listing.start_timestamp)
             endTime = xtreamEpoch(listing.stop_timestamp)
-            title = b64(listing.title)
-            if startTime > 0 and endTime > startTime and title <> ""
-                out.Push({ t: title, s: startTime, e: endTime, d: b64(listing.description) })
-                if out.Count() = 8 then exit for
+            title = Left(b64(listing.title), 512)
+            if startTime > 0 and endTime > startTime and endTime > now and title <> ""
+                key = startTime.ToStr() + ":" + endTime.ToStr() + ":" + title
+                if not seen.DoesExist(key)
+                    seen[key] = true
+                    out.Push({ t: title, s: startTime, e: endTime, d: Left(b64(listing.description), 400) })
+                end if
             end if
         end if
     end for
     out.SortBy("s")
-    return { ok: true, items: out }
+    result = []
+    for each programme in out
+        if result.Count() = 8 then exit for
+        result.Push(programme)
+    end for
+    return { ok: true, items: result }
 end function
 
 function xtreamEpoch(value as dynamic) as longinteger
-    if isStr(value) then return Val(value, 10)
+    if value = invalid then return 0
+    if isStr(value)
+        digits = CreateObject("roRegex", "^[0-9]{1,10}$", "")
+        if not digits.IsMatch(value.Trim()) then return 0
+        value = Val(value.Trim(), 10)
+    end if
     kind = type(value)
-    if kind = "Integer" or kind = "roInt" or kind = "roInteger" or kind = "LongInteger" or kind = "roLongInteger" or kind = "Double" or kind = "roDouble" then return value
-    return 0
+    if kind <> "Integer" and kind <> "roInt" and kind <> "roInteger" and kind <> "LongInteger" and kind <> "roLongInteger" and kind <> "Double" and kind <> "roDouble" then return 0
+    if value < 1 or value > 4102444800# then return 0
+    ' Val may return a Double for large seconds; reject fractional inputs.
+    if kind = "Double" or kind = "roDouble"
+        if value <> Fix(value) then return 0
+    end if
+    return value
 end function
 
 function xmltvTime(s as string) as integer
