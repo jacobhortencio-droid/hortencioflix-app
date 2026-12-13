@@ -748,11 +748,20 @@ class PlayerActivity : BaseActivity() {
 
     private fun moreSubtitles() {
         val meta = Session.meta ?: return
+        val videoId = Session.videoId
         toast("A procurar legendas…")
         lifecycleScope.launch {
-            val all = try { Addons.allSubtitles(meta.type, Session.videoId) } catch (e: Exception) { emptyList() }
+            val all = try {
+                Addons.allSubtitles(meta.type, videoId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (Session.videoId != videoId || Session.meta?.id != meta.id) return@launch
             if (all.isEmpty()) { toast("Não foram encontradas legendas."); return@launch }
             glassChoice("Legendas disponíveis (${all.size})", all.map { it.label }) { i ->
+                if (Session.videoId != videoId || Session.meta?.id != meta.id) return@glassChoice
                 val chosen = all[i]
                 origSubs = listOf(chosen) + origSubs.filter { it.url != chosen.url }
                 subDelayMs = 0
