@@ -6,12 +6,14 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import android.widget.EditText
+import android.widget.Button
 import android.widget.LinearLayout
 import android.text.TextWatcher
 import android.text.Editable
 import android.text.InputType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import java.text.Normalizer
 import java.util.Locale
 import androidx.lifecycle.lifecycleScope
@@ -51,6 +53,8 @@ class XtreamActivity : BaseActivity() {
     private lateinit var grid: RecyclerView
     private lateinit var search: EditText
     private lateinit var count: TextView
+    private lateinit var refreshButton: Button
+    private var catalogFailed = false
     private var searchJob: Job? = null
     private var generation = 0
     private var loadingCatalog = false
@@ -59,9 +63,10 @@ class XtreamActivity : BaseActivity() {
     private var shown = 0
     private val pageSize = 60
 
+    private val diacritics = Regex("\\p{M}+")
     private fun normalize(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT).trim()
+            .replace(diacritics, "").lowercase(Locale.ROOT).trim()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -101,7 +106,18 @@ class XtreamActivity : BaseActivity() {
             marginStart = dp(16)
             marginEnd = dp(16)
         })
-        root.addView(count, position + 1, LinearLayout.LayoutParams(-1, -2))
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        refreshButton = Button(this).apply {
+            text = "Atualizar"
+            contentDescription = "Atualizar catálogo Xtream"
+            setOnClickListener { loadCatalog(refreshCategories = cats.isEmpty(), force = true) }
+        }
+        statusRow.addView(count, LinearLayout.LayoutParams(0, -2, 1f))
+        statusRow.addView(refreshButton, LinearLayout.LayoutParams(-2, -2))
+        root.addView(statusRow, position + 1, LinearLayout.LayoutParams(-1, -2))
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { filterCatalog() }
@@ -109,7 +125,13 @@ class XtreamActivity : BaseActivity() {
         })
         grid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-                if (dy >= 0 && lm.findLastVisibleItemPosition() >= shown - span * 2) appendPage()
+                if (dy >= 0 && shown < filtered.size && lm.findLastVisibleItemPosition() >= shown - span * 2) {
+                    val request = generation
+                    rv.post {
+                        if (request == generation && !rv.isComputingLayout &&
+                            lm.findLastVisibleItemPosition() >= shown - span * 2) appendPage()
+                    }
+                }
             }
         })
 
@@ -143,11 +165,13 @@ class XtreamActivity : BaseActivity() {
         catAdapter.update(cats.map { c -> Row((if (c == cat) "● " else "") + c.name, tag = c) })
     }
 
-    private fun loadCatalog(refreshCategories: Boolean = false) {
+    private fun loadCatalog(refreshCategories: Boolean = false, force: Boolean = false) {
         job?.cancel()
         searchJob?.cancel()
         val request = ++generation
         loadingCatalog = true
+        catalogFailed = false
+        refreshButton.isEnabled = false
         catalog = emptyList()
         filtered = emptyList()
         shown = 0
@@ -165,18 +189,32 @@ class XtreamActivity : BaseActivity() {
                 chips()
             }
             val category = cat?.id?.takeIf { it.isNotBlank() }
-            val items = withContext(Dispatchers.IO) { if (movies) xt.vod(category) else xt.series(category) }
-            if (request != generation) return@launch
-            progress.visibility = View.GONE
-            loadingCatalog = false
-            catalog = items
-            filterCatalog()
+            try {
+                val items = withContext(Dispatchers.IO) { if (movies) xt.vod(category, force) else xt.series(category, force) }
+                if (request != generation) return@launch
+                catalog = items
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (request != generation) return@launch
+                catalogFailed = true
+                empty.text = "Não foi possível carregar o catálogo. Verifica a ligação ou a conta e toca em Atualizar."
+                empty.visibility = View.VISIBLE
+                count.text = "Catálogo indisponível"
+            } finally {
+                if (request == generation) {
+                    progress.visibility = View.GONE
+                    loadingCatalog = false
+                    refreshButton.isEnabled = true
+                }
+            }
+            if (!catalogFailed && request == generation) filterCatalog()
         }
     }
 
     private fun filterCatalog() {
         searchJob?.cancel()
-        if (loadingCatalog) return
+        if (loadingCatalog || catalogFailed) return
         val request = generation
         val query = normalize(search.text.toString())
         val snapshot = catalog
@@ -186,6 +224,7 @@ class XtreamActivity : BaseActivity() {
                 if (query.isEmpty()) snapshot else {
                     val tokens = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
                     snapshot.filter { item ->
+                        ensureActive()
                         val name = normalize(item.name)
                         tokens.all { name.contains(it) }
                     }
@@ -195,7 +234,7 @@ class XtreamActivity : BaseActivity() {
             filtered = matches
             shown = 0
             adapter.entries = emptyList()
-            grid.scrollToPosition(0)
+            if (matches.isNotEmpty()) grid.scrollToPosition(0)
             empty.text = if (query.isEmpty()) "Sem conteúdo nesta categoria. Experimenta outra categoria." else "Não foram encontrados títulos para esta pesquisa."
             empty.visibility = if (matches.isEmpty()) View.VISIBLE else View.GONE
             appendPage()
@@ -203,8 +242,8 @@ class XtreamActivity : BaseActivity() {
     }
 
     private fun appendPage() {
-        if (loadingCatalog || shown >= filtered.size) {
-            if (!loadingCatalog) count.text = "$shown de ${filtered.size} títulos"
+        if (loadingCatalog || catalogFailed || shown >= filtered.size) {
+            if (!loadingCatalog && !catalogFailed) count.text = "$shown de ${filtered.size} títulos"
             return
         }
         val end = minOf(shown + pageSize, filtered.size)
