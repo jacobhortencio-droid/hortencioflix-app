@@ -53,6 +53,7 @@ import com.hortencioflix.tv.data.Stremio
 import com.hortencioflix.tv.data.TrackMemory
 import com.hortencioflix.tv.data.hasHlsPlaylistPath
 import com.hortencioflix.tv.data.shiftSubtitleCues
+import com.hortencioflix.tv.data.subtitleUrlIsVtt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -756,7 +757,7 @@ class PlayerActivity : BaseActivity() {
                     ordered.take(8).mapIndexedNotNull { i, sub ->
                         ensureActive()
                         val text = Http.getString(sub.url) ?: return@mapIndexedNotNull null
-                        val webVtt = text.removePrefix("\uFEFF").startsWith("WEBVTT") || subtitlePathIsVtt(sub.url)
+                        val webVtt = text.removePrefix("\uFEFF").startsWith("WEBVTT") || subtitleUrlIsVtt(sub.url)
                         val extension = if (webVtt) "vtt" else "srt"
                         val file = File(dir, "s$i.$extension")
                         file.writeText(shiftSubtitleCues(text, delay))
@@ -782,8 +783,6 @@ class PlayerActivity : BaseActivity() {
             }
         }
     }
-
-    private fun subtitlePathIsVtt(url: String) = Uri.parse(url).path?.endsWith(".vtt", ignoreCase = true) == true
 
     private fun moreSubtitles() {
         if (Session.archivedProgramme) return
@@ -1029,7 +1028,7 @@ class PlayerActivity : BaseActivity() {
         if (Prefs.subLang != "off" || subtitlePreference != "off") {
             b.setSubtitleConfigurations(Session.subtitles.mapIndexed { i, sub ->
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(sub.url))
-                    .setMimeType(if (subtitlePathIsVtt(sub.url)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
+                    .setMimeType(if (subtitleUrlIsVtt(sub.url)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
                     .setLanguage(iso2(sub.lang))
                     .setLabel(sub.label)
                     .setSelectionFlags(if (i == 0) C.SELECTION_FLAG_DEFAULT else 0)
