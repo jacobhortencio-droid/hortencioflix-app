@@ -21,6 +21,8 @@ import com.hortencioflix.tv.data.MetaItem
 import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.Stremio
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -38,6 +40,17 @@ class HomeFragment : BrowseSupportFragment() {
     private var loaded = false
     private var loading = false
     private var isTv = true
+    private var loadJob: Job? = null
+    private var continueJob: Job? = null
+    private var sourceKey = ""
+    private var generation = 0
+
+    private fun currentSourceKey(): String = listOf(
+        Prefs.profileId, Prefs.isKids.toString(), Addons.vodSource("movie"), Addons.vodSource("series"),
+        com.hortencioflix.tv.data.Iptv.lists().mapNotNull {
+            com.hortencioflix.tv.data.Xtream.fromListUrl(it.url)?.accountId
+        }.distinct().sorted().joinToString(",")
+    ).joinToString("|")
 
     private fun appTitle(suffix: String = ""): String? = if (isTv) getString(R.string.app_name) + suffix else null
 
@@ -74,7 +87,9 @@ class HomeFragment : BrowseSupportFragment() {
 
     override fun onResume() {
         super.onResume()
-        if (loaded) refreshContinue()
+        if (sourceKey != currentSourceKey()) {
+            load(false)
+        } else if (loaded) refreshContinue()
     }
 
     private fun action(key: String) {
@@ -90,16 +105,23 @@ class HomeFragment : BrowseSupportFragment() {
             "torbox" -> startActivity(Intent(ctx, TorboxActivity::class.java))
             else -> if (key.startsWith("more:")) {
                 val t = key.removePrefix("more:")
-                Addons.catalogRefs[t]?.let { CatalogActivity.openRef(ctx, it, t) }
+                when (t) {
+                    Addons.XTREAM_MOVIES_ROW -> XtreamActivity.openConfigured(ctx, "movie")
+                    Addons.XTREAM_SERIES_ROW -> XtreamActivity.openConfigured(ctx, "series")
+                    else -> Addons.catalogRefs[t]?.let { CatalogActivity.openRef(ctx, it, t) }
+                }
             }
         }
     }
 
     private fun refreshContinue() {
-        lifecycleScope.launch {
+        continueJob?.cancel()
+        val request = generation
+        continueJob = lifecycleScope.launch {
             val items = withContext(Dispatchers.IO) {
                 HomeData.continueItems()
             }
+            if (request != generation || !isAdded) return@launch
             continueAdapter.clear()
             continueAdapter.addAll(0, items)
             val idx = rowsAdapter.indexOf(continueRow)
@@ -109,8 +131,10 @@ class HomeFragment : BrowseSupportFragment() {
     }
 
     private fun showRows(rows: List<Pair<String, List<MetaItem>>>, lib: List<MetaItem>) {
+        val visibleRows = Addons.filterVodRows(rows)
+        val visibleLibrary = Addons.filterVodRows(listOf("library" to lib)).flatMap { it.second }
         while (rowsAdapter.size() > 1) rowsAdapter.removeItems(1, rowsAdapter.size() - 1)
-        val spotlight = rows.asSequence().flatMap { it.second.asSequence() }
+        val spotlight = visibleRows.asSequence().flatMap { it.second.asSequence() }
             .firstOrNull { it.background.isNotBlank() && (it.type == "movie" || it.type == "series") }
         spotlightAdapter.clear()
         if (isTv && spotlight != null) {
@@ -119,11 +143,11 @@ class HomeFragment : BrowseSupportFragment() {
         }
         var id = 10L
         // Início personalizado (Definições › Organizar o Início)
-        val all = (if (lib.isNotEmpty()) listOf("A minha biblioteca" to lib) else emptyList()) + rows
+        val all = (if (visibleLibrary.isNotEmpty()) listOf("A minha biblioteca" to visibleLibrary) else emptyList()) + visibleRows
         for ((t, items) in com.hortencioflix.tv.data.HomeLayout.apply(all)) {
-            if (t == "A minha biblioteca" && items === lib) {
+            if (t == "A minha biblioteca" && items === visibleLibrary) {
                 val a = ArrayObjectAdapter(CardPresenter())
-                a.addAll(0, lib)
+                a.addAll(0, visibleLibrary)
                 rowsAdapter.add(ListRow(HeaderItem(2L, t), a))
                 continue
             }
@@ -132,17 +156,26 @@ class HomeFragment : BrowseSupportFragment() {
             sel.addClassPresenter(ActionItem::class.java, ActionPresenter())
             val a = ArrayObjectAdapter(sel)
             a.addAll(0, items)
-            if (Addons.catalogRefs[t] != null) a.add(ActionItem("more:$t", "Ver tudo ›"))
+            if (Addons.isXtreamHomeRow(t) || Addons.catalogRefs[t] != null) a.add(ActionItem("more:$t", "Ver tudo ›"))
             rowsAdapter.add(ListRow(HeaderItem(id++, t), a))
         }
         refreshContinue()
     }
 
     private fun load(forceSync: Boolean) {
-        if (loading) return
+        val key = currentSourceKey()
+        if (loading && sourceKey == key) return
+        if (sourceKey != key) {
+            loadJob?.cancel()
+            continueJob?.cancel()
+            loaded = false
+            while (rowsAdapter.size() > 1) rowsAdapter.removeItems(1, rowsAdapter.size() - 1)
+        }
+        sourceKey = key
+        val request = ++generation
         loading = true
         title = appTitle("  ·  a carregar…")
-        lifecycleScope.launch {
+        loadJob = lifecycleScope.launch {
             try {
                 if (!loaded && !forceSync) {
                     val cached = withContext(Dispatchers.IO) { HomeData.loadRows() }
@@ -150,9 +183,11 @@ class HomeFragment : BrowseSupportFragment() {
                 }
                 withContext(Dispatchers.IO) { HomeData.syncIfNeeded(forceSync) }
                 val fresh = Addons.homeRows()
+                if (request != generation || key != currentSourceKey()) return@launch
                 if (fresh.isNotEmpty()) withContext(Dispatchers.IO) { HomeData.saveRows(fresh) }
                 val rows = if (fresh.isEmpty()) withContext(Dispatchers.IO) { HomeData.loadRows() } else fresh
                 val lib = withContext(Dispatchers.IO) { Stremio.libraryItems() }
+                if (request != generation || key != currentSourceKey() || !isAdded) return@launch
                 showRows(rows, lib)
                 if (rows.isEmpty()) {
                     requireContext().toast("Sem catálogos. Verifica a ligação à Internet ou os add-ons nas Definições.")
@@ -160,16 +195,22 @@ class HomeFragment : BrowseSupportFragment() {
                 loaded = true
                 refreshContinue()
                 val eps = withContext(Dispatchers.IO) { try { HomeData.newEpisodes() } catch (e: Exception) { emptyList() } }
-                if (eps.isNotEmpty()) {
+                if (request != generation || key != currentSourceKey() || !isAdded) return@launch
+                val visibleEpisodes = Addons.filterVodRows(listOf("episodes" to eps)).flatMap { it.second }
+                if (visibleEpisodes.isNotEmpty()) {
                     val a = ArrayObjectAdapter(CardPresenter())
-                    a.addAll(0, eps)
+                    a.addAll(0, visibleEpisodes)
                     rowsAdapter.add(minOf(2, rowsAdapter.size()), ListRow(HeaderItem(3L, "Novos episódios"), a))
                 }
-            } catch (e: Exception) {
-                context?.toast("Erro ao carregar: ${e.message}")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (request == generation) context?.toast("Não foi possível carregar o Início.")
             } finally {
-                loading = false
-                if (isAdded) title = appTitle()
+                if (request == generation) {
+                    loading = false
+                    if (isAdded) title = appTitle()
+                }
             }
         }
     }
