@@ -52,6 +52,7 @@ import com.hortencioflix.tv.data.Session
 import com.hortencioflix.tv.data.Stremio
 import com.hortencioflix.tv.data.TrackMemory
 import com.hortencioflix.tv.data.hasHlsPlaylistPath
+import com.hortencioflix.tv.data.shiftSubtitleCues
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -715,14 +716,6 @@ class PlayerActivity : BaseActivity() {
         glassChoice("Atraso das legendas", labels) { reloadSubtitles(origSubs, values[it]) }
     }
 
-    private fun shiftSubtitle(text: String, delay: Long): String {
-        val re = Regex("(\\d{1,2}):(\\d{2}):(\\d{2})([,.])(\\d{3})")
-        return re.replace(text) { m ->
-            val ms = ((m.groupValues[1].toLong() * 3600 + m.groupValues[2].toLong() * 60 + m.groupValues[3].toLong()) * 1000 + m.groupValues[5].toLong() + delay).coerceAtLeast(0)
-            String.format("%02d:%02d:%02d%s%03d", ms / 3600000, (ms / 60000) % 60, (ms / 1000) % 60, m.groupValues[4], ms % 1000)
-        }
-    }
-
     /** Volta a carregar o vídeo com as legendas desfasadas (ou novas), mantendo a posição. */
     private fun reloadSubtitles(list: List<com.hortencioflix.tv.data.SubtitleItem>, delay: Long) {
         if (list.isEmpty()) { toast("Não há legendas externas para ajustar."); return }
@@ -737,7 +730,7 @@ class PlayerActivity : BaseActivity() {
                     val txt = Http.getString(sub.url) ?: return@mapIndexedNotNull null
                     val ext = if (sub.url.contains(".vtt", true) || txt.startsWith("WEBVTT")) "vtt" else "srt"
                     val f = java.io.File(dir, "s$i.$ext")
-                    f.writeText(shiftSubtitle(txt, delay))
+                    f.writeText(shiftSubtitleCues(txt, delay))
                     sub.copy(url = Uri.fromFile(f).toString() + (if (ext == "vtt") "#.vtt" else ""))
                 }
             }
