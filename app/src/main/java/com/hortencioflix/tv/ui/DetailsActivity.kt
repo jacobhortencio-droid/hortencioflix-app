@@ -247,6 +247,11 @@ class DetailsActivity : BaseActivity() {
         val withTrailer = Trailer.autoEnabled()
         if (!isTv) {
             bg.setBackgroundResource(R.drawable.hero_projection)
+            findViewById<View>(R.id.details_editorial_header).apply {
+                setBackgroundResource(R.drawable.hero_editorial_surface)
+                setPadding(dp(16), dp(12), dp(16), dp(16))
+            }
+            info.setTextColor(ContextCompat.getColor(this, R.color.hf_brand_amber))
             btnPlay.setBackgroundResource(R.drawable.hero_primary)
             btnPlay.setTextColor(0xFF201016.toInt())
         }
@@ -382,7 +387,12 @@ class DetailsActivity : BaseActivity() {
         if (u.isEmpty()) return
         logo.load(u) {
             listener(
-                onSuccess = { _, _ -> logo.visibility = View.VISIBLE; titleView.visibility = View.GONE },
+                onSuccess = { _, _ ->
+                    logo.contentDescription = titleView.text
+                    logo.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                    logo.visibility = View.VISIBLE
+                    titleView.visibility = View.GONE
+                },
                 onError = { _, _ -> logo.visibility = View.GONE; titleView.visibility = View.VISIBLE }
             )
         }
