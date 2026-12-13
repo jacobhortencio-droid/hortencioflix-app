@@ -43,8 +43,8 @@ jobs:
           bash scripts/ci-migration-emulator.sh bash -e -o pipefail -c '
             adb -s emulator-5554 install app/build/outputs/apk/debug/app-debug.apk
             adb -s emulator-5554 install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb -s emulator-5554 shell am instrument -w -e envelope "$1" \
-              com.hortencioflix.tv.debug.test/com.hortencioflix.tv.ReleaseManifestInstrumentation | tee migration/manifest-runtime.txt
+            adb -s emulator-5554 shell am instrument -w -r -e envelope "$1" \
+              com.hortencioflix.tv.debug.test/com.hortencioflix.tv.ReleaseManifestInstrumentation | tr -d "\r" | tee migration/manifest-runtime.txt
             grep -Fq PASS_ANDROID_RELEASE_MANIFEST migration/manifest-runtime.txt
             grep -Fxq "INSTRUMENTATION_CODE: -1" migration/manifest-runtime.txt
           ' _ "$envelope"

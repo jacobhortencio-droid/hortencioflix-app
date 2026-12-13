@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import java.io.File
 import kotlin.coroutines.coroutineContext
 
@@ -38,9 +39,9 @@ import kotlin.coroutines.coroutineContext
 object Updater {
     private val downloadLock = Mutex()
     private val packageName = ReleaseManifest.ANDROID_PACKAGE
-    internal suspend fun latest(ctx: Context): ReleaseManifest? = withContext(Dispatchers.IO) {
+    internal suspend fun latest(ctx: Context, http: OkHttpClient? = null): ReleaseManifest? = withContext(Dispatchers.IO) {
         if (BuildConfig.DEBUG) return@withContext null
-        ReleaseTransport.latest(ctx, BuildConfig.UPDATE_CHANNEL)
+        ReleaseTransport.latest(ctx, BuildConfig.UPDATE_CHANNEL, http)
     }
 
     private fun staging(ctx: Context) = ReleaseStaging(
@@ -85,6 +86,7 @@ object Updater {
         ctx: Context,
         release: ReleaseManifest,
         onlyNew: Boolean = false,
+        http: OkHttpClient? = null,
         onPct: (Int) -> Unit = {},
     ): File? = withContext(Dispatchers.IO) {
         if (BuildConfig.DEBUG || release.channel != BuildConfig.UPDATE_CHANNEL ||
@@ -95,7 +97,7 @@ object Updater {
             val checkActive = { scope.ensureActive() }
             try {
                 staging(ctx).stage(release, onlyNew, checkActive) { partial ->
-                    ReleaseTransport.download(release, release.android, partial, checkActive, onPct, resume = true, context = ctx)
+                    ReleaseTransport.download(release, release.android, partial, checkActive, onPct, resume = true, context = ctx, http = http)
                 }
             } catch (e: CancellationException) {
                 throw e

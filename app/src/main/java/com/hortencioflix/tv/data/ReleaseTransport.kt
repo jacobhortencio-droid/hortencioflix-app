@@ -17,7 +17,7 @@ internal object ReleaseTransport {
     private const val REPO = "https://raw.githubusercontent.com/jacobhortencio-droid/hortencioflix-app/"
     private val client by lazy { Http.client.newBuilder().followRedirects(false).followSslRedirects(false).build() }
 
-    fun latest(ctx: Context, channel: String): ReleaseManifest? {
+    fun latest(ctx: Context, channel: String, http: OkHttpClient? = null): ReleaseManifest? {
         val origin = origin(channel, ctx) ?: return null
         return try {
             // Stable 141 e 143 consultam o nome antigo e abortam no Android
@@ -25,7 +25,7 @@ internal object ReleaseTransport {
             val index = if (channel == "stable") "release-v2.json" else "release.json"
             val request = origin.request(index)
                 .header("Cache-Control", "no-cache").build()
-            val envelope = client.newCall(request).execute().use { response ->
+            val envelope = (http ?: client).newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
                 val body = response.body ?: return null
                 if (body.contentLength() > ReleaseManifest.MAX_ENVELOPE) return null
@@ -53,14 +53,15 @@ internal object ReleaseTransport {
         onProgress: (Int) -> Unit = {},
         resume: Boolean = false,
         context: Context? = null,
+        http: OkHttpClient? = null,
     ): Boolean {
         val origin = origin(release.channel, context) ?: return false
         val feed = origin.request("${artifact.file}?release=${release.commit}")
         if (release.channel != "stable") {
-            return transferRequest(client, feed, artifact, target, resume, checkActive, onProgress)
+            return transferRequest(http ?: client, feed, artifact, target, resume, checkActive, onProgress)
         }
         val snapshot = Request.Builder().url("${REPO}refs/tags/hf-stable-artifact-${release.commit}/${artifact.file}")
-        return transferRequest(client, snapshot, artifact, target, resume, checkActive, onProgress, legacy = feed)
+        return transferRequest(http ?: client, snapshot, artifact, target, resume, checkActive, onProgress, legacy = feed)
     }
 
     internal fun transfer(
