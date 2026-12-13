@@ -1,11 +1,10 @@
 name: Platform CI
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - 'security/**'
-      # PR #1 already validates its integration with the base branch.
-      - '!security/hortencioflix-recovery'
     paths:
       - 'app/**'
       - 'roku/**'
@@ -23,6 +22,10 @@ on:
       - 'release/**'
       - 'scripts/**'
       - '.github/workflows/platform-ci.yml'
+
+concurrency:
+  group: platform-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
