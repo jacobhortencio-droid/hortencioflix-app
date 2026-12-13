@@ -1,5 +1,14 @@
 # Changelog — registo histórico parcial para fusão
 
+## Candidato Stable 1.9.144
+
+- Android. Corrige o parser do manifesto no runtime Android e muda a descoberta Stable para `release-v2.json`. Mantém o APK e os ficheiros usados pelos clientes legados.
+- Distribuição. A publicação passa pelo ensaio de atualização na aplicação num emulador isolado, com transferência interrompida, validação do certificado e verificação dos dados após a instalação.
+
+## Em desenvolvimento — Roku 0.22.7
+
+- TV ao vivo. A grelha destaca o canal e o programa selecionados, apresenta a sinopse e a hora no cabeçalho e conserva o horário ao mudar de canal. O botão Play abre a emissão diretamente. A grelha retém o foco até o utilizador regressar à lista.
+
 ## Candidato Stable 1.9.143 e Roku 0.22.6
 
 - Stable no GitHub. O manifesto continua no ramo `apk`, com os ficheiros legados. A etiqueta do pacote versionado mantém a transferência e a retoma associadas ao APK escolhido.

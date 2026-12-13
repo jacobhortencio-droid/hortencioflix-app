@@ -446,3 +446,6 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-16-03/09**. O feed Stable publica 1.9.143 com manifesto autenticado, ficheiros legados e etiqueta do pacote. Confirmados SHA-256, certificado, resposta HTTP 206 e retoma pela etiqueta. A aceitação pela interface Android usa as referências 135 e 141. [Validação](docs/VALIDATION.md)
 - **HF-02-07/08, HF-10, HF-12-01/02/05 e HF-03-09/12**. Nova abertura e catálogo Roku integrados pelo PR #2. A reconexão permanece na fonte certa. Concluídos testes direcionados de retry e guia em simuladores de lógica. Navegação e animações em Roku físico pendentes. [Handover](docs/HANDOVER.md)
+
+- **HF-16-03/05/06/09/13** · P0. O PR #3 preserva o protocolo legado, separa o índice do manifesto corrigido e acrescenta o gate Android com a chave original. O caminho antigo continua suspenso. O percurso Stable mantém-se parcial até validação no emulador e verificação do feed público. [PR #3](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/3)
+- **HF-03-09/12/22 e HF-12-02/06** · Grelha Roku orientada ao comando em `31dcbc4`. BrighterScript e seis casos da seleção temporal passaram. O ZIP de teste 0.22.7 passou a verificação de integridade. Capturas, foco e desempenho no aparelho mantêm-se pendentes. [Validação](docs/VALIDATION.md)
