@@ -143,3 +143,5 @@ A execução final do guia passou Android, Roku, mobile e TV. A integração est
 ### Lote editorial e Stable 1.9.146
 
 O Início mobile, os Detalhes e a navegação Android TV foram renovados. O PR #4 reúne a entrega Android para a Stable 1.9.146 e conserva o ZIP público Roku 0.22.6. O roteiro da Beta privada continua independente. O desenvolvimento inclui também a biblioteca com filtros por perfil e o guia Roku 0.22.7 com atalhos. O ZIP novo requer ensaio Roku físico. [PR #4](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/4)
+
+O PR #4 inclui a correção de paisagem em `b8ac52a`. A primeira revisão mostrou que o seletor ficava fora do ecrã; o Platform CI do PR confirma a nova composição antes do workflow assinado. O lote de desenvolvimento seguinte em `a5e6512` acrescenta gravações M3U declaradas no guia Android. Os testes JVM passaram. O pacote com Biblioteca e catch-up é validado separadamente na branch `security/library-editorial-validation`.

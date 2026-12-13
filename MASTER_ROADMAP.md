@@ -114,7 +114,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,02.
 - [ ] **HF-03-10** · `PARCIAL` · EPG Xtream short e simple_data_table.
 - [ ] **HF-03-11** · `PARCIAL` · Normalizar Base64, timezone, DST e lacunas.
 - [ ] **HF-03-12** · `PARCIAL` · Programa atual e seguinte.
-- [ ] **HF-03-13** · `A-VALIDAR` · Catch-up por capacidade real do fornecedor.
+- [ ] **HF-03-13** · `PARCIAL` · Catch-up por capacidade real do fornecedor.
 - [ ] **HF-03-14** · `A-VALIDAR` · Lembretes de programação.
 - [ ] **HF-03-15** · `A-VALIDAR` · Preferência de qualidade por canal.
 - [ ] **HF-03-16** · `A-VALIDAR` · Mini-player.
@@ -465,3 +465,6 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 - **HF-10-05/06/09, HF-11-01/03/09/11/13/14, HF-12-02/04** · Início editorial Android, Detalhes com sinopse e navegação Android TV implementados. O teste cobre mudança de título, rotação e preservação da seleção. A revisão de capturas e a distribuição integram o PR #4. [PR #4](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/4)
 - **HF-11-05 e HF-08** · Biblioteca Android com filtro e ordenação por perfil. Inclui estados de carregamento, falha e ausência de resultados. Ensaio de persistência em emulador preparado.
 - **HF-03-09/12/22** · A grelha Roku conserva a seleção explícita onde os horários se sobrepõem, regressa ao horário atual pelo comando e navega por janelas. Onze casos em interpretador passaram. Mantém-se em aberto a aceitação no aparelho e o catch-up do fornecedor.
+
+- **HF-03-13** · Android reconhece gravações M3U com retenção e URL declaradas por canal. Apresenta a ação apenas para programas terminados dentro da janela. Quatro casos de gravação e oito de parsing passaram. O teste de reprodução em Android usa uma gravação sintética. Xtream e Roku continuam pendentes.
+- **HF-11-11/13** · A primeira captura em paisagem mostrou os controlos do destaque fora da área visível. O ajuste junta a ação e a mudança de título na mesma fila em ecrãs largos, com alvos de 48 dp. [Diagnóstico](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49080949645/artifacts/16662273134)

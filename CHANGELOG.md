@@ -9,6 +9,7 @@
 ## Em desenvolvimento — Biblioteca e guia Roku
 
 - Biblioteca Android. Filtros e ordenação são lembrados por perfil. O ecrã indica quando falta ligação, quando o filtro está vazio e como voltar a tentar.
+- Android. O guia permite ver programas terminados se a lista M3U indicar o endereço e a retenção da gravação.
 - Roku. A grelha mantém a seleção em programas sobrepostos. As teclas de avanço e recuo navegam por janelas e a repetição regressa ao horário atual.
 
 ## Stable 1.9.144
