@@ -50,6 +50,8 @@ import com.hortencioflix.tv.data.SourcePicker
 import com.hortencioflix.tv.data.SourceRace
 import com.hortencioflix.tv.data.Session
 import com.hortencioflix.tv.data.Stremio
+import com.hortencioflix.tv.data.TrackMemory
+import com.hortencioflix.tv.data.hasHlsPlaylistPath
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -82,7 +84,7 @@ class PlayerActivity : BaseActivity() {
     private var channelIndex = -1
     private var previousChannelIndex = -1
     private var channelLookup: Job? = null
-    private var triedHls = false
+    private var liveUsingHls = false
     private var introStart = -1L
     private var introEnd = -1L
     private var recapStart = -1L
@@ -288,7 +290,6 @@ class PlayerActivity : BaseActivity() {
                     return
                 }
                 if (state == Player.STATE_READY) {
-                    triedHls = false
                     if (!reachedReady && !Session.live) {
                         PlayLog.add("✅ ${PlayLog.label(Session.streams.getOrNull(streamIndex))} — a tocar (${p.duration / 60000} min)")
                         if (p.duration > 120_000) SourceStats.ok(Session.streams.getOrNull(streamIndex))
@@ -966,8 +967,10 @@ class PlayerActivity : BaseActivity() {
         Prefs.put("playGuard", Addons.sourceSignature(s))
         val playUrl = resolved.remove(s.url) ?: s.url
         val b = MediaItem.Builder().setUri(playUrl)
-        if (s.url.contains(".m3u8", true)) b.setMimeType(MimeTypes.APPLICATION_M3U8)
-        if (Prefs.subLang != "off") {
+        if (hasHlsPlaylistPath(playUrl)) b.setMimeType(MimeTypes.APPLICATION_M3U8)
+        val mem = TrackMemory.get(Session.meta?.id)
+        val sub = mem?.sub.orEmpty().ifEmpty { Prefs.subLang }
+        if (sub != "off") {
             b.setSubtitleConfigurations(Session.subtitles.mapIndexed { i, sub ->
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(sub.url))
                     .setMimeType(if (sub.url.contains(".vtt", true)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)
@@ -979,21 +982,11 @@ class PlayerActivity : BaseActivity() {
         }
         val tb = p.trackSelectionParameters.buildUpon().setMaxVideoSize(Int.MAX_VALUE, qualityCap)
         // Áudio e legendas: as predefinições gerais e, por cima, o que foi escolhido neste título
-        val mem = com.hortencioflix.tv.data.TrackMemory.get(Session.meta?.id)
-        tb.setPreferredAudioLanguage((mem?.audio ?: "").ifEmpty { Prefs.audioLang }.ifEmpty { null })
-        val memSub = mem?.sub ?: ""
-        when {
-            memSub == "off" -> tb.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-            memSub == "on" -> tb.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-            memSub.isNotEmpty() -> tb.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(memSub)
-            Prefs.subLang == "off" -> tb.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-            else -> tb.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setPreferredTextLanguage(iso2(Prefs.subLang))
-        }
+        tb.setPreferredAudioLanguage(mem?.audio.orEmpty().ifEmpty { Prefs.audioLang }.ifEmpty { null })
+        tb.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, sub == "off")
+        tb.setPreferredTextLanguage(sub.takeUnless { it.isEmpty() || it == "on" || it == "off" }?.let(::iso2))
         p.trackSelectionParameters = tb.build()
         prepareMedia(p, b, playUrl, s.headers, startMs)
-        val meta = Session.meta
-        val ep = Session.episodes.firstOrNull { it.id == Session.videoId }
-        val q = qualityLabel(s.quality)
         val where = if (startMs > 0) "\nA retomar em ${formatTime(startMs / 1000)}" else ""
         beginLoad((if (failedSources.isEmpty()) "A preparar o vídeo…" else "A procurar a melhor fonte…") + where)
         updateOverlay()
@@ -1054,10 +1047,11 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
-    private fun playLiveUrl(url: String, headers: Map<String, String>) {
+    private fun playLiveUrl(url: String, headers: Map<String, String>, forceHls: Boolean = false) {
         val p = player ?: return
         val b = MediaItem.Builder().setUri(url)
-        if (url.contains(".m3u8", true) || triedHls) b.setMimeType(MimeTypes.APPLICATION_M3U8)
+        liveUsingHls = forceHls || hasHlsPlaylistPath(url)
+        if (liveUsingHls) b.setMimeType(MimeTypes.APPLICATION_M3U8)
         prepareMedia(p, b, url, headers, C.TIME_UNSET)
         loadStartedAt = System.currentTimeMillis()
     }
@@ -1071,7 +1065,7 @@ class PlayerActivity : BaseActivity() {
 
     private fun liveFail(msg: String) {
         loadStartedAt = 0
-        triedHls = false
+        liveUsingHls = false
         showLoading(msg + if (isTv) "\n▲▼ para outro canal" else "\nToca em «Canais» para escolher outro")
         loadingBox.findViewById<View>(R.id.loading_spin).visibility = View.GONE
     }
@@ -1146,12 +1140,10 @@ class PlayerActivity : BaseActivity() {
         if (Session.live) {
             val cur = if (chStreams.isNotEmpty()) chStreams.getOrNull(chStreamIdx)?.url.orEmpty() else Session.channels.getOrNull(channelIndex)?.url.orEmpty()
             val hdr = chStreams.getOrNull(chStreamIdx)?.headers ?: emptyMap()
-            if (!triedHls && !cur.contains(".m3u8", true)) {
-                triedHls = true
-                playLiveUrl(cur, hdr)
+            if (!liveUsingHls && cur.isNotEmpty()) {
+                playLiveUrl(cur, hdr, forceHls = true)
                 return
             }
-            triedHls = false
             if (chStreamIdx + 1 < chStreams.size) {
                 chStreamIdx++
                 playLiveUrl(chStreams[chStreamIdx].url, chStreams[chStreamIdx].headers)
