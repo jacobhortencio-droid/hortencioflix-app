@@ -4,6 +4,7 @@ import android.util.JsonReader
 import android.util.JsonToken
 import android.util.JsonWriter
 import okhttp3.Request
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
@@ -22,6 +23,22 @@ internal object XtreamCatalog {
     private const val MAX_ITEMS = 150_000
     private val locks = Array(16) { Any() }
     private val diskLock = Any()
+    private val numericId = Regex("[0-9]{1,32}")
+    private val extensionPattern = Regex("[A-Za-z0-9]{1,16}")
+
+    internal fun validItemId(id: String, movie: Boolean): Boolean {
+        val parts = id.split(':', limit = 4)
+        return if (movie) parts.size == 3 && parts[0] == "xtv" &&
+            numericId.matches(parts[1]) && extensionPattern.matches(parts[2])
+        else parts.size == 2 && parts[0] == "xts" && numericId.matches(parts[1])
+    }
+
+    private fun artwork(value: String): String {
+        if (value.length > 8192) return ""
+        val url = value.toHttpUrlOrNull() ?: return ""
+        if (url.username.isNotEmpty() || url.password.isNotEmpty()) return ""
+        return url.toString()
+    }
 
     private fun key(url: String): String =
         MessageDigest.getInstance("SHA-256").digest(url.toByteArray(Charsets.UTF_8))
@@ -47,7 +64,7 @@ internal object XtreamCatalog {
                     body.byteStream().use { parse(it, movie, cached = false) }
                 }
             } catch (failure: IOException) {
-                if (Thread.currentThread().isInterrupted || force) throw failure
+                if (Thread.currentThread().isInterrupted || force || failure is CatalogLimitExceeded) throw failure
                 return@synchronized readCache(file, movie, OFFLINE_TTL) ?: throw failure
             }
             synchronized(diskLock) {
@@ -85,6 +102,8 @@ internal object XtreamCatalog {
         }
     }
 
+    private class CatalogLimitExceeded(message: String) : IOException(message)
+
     private class PermanentHttpFailure(code: Int) : IllegalStateException("Xtream HTTP $code")
 
     private fun readCache(file: File, movie: Boolean, maxAge: Long): List<MetaItem>? = synchronized(diskLock) {
@@ -112,7 +131,7 @@ internal object XtreamCatalog {
         private var bytes = 0L
         private fun account(n: Int): Int {
             if (n > 0) bytes += n
-            if (bytes > MAX_BODY) throw IOException("Xtream catalog exceeds transfer limit")
+            if (bytes > MAX_BODY) throw CatalogLimitExceeded("Xtream catalog exceeds transfer limit")
             return n
         }
         override fun read(): Int {
@@ -167,11 +186,15 @@ internal object XtreamCatalog {
                     }
                 }
                 reader.endObject()
-                if (id.isBlank() || name.isBlank() || !seen.add(id)) continue
-                if (result.size >= MAX_ITEMS) throw IOException("Xtream catalog exceeds item safety limit")
                 val itemId = if (cached) id else if (movie) "xtv:$id:$extension" else "xts:$id"
-                if (!cached && rating.isNotBlank() && rating != "0") info = "IMDb $rating"
-                result.add(MetaItem(itemId, if (movie) "movie" else "series", name, poster, background, description, info))
+                if (!validItemId(itemId, movie) || name.isBlank() || !seen.add(itemId)) continue
+                if (result.size >= MAX_ITEMS) throw CatalogLimitExceeded("Xtream catalog exceeds item safety limit")
+                if (!cached) {
+                    val score = rating.toDoubleOrNull()
+                    if (score != null && score > 0 && score <= 10) info = "Avaliação $rating"
+                }
+                result.add(MetaItem(itemId, if (movie) "movie" else "series", name.trim().take(512),
+                    artwork(poster), artwork(background), description.take(4096), info.take(128)))
             }
             reader.endArray()
             if (reader.peek() != JsonToken.END_DOCUMENT) throw IOException("Unexpected Xtream response")
