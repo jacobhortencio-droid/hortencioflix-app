@@ -470,7 +470,7 @@ sub startPlayback(curPos as integer, tracks as object)
     m.autoSubDone = false
     m.video.content = c
     ' se a Roku fechar a app ao tocar esta fonte, no próximo arranque ela fica marcada para evitar
-    if not isLive()
+    if not isLive() and strOr(md.kind) <> "archive"
         cfgWrite("playGuard", srcKey(strOr(md.url)))
         m.guardOn = true
     end if
@@ -585,7 +585,11 @@ sub onState_x()
                 return
             end if
         end if
-        setStatus("Erro de reprodução: " + strOr(m.video.errorMsg) + " (" + strOr(m.video.errorCode) + ")")
+        if strOr(m.md.kind) = "archive"
+            setStatus("Não foi possível reproduzir a gravação.")
+        else
+            setStatus("Erro de reprodução: " + strOr(m.video.errorMsg) + " (" + strOr(m.video.errorCode) + ")")
+        end if
         showErrorDialog(kind)
     else if st = "finished"
         onFinished()
@@ -1125,11 +1129,18 @@ end sub
 ' ---------- Erros ----------
 
 sub showErrorDialog(kind as string)
-    logEvent("Leitor (" + kind + "): " + strOr(m.video.errorMsg) + " · " + cleanText(strOr(m.md.streamName)))
+    archive = strOr(m.md.kind) = "archive"
+    if archive
+        logEvent("Leitor de gravações (" + kind + ")")
+    else
+        logEvent("Leitor (" + kind + "): " + strOr(m.video.errorMsg) + " · " + cleanText(strOr(m.md.streamName)))
+    end if
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     dlg.title = "Não foi possível reproduzir"
     info = ""
-    if isLive()
+    if archive
+        info = "A gravação pode ter saído da janela do fornecedor ou estar temporariamente indisponível."
+    else if isLive()
         info = "O canal pode estar offline, bloqueado na tua região ou num formato que a Roku não suporta."
     else if kind = "network"
         info = "Não foi possível ligar ao servidor desta fonte: o link pode ter expirado, o servidor estar lento ou sem resposta, ou a tua ligação à internet falhou."
@@ -1141,7 +1152,8 @@ sub showErrorDialog(kind as string)
         info = "Ocorreu um erro inesperado ao reproduzir esta fonte."
     end if
     if m.autoTries > 0 then info = info + " Já tentei mais " + m.autoTries.ToStr() + " fonte(s) automaticamente."
-    dlg.message = [strOr(m.video.errorMsg), info]
+    dlg.message = [info]
+    if not archive then dlg.message = [strOr(m.video.errorMsg), info]
     m.errActions = []
     btns = []
     if m.started and kind = "network"
@@ -2272,7 +2284,7 @@ end sub
 ' ---------- Aprender, qualidade automática, HDR e atraso das legendas ----------
 
 sub scoreCurrent(delta as integer)
-    if isLive() then return
+    if isLive() or strOr(m.md.kind) = "archive" then return
     alts = m.md.alts
     i = Int(numOr(m.md.altIndex, 0))
     q = 0

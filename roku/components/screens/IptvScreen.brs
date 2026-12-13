@@ -480,6 +480,8 @@ sub loadXmlGuideForView()
     ids = []
     seen = {}
     seen.SetModeCaseSensitive()
+    archiveIds = {}
+    archiveIds.SetModeCaseSensitive()
     first = m.channelsList.itemFocused
     if m.gridOn then
         first = m.gridTop
@@ -496,9 +498,13 @@ sub loadXmlGuideForView()
         end if
     end for
     if ids.Count() = 0 then return
+    for each channel in m.view
+        tid = strOr(channel.tid)
+        if channel.archive <> invalid and seen.DoesExist(tid) then archiveIds[tid] = true
+    end for
     m.xmlRequestIds = ids
     m.xmlRequestGroup = m.curGroupKey
-    m.xmlTask = startAddonTask({ kind: "epgxml", url: m.epgUrl, ids: ids }, "onXmlGuide")
+    m.xmlTask = startAddonTask({ kind: "epgxml", url: m.epgUrl, ids: ids, archiveIds: archiveIds }, "onXmlGuide")
 end sub
 
 sub onXmlGuide_x(event as object)
@@ -1329,7 +1335,11 @@ sub renderGrid()
         programme = focused[m.gridCol]
         focusTitle = cleanText(programme.t)
         focusTime = hhmm(programme.s) + " – " + hhmm(programme.e)
-        if programme.s <= now and programme.e > now then focusTime = "EM DIRETO   •   " + focusTime
+        if programme.s <= now and programme.e > now
+            focusTime = "EM DIRETO   •   " + focusTime
+        else if programmeArchiveUrl(ch.archive, programme.s, programme.e, now) <> ""
+            focusTime = "GRAVAÇÃO   •   " + focusTime
+        end if
         focusInfo = cleanText(strOr(programme.d))
     end if
     gridLabel(g, x0, 44, 1470, 48, focusTitle, "0xF6F3F5FF", "font:LargeBoldSystemFont")
@@ -1452,12 +1462,16 @@ function gridKey(key as string) as boolean
             if pr.e <= now then info = info + Chr(10) + "Este programa já terminou."
             if strOr(pr.d) <> "" then info = info + Chr(10) + Chr(10) + cleanText(pr.d)
             dlg.message = [info]
+            m.gridDlgPr = invalid
+            m.gridDlgArchive = invalid
             if pr.s > now
                 dlg.buttons = ["Lembrar-me quando começar", "Fechar"]
                 m.gridDlgPr = { u: strOr(ch.url), c: cleanText(ch.name), t: cleanText(pr.t), s: pr.s }
+            else if programmeArchiveUrl(ch.archive, pr.s, pr.e, now) <> ""
+                dlg.buttons = ["Ver gravação", "Fechar"]
+                m.gridDlgArchive = { source: ch.archive, s: pr.s, e: pr.e, title: cleanText(pr.t), channel: cleanText(ch.name) }
             else
                 dlg.buttons = ["OK"]
-                m.gridDlgPr = invalid
             end if
             dlg.observeFieldScoped("buttonSelected", "onGridDialogClose")
             m.top.getScene().dialog = dlg
@@ -1487,9 +1501,21 @@ sub onGridDialogClose()
             idx = dlg.buttonSelected
             dlg.close = true
         end if
-        if idx = 0 and m.gridDlgPr <> invalid
-            addReminder(m.gridDlgPr)
-            m.gridDlgPr = invalid
+        recording = m.gridDlgArchive
+        reminder = m.gridDlgPr
+        m.gridDlgArchive = invalid
+        m.gridDlgPr = invalid
+        if idx = 0 and recording <> invalid
+            url = programmeArchiveUrl(recording.source, recording.s, recording.e, nowEpoch())
+            if url = ""
+                showMessage("Gravação indisponível", "A janela de gravação já terminou.")
+            else
+                closeGrid()
+                m.top.playRequest = { url: url, title: recording.title, format: guessStreamFormat(url, ""), headers: [], kind: "archive", subtitles: [], metaId: "", videoId: "", streamName: recording.channel }
+                return
+            end if
+        else if idx = 0 and reminder <> invalid
+            addReminder(reminder)
             showMessage("Lembrete", "Avisamos-te 1 minuto antes, com a Hortêncioflix aberta.")
         end if
         m.top.setFocus(true)

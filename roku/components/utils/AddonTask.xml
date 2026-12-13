@@ -6,6 +6,7 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Http.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/ProgrammeArchive.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/AddonTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Filters.brs" />
 </component>

@@ -944,7 +944,7 @@ sub onRemTimer()
         if m.player <> invalid
             m.player.command = "save"
             md = m.player.media
-            if md <> invalid and strOr(md.videoId) + strOr(md.url) <> strOr(m.navSig) then saveNav()
+            if md <> invalid and strOr(md.kind) <> "archive" and strOr(md.videoId) + strOr(md.url) <> strOr(m.navSig) then saveNav()
         end if
         due = dueReminders()
         if due.Count() = 0 or m.top.dialog <> invalid then return
@@ -1060,7 +1060,7 @@ sub saveNav()
     end for
     if m.player <> invalid
         md = m.player.media
-        if md <> invalid and strOr(md.url) <> "" then st.player = md
+        if md <> invalid and strOr(md.kind) <> "archive" and strOr(md.url) <> "" then st.player = md
     end if
     m.navSig = ""
     if st.player <> invalid then m.navSig = strOr(st.player.videoId) + strOr(st.player.url)

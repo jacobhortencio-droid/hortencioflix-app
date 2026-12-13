@@ -70,7 +70,7 @@ sub run_x()
     else if kind = "epgxtream"
         res = loadXtreamEpg(req.url)
     else if kind = "epgxml"
-        res = loadXmlEpg(req.url, req.ids)
+        res = loadXmlEpg(req.url, req.ids, req.archiveIds)
     else if kind = "alive"
         res = { ok: true, alive: httpAliveMany(req.urls, 25000, 12) }
     else if kind = "tvsources"
@@ -895,6 +895,10 @@ function loadM3u(url as string) as object
         line = raw.Trim()
         if Left(line, 7) = "#EXTINF"
             pending = { name: m3uName(line), logo: m3uAttr(line, "tvg-logo"), group: m3uAttr(line, "group-title"), tid: m3uAttr(line, "tvg-id"), chno: m3uAttr(line, "tvg-chno") }
+            if Instr(1, line, "catchup") > 0
+                attributes = line.Replace(Chr(9), " ")
+                pending.archive = programmeArchive(m3uAttr(attributes, " catchup"), m3uAttr(attributes, " catchup-days"), m3uAttr(attributes, " catchup-source"))
+            end if
         else if Left(line, 7) = "#EXTGRP" and pending <> invalid
             pending.group = Mid(line, 9).Trim()
         else if line <> "" and Left(line, 1) <> "#" and pending <> invalid and (Instr(1, line, "/movie/") > 0 or Instr(1, line, "/series/") > 0)
@@ -915,7 +919,9 @@ function loadM3u(url as string) as object
             total = total + 1
             num = total
             if pending.chno <> "" then num = Int(Val(pending.chno))
-            groups[g].Push({ name: name, logo: pending.logo, url: fixIptvUrl(line), tid: pending.tid, num: num })
+            channel = { name: name, logo: pending.logo, url: fixIptvUrl(line), tid: pending.tid, num: num }
+            if pending.archive <> invalid then channel.archive = pending.archive
+            groups[g].Push(channel)
             pending = invalid
             if total >= 15000 then exit for
         end if
@@ -1353,20 +1359,22 @@ function xmlUnescape(s as string) as string
     return r
 end function
 
-' XMLTV simples (só ficheiros pequenos, sem .gz): programas de agora até +6 h para os canais pedidos
-function loadXmlEpg(url as string, ids as object) as object
+' XMLTV simples, sem .gz. Inclui histórico recente para os canais com gravações declaradas.
+function loadXmlEpg(url as string, ids as object, archiveIds = invalid as dynamic) as object
     lu = LCase(url)
     if Right(lu, 3) = ".gz" then return { ok: false, error: "O guia está comprimido (.gz) — a Roku não o consegue abrir." }
+    r = httpGet(url, 45000)
+    if not r.ok then return { ok: false, error: "Não foi possível descarregar o guia." }
+    if Len(r.body) > 12000000 then return { ok: false, error: "O guia é demasiado grande para a Roku." }
+    return { ok: true, guide: parseXmlGuide(r.body, ids, archiveIds, CreateObject("roDateTime").AsSeconds()) }
+end function
+
+function parseXmlGuide(body as string, ids as object, archiveIds as dynamic, now as longinteger) as object
     want = {}
     want.SetModeCaseSensitive()
     for each i in ids
         want[i] = true
     end for
-    r = httpGet(url, 45000)
-    if not r.ok then return { ok: false, error: "Não foi possível descarregar o guia." }
-    body = r.body
-    if Len(body) > 12000000 then return { ok: false, error: "O guia é demasiado grande para a Roku." }
-    now = CreateObject("roDateTime").AsSeconds()
     guide = {}
     guide.SetModeCaseSensitive()
     p = Instr(1, body, "<programme ")
@@ -1385,7 +1393,9 @@ function loadXmlEpg(url as string, ids as object) as object
         if block <> ""
             st = xmltvTime(xmlAttr(tag, "start"))
             en = xmltvTime(xmlAttr(tag, "stop"))
-            if st > 0 and en > st and en > now and st < now + 6 * 3600
+            earliest = now
+            if archiveIds <> invalid and archiveIds.DoesExist(ch) then earliest = now - 2 * 3600 - 1800
+            if st > 0 and en > st and en > earliest and st < now + 6 * 3600
                 t1 = Instr(1, block, "<title")
                 title = ""
                 if t1 > 0
@@ -1410,7 +1420,7 @@ function loadXmlEpg(url as string, ids as object) as object
     for each channelId in guide
         guide[channelId].SortBy("s")
     end for
-    return { ok: true, guide: guide }
+    return guide
 end function
 
 ' ---------- Legendas automáticas por título (IPTV / TorBox) ----------
