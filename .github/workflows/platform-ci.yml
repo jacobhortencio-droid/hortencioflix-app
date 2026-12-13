@@ -105,7 +105,6 @@ jobs:
             launcher: LEANBACK_LAUNCHER
     steps:
       - uses: actions/checkout@v4
-        if: matrix.profile == 'mobile'
         with:
           persist-credentials: false
       - uses: android-actions/setup-android@v3
@@ -190,6 +189,7 @@ jobs:
             sleep 2
             adb -e exec-out screencap -p > smoke/home-directional.png
           fi
+          python3 scripts/android-catalog-smoke.py --guide-only --serial "$(adb -e get-serialno)" --output smoke/guide
       - name: Store emulator results
         if: always()
         uses: actions/upload-artifact@v4

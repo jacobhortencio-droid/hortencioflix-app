@@ -156,13 +156,12 @@ class DetailsActivity : BaseActivity() {
         streamsLoading = findViewById(R.id.streams_loading)
         sourcesPanel = findViewById(R.id.sources_panel)
         filtersView = findViewById(R.id.source_filters)
-        if (savedInstanceState == null) animateEntry()
 
         layoutForOrientation()
 
         titleView.text = meta.name
         info.text = meta.info
-        desc.text = meta.description
+        showSynopsis(meta.description)
         showBackground(meta.background)
 
         seasonAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, r -> showSeason(r.tag as Int) })
@@ -195,6 +194,10 @@ class DetailsActivity : BaseActivity() {
         }
         findViewById<View>(R.id.btn_sources).setOnClickListener { loadStreams(currentVideo()) }
         findViewById<View>(R.id.sources_close).setOnClickListener { hideSources() }
+        findViewById<View>(R.id.details_back).apply {
+            visibility = if (isTv) View.GONE else View.VISIBLE
+            setOnClickListener { finishAfterTransition() }
+        }
         btnLib.setOnClickListener { toggleLibrary() }
         btnLib.visibility = if (Stremio.loggedIn) View.VISIBLE else View.GONE
         findViewById<View>(R.id.btn_trailer).setOnClickListener { openTrailer() }
@@ -204,38 +207,32 @@ class DetailsActivity : BaseActivity() {
             visibility = if (com.hortencioflix.tv.data.RokuRemote.available && !packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) View.VISIBLE else View.GONE
             setOnClickListener { sendToTv() }
         }
-        desc.setOnClickListener { desc.maxLines = if (desc.maxLines == 3) 50 else 3 }
+        desc.setOnClickListener {
+            desc.maxLines = if (desc.maxLines == 3) Int.MAX_VALUE else 3
+            updateSynopsisState()
+        }
         updatePlayButton()
         updateLibButton()
         btnPlay.requestFocus()
-        entrance()
+        if (savedInstanceState == null && allowsEditorialMotion()) animateEntry()
 
         loadMeta()
     }
 
-    /** Entrada animada: fundo com zoom suave e conteúdo em cascata. */
-    private fun entrance() {
-        val bg = findViewById<ImageView>(R.id.bg_image)
-        bg.scaleX = 1.12f; bg.scaleY = 1.12f; bg.alpha = 0f
-        bg.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(900).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-        val content = findViewById<LinearLayout>(R.id.content)
-        for (i in 0 until content.childCount) {
-            val v = content.getChildAt(i)
-            v.alpha = 0f; v.translationY = dp(18).toFloat()
-            v.animate().alpha(1f).translationY(0f).setStartDelay(60L * minOf(i, 8)).setDuration(420)
-                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-        }
-    }
-
     private fun showPanel() {
         sourcesPanel.animate().cancel()
-        if (sourcesPanel.visibility != View.VISIBLE) {
-            sourcesPanel.visibility = View.VISIBLE
-            sourcesPanel.alpha = 0f
-            sourcesPanel.translationY = dp(60).toFloat()
-        }
-        sourcesPanel.animate().alpha(1f).translationY(0f).setDuration(300).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        if (sourcesPanel.visibility == View.VISIBLE && sourcesPanel.alpha == 1f) return
+        val motion = allowsEditorialMotion()
+        sourcesPanel.visibility = View.VISIBLE
+        findViewById<View>(R.id.scroll).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        findViewById<View>(R.id.details_back).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        if (isTv) findViewById<View>(R.id.sources_close).requestFocus()
+        sourcesPanel.alpha = if (motion) 0f else 1f
+        sourcesPanel.translationY = if (motion) dp(24).toFloat() else 0f
+        if (motion) sourcesPanel.animate().alpha(1f).translationY(0f).setDuration(200).start()
     }
+
+    private val isTv by lazy { MobileNav.isTv(this) }
 
     private fun isLandscape() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -248,6 +245,16 @@ class DetailsActivity : BaseActivity() {
         // no telemóvel ao alto fica em cima, e o título começa por baixo dele. Nunca por trás do texto.
         val box = findViewById<FrameLayout>(R.id.trailer_box)
         val withTrailer = Trailer.autoEnabled()
+        if (!isTv) {
+            bg.setBackgroundResource(R.drawable.hero_projection)
+            findViewById<View>(R.id.details_editorial_header).apply {
+                setBackgroundResource(R.drawable.hero_editorial_surface)
+                setPadding(dp(16), dp(12), dp(16), dp(16))
+            }
+            info.setTextColor(ContextCompat.getColor(this, R.color.hf_brand_amber))
+            btnPlay.setBackgroundResource(R.drawable.hero_primary)
+            btnPlay.setTextColor(0xFF201016.toInt())
+        }
         if (isLandscape()) {
             val tw = (dm.widthPixels * 0.56f).toInt()
             box.layoutParams = (box.layoutParams as FrameLayout.LayoutParams).apply {
@@ -255,7 +262,7 @@ class DetailsActivity : BaseActivity() {
             }
             findViewById<View>(R.id.trailer_fade).setBackgroundResource(R.drawable.trailer_fade)
             val endPad = if (withTrailer) (dm.widthPixels * 0.58f).toInt() else (dm.widthPixels * 0.40f).toInt()
-            content.setPadding(dp(48), dp(40), endPad, dp(32))
+            content.setPadding(dp(48), dp(if (isTv) 40 else 64), endPad, dp(32))
             btnPlay.layoutParams = (btnPlay.layoutParams as LinearLayout.LayoutParams).apply { width = ViewGroup.LayoutParams.WRAP_CONTENT }
         } else {
             val vh = dm.widthPixels * 9 / 16
@@ -268,7 +275,7 @@ class DetailsActivity : BaseActivity() {
                 width = ViewGroup.LayoutParams.MATCH_PARENT; height = vh; gravity = android.view.Gravity.TOP
             }
             findViewById<View>(R.id.trailer_fade).setBackgroundResource(R.drawable.trailer_fade_bottom)
-            content.setPadding(dp(20), if (withTrailer) vh + dp(10) else h - dp(120), dp(20), dp(32))
+            content.setPadding(dp(20), if (withTrailer) vh + dp(10) else h - dp(66), dp(20), dp(32))
         }
     }
 
@@ -276,19 +283,33 @@ class DetailsActivity : BaseActivity() {
     private fun animateEntry() {
         val bg = findViewById<View>(R.id.bg_image)
         bg.alpha = 0f
-        bg.animate().alpha(1f).setDuration(500).start()
+        bg.animate().alpha(1f).setDuration(240).start()
         for ((i, id) in listOf(R.id.logo, R.id.title, R.id.info, R.id.btn_play, R.id.description).withIndex()) {
             val v = findViewById<View>(id) ?: continue
             v.alpha = 0f
-            v.translationY = dp(14).toFloat()
-            v.animate().alpha(1f).translationY(0f).setStartDelay(120L + 60L * i).setDuration(380).start()
+            v.translationY = dp(8).toFloat()
+            v.animate().alpha(1f).translationY(0f).setStartDelay(30L * i).setDuration(220).start()
         }
     }
 
     private fun showBackground(url: String) {
         val bg = findViewById<ImageView>(R.id.bg_image)
         val u = url.ifEmpty { if (meta.id.startsWith("tt")) "https://images.metahub.space/background/medium/${meta.id}/img" else "" }
-        if (u.isNotEmpty()) bg.load(u) { crossfade(true) }
+        if (u.isNotEmpty()) bg.load(u) { crossfade(if (allowsEditorialMotion()) 240 else 0) }
+    }
+
+    private fun showSynopsis(text: String) {
+        desc.text = text
+        val visibility = if (text.isBlank()) View.GONE else View.VISIBLE
+        desc.visibility = visibility
+        findViewById<View>(R.id.synopsis_heading).visibility = visibility
+        updateSynopsisState()
+    }
+
+    private fun updateSynopsisState() {
+        androidx.core.view.ViewCompat.setStateDescription(
+            desc, getString(if (desc.maxLines == 3) R.string.details_synopsis_collapsed else R.string.details_synopsis_expanded),
+        )
     }
 
     override fun onResume() {
@@ -321,12 +342,12 @@ class DetailsActivity : BaseActivity() {
                 val genres = if (g != null) (0 until g.length()).map { g.optString(it) } else emptyList()
                 if (genres.isNotEmpty()) parts.add(genres.take(3).joinToString(", "))
                 if (parts.isNotEmpty()) info.text = parts.joinToString("   ·   ")
-                f.optString("description").takeIf { it.isNotEmpty() }?.let { desc.text = it }
+                f.optString("description").takeIf { it.isNotEmpty() }?.let(::showSynopsis)
                 // sinopse (e título) em português, quando existir
                 if (Prefs.str("ptMeta", "1") == "1" && com.hortencioflix.tv.data.Translate.available()) {
                     val pt = withContext(Dispatchers.IO) { com.hortencioflix.tv.data.Translate.pt(meta.type, meta.id) }
                     if (pt != null && !isFinishing) {
-                        if (pt.desc.isNotEmpty()) desc.text = pt.desc
+                        if (pt.desc.isNotEmpty()) showSynopsis(pt.desc)
                         if (pt.name.isNotEmpty()) titleView.text = pt.name
                     }
                 }
@@ -366,7 +387,12 @@ class DetailsActivity : BaseActivity() {
         if (u.isEmpty()) return
         logo.load(u) {
             listener(
-                onSuccess = { _, _ -> logo.visibility = View.VISIBLE; titleView.visibility = View.GONE },
+                onSuccess = { _, _ ->
+                    logo.contentDescription = titleView.text
+                    logo.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                    logo.visibility = View.VISIBLE
+                    titleView.visibility = View.GONE
+                },
                 onError = { _, _ -> logo.visibility = View.GONE; titleView.visibility = View.VISIBLE }
             )
         }
@@ -604,7 +630,12 @@ class DetailsActivity : BaseActivity() {
     }
 
     private fun hideSources() {
-        sourcesPanel.animate().alpha(0f).translationY(dp(60).toFloat()).setDuration(220).withEndAction { sourcesPanel.visibility = View.GONE }.start()
+        sourcesPanel.animate().cancel()
+        sourcesPanel.visibility = View.GONE
+        sourcesPanel.alpha = 1f
+        sourcesPanel.translationY = 0f
+        findViewById<View>(R.id.scroll).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        findViewById<View>(R.id.details_back).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         loadJob?.cancel()
         checkingSourcesFor = null
         updatePlayButton()

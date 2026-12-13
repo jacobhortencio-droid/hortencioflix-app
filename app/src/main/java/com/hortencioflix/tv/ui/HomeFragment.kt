@@ -60,13 +60,13 @@ class HomeFragment : BrowseSupportFragment() {
             }
         }
         val actions = ArrayObjectAdapter(ActionPresenter())
-        actions.add(ActionItem("search", "🔍  Pesquisar"))
-        actions.add(ActionItem("live", "📺  TV ao vivo"))
-        actions.add(ActionItem("explore", "🧭  Explorar"))
-        if (Prefs.torboxKey.isNotEmpty()) actions.add(ActionItem("torbox", "⬇  TorBox"))
-        actions.add(ActionItem("settings", "⚙  Definições"))
-        actions.add(ActionItem("reload", "↻  Atualizar"))
-        rowsAdapter.add(ListRow(HeaderItem(0L, "Menu"), actions))
+        actions.add(ActionItem("search", getString(R.string.tv_home_search)))
+        actions.add(ActionItem("live", getString(R.string.tv_home_live)))
+        actions.add(ActionItem("explore", getString(R.string.tv_home_explore)))
+        if (Prefs.torboxKey.isNotEmpty()) actions.add(ActionItem("torbox", getString(R.string.tv_home_torbox)))
+        actions.add(ActionItem("settings", getString(R.string.tv_home_settings)))
+        actions.add(ActionItem("reload", getString(R.string.tv_home_reload)))
+        rowsAdapter.add(ListRow(HeaderItem(0L, getString(R.string.tv_home_navigation)), actions))
         load(false)
     }
 

@@ -2,8 +2,6 @@ package com.hortencioflix.tv.ui
 
 import android.content.Intent
 import android.content.Context
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -240,7 +238,7 @@ internal enum class HomeCatalogueStatus {
     }
 }
 
-private fun Context.allowsHomeMotion(): Boolean {
+internal fun Context.allowsEditorialMotion(): Boolean {
     val accessibility = getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
     if (accessibility?.isTouchExplorationEnabled == true) return false
     return if (Build.VERSION.SDK_INT >= 26) android.animation.ValueAnimator.areAnimatorsEnabled()
@@ -257,6 +255,9 @@ class MobileHomeFragment : Fragment() {
     private val handler = Handler(Looper.getMainLooper())
     private var hero: List<MetaItem> = emptyList()
     private var heroIndex = 0
+    private var restoredHeroId: String? = null
+    private var restoredHeroType: String? = null
+    private var heroControlledByUser = false
     private var continueItems: List<MetaItem> = emptyList()
     private var library: List<MetaItem> = emptyList()
     private var newEps: List<MetaItem> = emptyList()
@@ -288,6 +289,9 @@ class MobileHomeFragment : Fragment() {
         inflater.inflate(R.layout.fragment_mobile_home, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        restoredHeroId = savedInstanceState?.getString("hero.id")
+        restoredHeroType = savedInstanceState?.getString("hero.type")
+        if (savedInstanceState != null) heroControlledByUser = savedInstanceState.getBoolean("hero.manual")
         refresh = view.findViewById(R.id.refresh)
         val ctx = requireContext()
         refresh.setProgressBackgroundColorSchemeColor(ctx.themeColor(R.attr.hfPanel))
@@ -300,6 +304,27 @@ class MobileHomeFragment : Fragment() {
         rowsView = rows
         adapter.rebuild()
         load(false)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        val selected = hero.getOrNull(heroIndex)
+        outState.putString("hero.id", selected?.id ?: restoredHeroId)
+        outState.putString("hero.type", selected?.type ?: restoredHeroType)
+        outState.putBoolean("hero.manual", heroControlledByUser)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun updateHero(items: List<MetaItem>) {
+        val current = hero.getOrNull(heroIndex)
+        val selectedId = restoredHeroId ?: current?.id
+        val selectedType = restoredHeroType ?: current?.type
+        hero = items.take(6)
+        val index = hero.indexOfFirst { it.id == selectedId && it.type == selectedType }
+        heroIndex = index.coerceAtLeast(0)
+        if (index >= 0) {
+            restoredHeroId = null
+            restoredHeroType = null
+        }
     }
 
     override fun onResume() {
@@ -352,8 +377,7 @@ class MobileHomeFragment : Fragment() {
                         loaded = true
                         catalogs = cached.first
                         continueItems = cached.second
-                        hero = catalogs.first().second.take(6)
-                        heroIndex = 0
+                        updateHero(catalogs.first().second)
                         adapter.rebuild()
                     }
                 }
@@ -365,12 +389,13 @@ class MobileHomeFragment : Fragment() {
                 library = lists.second
                 if (!animatedOnce && rows.isNotEmpty()) {
                     animatedOnce = true
-                    if (context?.allowsHomeMotion() == true) rowsView?.animateIn()
+                    if (context?.allowsEditorialMotion() == true) rowsView?.animateIn()
                 }
                 if (rows.isNotEmpty() || catalogs.isEmpty()) {
                     catalogs = rows
-                    hero = rows.firstOrNull()?.second?.take(6) ?: emptyList()
-                    heroIndex = 0
+                    updateHero(rows.firstOrNull()?.second.orEmpty())
+                    restoredHeroId = null
+                    restoredHeroType = null
                 }
                 catalogueStatus = HomeCatalogueStatus.afterLoad(rows.isNotEmpty(), catalogs.isNotEmpty(), hasSources())
                 adapter.rebuild()
@@ -450,9 +475,6 @@ class MobileHomeFragment : Fragment() {
             val inf = LayoutInflater.from(parent.context)
             if (viewType == 0) {
                 val v = inf.inflate(R.layout.item_hero, parent, false)
-                val dm = parent.resources.displayMetrics
-                val h = minOf((dm.widthPixels * 0.62f).toInt(), (dm.heightPixels * 0.62f).toInt())
-                v.minimumHeight = maxOf(h, parent.context.dp(300))
                 return HeroVH(v)
             }
             if (viewType == 2) {
@@ -556,22 +578,16 @@ class MobileHomeFragment : Fragment() {
         }
     }
 
-    private fun heroGo(i: Int) {
-        if (i !in hero.indices || i == heroIndex) return
-        heroIndex = i
-        heroHolder?.bind(hero[heroIndex])
-        scheduleRotation()
-    }
-
     private fun heroStep(dir: Int) {
         if (hero.size < 2) return
+        heroControlledByUser = true
         heroIndex = (heroIndex + dir + hero.size) % hero.size
         heroHolder?.bind(hero[heroIndex])
         scheduleRotation()
     }
 
     private fun allowsRotation() =
-        isResumed && heroHolder?.itemView?.hasFocus() != true && context?.allowsHomeMotion() == true
+        !heroControlledByUser && isResumed && heroHolder?.itemView?.hasFocus() != true && context?.allowsEditorialMotion() == true
 
     private fun scheduleRotation() {
         handler.removeCallbacks(rotate)
@@ -579,25 +595,82 @@ class MobileHomeFragment : Fragment() {
     }
 
     private inner class HeroVH(v: View) : RecyclerView.ViewHolder(v) {
-        val dots: android.widget.LinearLayout = v.findViewById(R.id.hero_dots)
+        private val controls: android.widget.LinearLayout = v.findViewById(R.id.hero_dots)
+        private val position: TextView = v.findViewById(R.id.hero_position)
+
         init {
-            val det = android.view.GestureDetector(v.context, object : android.view.GestureDetector.SimpleOnGestureListener() {
-                override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
-                    if (kotlin.math.abs(vx) > kotlin.math.abs(vy) && kotlin.math.abs(vx) > 600) { heroStep(if (vx < 0) 1 else -1); return true }
-                    return false
+            val composition: android.widget.LinearLayout = v.findViewById(R.id.hero_composition)
+            val stage: View = v.findViewById(R.id.hero_stage)
+            val editorial: View = v.findViewById(R.id.hero_editorial)
+            composition.addOnLayoutChangeListener { view, left, _, right, _, _, _, _, _ ->
+                val width = right - left
+                if (width <= 0) return@addOnLayoutChangeListener
+                val ctx = view.context
+                val wide = width >= ctx.dp(680)
+                val height = (width * .53f).toInt().coerceIn(ctx.dp(156), ctx.dp(260))
+                val orientation = if (wide) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
+                if (composition.orientation != orientation) {
+                    composition.orientation = orientation
+                    if (wide) {
+                        stage.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.08f)
+                        editorial.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    } else {
+                        stage.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height)
+                        editorial.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    }
+                    layoutControls(wide)
+                } else if (!wide && stage.layoutParams.height != height) {
+                    stage.layoutParams = stage.layoutParams.apply { this.height = height }
+                }
+            }
+            v.findViewById<View>(R.id.hero_previous).setOnClickListener { heroStep(-1) }
+            v.findViewById<View>(R.id.hero_next).setOnClickListener { heroStep(1) }
+            val gestures = android.view.GestureDetector(v.context, object : android.view.GestureDetector.SimpleOnGestureListener() {
+                override fun onDown(e: android.view.MotionEvent) = true
+
+                override fun onSingleTapUp(e: android.view.MotionEvent) = stage.performClick()
+
+                override fun onFling(
+                    e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float,
+                ): Boolean {
+                    if (kotlin.math.abs(velocityX) <= maxOf(kotlin.math.abs(velocityY), 600f)) return false
+                    heroStep(if (velocityX < 0) 1 else -1)
+                    return true
                 }
             })
-            v.setOnTouchListener { _, ev -> det.onTouchEvent(ev); false }
+            stage.setOnTouchListener { _, event -> gestures.onTouchEvent(event) }
         }
+        private fun layoutControls(wide: Boolean) {
+            val ctx = itemView.context
+            val head = itemView.findViewById<View>(R.id.hero_masthead)
+            head.layoutParams = head.layoutParams.apply { height = ctx.dp(if (wide) 52 else 64) }
+            val row = itemView.findViewById<android.widget.LinearLayout>(R.id.hero_controls)
+            row.orientation = if (wide) android.widget.LinearLayout.HORIZONTAL else android.widget.LinearLayout.VERTICAL
+            val details = itemView.findViewById<Button>(R.id.hero_details)
+            details.layoutParams = (details.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                width = if (wide) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
+                weight = if (wide) 1f else 0f
+                topMargin = if (wide) 0 else ctx.dp(12)
+                gravity = android.view.Gravity.START
+            }
+            details.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (wide) 0 else R.drawable.ic_chevron, 0)
+            controls.layoutParams = (controls.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                width = if (wide) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT
+                topMargin = if (wide) 0 else ctx.dp(4)
+                marginStart = if (wide) ctx.dp(8) else 0
+            }
+            row.setPadding(0, if (wide) ctx.dp(8) else 0, 0, 0)
+            title.textSize = if (wide) 24f else 30f
+            title.maxLines = if (wide) 2 else 3
+            desc.maxLines = if (wide) 2 else 3
+        }
+
         val image: ImageView = v.findViewById(R.id.hero_image)
         val title: TextView = v.findViewById(R.id.hero_title)
         val info: TextView = v.findViewById(R.id.hero_info)
         val desc: TextView = v.findViewById(R.id.hero_desc)
 
         fun stopMotion() {
-            image.animate().cancel()
-            image.scaleX = 1f
-            image.scaleY = 1f
             for (t in listOf(title, info, desc)) {
                 t.animate().cancel()
                 t.alpha = 1f
@@ -607,44 +680,25 @@ class MobileHomeFragment : Fragment() {
 
         fun bind(m: MetaItem) {
             val ctx = itemView.context
-            val motion = ctx.allowsHomeMotion()
+            val motion = ctx.allowsEditorialMotion()
             val bg = when {
                 m.background.isNotEmpty() -> m.background
+                m.poster.isNotEmpty() -> m.poster
                 m.id.startsWith("tt") -> "https://images.metahub.space/background/medium/${m.id}/img"
-                else -> m.poster
+                else -> ""
             }
-            image.load(bg) { crossfade(if (motion) 600 else 0) }
+            image.load(bg.ifBlank { null }) { crossfade(if (motion) 300 else 0) }
             stopMotion()
             if (motion) {
-                image.animate().scaleX(1.06f).scaleY(1.06f).setDuration(8500).setInterpolator(android.view.animation.LinearInterpolator()).start()
                 for ((i, t) in listOf(title, info, desc).withIndex()) {
                     t.alpha = 0f
                     t.translationY = ctx.dp(8).toFloat()
                     t.animate().alpha(1f).translationY(0f).setStartDelay(60L * i).setDuration(280).start()
                 }
             }
-            val focused = dots.focusedChild?.tag as? Int
-            dots.removeAllViews()
-            if (hero.size > 1) for (i in hero.indices) {
-                val d = Button(ctx, null, android.R.attr.borderlessButtonStyle)
-                val selected = i == heroIndex
-                d.layoutParams = android.widget.LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48))
-                d.tag = i
-                d.contentDescription = getString(R.string.home_select_hero, i + 1, hero.size)
-                d.isSelected = selected
-                d.setOnClickListener { heroGo(i) }
-                val mark = GradientDrawable().apply {
-                    cornerRadius = ctx.dp(4).toFloat()
-                    setColor(if (selected) ctx.themeColor(R.attr.hfAccent) else 0xFFD2D2DF.toInt())
-                }
-                d.setOnFocusChangeListener { _, isFocused ->
-                    mark.setStroke(if (isFocused) ctx.dp(2) else 0, android.graphics.Color.WHITE)
-                }
-                d.background = InsetDrawable(mark, ctx.dp(if (selected) 13 else 20), ctx.dp(20), ctx.dp(if (selected) 13 else 20), ctx.dp(20))
-                dots.addView(d)
-                if (i == focused) d.requestFocus()
-            }
-            dots.visibility = if (hero.size > 1) View.VISIBLE else View.GONE
+            controls.visibility = if (hero.size > 1) View.VISIBLE else View.GONE
+            position.text = getString(R.string.home_hero_count, heroIndex + 1, hero.size)
+            position.contentDescription = getString(R.string.home_select_hero, heroIndex + 1, hero.size)
             itemView.findViewById<TextView?>(R.id.hero_profile)?.let { av ->
                 val name = Prefs.currentProfile().name
                 av.text = name.trim().take(1).uppercase().ifEmpty { "P" }
@@ -654,8 +708,13 @@ class MobileHomeFragment : Fragment() {
             title.text = m.name
             info.text = listOf(if (m.type == "series") "Série" else "Filme", m.info).filter { it.isNotEmpty() }.joinToString("   ·   ")
             desc.text = m.description
+            desc.visibility = if (m.description.isBlank()) View.GONE else View.VISIBLE
             itemView.findViewById<View>(R.id.hero_details).setOnClickListener { openMeta(m) }
-            itemView.setOnClickListener { openMeta(m) }
+            itemView.findViewById<View>(R.id.hero_stage).apply {
+                setOnClickListener { openMeta(m) }
+                isFocusable = false
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
         }
     }
 }

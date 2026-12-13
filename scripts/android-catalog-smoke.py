@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Check catalogue availability on a disposable Android mobile emulator with the debug APK installed."""
+"""Check catalogue availability and the live guide on disposable Android emulators."""
 
 import argparse
 import contextlib
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -57,12 +58,56 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(payload)
 
+    def send_guide_data(self, path):
+        origin = f"http://{HOST}:{self.server.server_port}"
+        if path == "/live.m3u":
+            payload = f'''#EXTM3U url-tvg="{origin}/guide.xml"
+#EXTINF:-1 tvg-id="horizonte" group-title="Teste",Canal Horizonte
+{origin}/horizonte.m3u8
+#EXTINF:-1 tvg-id="noite" group-title="Teste",Canal Noite
+{origin}/noite.m3u8
+'''
+            mime = "application/vnd.apple.mpegurl"
+        else:
+            def stamp(epoch):
+                return datetime.fromtimestamp(epoch, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
+            start = int(time.time()) // 1800 * 1800
+            programmes = (
+                ("horizonte", start - 1800, start + 3600, "Emissão Horizonte"),
+                ("horizonte", start + 3600, start + 7200, "Jornal Horizonte"),
+                ("noite", start - 1800, start + 7200, "Cinema da Noite"),
+            )
+            payload = "<tv>" + "".join(
+                f'<programme channel="{channel}" start="{stamp(a)}" stop="{stamp(b)}"><title>{title}</title></programme>'
+                for channel, a, b, title in programmes
+            ) + "</tv>"
+            mime = "application/xml"
+        raw = payload.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(raw)
+
     def do_HEAD(self):
         self.do_GET()
 
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
-        if path == "/test.mp4":
+        if path in {"/live.m3u", "/guide.xml"}:
+            self.send_guide_data(path)
+            return
+        if path == "/brand-artwork.png":
+            data = (Path(__file__).resolve().parent.parent / "roku/images/splash_fhd.png").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(data)
+            return
+        if path == "/test.mp4" and self.server.video is not None:
             self.serve_video()
             return
 
@@ -71,7 +116,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         title_id = f"hf-test-{provider}"
-        title = {"type": "movie", "id": title_id, "name": TITLES[provider]}
+        title = {
+            "type": "movie", "id": title_id, "name": TITLES[provider],
+            "releaseInfo": "2026",
+            "description": "Uma sessão de teste para acompanhar a navegação pelo catálogo e confirmar o acesso às fontes.",
+        }
         if endpoint == "manifest.json":
             resources = ["catalog", "meta", "subtitles"]
             if provider != "metadata":
@@ -91,7 +140,13 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 }],
             })
         elif endpoint == "catalog/movie/demo.json" or endpoint.startswith("catalog/movie/demo/search="):
-            self.send_json({"metas": [title]})
+            entries = [title]
+            if provider == "metadata" and endpoint == "catalog/movie/demo.json":
+                entries.append({
+                    **title, "id": f"{title_id}-second", "name": "Segundo destaque de teste",
+                    "background": f"http://{HOST}:{self.server.server_port}/brand-artwork.png",
+                })
+            self.send_json({"metas": entries})
         elif endpoint == f"meta/movie/{title_id}.json":
             self.send_json({"meta": title})
         elif endpoint == f"subtitles/movie/{title_id}.json":
@@ -152,14 +207,15 @@ def serve_fixture(video):
 
 
 class MobileEmulator:
-    def __init__(self, serial, output):
+    def __init__(self, serial, output, *, guide_only=False):
         if not re.fullmatch(r"emulator-\d+", serial):
             raise RuntimeError("Use a disposable Android emulator serial (emulator-NNNN).")
         self.adb_prefix = ["adb", "-s", serial]
         self.output = output
         if self.shell("getprop ro.kernel.qemu").strip() != "1":
             raise RuntimeError("ADB did not identify an Android emulator.")
-        if "android.software.leanback" in self.shell("pm list features"):
+        self.tv = "android.software.leanback" in self.shell("pm list features")
+        if self.tv and not guide_only:
             raise RuntimeError("This scenario uses the Android mobile catalogue layout.")
 
     def adb(self, *args, data=None):
@@ -187,12 +243,8 @@ class MobileEmulator:
             else:
                 self.shell(f"settings put secure {setting} {shlex.quote(original)}")
 
-    @contextlib.contextmanager
     def temporary_addons(self, port):
-        self.shell(f"am force-stop {PACKAGE}")
-        original = self.run_as_app(f"if [ -f {PREFS_FILE} ]; then cat {PREFS_FILE}; fi")
-        prefs = ET.fromstring(original) if original else ET.Element("map")
-        overrides = {
+        return self.temporary_preferences({
             "addons": json.dumps([f"http://{HOST}:{port}/{name}" for name in TITLES]),
             "stremioAddons": "[]",
             "disabledAddons": "[]",
@@ -201,7 +253,13 @@ class MobileEmulator:
             "ptMeta": "0",
             "restoreSession": "0",
             "subLang": "off",
-        }
+        })
+
+    @contextlib.contextmanager
+    def temporary_preferences(self, overrides):
+        self.shell(f"am force-stop {PACKAGE}")
+        original = self.run_as_app(f"if [ -f {PREFS_FILE} ]; then cat {PREFS_FILE}; fi")
+        prefs = ET.fromstring(original) if original else ET.Element("map")
         for name, value in overrides.items():
             for old in prefs.findall(f"./*[@name='{name}']"):
                 prefs.remove(old)
@@ -217,7 +275,7 @@ class MobileEmulator:
             else:
                 self.run_as_app(f"rm -f {PREFS_FILE}")
 
-    def await_node(self, resource, text=None, *, prefix=False, evidence=None, timeout=45):
+    def await_node(self, resource, text=None, *, prefix=False, contains=False, evidence=None, timeout=45):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
@@ -232,10 +290,11 @@ class MobileEmulator:
                 resource_id = node.get("resource-id", "")
                 if resource_id == "android:id/aerr_wait":
                     raise RuntimeError("Android displayed an application-not-responding dialog.")
-                if not resource_id.endswith(f":id/{resource}"):
+                if resource is not None and not resource_id.endswith(f":id/{resource}"):
                     continue
                 shown = node.get("text", "")
-                if text is None or (shown.startswith(text) if prefix else shown == text):
+                match = text is None or shown == text or (prefix and shown.startswith(text)) or (contains and text in shown)
+                if match:
                     if evidence:
                         (self.output / f"{evidence}.xml").write_bytes(raw)
                         self.capture(evidence)
@@ -354,12 +413,43 @@ def rendered_player_controls(png):
     return count_light_text(22, 5, 154, 16) >= 24 and count_light_text(24, 26, 213, 49) >= 24
 
 
+def capture_home_landscape(phone):
+    phone.shell("wm user-rotation lock 1")
+    try:
+        phone.await_node("hero_title", "Segundo destaque de teste")
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            width, height = phone.screen_size()
+            if width > height:
+                phone.await_node("hero_details", "Ver detalhes")
+                phone.await_node("hero_position", "2 / 2", evidence="home-landscape")
+                return
+            time.sleep(0.4)
+        raise RuntimeError("The mobile emulator did not rotate to landscape.")
+    finally:
+        phone.shell("wm user-rotation lock 0")
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            width, height = phone.screen_size()
+            if height > width:
+                break
+            time.sleep(0.4)
+
+
 def run_scenario(phone):
     phone.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
     phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
     phone.await_node("hero_title", TITLES["metadata"])
+    phone.tap(phone.await_node("hero_next"))
+    phone.await_node("hero_title", "Segundo destaque de teste")
+    phone.await_node("hero_position", "2 / 2", evidence="home-metadata-next")
+    capture_home_landscape(phone)
+    phone.tap(phone.await_node("hero_previous"))
+    phone.await_node("hero_title", TITLES["metadata"])
     phone.tap(phone.await_node("hero_details", "Ver detalhes", evidence="home-metadata"))
 
+    phone.await_node("details_back")
+    phone.await_node("synopsis_heading", "Sinopse")
     phone.tap(phone.await_node("btn_play", "Procurar fontes", evidence="details-unverified"))
     phone.await_node("streams_title", "Nenhuma fonte encontrada", prefix=True, evidence="details-none")
     if not phone.foreground("DetailsActivity"):
@@ -394,16 +484,52 @@ def run_scenario(phone):
         phone.check_release_history()
 
 
+def run_guide(emulator):
+    with serve_fixture(None) as port, emulator.temporary_preferences({
+        "iptvLast": f"http://{HOST}:{port}/live.m3u",
+        "iptvLastName": "Estações de validação",
+        "epgUrl": "",
+        "hideDead": "0",
+        "askedNotif": "1",
+    }):
+        launcher = "LEANBACK_LAUNCHER" if emulator.tv else "LAUNCHER"
+        emulator.shell(
+            f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} "
+            f"-n {ACTIVITY_PREFIX}MainActivity"
+        )
+        live = (emulator.await_node(None, "TV ao vivo", evidence="home-tv-navigation") if emulator.tv
+                else emulator.await_node("nav_live"))
+        emulator.tap(live)
+        emulator.await_node("status", "guia carregado", contains=True)
+        emulator.tap(emulator.await_node("btn_guide"))
+        emulator.await_node(None, "Emissão Horizonte", prefix=True, evidence="guide-now")
+        if not emulator.foreground("EpgGridActivity"):
+            raise RuntimeError("Opening the guide did not enter the TV schedule activity.")
+        emulator.tap(emulator.await_node(None, "1 h →"))
+        emulator.await_node(None, "Jornal Horizonte", prefix=True, evidence="guide-forward")
+        if emulator.tv:
+            # The first key can leave Android touch mode after the toolbar tap.
+            emulator.shell("input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN")
+            emulator.await_node(None, " · ", contains=True, evidence="guide-directional")
+        emulator.tap(emulator.await_node(None, "Agora"))
+        emulator.await_node(None, "Emissão Horizonte", prefix=True)
+    print("Android: XMLTV guide opened, advanced an hour and returned to the current programme.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--guide-only", action="store_true")
     args = parser.parse_args()
-    for tool in ("adb", "ffmpeg"):
+    for tool in (("adb",) if args.guide_only else ("adb", "ffmpeg")):
         if shutil.which(tool) is None:
             parser.error(f"{tool} is required")
     args.output.mkdir(parents=True, exist_ok=True)
-    phone = MobileEmulator(args.serial, args.output)
+    phone = MobileEmulator(args.serial, args.output, guide_only=args.guide_only)
+    if args.guide_only:
+        run_guide(phone)
+        return
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
         generate_video(video)

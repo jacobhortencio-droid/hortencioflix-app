@@ -38,6 +38,8 @@
 
             <ImageView
                 android:id="@+id/ch_logo"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="fitCenter" />
@@ -102,7 +104,8 @@
         android:layout_gravity="top|end"
         android:background="?android:attr/selectableItemBackgroundBorderless"
         android:clickable="true"
-        android:contentDescription="Favorito"
+        android:contentDescription="@string/channel_is_favorite"
+        android:focusable="true"
         android:padding="8dp"
         android:src="@drawable/ic_star_outline" />
 </FrameLayout>
