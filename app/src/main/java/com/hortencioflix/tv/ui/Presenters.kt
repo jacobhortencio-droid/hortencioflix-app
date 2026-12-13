@@ -69,6 +69,7 @@ class ActionPresenter : Presenter() {
         val icon = when (action.key) {
             "search" -> R.drawable.ic_search
             "live" -> R.drawable.ic_live
+            "library" -> R.drawable.ic_library
             "explore" -> R.drawable.ic_explore
             "torbox" -> R.drawable.ic_download
             "settings" -> R.drawable.ic_settings

@@ -227,25 +227,76 @@ object Prefs {
 
     // ---------- Cópia de segurança ----------
 
-    /** withSecrets = false: cópia sem chaves nem contas (pode ser partilhada sem risco). */
+    private val BACKUP_EXCLUDED = setOf("library", "playLog", "srcStats", "playSession", "lastSync", "rokuLastSync", "rokuInstalled")
+    private val BACKUP_CONNECTIONS = setOf(
+        "traktId", "tmdbKey", "stremioEmail", "cloudSyncId", "curatorUrl", "rokuIp", "rokuSyncCode",
+        "addons", "stremioAddons", "disabledAddons", "iptvLists", "epgUrl", "iptvFav",
+        "recentCh", "lastChannel", "progress", "watched", "hiddenContinue", "trackMem",
+    )
+
+    private fun isPersonal(key: String) = key in PERSONAL || key.startsWith("subDelay:")
+
     fun exportAll(withSecrets: Boolean = true): JSONObject {
-        val o = JSONObject()
-        for ((k, v) in sp.all) {
-            if (v !is String || k == "library" || k == "playLog" || k == "srcStats") continue
-            if (k in SECRET || k == "traktId") { if (withSecrets) o.put(k, str(k)) } else o.put(k, v)
+        fun snapshot(source: SharedPreferences, personalOnly: Boolean): JSONObject {
+            val out = JSONObject()
+            for ((key, value) in source.all) {
+                if (value !is String || key in BACKUP_EXCLUDED || (personalOnly && !isPersonal(key))) continue
+                if (!withSecrets && (key in SECRET || key in BACKUP_CONNECTIONS || key.startsWith("iptvUa:"))) continue
+                // Avoid turning an unreadable encrypted credential into a destructive empty value.
+                val plain = if (key in SECRET) Secrets.decrypt(value) else value
+                if (key !in SECRET || value.isEmpty() || plain.isNotEmpty()) out.put(key, plain)
+            }
+            return out
         }
-        return JSONObject().put("app", "hortencioflix").put("v", 1).put("prefs", o)
+        val others = JSONObject()
+        for (profile in profiles()) {
+            if (profile.id == "main" || !BackupSnapshot.validProfileId(profile.id)) continue
+            others.put(profile.id, snapshot(profileSp(profile.id), personalOnly = true))
+        }
+        return JSONObject().put("app", BackupSnapshot.APP).put("v", 2)
+            .put("prefs", snapshot(sp, personalOnly = false)).put("profilePrefs", others)
     }
 
-    fun importAll(root: JSONObject): Int {
-        val o = root.optJSONObject("prefs") ?: return 0
-        val e = sp.edit()
-        var n = 0
-        for (k in o.keys()) { if (k !in SECRET) e.putString(k, o.optString(k)); n++ }
-        e.apply()
-        for (k in SECRET) if (o.has(k)) put(k, o.optString(k))
+    @Synchronized
+    internal fun importAll(snapshot: BackupSnapshot.Snapshot): Int {
+        val imported = BackupSnapshot.profileMetadata(snapshot.prefs["profiles"])
+        val merged = BackupSnapshot.profileMetadata(sp.getString("profiles", null)).toMutableMap().apply { putAll(imported) }
+        val requested = snapshot.prefs["profile"] ?: profileId
+        val selected = if (requested == "main" || requested in merged) requested else "main"
+        val global = sp.edit()
+        val stremioChanged = snapshot.prefs["stremioKey"]?.let { it != stremioKey } == true
+        if (stremioChanged) {
+            global.remove("library")
+            if (!snapshot.prefs.containsKey("stremioAddons")) global.remove("stremioAddons")
+            if (!snapshot.prefs.containsKey("stremioEmail")) global.remove("stremioEmail")
+        }
+        var count = 0
+        for ((key, value) in snapshot.prefs) {
+            if (key in BACKUP_EXCLUDED || key == "profiles" || key == "profile") continue
+            global.putString(key, if (key in SECRET) Secrets.encrypt(value) else value)
+            count++
+        }
+        for ((id, values) in snapshot.profiles) {
+            val editor = profileSp(id).edit()
+            for ((key, value) in values) {
+                if (!isPersonal(key)) continue
+                editor.putString(key, value)
+                count++
+            }
+            if (!editor.commit()) throw java.io.IOException("Falhou a gravação de um perfil.")
+        }
+        if (snapshot.prefs.containsKey("profiles")) {
+            global.putString("profiles", JSONArray(merged.values.toList()).toString())
+            count++
+        }
+        global.putString("profile", selected)
+        if (count == 0 && !snapshot.prefs.containsKey("profile")) throw BackupSnapshot.Invalid("A cópia não contém definições reconhecidas.")
+        global.putString("lastSync", "0")
+        if (!global.commit()) throw java.io.IOException("Falhou a gravação das definições.")
+        if (stremioChanged) Stremio.discardLibrary()
+        psp = profileSp(selected)
         watchedCache = null
-        return n
+        return count + if (snapshot.prefs.containsKey("profile")) 1 else 0
     }
 
     var traktScrobble: Boolean

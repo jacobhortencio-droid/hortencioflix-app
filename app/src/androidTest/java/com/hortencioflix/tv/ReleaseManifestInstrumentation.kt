@@ -18,18 +18,23 @@ import okio.Buffer
 class ReleaseManifestInstrumentation : Instrumentation() {
     private lateinit var envelope: String
     private var cycle = false
+    private var rokuBackup = false
 
     override fun onCreate(arguments: Bundle) {
         super.onCreate(arguments)
         envelope = arguments.getString("envelope").orEmpty()
         cycle = arguments.getString("cycle") == "true"
+        rokuBackup = arguments.getString("rokuBackup") == "true"
         start()
     }
 
     override fun onStart() {
         val result = Bundle()
         try {
-            val marker = if (cycle) {
+            val marker = if (rokuBackup) {
+                RokuBackupRuntime.exercise(targetContext.applicationContext as android.app.Application)
+                "PASS_ANDROID_ROKU_BACKUP"
+            } else if (cycle) {
                 exerciseUpdate()
                 "PASS_ANDROID_UPDATE_CYCLE"
             } else {

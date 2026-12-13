@@ -13,6 +13,10 @@ object Stremio {
 
     @Volatile private var library: JSONArray? = null
 
+    internal fun discardLibrary() {
+        library = null
+    }
+
     val loggedIn: Boolean get() = Prefs.stremioKey.isNotEmpty()
 
     private fun call(method: String, body: JSONObject): JSONObject? {
@@ -60,7 +64,7 @@ object Stremio {
         Prefs.stremioEmail = ""
         Prefs.setStremioAddons(emptyList())
         Prefs.remove("library")
-        library = null
+        discardLibrary()
     }
 
     /** Sincroniza add-ons e biblioteca. Devolve um resumo. */
@@ -69,6 +73,7 @@ object Stremio {
         if (key.isEmpty()) return "Sem conta Stremio."
         var nAddons = -1
         val ac = call("addonCollectionGet", JSONObject().put("type", "AddonCollectionGet").put("authKey", key).put("update", true))
+        if (Prefs.stremioKey != key) return "A conta Stremio mudou durante a sincronização."
         val arr = ac?.optJSONObject("result")?.optJSONArray("addons")
         if (arr != null) {
             val list = ArrayList<String>()
@@ -85,6 +90,7 @@ object Stremio {
         }
         var nLib = -1
         val lg = call("datastoreGet", JSONObject().put("authKey", key).put("collection", "libraryItem").put("ids", JSONArray()).put("all", true))
+        if (Prefs.stremioKey != key) return "A conta Stremio mudou durante a sincronização."
         val items = lg?.optJSONArray("result")
         if (items != null) {
             val keep = JSONArray()

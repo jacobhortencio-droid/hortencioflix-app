@@ -91,8 +91,16 @@ object BackupCrypto {
 
     /** Devolve o JSON original, ou null se a palavra-passe estiver errada. */
     fun decrypt(wrapper: org.json.JSONObject, pass: String): String? = try {
+        val salt = wrapper.getString("salt").backupHex(32, 32)
+        val iv = wrapper.getString("iv").backupHex(24, 24)
+        val data = wrapper.getString("data").backupHex(32, BackupSnapshot.MAX_BYTES)
         val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.DECRYPT_MODE, derive(pass, Hex.dec(wrapper.getString("salt"))), GCMParameterSpec(128, Hex.dec(wrapper.getString("iv"))))
-        String(c.doFinal(Hex.dec(wrapper.getString("data"))), Charsets.UTF_8)
+        c.init(Cipher.DECRYPT_MODE, derive(pass, salt), GCMParameterSpec(128, iv))
+        String(c.doFinal(data), Charsets.UTF_8)
     } catch (e: Exception) { null }
+
+    private fun String.backupHex(min: Int, max: Int): ByteArray {
+        require(length in min..max && length % 2 == 0 && all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' })
+        return Hex.dec(this)
+    }
 }

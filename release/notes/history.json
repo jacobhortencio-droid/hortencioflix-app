@@ -1,6 +1,24 @@
 [
   {
     "channel": "stable",
+    "version": "1.9.152",
+    "versionCode": 152,
+    "changes": [
+      "O restauro Android recupera as definições dos perfis com cópias compatíveis. A configuração Roku aceita endereços locais e distingue o estado dos três serviços.",
+      "A Biblioteca Android TV tem uma entrada no Início e apresenta o progresso e os títulos guardados em filas para comando.",
+      "A Pesquisa em paisagem dispõe os resultados e filtros lado a lado, acima da barra de navegação."
+    ]
+  },
+  {
+    "channel": "beta",
+    "version": "1.9.151-beta",
+    "versionCode": 151,
+    "changes": [
+      "Código reservado para ensaios privados acima da Stable 1.9.150."
+    ]
+  },
+  {
+    "channel": "stable",
     "version": "1.9.150",
     "versionCode": 150,
     "changes": [
