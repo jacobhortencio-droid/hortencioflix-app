@@ -1,5 +1,14 @@
 # Validação da recuperação em 12/12/2026
 
+## Detalhes e gravações Roku 0.22.7
+
+| IDs | Código e verificação | Resultado |
+|---|---|---|
+| HF-04-03a, HF-05-15, HF-11-09, HF-12-05 | `71142bd`, Platform CI Android e Roku, seis casos BrightScript | BrighterScript passou e o interpretador confirmou a classificação das fontes. Foco Roku requer aparelho. [Execução](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510) |
+| HF-03-13, HF-12-06 | `7538589`, `roku/tests/ProgrammeArchiveTest.brs`, BrighterScript 0.73.9, ZIP de teste | 17 verificações no interpretador, incluindo retenção, endereços inválidos e três casos XMLTV. `unzip -t` passou. SHA-256 `f05d47349073f292295f777c39e927b646565007aae6635c440e07437982782a`. Teste sem assinatura para instalação em modo de programador. Foco, arranque do vídeo e zapping precisam de Roku físico. |
+
+A janela da grelha Roku inclui até duas horas anteriores para canais com arquivo M3U. A retenção do fornecedor continua a determinar se a ação está disponível. O URL de reprodução fica em memória. O arquivo Xtream continua pendente.
+
 A recuperação parte de `ebe4e74b13501142e4c1cc17d12ecd8c95fba219`.
 O ramo principal observado era `fa47ef077223f9fe1a6f5d9cf533aefb5c882a4a`.
 O clone inicial estava limpo. A branch de trabalho é `security/hortencioflix-recovery`.

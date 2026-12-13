@@ -16,6 +16,8 @@
 ## Em desenvolvimento — Biblioteca, reprodução e guia Roku
 
 - Pesquisa Android e Roku. Os resultados disponíveis mantêm-se à vista quando só parte das fontes responde.
+- Detalhes Android e Roku. O painel explica o resultado da consulta e permite repetir a pesquisa de fontes sem sair do título.
+- Guia Roku 0.22.7. Os programas terminados podem abrir uma gravação quando a lista M3U declara a retenção e o endereço do arquivo. O cabeçalho identifica a gravação antes de abrir o leitor.
 
 
 - Pesquisa Android. Painel por plataforma e ações específicas para filtro vazio, falha de fornecedor e ausência de resultados.

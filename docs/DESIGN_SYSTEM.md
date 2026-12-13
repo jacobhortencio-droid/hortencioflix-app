@@ -31,6 +31,8 @@ A página inicial separa a navegação, o destaque cinematográfico e as filas. 
 
 Nos detalhes, o destaque e o grupo de ações cedem lugar a um painel específico quando o espectador escolhe temporadas, episódios ou fontes. A animação introdutória usa um único movimento curto de aproximação. «Reduzir movimento no catálogo» desliga as novas transições e o pulso de carregamento dos ecrãs abrangidos.
 
+O painel de fontes reserva uma área para explicar a falha e posiciona o foco em «Repetir consulta» quando faltam resultados. Nos Detalhes Android, a mesma ação aparece numa superfície de leitura com alvo de toque de 48 dp. O guia Roku identifica «Gravação» no cabeçalho e oferece «Ver gravação» ao abrir um programa terminado elegível.
+
 Os modelos anteriores do proprietário não estavam acessíveis. A documentação Roku devolveu 403 neste ambiente. O exemplo oficial SceneGraph serviu de referência para listas nativas e foco por comando. O layout e os recursos deste lote são do Hortêncioflix. Confirmar margens, navegação e animações em aparelho Roku antes de fechar HF-12-01/02/05. [Roku SceneGraph Master Sample](https://github.com/rokudev/scenegraph-master-sample)
 
 ## Guia de televisão

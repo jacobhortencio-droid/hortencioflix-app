@@ -2,7 +2,9 @@
 
 ## Retoma em 13/12/2026
 
-A Stable publicada é 1.9.148 (`60015b5`). O piso público é 148 e a branch `security/hortencioflix-recovery` reserva 149 Beta e 150 Stable. A próxima validação usa a Pesquisa com fornecedores parcialmente indisponíveis e a grelha Roku 0.22.7 em aparelho. [Evidências da publicação](VALIDATION.md#stable-19148-publicada)
+A Stable publicada é 1.9.148 (`60015b5`). O PR #6 prepara a 1.9.150 com pesquisa parcial, recuperação de fontes nos Detalhes e diagnósticos do leitor sem credenciais. O código 150 fica acima do piso 148. A publicação depende dos checks Android e dos gates de assinatura e migração. [PR #6](https://github.com/jacobhortencio-droid/hortencioflix-app/pull/6)
+
+Na branch `security/hortencioflix-recovery`, `71142bd` acrescenta recuperação de fontes Roku e `7538589` liga gravações M3U ao guia Roku 0.22.7. O próximo ensaio em aparelho percorre a preparação da grelha, o foco na ação de arquivo, a reprodução com uma lista autorizada e o regresso ao canal. [Validação do lote](VALIDATION.md#detalhes-e-gravações-roku-0227)
 
 ## Continuidade em 12/12/2026
 

@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 12/12/2026** · A branch de continuidade atual é `security/hortencioflix-recovery`. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta. Foram fechadas 10 tarefas e há 73 em estado parcial. Os restantes IDs mantêm a evidência ou a pendência indicada no respetivo estado.
+**Atualização de 13/12/2026** · A branch de continuidade é `security/hortencioflix-recovery`. Dos 278 IDs principais, 12 estão concluídos, 81 parciais, 181 a validar, 3 testados em servidor e 1 bloqueado. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta.
 
 ## Execução
 
@@ -295,7 +295,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 - [ ] **HF-12-02** · `PARCIAL` · D-pad completo, foco e animações de foco.
 - [ ] **HF-12-03** · `PARCIAL` · Memorizar posição e filtros ao regressar.
 - [ ] **HF-12-04** · `PARCIAL` · Carrosséis e menu lateral.
-- [ ] **HF-12-05** · `A-VALIDAR` · Detalhe, temporadas e leitor para comando.
+- [ ] **HF-12-05** · `PARCIAL` · Detalhe, temporadas e leitor para comando.
 - [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.
 - [ ] **HF-12-07** · `A-VALIDAR` · Pesquisa por voz e deep links quando suportados.
 - [ ] **HF-12-08** · `A-VALIDAR` · Android TV Watch Next/Engage quando elegível.
@@ -438,6 +438,9 @@ Prioridade base: **P0**. Dependências de fase: 00–18 conforme lote.
 - [ ] **HF-19-15** · `PARCIAL` · Registar SHA, versões, certificados, checksums e limites dos testes.
 
 ## Registo de evidência por tarefa
+
+- **HF-04-03a, HF-05-15, HF-11-09 e HF-12-05** · `71142bd` acrescenta uma ação de recuperação nos Detalhes Android e Roku. Na Roku, a classificação de fontes separa opções pendentes, falha de consulta e ausência de fontes. Seis casos de classificação passaram no interpretador. A confirmação de foco e navegação Roku em aparelho continua pendente. [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49117440510)
+- **HF-03-13 e HF-12-06** · `7538589` liga o guia Roku à gravação M3U com retenção e URL declaradas. BrighterScript e 17 casos no interpretador passaram, incluindo três verificações XMLTV com histórico recente isolado por canal. A reprodução em Roku e o arquivo Xtream continuam por validar.
 
 Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste executado e resultado, dispositivos, riscos, rollback e dependências. O gate de fase não substitui critérios de aceitação individuais; escrevê-los antes de implementar. Ver `docs/QA.md`, `docs/HANDOVER.md` e `docs/FEATURE_MATRIX.md`.
 
