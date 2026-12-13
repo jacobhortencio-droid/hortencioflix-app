@@ -1,14 +1,15 @@
-# Hortêncioflix 1.9.146
+# Hortêncioflix 1.9.148
 
-- O Início no telemóvel tem um destaque com área própria para a imagem, navegação acessível entre títulos e composição em dois painéis nos ecrãs largos.
-- Nos Detalhes podes ler a sinopse, voltar com um botão dedicado e escolher fontes com animações que respeitam as preferências do Android.
-- O guia de TV organiza as mudanças de horário e o comando Android TV passa para os programas com indicação de foco.
-- A abertura de Android e Android TV usa as duas faces animadas da marca.
-- O leitor Android conserva a seleção de legendas e limita a recuperação HLS à fonte atual.
+- A Pesquisa Android tem um painel próprio para telemóvel e uma coluna lateral na televisão. Distingue uma falha da fonte de uma pesquisa sem resultados e permite repor o filtro.
+- A Biblioteca Android guarda filtros e ordenação para cada perfil.
+- O guia Android abre gravações de programas terminados quando a lista M3U declara o arquivo.
+- O leitor Android ajusta legendas SRT e WebVTT por vídeo e fonte. A seleção de áudio por título respeita a preferência geral de cada perfil.
+- As ações Voltar em catálogos e listas têm rótulos acessíveis e alvos de toque de 48 dp.
+- Os códigos QR de ligação Stremio e Trakt são gerados no dispositivo.
 
-- Android 1.9.146, versionCode 146, assinatura de produção.
+- Android 1.9.148, versionCode 148, assinatura de produção.
 - Roku 0.22.6, pacote para instalação manual.
-- Canal stable. Commit `ce273da27da4170e12a4260f930af214d97d87ac` no ramo `main`.
+- Canal stable. Commit `60015b5ebf8ed88034972c78da4fac36a6f7a22b` no ramo `main`.
 - CI de distribuição verificou Kotlin, testes de release, lint Android e a estrutura do ZIP Roku.
 - APK e ZIP acompanhados de manifesto autenticado e SHA-256.
 - Validação em dispositivos físicos e certificação Roku fora desta execução.
