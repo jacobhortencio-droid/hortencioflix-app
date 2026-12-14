@@ -289,6 +289,7 @@ Prioridade base: **P1**. Dependências de fase: 04,10.
 - [ ] **HF-11-05** · `PARCIAL` · Pesquisa, biblioteca e transferências.
   - **HF-11-05a** · `CONCLUÍDO` no âmbito do filtro Roku sobre o snapshot: Todos/Filmes/Séries sem novos pedidos e estado vazio distinto, com regressão executada.
   - **HF-11-05b** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: ações visíveis de filtro e repetição, recentes associados à lista apresentada e foco explícito entre teclado, barra e cartazes.
+  - **HF-11-05c** · `PARCIAL` · Contagens e filtro por perfil no Android; tipo explícito, pesquisa tolerante a acentos e edição/limpeza no catálogo direto Roku. Aguardar CI do lote e experiência Roku em aparelho.
 - [ ] **HF-11-06** · `A-VALIDAR` · Definições e gestão de fontes.
 - [ ] **HF-11-07** · `A-VALIDAR` · Onboarding e emparelhamento.
 - [ ] **HF-11-08** · `PARCIAL` · Estados vazios, loading, skeleton e erros recuperáveis.
@@ -313,6 +314,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
   - **HF-12-03a** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: Pesquisa Roku conserva resultado e foco ao voltar dos Detalhes; guarda o filtro por perfil ao reabrir. Falta a matriz com comando real.
   - **HF-12-03b** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: Android Xtream repõe cartaz e filtros no regresso e na recriação, condicionado à conta e ao perfil; cenário mobile acrescentado ao CI, comando e hardware por verificar.
   - **HF-12-03c** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: ao voltar de episódios Roku, recuperar página e índice da série; cancelar consulta quando a seleção é abandonada.
+  - **HF-12-03d** · `PARCIAL` · Âncora Android composta por origem, consulta, filtro e identidade do cartaz; testa o contrato e planeia aceitação da posição e foco em catálogos longos.
 - [ ] **HF-12-04** · `PARCIAL` · Carrosséis e menu lateral.
 - [ ] **HF-12-05** · `PARCIAL` · Detalhe, temporadas e leitor para comando.
 - [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.

@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Pesquisa e regresso · Roku 0.22.15
+
+Base `a81c9f1`. Testar HF-11-05c e HF-12-03d pela [matriz](VALIDATION.md#pesquisa-e-regresso-ao-cartaz). Confirmar o run do SHA correto. Em Roku a consulta atual é local à sessão e à fonte; no Android guarda-se a preferência de tipo por perfil. Nenhuma promoção para Stable.
+
 ## Experiência do catálogo · Roku 0.22.14
 
 Base `5b67c99`. O novo lote torna visível o âmbito no Android, isola os atalhos da Home direta e dá ao Roku um painel Cinema dedicado. Acompanhar evidência do SHA exato e aceitar o desenho só após ver as capturas/ensaios descritos em [validação](VALIDATION.md). Não promover os artefactos de teste.

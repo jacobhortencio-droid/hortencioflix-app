@@ -74,3 +74,38 @@ function catalogueAllowsSearch(cat as dynamic) as boolean
     end if
     return advertised
 end function
+
+' Direct catalogue search is local. Fold upper- and lowercase accents explicitly:
+' LCase on some firmware is ASCII-only.
+function directVodSearchText(value as string) as string
+    t = value.Trim()
+    for each pair in [
+        [["á","à","ã","â","ä","Á","À","Ã","Â","Ä"], "a"]
+        [["é","è","ê","ë","É","È","Ê","Ë"], "e"]
+        [["í","ì","î","ï","Í","Ì","Î","Ï"], "i"]
+        [["ó","ò","ô","õ","ö","Ó","Ò","Ô","Õ","Ö"], "o"]
+        [["ú","ù","û","ü","Ú","Ù","Û","Ü"], "u"]
+        [["ç","Ç"], "c"]
+        [["ñ","Ñ"], "n"]
+    ]
+        for each glyph in pair[0]
+            t = t.Replace(glyph, pair[1])
+        end for
+    end for
+    return LCase(t)
+end function
+
+function directVodSearchMatches(name as string, tokens as object, nonAscii = invalid as dynamic) as boolean
+    if tokens.Count() = 0 or (tokens.Count() = 1 and tokens[0] = "") then return true
+    normalized = LCase(name)
+    if nonAscii = invalid or nonAscii.IsMatch(name) then normalized = directVodSearchText(name)
+    for each token in tokens
+        if token <> "" and Instr(1, normalized, token) = 0 then return false
+    end for
+    return true
+end function
+
+function directVodSearchIdentity(kind as string, id as string) as string
+    if id = "" or (kind <> "movie" and kind <> "series") then return ""
+    return kind + ":" + id
+end function

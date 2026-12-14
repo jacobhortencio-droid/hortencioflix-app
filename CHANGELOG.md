@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · pesquisa e regresso (Roku 0.22.15)
+
+- Android e Android TV: contagens por filtro durante a pesquisa, seleção guardada por perfil e tentativa de reposição do cartaz/posição após recriação, desde que pesquisa, filtro e fonte sejam os mesmos.
+- Roku: pesquisa de catálogo direto com filtro declarado, pré-preenchimento e limpar pesquisa. Título da coluna identifica a categoria, pesquisa ou episódios; as pesquisas preservam filmes e séries mesmo com IDs iguais e são insensíveis a acentos comuns.
+
 ## Desenvolvimento · experiência por fonte (Roku 0.22.14)
 
 - Android e Android TV: a fonte selecionada fica visível no Início e na Pesquisa. «Alterar» abre Conteúdo; uma conta removida tem mensagem e ação próprias. O Início direto não mostra o atalho genérico de Explorar.

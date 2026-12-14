@@ -126,3 +126,7 @@ O ensaio usa um emulador descartável identificado por ADB, substitui temporaria
 A indicação do âmbito do catálogo não mostra nem transmite o URL da lista.
 O atalho de alteração abre as Definições já protegidas pelo PIN, quando este
 está ativo; o perfil infantil não recebe o atalho nem o nome da conta.
+
+Na Pesquisa, mudanças de perfil não reutilizam a consulta exibida por outro
+perfil. Trocar a fonte invalida a posição guardada no Android e o teclado
+pendente no catálogo direto Roku; consulta e filtro do Roku não saem do aparelho.

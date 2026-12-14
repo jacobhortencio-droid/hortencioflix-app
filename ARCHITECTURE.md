@@ -150,3 +150,8 @@ apresentável da conta. O atalho abre a secção Conteúdo das Definições, pre
 a autenticação e o perfil. No Roku, cada item do menu associa rótulo e destino no
 mesmo modelo; o catálogo direto mantém estados próprios de fonte ausente,
 carregamento, resposta vazia e recuperação parcial.
+
+A Pesquisa Android guarda apenas a opção do filtro na preferência do perfil.
+A posição temporária contém a identidade do título e o âmbito da consulta,
+não um índice ambiguamente aplicável a outro catálogo. A Pesquisa do catálogo
+Roku direto corre sobre o conteúdo local da mesma fonte, sem consultas externas.

@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
+import androidx.core.view.doOnNextLayout
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -41,6 +42,8 @@ class SearchActivity : BaseActivity() {
     private var sourceScope = ""
     private var stopCatalogueWatch: (() -> Unit)? = null
     private var filter = "all"
+    private var searchProfile = ""
+    private var pendingAnchor: SearchContinuity.Anchor? = null
     private var lastQuery = ""
     private var loading = false
     private var failed = false
@@ -63,7 +66,18 @@ class SearchActivity : BaseActivity() {
         val clear = findViewById<View>(R.id.clear)
         ViewCompat.setAccessibilityHeading(findViewById(R.id.search_heading), true)
         ViewCompat.setAccessibilityHeading(emptyTitle, true)
-        filter = savedInstanceState?.getString("searchFilter") ?: "all"
+        searchProfile = Prefs.profileId
+        sourceScope = Addons.vodScopeKey()
+        val saved = savedInstanceState?.takeIf { it.getString("searchProfile") == searchProfile }
+        filter = SearchContinuity.filter(saved?.getString("searchFilter") ?: Prefs.str("searchType"))
+        if (saved != null && saved.getString("anchorScope") == sourceScope) {
+            val id = saved.getString("anchorId")
+            val type = saved.getString("anchorType")
+            if (!id.isNullOrEmpty() && !type.isNullOrEmpty()) {
+                pendingAnchor = SearchContinuity.Anchor(sourceScope, saved.getString("searchText").orEmpty().trim(),
+                    filter, SearchContinuity.TitleKey(type, id), saved.getInt("anchorOffset"), saved.getBoolean("anchorFocused"))
+            }
+        }
 
         grid = findViewById(R.id.grid)
         cellWidth = dp(120)
@@ -90,7 +104,7 @@ class SearchActivity : BaseActivity() {
         })
 
         chips = mapOf("all" to findViewById(R.id.f_all), "movie" to findViewById(R.id.f_movie), "series" to findViewById(R.id.f_series))
-        for ((k, v) in chips) v.setOnClickListener { filter = k; render() }
+        for ((k, v) in chips) v.setOnClickListener { selectFilter(k) }
 
         query.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -112,12 +126,11 @@ class SearchActivity : BaseActivity() {
         }
         clear.setOnClickListener { query.setText(""); query.requestFocus() }
         query.isSaveEnabled = false
-        savedInstanceState?.getString("searchText")?.let { text ->
+        saved?.getString("searchText")?.let { text ->
             query.setText(text)
             query.setSelection(text.length)
         }
 
-        sourceScope = Addons.vodScopeKey()
         lifecycleScope.launch {
             val scope = sourceScope
             val suggestions = withContext(Dispatchers.IO) {
@@ -158,13 +171,26 @@ class SearchActivity : BaseActivity() {
         if (sourceScope != scope) {
             sourceScope = scope
             popular = emptyList()
-            schedule(query.text.toString().trim())
+            pendingAnchor = null
+            if (searchProfile != Prefs.profileId) {
+                searchProfile = Prefs.profileId
+                filter = SearchContinuity.filter(Prefs.str("searchType"))
+                if (query.text.isNotEmpty()) query.setText("") else schedule("")
+            } else schedule(query.text.toString().trim())
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("searchText", query.text.toString())
         outState.putString("searchFilter", filter)
+        outState.putString("searchProfile", searchProfile)
+        (visibleAnchor() ?: pendingAnchor)?.let { anchor ->
+            outState.putString("anchorScope", anchor.scope)
+            outState.putString("anchorId", anchor.title.id)
+            outState.putString("anchorType", anchor.title.type)
+            outState.putInt("anchorOffset", anchor.offset)
+            outState.putBoolean("anchorFocused", anchor.focused)
+        }
         super.onSaveInstanceState(outState)
     }
 
@@ -174,6 +200,46 @@ class SearchActivity : BaseActivity() {
         if (MobileNav.back(this)) return
         @Suppress("DEPRECATION")
         super.onBackPressed()
+    }
+
+    private fun selectFilter(value: String) {
+        val chosen = SearchContinuity.filter(value)
+        if (chosen != filter) {
+            filter = chosen
+            pendingAnchor = null
+            if (searchProfile == Prefs.profileId) Prefs.put("searchType", chosen)
+            (grid.layoutManager as GridLayoutManager).scrollToPositionWithOffset(0, 0)
+        }
+        render()
+    }
+
+    private fun visibleAnchor(): SearchContinuity.Anchor? {
+        if (lastQuery.length < 2 || loading || sourceScope != Addons.vodScopeKey()) return null
+        val layout = grid.layoutManager as GridLayoutManager
+        val focused = grid.focusedChild
+        val position = if (focused != null) grid.getChildAdapterPosition(focused) else layout.findFirstVisibleItemPosition()
+        val title = adapter.entries.getOrNull(position) as? MetaItem ?: return null
+        val card = layout.findViewByPosition(position) ?: return null
+        return SearchContinuity.Anchor(sourceScope, lastQuery, filter, SearchContinuity.TitleKey(title.type, title.id),
+            (layout.getDecoratedTop(card) - grid.paddingTop).coerceIn(-grid.height, grid.height), focused != null)
+    }
+
+    private fun restoreAnchor() {
+        val anchor = pendingAnchor ?: return
+        if (loading) return
+        pendingAnchor = null
+        if (!anchor.applies(sourceScope, lastQuery, filter)) return
+        val position = adapter.entries.indexOfFirst { it is MetaItem && it.id == anchor.title.id && it.type == anchor.title.type }
+        if (position < 0) return
+        val layout = grid.layoutManager as GridLayoutManager
+        layout.scrollToPositionWithOffset(position, anchor.offset.coerceIn(-grid.height, grid.height))
+        if (anchor.focused && MobileNav.isTv(this)) grid.doOnNextLayout {
+            if (anchor.applies(Addons.vodScopeKey(), lastQuery, filter)) {
+                val entry = adapter.entries.getOrNull(position) as? MetaItem
+                if (entry != null && entry.id == anchor.title.id && entry.type == anchor.title.type)
+                    layout.findViewByPosition(position)?.requestFocus()
+            }
+        }
     }
 
     private fun open(m: MetaItem) {
@@ -188,6 +254,7 @@ class SearchActivity : BaseActivity() {
 
     private fun schedule(q: String) {
         job?.cancel()
+        if (pendingAnchor?.applies(sourceScope, q, filter) == false) pendingAnchor = null
         lastQuery = q
         results = emptyList()
         failed = false
@@ -227,17 +294,29 @@ class SearchActivity : BaseActivity() {
         incomplete = items?.incomplete == true
         failed = items == null
         loading = false
+        val restoringPosition = pendingAnchor != null
         render()
-        if (results.isNotEmpty() && allowsEditorialMotion()) grid.animateIn()
+        restoreAnchor()
+        if (!restoringPosition && results.isNotEmpty() && allowsEditorialMotion()) grid.animateIn()
     }
 
     private fun render() {
         window.decorView.bindCatalogueScope()
-        for ((k, v) in chips) v.isSelected = k == filter
+        val scoped = Addons.filterVodRows(listOf("search" to results)).flatMap { it.second }
+        for ((k, v) in chips) {
+            v.isSelected = k == filter
+            val label = getString(when (k) {
+                "movie" -> R.string.library_movies
+                "series" -> R.string.library_series
+                else -> R.string.library_all
+            })
+            v.text = if (scoped.isNotEmpty()) getString(R.string.search_filter_with_count, label,
+                if (k == "all") scoped.size else scoped.count { it.type == k }) else label
+        }
         emptyPanel.isVisible = false
         progress.isVisible = loading
         if (Addons.selectedXtreamMissing()) {
-            adapter.entries = emptyList()
+            if (adapter.entries != e) adapter.entries = emptyList()
             showEmpty(getString(R.string.catalogue_source_removed), R.string.catalogue_choose_source, R.string.catalogue_change_scope) {
                 SettingsActivity.openCatalogue(this)
             }
@@ -256,7 +335,7 @@ class SearchActivity : BaseActivity() {
             val pop = Addons.filterVodRows(listOf("suggestions" to popular)).flatMap { it.second }.filter { pass(it) }
             if (pop.isNotEmpty()) { e.add(getString(R.string.availability_search_popular)); e.addAll(pop) }
         } else {
-            val list = Addons.filterVodRows(listOf("search" to results)).flatMap { it.second }.filter { pass(it) }
+            val list = scoped.filter { pass(it) }
             when {
                 loading -> status.text = getString(R.string.search_loading, lastQuery)
                 list.isNotEmpty() -> {
@@ -266,8 +345,7 @@ class SearchActivity : BaseActivity() {
                 failed || (incomplete && results.isEmpty()) ->
                     showEmpty(getString(R.string.search_retry_title), R.string.search_retry_body, R.string.home_retry) { submit(lastQuery) }
                 results.isNotEmpty() -> showEmpty(getString(R.string.search_filtered_title), R.string.search_filtered_body, R.string.library_show_all) {
-                    filter = "all"
-                    render()
+                    selectFilter("all")
                     if (MobileNav.isTv(this)) chips.getValue("all").requestFocus()
                 }
                 else -> showEmpty(getString(R.string.search_empty_title, lastQuery), R.string.search_empty_body, R.string.search_clear) {

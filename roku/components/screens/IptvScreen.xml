@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/GuideSelection.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/ProgrammeArchive.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/LiveGuide.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/SearchPolicy.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/IptvScreen.brs" />
     <children>
         <Timer id="catalogueWatch" duration="2.0" repeat="true" />
@@ -29,7 +30,7 @@
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
         <Rectangle translation="[638,182]" width="1186" height="720" color="0x131D2BFF" />
-        <Label text="CANAIS" translation="[658,197]" width="1146" height="36" font="font:SmallBoldSystemFont" color="0xB8C5D3FF" />
+        <Label id="viewHeading" text="CANAIS" translation="[658,197]" width="1146" height="36" font="font:SmallBoldSystemFont" color="0xB8C5D3FF" />
         <MarkupList id="channels" translation="[650,240]" itemComponentName="ChannelItem" itemSize="[1162,68]"
             itemSpacing="[0,4]" numRows="9" vertFocusAnimationStyle="floatingFocus"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />

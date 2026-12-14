@@ -37,5 +37,14 @@ sub main()
     if catalogueSearchState("complete", true, false, 2, 0) <> "filtered" then stop
     if catalogueSearchState("partial", true, true, 2, 1) <> "partial-results" then stop
     if catalogueSearchState("complete", true, false, 2, 1) <> "results" then stop
+    if directVodSearchText("  ÁGUA À NOITE – CORAÇÃO  ") <> "agua a noite – coracao" then stop
+    if directVodSearchText("Série Açúcar – Ação") <> "serie acucar – acao" then stop
+    if not directVodSearchMatches("CORAÇÃO e Água", ["agua", "coracao"]) then stop
+    if directVodSearchMatches("Coração e Água", ["agua", "deserto"]) then stop
+    if not directVodSearchMatches("Something Searchable", ["search"], CreateObject("roRegex", "[^ -~]", "")) then stop
+    if not directVodSearchMatches("Coração e Água", ["coracao"], CreateObject("roRegex", "[^ -~]", "")) then stop
+    if not directVodSearchMatches("Qualquer título", [""]) then stop
+    if directVodSearchIdentity("movie", "42") = directVodSearchIdentity("series", "42") then stop
+    if directVodSearchIdentity("channel", "42") <> "" or directVodSearchIdentity("series", "") <> "" then stop
     print "PASS_CATALOGUE_SEARCH"
 end sub

@@ -805,8 +805,24 @@ def verify_search_states(phone, *, require_landscape=False):
         except RuntimeError:
             phone.shell("input keyevent KEYCODE_DPAD_DOWN")
         phone.await_node("f_all", focused=True, evidence="search-focus")
+    phone.await_node("f_movie", "Filmes · 3")
+    phone.await_node("f_series", "Séries · 0")
     phone.tap(phone.await_node("f_series"))
     phone.await_node("search_empty_title", "Sem títulos neste filtro", evidence="search-filter")
+    if not phone.tv and require_landscape:
+        # Recreate the activity twice and prove that the filter survives, not just the search text.
+        for rotation, evidence in ((0, "search-filter-portrait"), (1, "search-filter-landscape-restored")):
+            phone.shell(f"wm user-rotation lock {rotation}")
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                width, height = phone.screen_size()
+                if (width > height) == (rotation == 1):
+                    break
+                time.sleep(0.5)
+            else:
+                raise RuntimeError("Search did not reach the requested orientation.")
+            phone.await_node("search_empty_title", "Sem títulos neste filtro", evidence=evidence)
+            phone.await_node("f_series", "Séries · 0")
     action = phone.await_node("search_empty_action", "Ver tudo", evidence="search-reset-action")
     if require_landscape:
         width, height = phone.screen_size()

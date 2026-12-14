@@ -118,3 +118,7 @@ Cinema: 30/30 recursos gerados correspondem ao Git; logotipo, ícones e abertura
   Pesquisa, recuperação após remoção e entrada no catálogo direto Roku sem
   selecionar o serviço errado. Fechar a validação visual apenas com capturas e
   ensaio de comando; não promover a versão pública.
+
+- **HF-11-05c / HF-12-03d:** contagens de Pesquisa e reposição após recriação Android;
+  pesquisa por tipo no catálogo direto Roku. Validar regressões de navegação,
+  perfil, consulta sem resultados e troca de conta com resposta em curso.

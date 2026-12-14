@@ -1,5 +1,10 @@
 # Validação da recuperação em 12/12/2026
 
+## Pesquisa e regresso ao cartaz
+
+- Android mobile e TV: verificar contagens Todos/Filmes/Séries, filtro vazio e recuperação, regresso de Detalhes e recriação com cartaz visível. O smoke exige reter o filtro vazio em retrato/paisagem; a precisão visual do regresso num catálogo paginado continua por observar. Trocar de perfil deve limpar o termo anterior na interface.
+- Roku: consultar «ÁGUA» e «agua» numa lista de teste, em Todos e em Só séries. A categoria anteriormente visitada não restringe a pesquisa. Voltar de episódios deve recuperar a lista e o item; reabrir a pesquisa pré-preenche o termo; «Limpar pesquisa» volta às categorias. Trocar de conta com o teclado aberto não deve aplicar a consulta antiga. Confirmar no aparelho o foco, o comprimento das etiquetas e o regresso: o interpretador valida texto e identidade, não SceneGraph físico.
+
 ## Experiência da fonte do catálogo
 
 - Android: verificar a faixa em Início e Pesquisa para Alpha e Beta, o atalho direto para Conteúdo e aviso quando a conta escolhida desaparece. O smoke mobile captura estes estados. A verificação Android TV captura a Home com conta removida e a secção Conteúdo.
