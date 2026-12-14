@@ -37,6 +37,7 @@ sub init_x()
     m.becauseRow = invalid
     m.newRow = invalid
     m.heroKey = ""
+    m.heroVisualKey = ""
     ' arranque rápido: mostra os catálogos guardados da última vez enquanto atualiza
     cached = ReadAsciiFile("cachefs:/home_rows.json")
     if cached <> ""
@@ -285,6 +286,7 @@ sub clearHero()
     m.heroPoster = ""
     m.heroItem = invalid
     m.heroKey = ""
+    m.heroVisualKey = ""
     m.heroFade.control = "stop"
     m.heroBg.opacity = 0
     m.heroBg.uri = ""
@@ -313,12 +315,18 @@ sub updateHero_x()
     end if
     m.heroItem = itemFromRowFocus(m.rows)
     m.heroAction.visible = m.heroItem <> invalid
-    key = strOr(c.metaType) + ":" + id + ":" + strOr(c.videoId)
+    visualKey = cinemaHeroVisualKey(strOr(c.metaType), id)
+    reduceMotion = cfgRead("reduceMotion", "0") = "1"
+    if m.heroVisualKey <> visualKey or reduceMotion
+        m.copyReveal.control = "stop"
+        m.heroCopy.translation = [0,0]
+        if cinemaHeroRevealAllowed(m.heroVisualKey, visualKey, reduceMotion) then m.copyReveal.control = "start"
+    end if
+    m.heroVisualKey = visualKey
+    ' Progress and artwork can refresh without starting another navigation animation.
+    key = visualKey + ":" + strOr(c.videoId)
     if key = m.heroKey then return
     m.heroKey = key
-    m.copyReveal.control = "stop"
-    m.heroCopy.translation = [0,0]
-    if cfgRead("reduceMotion", "0") <> "1" then m.copyReveal.control = "start"
     m.heroKicker.text = "EM DESTAQUE"
     m.heroPoster = strOr(c.HDPosterUrl)
     bg = strOr(c.bg)
@@ -406,7 +414,8 @@ sub onHeroBgLoaded_x()
         return
     end if
     if m.heroBg.loadStatus <> "ready" then return
-    if cfgRead("reduceMotion", "0") = "1"
+    if not m.top.visible or cfgRead("reduceMotion", "0") = "1"
+        m.heroFade.control = "stop"
         m.heroBg.opacity = 1
     else
         m.heroFade.control = "start"

@@ -23,6 +23,15 @@ function cinemaShelfPosition(rows as object, label as string, kind as string, me
     return position
 end function
 
+function cinemaHeroVisualKey(kind as string, mediaId as string) as string
+    if mediaId = "" then return ""
+    return kind + ":" + mediaId
+end function
+
+function cinemaHeroRevealAllowed(previousKey as string, nextKey as string, reduceMotion as boolean) as boolean
+    return nextKey <> "" and previousKey <> nextKey and not reduceMotion
+end function
+
 function cinemaMenuAction(index as integer) as string
     names = ["home", "search", "library", "iptv", "settings", "explore", "torbox"]
     if index < 0 or index >= names.Count() then return ""

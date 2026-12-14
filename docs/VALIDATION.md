@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Movimento do destaque na Home Roku · HF-10-09
+
+O interpretador cobre título inicial, mudança de título, mesmo título, tipos distintos com o mesmo ID, destaque vazio e redução de movimento. Não mede frames nem executa SceneGraph.
+
+Ensaio físico pendente: abrir um título, voltar ao mesmo cartaz e aguardar a atualização do catálogo ou do progresso; o texto não deve voltar a deslizar. Mudar para outro cartaz para observar uma transição. Ativar movimento reduzido e repetir; a mudança visual deve ocorrer sem translação ou fade. Com rede lenta, abrir Detalhes antes de a imagem terminar; o carregamento em segundo plano não deve iniciar um fade da Home oculta.
+
 ## Regresso ao cartaz na Home Roku · HF-12-03
 
 O teste BrightScript cobre filas homónimas com o mesmo cartaz, fila removida, mudança de nome, entradas com mesmo ID e tipos distintos e fallback inequívoco do cache anterior. A validação BrighterScript inspeciona os componentes SceneGraph, mas não executa um comando num Roku.

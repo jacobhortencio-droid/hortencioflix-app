@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Lote Cinema — destaque Roku
+
+Base `830d6d2`. O proprietário confirmou o percurso anterior de regresso ao cartaz. Este lote distingue atualização passiva do destaque de mudança de título para efeitos de movimento. Validar em aparelho segundo o [cenário de animação](VALIDATION.md#movimento-do-destaque-na-home-roku--hf-10-09). Não foi alterada a distribuição nem o Android.
+
 ## Próxima validação do lote Cinema — Home Roku
 
 A partir de `30bf4b7`, o foco é restaurado pela identidade da fila e do cartaz, inclusive quando a Home insere «Continuar a ver». No [ensaio de foco](VALIDATION.md#regresso-ao-cartaz-na-home-roku--hf-12-03), testar com dois catálogos autorizados homónimos, usando o ZIP sideload. Não inferir comportamento em aparelho a partir do interpretador. Não há alterações Android nem nova Stable.

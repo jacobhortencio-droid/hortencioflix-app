@@ -28,5 +28,13 @@ sub main()
     if cinemaMenuAction(-1) <> "" or cinemaMenuAction(7) <> "" then stop
     if cinemaMenuAction(0) <> "home" or cinemaMenuAction(3) <> "iptv" then stop
     if cinemaMenuAction(4) <> "settings" or cinemaMenuAction(6) <> "torbox" then stop
+    selected = cinemaHeroVisualKey("series", "42")
+    if selected = cinemaHeroVisualKey("movie", "42") then stop
+    if cinemaHeroVisualKey("series", "") <> "" then stop
+    if not cinemaHeroRevealAllowed("", selected, false) then stop
+    if not cinemaHeroRevealAllowed(cinemaHeroVisualKey("series", "41"), selected, false) then stop
+    if cinemaHeroRevealAllowed(selected, selected, false) then stop
+    if cinemaHeroRevealAllowed("", selected, true) then stop
+    if cinemaHeroRevealAllowed(selected, "", false) then stop
     print "PASS_CINEMA_SHELF"
 end sub

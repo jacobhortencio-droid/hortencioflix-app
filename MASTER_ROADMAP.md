@@ -259,6 +259,7 @@ Prioridade base: **P1**. Dependências de fase: 00.
 - [ ] **HF-10-07** · `PARCIAL` · Temas premium e contrastes.
 - [ ] **HF-10-08** · `PARCIAL` · Identidade sonora opcional licenciada.
 - [ ] **HF-10-09** · `PARCIAL` · Motion guidelines e reduced motion.
+  - Home Roku: atualização de progresso e catálogo não reinicia a animação do mesmo título. Política de movimento coberta no interpretador; inspeção da animação em aparelho pendente.
 - [ ] **HF-10-10** · `PARCIAL` · Assets 4K/TV, banner e tamanhos exigidos pela plataforma.
 - [ ] **HF-10-11** · `PARCIAL` · Documentar design system e licenças dos assets.
 - [ ] **HF-10-12** · `PARCIAL` · Auditar referências visuais fornecidas sem copiar indiscriminadamente.

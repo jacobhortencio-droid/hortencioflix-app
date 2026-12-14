@@ -1,5 +1,9 @@
 # Changelog — registo histórico parcial para fusão
 
+## Em desenvolvimento — movimento na Home Roku
+
+- O destaque não volta a deslizar por causa de uma atualização de progresso ou catálogo no mesmo título. A mudança explícita de título continua animada, salvo com movimento reduzido. Uma imagem que termine de carregar com a Home oculta não inicia uma animação.
+
 ## Em desenvolvimento — foco na Home Roku
 
 - Restaurar o cartaz na fila certa após atualizar a Home, mesmo quando dois catálogos têm o mesmo nome ou «Continuar a ver» muda a ordem das filas. Android e versões públicas não mudam.

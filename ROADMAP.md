@@ -10,6 +10,8 @@ Consultar os IDs HF-10-02 a HF-10-12, HF-11-15 e HF-12-02/03/05 no [Master Roadm
 
 A reposição de foco em catálogos homónimos Roku está coberta por regressões BrightScript (HF-12-03). O percurso real com comando mantém-se pendente.
 
+Na Home Roku, o movimento do destaque acompanha a mudança de título, não as atualizações passivas. Confirmar em aparelho com movimento normal e reduzido (HF-10-09).
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as
