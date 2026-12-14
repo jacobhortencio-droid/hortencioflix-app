@@ -351,9 +351,10 @@ sub onMenuSelected_x(event as object)
     openMenuScreen(event.getData())
 end sub
 
-sub openRokuVodCatalogue(searchFirst as boolean, titleId as string)
+sub openRokuVodCatalogue(searchFirst as boolean, titleId as string, section = "" as string)
     s = CreateObject("roSGNode", "IptvScreen")
     s.catalogOnly = true
+    s.startKind = section
     s.startSearch = searchFirst
     s.startTitle = titleId
     s.observeField("playRequest", "onPlayRequest")
@@ -364,8 +365,11 @@ end sub
 sub openMenuScreen(name as dynamic)
     if name = invalid then return
     if rokuDirectOnly()
-        if name = "search" or name = "vod" or name = "library" or name = "explore"
-            openRokuVodCatalogue(name = "search", "")
+        if name = "search" or name = "vod" or name = "films" or name = "series" or name = "library" or name = "explore"
+            kind = ""
+            if name = "films" then kind = "movie"
+            if name = "series" then kind = "series"
+            openRokuVodCatalogue(name = "search", "", kind)
             return
         end if
         if name = "torbox" then return

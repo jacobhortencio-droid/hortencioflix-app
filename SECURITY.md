@@ -144,3 +144,7 @@ A ficha do catálogo não armazena credenciais nem pesquisa metadados fora da
 lista. Antes de abrir ou executar a ação da ficha é verificada a fonte atual;
 a identidade e a revisão do título são conferidas sem usar a posição como
 única referência. Os bloqueios do perfil e da origem continuam a aplicar-se.
+
+Os novos atalhos não alteram a fonte ativa, permissões, restrições parentais
+ou credenciais. O painel de TV reaproveita o EPG autorizado e não consulta
+serviços externos adicionais, nem faz reprodução automática ao mudar o foco.

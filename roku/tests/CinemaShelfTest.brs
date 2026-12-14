@@ -66,6 +66,23 @@ sub main()
     if not cinemaVodAnchorValid(anchor, 5, 11, "confirmed") then stop
     if cinemaVodAnchorValid(anchor, 6, 11, "confirmed") or cinemaVodAnchorValid(anchor, 5, 12, "confirmed") then stop
     if cinemaVodAnchorValid(anchor, 5, 11, "other") or cinemaVodAnchorValid(anchor, 5, 11, "") then stop
+    if cinemaPrimaryAction(0) <> "films" or cinemaPrimaryAction(1) <> "series" then stop
+    if cinemaPrimaryAction(2) <> "iptv" or cinemaPrimaryAction(-1) <> "" or cinemaPrimaryAction(3) <> "" then stop
+    if cinemaDestinationKind("films") <> "movie" or cinemaDestinationKind("series") <> "series" or cinemaDestinationKind("iptv") <> "" then stop
+    if cinemaDestinationName("movie") <> "Filmes" or cinemaDestinationName("series") <> "Séries" then stop
+    if cinemaDestinationAllows("movie", "series") or cinemaDestinationAllows("series", "movie") then stop
+    if not cinemaDestinationAllows("", "series") or not cinemaDestinationAllows("movie", "movie") then stop
+    two = [{title:"Mistura", shelfKey:"p", items:[{id:"9",type:"movie"},{id:"9",type:"series"}]},{title:"Vazio",items:[]}]
+    onlyFilms = cinemaTypedShelves(two, "movie")
+    onlySeries = cinemaTypedShelves(two, "series")
+    if onlyFilms.Count() <> 1 or onlyFilms[0].items.Count() <> 1 or onlyFilms[0].items[0].type <> "movie" then stop
+    if onlySeries.Count() <> 1 or onlySeries[0].shelfKey <> "p" or onlySeries[0].items[0].type <> "series" then stop
+    if two[0].items.Count() <> 2 then stop
+    if cinemaCategoryLabel("Séries · SRS - Spain [ES]") <> "Spain [ES]" then stop
+    if cinemaCategoryLabel("Filmes · VOD - Novo [PT]") <> "Novo [PT]" then stop
+    if cinemaCategoryLabel("Clássicos VOD - Lisboa") <> "Clássicos VOD - Lisboa" then stop
+    if cinemaLiveProgressWidth(-0.1, 480) <> 0 or cinemaLiveProgressWidth(1.2, 480) <> 480 then stop
+    if cinemaLiveProgressWidth(0.25, 480) <> 120 or cinemaLiveProgressWidth(0.5, 0) <> 0 then stop
     selected = cinemaHeroVisualKey("series", "42")
     if selected = cinemaHeroVisualKey("movie", "42") then stop
     if cinemaHeroVisualKey("series", "") <> "" then stop

@@ -170,3 +170,8 @@ O catálogo direto apresenta a mesma vista filtrada do controlador IPTV com
 uma grelha paginada de filmes/séries no Roku. A ficha mantém só a chave, página
 e revisão da seleção; episódios e reprodução continuam nos fluxos existentes.
 A arte, o ano e a sinopse, quando disponíveis, vêm da própria lista.
+
+Os atalhos Filmes/Séries passam um tipo fechado ao catálogo direto; categorias,
+histórico e pesquisa usam esse mesmo âmbito. Em híbrido, o filtro é uma projeção
+das filas existentes no Início. Na TV ao vivo, o painel de foco reutiliza o
+guia existente e não abre um segundo stream.

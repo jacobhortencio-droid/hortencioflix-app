@@ -2,6 +2,9 @@
 
 sub init_x()
     m.menu = m.top.findNode("menu")
+    m.primaryNav = m.top.findNode("primaryNav")
+    m.primaryNav.observeField("buttonSelected", "onPrimaryNav")
+    m.homeKind = ""
     m.railScrim = m.top.findNode("railScrim")
     m.railSurface = m.top.findNode("railSurface")
     m.railEdge = m.top.findNode("railEdge")
@@ -90,6 +93,7 @@ sub load_x()
     updateAccount()
     newScope = homeSourceScope()
     if m.scopeKey <> newScope
+        m.homeKind = ""
         m.scopeKey = newScope
         m.catalogRows = invalid
         m.rows.content = invalid
@@ -246,15 +250,15 @@ sub updateAccount()
         av.color = colors[h mod colors.Count()]
         m.top.findNode("avatarLetter").text = UCase(Left(pn, 1))
     end if
-    account = "Perfil: " + pn
+    account = Left(pn, 18)
     if rokuDirectOnly()
-        account = account + "   ·   " + rokuVodModeLabel()
+        account = account + " · " + rokuVodModeLabel()
         selected = rokuSelectedVodList()
-        if selected <> invalid then account = account + " · " + Left(strOr(selected.n), 48)
+        if selected <> invalid then account = account + " · " + Left(strOr(selected.n), 22)
     else if stremioLinked()
-        account = account + "   ·   Stremio ligado"
+        account = account + " · Stremio"
     end if
-    m.account.text = account + "   ·   v" + appVersion()
+    m.account.text = account
 end sub
 
 ' Novos episódios das séries da biblioteca e recomendações Trakt
@@ -393,7 +397,10 @@ sub render_x()
         rows.Push({ title: ptRowTitle(strOr(r.title)), shelfKey: strOr(r.shelfKey), items: r.items })
     end for
     ' Início personalizado (Definições › Organizar o Início)
-    if not rokuDirectOnly() then rows = applyHomeLayout(rows)
+    if not rokuDirectOnly()
+        rows = applyHomeLayout(rows)
+        rows = cinemaTypedShelves(rows, m.homeKind)
+    end if
     updateCinemaMenu(rokuDirectOnly())
     updateAccount()
     m.skeleton.visible = false
@@ -402,6 +409,7 @@ sub render_x()
     m.heroCopy.visible = not m.directNotice.visible
     m.directPartial.visible = rokuDirectOnly() and m.directState = "partial"
     keepMenu = m.menu.isInFocusChain()
+    keepPrimary = m.primaryNav.isInFocusChain()
     keepAction = m.heroAction.isInFocusChain()
     m.heroTimer.control = "stop"
     if rows.Count() > 0
@@ -417,7 +425,9 @@ sub render_x()
         end if
         m.rows.content = buildRowContent(rows)
         if target <> invalid then m.rows.jumpToRowItem = target
-        if keepMenu and not m.autoEnterStage
+        if keepPrimary
+            m.focusTarget = m.primaryNav
+        else if keepMenu and not m.autoEnterStage
             m.focusTarget = m.menu
         else if keepAction and target <> invalid
             m.focusTarget = m.heroAction
@@ -432,6 +442,7 @@ sub render_x()
     else
         m.status.visible = not rokuDirectOnly()
         m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou os add-ons em Definições."
+        if m.homeKind <> "" then m.status.text = "Sem títulos nesta secção das fontes atuais. Pesquisa ou volta ao Início."
         m.rows.content = invalid
         clearHero()
         if rokuDirectOnly() then renderDirectNotice()
@@ -439,7 +450,7 @@ sub render_x()
             m.autoEnterStage = false
             m.focusTarget = m.directNoticeAction
             if m.top.isInFocusChain() then focusCinema(m.directNoticeAction)
-        else if not m.directNotice.visible or not m.directNoticeAction.visible or not m.directNoticeAction.isInFocusChain()
+        else if not keepPrimary and (not m.directNotice.visible or not m.directNoticeAction.visible or not m.directNoticeAction.isInFocusChain())
             m.focusTarget = m.menu
             if m.top.isInFocusChain() then focusCinema(m.menu)
         end if
@@ -690,10 +701,37 @@ sub onFocusedChild()
     end try
 end sub
 
+sub onPrimaryNav()
+    try
+        m.autoEnterStage = false
+        action = cinemaPrimaryAction(m.primaryNav.buttonSelected)
+        if action = "" then return
+        kind = cinemaDestinationKind(action)
+        if kind <> "" and not rokuDirectOnly()
+            if m.homeKind <> kind
+                m.homeKind = kind
+                m.rows.content = invalid
+                clearHero()
+                render()
+            end if
+            if m.rows.content <> invalid then focusCinema(m.rows)
+        else
+            m.top.menuSelected = action
+        end if
+    catch e
+        reportCrash("HomeScreen.onPrimaryNav", e)
+    end try
+end sub
+
 sub onMenu_x()
     m.autoEnterStage = false
     action = cinemaMenuAction(m.menu.itemSelected, m.menuIsDirect)
     if action = "home"
+        if m.homeKind <> ""
+            m.homeKind = ""
+            m.rows.content = invalid
+            render()
+        end if
         if m.rows.content <> invalid and m.rows.content.getChildCount() > 0
             m.rows.jumpToRowItem = [0,0]
             focusCinema(m.rows)
@@ -761,6 +799,8 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
                     target = m.heroAction
                 else if m.rows.content <> invalid
                     target = m.rows
+                else
+                    target = m.primaryNav
                 end if
             else if not target.visible
                 target = invalid
@@ -781,17 +821,24 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         return true
     end if
     if key = "up" and m.directNoticeAction.isInFocusChain()
-        m.railOrigin = m.directNoticeAction
-        focusCinema(m.menu)
+        focusCinema(m.primaryNav)
         return true
     else if key = "up" and inRows and m.rows.rowItemFocused[0] = 0
         m.heroTimer.control = "stop"
         updateHero()
-        if m.heroAction.visible then focusCinema(m.heroAction)
+        if m.heroAction.visible then focusCinema(m.heroAction) else focusCinema(m.primaryNav)
         return true
     else if key = "up" and m.heroAction.isInFocusChain()
-        m.railOrigin = m.heroAction
-        focusCinema(m.menu)
+        focusCinema(m.primaryNav)
+        return true
+    else if key = "down" and m.primaryNav.isInFocusChain()
+        if m.directNotice.visible and m.directNoticeAction.visible
+            focusCinema(m.directNoticeAction)
+        else if m.heroAction.visible
+            focusCinema(m.heroAction)
+        else if m.rows.content <> invalid
+            focusCinema(m.rows)
+        end if
         return true
     else if key = "down" and m.heroAction.isInFocusChain() and m.rows.content <> invalid
         focusCinema(m.rows)

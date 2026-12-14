@@ -134,3 +134,7 @@ Cinema: 30/30 recursos gerados correspondem ao Git; logotipo, ícones e abertura
 - **HF-04-02e / HF-11-05 / HF-12-03:** ensaiar Catálogo Cinema na Roku, de
   cartaz a ficha, episódio e regresso; validar fonte alterada e títulos sem arte.
   Depois avançar o guia da TV ao vivo sem alterar a experiência do catálogo.
+
+- **HF-11-04a / HF-12-02b**: testar atalhos principais, separação VOD/Direto e
+  painel do guia com a conta real. Depois integrar guia sobre vídeo, zapping e
+  retorno ao mesmo canal sem regressão na reprodução ou no EPG.

@@ -288,6 +288,7 @@ Prioridade base: **P1**. Dependências de fase: 04,10.
 - [ ] **HF-11-02** · `A-VALIDAR` · Carrosséis inteligentes e transição cartaz-detalhe.
 - [ ] **HF-11-03** · `PARCIAL` · Detalhes filmes, séries e temporadas.
 - [ ] **HF-11-04** · `PARCIAL` · Redesign TV ao vivo e leitor.
+  - **HF-11-04a** · `PARCIAL` · Entrada direta «TV ao vivo» e ecrã Cinema com fontes, canais e painel do guia no foco. Zapping/guia com vídeo permanecem critérios separados, sem aceite físico.
 - [ ] **HF-11-05** · `PARCIAL` · Pesquisa, biblioteca e transferências.
   - **HF-11-05a** · `CONCLUÍDO` no âmbito do filtro Roku sobre o snapshot: Todos/Filmes/Séries sem novos pedidos e estado vazio distinto, com regressão executada.
   - **HF-11-05b** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: ações visíveis de filtro e repetição, recentes associados à lista apresentada e foco explícito entre teclado, barra e cartazes.
@@ -312,6 +313,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 - [ ] **HF-12-01** · `PARCIAL` · Layout próprio de TV, overscan e 4K assets.
 - [ ] **HF-12-02** · `PARCIAL` · D-pad completo, foco e animações de foco.
   - **HF-12-02a** · `PARCIAL` · Roku Cinema: Home com rail recolhido/expandido, foco explícito por zona, destaque a fundir-se com as filas e distinção de capa vs fundo horizontal. Confirmar dimensões, primeiro foco, retorno e modo sem movimento num televisor. [Ver matriz](docs/VALIDATION.md#home-cinema-roku--rail-e-palco-editorial)
+  - **HF-12-02b** · `PARCIAL` · Filmes e Séries no primeiro nível Roku, com filtros por tipo sobre a fonte escolhida, fora das categorias obrigatórias. [Aceitação](docs/VALIDATION.md#filmes-séries-e-tv-ao-vivo-no-primeiro-nível)
 - [ ] **HF-12-03** · `PARCIAL` · Memorizar posição e filtros ao regressar.
   - Home Roku: restaurar pelo identificador do catálogo em vez do nome visível e não escolher entre correspondências ambíguas no cache antigo. Os casos de lógica estão em `CinemaShelfTest.brs`; validar SceneGraph e comando em aparelho antes de concluir.
   - **HF-12-03a** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: Pesquisa Roku conserva resultado e foco ao voltar dos Detalhes; guarda o filtro por perfil ao reabrir. Falta a matriz com comando real.

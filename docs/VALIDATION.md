@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Filmes, Séries e TV ao vivo no primeiro nível
+
+- Na Roku, utilizar os três atalhos a partir da Home. Com Só Xtream ou Só M3U, Filmes abre apenas filmes e Séries abre apenas séries da conta/lista selecionada, incluindo em grupos mistos, pesquisa e histórico. O modo híbrido filtra apenas o Início já carregado; não inventa fontes de reprodução. «Início» repõe todos os tipos.
+- Em TV ao vivo, mudar foco rapidamente entre canais com e sem EPG. A coluna deve trocar logo de canal, nunca preservar o programa do anterior, mostrar horários/progresso quando disponíveis e distinguir ausência de informação. OK abre o leitor; * mantém as opções e o guia preexistentes. Confirmar em aparelho o D-pad, overscan a 720p/1080p e nome longo.
+- Os contratos locais validam destinos, categorias e contagem/tipo das filas mistas, e o progresso do programa. Não existe ainda vídeo a correr por baixo deste guia. Nenhum resultado está a ser apresentado como prova em aparelho.
+
 ## Catálogo Cinema das listas Roku
 
 - Na mesma fonte, abrir **Catálogo → Todos os filmes**, navegar pelas páginas, usar «Ir para página» nas opções e abrir um título; a capa e os detalhes devem corresponder ao cartaz focado. Comandos: OK abre ficha; Play no cartaz serve de atalho; Voltar fecha ficha no mesmo cartaz.

@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · Filmes, Séries e Direto (Roku 0.22.19)
+
+- Primeira linha da Home: Filmes, Séries e TV ao vivo. No modo direto, cada botão de VOD abre todos os títulos disponíveis do seu tipo na fonte escolhida. Categorias e pesquisa permanecem dentro da secção. No modo híbrido, os botões filtram os catálogos já carregados na Home.
+- Ecrã TV ao vivo Cinema com fontes/categorias, lista de canais e informação «No ar / A seguir» vinculada ao foco. A pré-visualização de vídeo dentro do guia ainda não integra este lote.
+
 ## Desenvolvimento · Catálogo Cinema (Roku 0.22.18)
 
 - Filmes e séries de listas diretas deixam de usar a lista visual de canais. Grelha de cartazes com salto para uma página, área editorial que acompanha o foco e ficha do título com a ação de ver filme/episódios.

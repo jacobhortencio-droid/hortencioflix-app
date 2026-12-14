@@ -11,6 +11,7 @@ sub init_x()
     m.directSourceKey = ""
     m.vodProfile = currentProfileId()
     m.vodSearchFilter = "all"
+    m.vodSection = ""
     m.vodQuery = ""
     m.sourceGeneration = 0
     m.searchDialogGeneration = -1
@@ -53,6 +54,7 @@ sub init_x()
     resetGuide()
     m.focusTarget = m.groupsList
     initVodCinema()
+    initLiveCinema()
 end sub
 sub init()
     try
@@ -88,6 +90,7 @@ end sub
 
 sub onStart_x()
     if m.top.catalogOnly
+        m.vodSection = cinemaDestinationKind(m.top.startKind)
         activateVodCinema()
         m.waitingTv = false
         m.vodMode = true
@@ -99,13 +102,14 @@ sub onStart_x()
         if idx >= 0
             selectSource(idx)
         else
-            m.header.text = "Catálogo · " + rokuVodModeLabel()
+            m.header.text = cinemaDestinationName(m.vodSection) + " · " + rokuVodModeLabel()
             renderGroups(0)
             m.status.text = "Abre «Listas» para escolher a fonte. Nenhum outro catálogo será mostrado."
             openListsMenu()
         end if
         return
     end if
+    activateLiveCinema()
     m.waitingTv = true
     rebuildSources()
     key = cfgRead("iptvCurKey", "")
@@ -245,9 +249,14 @@ sub selectSource(i as integer)
     m.viewHeading.text = "CANAIS"
     if m.vodMode then m.viewHeading.text = "FILMES E SÉRIES"
     if not m.vodMode then m.top.findNode("hint").text = "OK em «Listas» para mudar de fonte · * opções · Cima/Baixo muda de canal"
-    m.header.text = "TV ao vivo · " + src.n
+    m.header.text = "TV ao vivo"
+    if m.vodMode then m.livePreview.visible = false
+    drawLiveCinema(invalid)
     if m.vodMode then m.header.text = "Filmes e séries · " + src.n
-    if m.top.catalogOnly then m.header.text = "Catálogo · Filmes e séries"
+    if m.top.catalogOnly
+        m.header.text = cinemaDestinationName(m.vodSection)
+        if m.vodSection = "" then m.header.text = "Catálogo · Filmes e séries"
+    end if
     if src.kind = "addon"
         for each g in src.groups
             m.groups.Push({ title: g.title, url: g.url, channels: invalid })
@@ -328,9 +337,15 @@ sub onParsed(res as object)
     if LCase(Right(m.epgUrl, 3)) = ".gz" then m.epgUrl = ""
     updateSummary()
     m.curGroupKey = ""
-    renderGroups(firstGroupIndex())
-    showGroupAt(firstGroupIndex())
-    focusOn(m.groupsList)
+    renderGroups(0)
+    first = firstGroupIndex()
+    if first > 0 then m.groupsList.jumpToItem = first
+    showGroupAt(first)
+    if m.top.catalogOnly and m.vodSection <> "" and m.view.Count() > 0
+        focusOn(vodResultFocus())
+    else
+        focusOn(m.groupsList)
+    end if
     if m.top.catalogOnly and m.top.startTitle <> ""
         target = m.top.startTitle
         m.top.startTitle = ""
@@ -381,14 +396,18 @@ sub updateSummary()
         txt = total.ToStr() + " títulos em " + m.groups.Count().ToStr() + " categorias"
         if m.vodPartial = true then txt = txt + " (parcial)"
     end if
-    m.summary.text = txt + "   ·   fonte " + (m.cur + 1).ToStr() + " de " + m.sources.Count().ToStr()
-    if m.top.catalogOnly then m.summary.text = Left(strOr(src.n), 50) + "   ·   " + txt
+    m.summary.text = Left(strOr(src.n), 60) + "   ·   " + txt
+    if m.top.catalogOnly
+        if m.vodSection <> "" then txt = rokuVodModeLabel() + "   ·   " + cinemaDestinationName(m.vodSection)
+        if m.vodSection <> "" and m.vodPartial then txt = txt + "   ·   catálogo parcial"
+        m.summary.text = Left(strOr(src.n), 50) + "   ·   " + txt
+    end if
 end sub
 
 ' ---------- Coluna de categorias ----------
 
 sub renderGroups(focusIdx as integer)
-    labels = ["» Listas e add-ons de TV"]
+    labels = ["Fontes de TV"]
     if m.top.catalogOnly then labels = ["Listas e conta"]
     m.groupMap = [{ k: "lists" }]
     label = "Pesquisar canal…"
@@ -399,10 +418,14 @@ sub renderGroups(focusIdx as integer)
         labels.Push("Histórico e retoma")
         m.groupMap.Push({ k: "vodHistory" })
         if m.top.catalogOnly
-            labels.Push("Todos os filmes")
-            m.groupMap.Push({ k: "vodFilms" })
-            labels.Push("Todas as séries")
-            m.groupMap.Push({ k: "vodSeries" })
+            if cinemaDestinationAllows(m.vodSection, "movie")
+                labels.Push("Todos os filmes")
+                m.groupMap.Push({ k: "vodFilms" })
+            end if
+            if cinemaDestinationAllows(m.vodSection, "series")
+                labels.Push("Todas as séries")
+                m.groupMap.Push({ k: "vodSeries" })
+            end if
         end if
     end if
     favs = getFavs()
@@ -419,13 +442,27 @@ sub renderGroups(focusIdx as integer)
     hidden = 0
     for i = 0 to m.groups.Count() - 1
         g = m.groups[i]
-        if locked and isAdultText(strOr(g.title))
-            hidden = hidden + 1
-        else
-            t = cleanText(g.title)
-            if g.channels <> invalid then t = t + "  (" + g.channels.Count().ToStr() + ")"
-            labels.Push(t)
-            m.groupMap.Push({ k: "g", i: i })
+        count = -1
+        if type(g.channels) = "roArray"
+            if m.top.catalogOnly and m.vodSection <> ""
+                count = 0
+                for each title in g.channels
+                    if cinemaDestinationAllows(m.vodSection, title.mediaType) and (not locked or not isAdultText(strOr(title.name))) then count = count + 1
+                end for
+            else
+                count = g.channels.Count()
+            end if
+        end if
+        if count <> 0
+            if locked and isAdultText(strOr(g.title))
+                hidden = hidden + 1
+            else
+                t = cleanText(g.title)
+                if m.top.catalogOnly then t = cinemaCategoryLabel(t)
+                if count >= 0 then t = t + "  (" + count.ToStr() + ")"
+                labels.Push(t)
+                m.groupMap.Push({ k: "g", i: i })
+            end if
         end if
     end for
     if hidden > 0 and not isKidProfile()
@@ -438,6 +475,14 @@ end sub
 
 ' Primeiro item útil: favoritos, recentes ou a primeira categoria
 function firstGroupIndex() as integer
+    if m.top.catalogOnly and m.vodSection <> ""
+        want = "vodFilms"
+        if m.vodSection = "series" then want = "vodSeries"
+        for i = 0 to m.groupMap.Count() - 1
+            if m.groupMap[i].k = want then return i
+        end for
+        return 0
+    end if
     if not m.vodMode and (getFavs().Count() > 0 or getRecents().Count() > 0) then return 2
     for each g in m.groups
         if not adultLocked() or not isAdultText(strOr(g.title))
@@ -483,7 +528,10 @@ sub showGroupAt(idx as integer)
         filter = "movie"
         if e.k = "vodSeries" then filter = "series"
         showChannels(vodTitlesInScope("", filter))
-        if m.view.Count() = 0 then m.status.text = "Não há títulos deste tipo nesta fonte."
+        if m.view.Count() = 0
+            m.status.text = "Não há títulos deste tipo nesta fonte."
+            if m.vodPartial then m.status.text = "A lista está incompleta. Ainda não foi possível confirmar títulos deste tipo."
+        end if
     else
         g = m.groups[e.i]
         if g.channels <> invalid
@@ -492,6 +540,7 @@ sub showGroupAt(idx as integer)
             ' categoria de add-on: carrega só quando é escolhida
             m.channelsList.content = invalid
             m.view = []
+            drawLiveCinema(invalid)
             m.status.text = "A carregar canais de «" + cleanText(g.title) + "»…"
             m.loadingGroup = e.i
             m.groupTask = startAddonTask({ kind: "tvcatalog", url: g.url }, "onGroupLoaded")
@@ -534,6 +583,7 @@ sub showChannels(list as object, page = 0 as integer)
     for each ch in list
         ok = true
         if locked and isAdultText(strOr(ch.name)) then ok = false
+        if m.top.catalogOnly and m.episodeTitle = "" and not cinemaDestinationAllows(m.vodSection, ch.mediaType) then ok = false
         if not m.vodMode and hideOff and m.offline.DoesExist(strOr(ch.url)) then ok = false
         if ok
             total = total + 1
@@ -578,6 +628,7 @@ sub showChannels(list as object, page = 0 as integer)
     for each ch in view
         c = root.createChild("ContentNode")
         if m.top.catalogOnly then c.addFields({ vodInstant: instant })
+        if not m.top.catalogOnly and m.liveCinema.visible then c.addFields({ cinemaCompact: true })
         t = cleanText(ch.name)
         if ch.num <> invalid and ch.num > 0 then t = ch.num.ToStr() + "   " + t
         c.title = t
@@ -610,7 +661,10 @@ sub showChannels(list as object, page = 0 as integer)
         m.channelsList.content = root
     end if
     m.epgLabel.text = ""
-    if not m.vodMode then loadXmlGuideForView()
+    if not m.vodMode
+        if m.view.Count() > 0 then drawLiveCinema(m.view[0]) else drawLiveCinema(invalid)
+        loadXmlGuideForView()
+    end if
 end sub
 
 ' ---------- Guia de programação (EPG) ----------
@@ -761,7 +815,15 @@ sub scheduleGuideRefresh()
 end sub
 
 sub onChannelFocused_x()
-    if not m.vodMode then scheduleGuideRefresh()
+    if not m.vodMode
+        idx = m.channelsList.itemFocused
+        if idx >= 0 and idx < m.view.Count()
+            drawLiveCinema(m.view[idx])
+        else
+            drawLiveCinema(invalid)
+        end if
+        scheduleGuideRefresh()
+    end if
 end sub
 sub onChannelFocused()
     try
@@ -830,6 +892,7 @@ sub onXtreamEpg(event as object)
 end sub
 
 sub showEpgPanel(ch as object)
+    drawLiveCinema(ch)
     t = nowText(ch)
     if t = ""
         m.epgLabel.text = ""
@@ -921,7 +984,7 @@ sub updateVodHeading()
         label = "HISTÓRICO DESTA FONTE"
     else if Left(m.curGroupKey, 1) = "g"
         groupIndex = Int(Val(Mid(m.curGroupKey, 2)))
-        if groupIndex >= 0 and groupIndex < m.groups.Count() then label = cleanText(m.groups[groupIndex].title)
+        if groupIndex >= 0 and groupIndex < m.groups.Count() then label = cinemaCategoryLabel(cleanText(m.groups[groupIndex].title))
     end if
     m.viewHeading.text = Left(label, 86)
 end sub
@@ -929,6 +992,12 @@ end sub
 sub openDirectSearchOptions()
     if not directSourceCurrent()
         invalidateDirectView()
+        return
+    end if
+    if m.vodSection <> ""
+        m.pendingSearchFilter = m.vodSection
+        m.searchDialogGeneration = m.sourceGeneration
+        askText("Pesquisar " + LCase(cinemaDestinationName(m.vodSection)), "Apenas na fonte selecionada", m.vodQuery, "vodSearch")
         return
     end if
     labels = ["Todos os títulos", "Só filmes", "Só séries"]
@@ -949,7 +1018,7 @@ function vodTitlesInScope(query as string, filter as string) as object
         if type(group.channels) = "roArray" and (not locked or not isAdultText(strOr(group.title)))
             for each title in group.channels
                 kind = strOr(title.mediaType)
-                if filter = "all" or kind = filter
+                if cinemaDestinationAllows(m.vodSection, kind) and (filter = "all" or kind = filter)
                     id = directVodSearchIdentity(kind, strOr(title.directKey))
                     name = strOr(title.name)
                     if id <> "" and not seen.DoesExist(id) and (not locked or not isAdultText(name)) and directVodSearchMatches(name, tokens, nonAscii)
@@ -2125,7 +2194,7 @@ function directHistoryTitles() as object
         if type(g.channels) = "roArray" and (not adultLocked() or not isAdultText(strOr(g.title)))
             for each ch in g.channels
                 key = strOr(ch.directKey)
-                if wanted.DoesExist(key) and (not adultLocked() or not isAdultText(strOr(ch.name))) then matches[key] = ch
+                if cinemaDestinationAllows(m.vodSection, ch.mediaType) and wanted.DoesExist(key) and (not adultLocked() or not isAdultText(strOr(ch.name))) then matches[key] = ch
             end for
         end if
     end for

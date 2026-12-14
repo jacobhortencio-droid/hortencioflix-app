@@ -1,5 +1,6 @@
 sub init_x()
     m.logo = m.top.findNode("logo")
+    m.logoBack = m.top.findNode("logoBack")
     m.name = m.top.findNode("name")
     m.fav = m.top.findNode("fav")
     m.now = m.top.findNode("now")
@@ -21,12 +22,36 @@ sub onContent_x()
     m.fav.visible = (c.shortDescriptionLine2 = "fav")
     m.off.visible = (c.shortDescriptionLine1 = "off")
     m.now.text = c.description
+    compact = c.hasField("cinemaCompact") and c.cinemaCompact = true
+    textX = 136
+    textWidth = 814
+    logoWidth = 100
+    logoBackWidth = 104
+    if compact
+        textX = 108
+        textWidth = 450
+        logoWidth = 76
+        logoBackWidth = 80
+    end if
+    m.logo.width = logoWidth
+    m.logoBack.width = logoBackWidth
+    m.name.width = textWidth
+    m.now.width = textWidth
+    m.now.translation = [textX, 36]
+    m.fav.translation = [1052, 20]
+    m.off.translation = [962, 20]
+    m.fav.opacity = 1
+    if compact
+        m.fav.translation = [578, 18]
+        m.off.translation = [578, 18]
+        if m.off.visible then m.fav.opacity = 0
+    end if
     if c.description <> ""
-        m.name.translation = [136, 4]
-        m.name.height = 36
+        m.name.translation = [textX, 3]
+        m.name.height = 34
     else
-        m.name.translation = [136, 0]
-        m.name.height = 68
+        m.name.translation = [textX, 0]
+        m.name.height = 64
     end if
     onFocus()
 end sub

@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Navegação por destinos · Roku 0.22.19
+
+Base `a0ac2bf`. A referência do proprietário mostra que o menu recolhido não torna Filmes e Séries descobríveis; os três atalhos ficam visíveis na Home. Confirmar D-pad, tipologia da lista, canais e precisão do EPG. [Matriz](VALIDATION.md#filmes-séries-e-tv-ao-vivo-no-primeiro-nível).
+
 ## Catálogo Cinema · Roku 0.22.18
 
 Base `330fdb2`. A fotografia da 0.22.16 confirma 7.378 títulos recuperados (parcial) e uma apresentação de VOD que ainda reutilizava a lista de canais. Este lote troca a superfície sem substituir a leitura, vídeo, legendas ou seleção da conta. Inclui correção de compilação da Pesquisa Android; não entregar APK novo antes do CI. [Ensaio](VALIDATION.md#catálogo-cinema-das-listas-roku).

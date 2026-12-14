@@ -149,3 +149,57 @@ function cinemaVodPageIndex(value as string, count as integer, size as integer) 
     if index < 0 or index * size >= count then return -1
     return index
 end function
+
+function cinemaDestinationKind(name as dynamic) as string
+    if name = "films" or name = "movie" then return "movie"
+    if name = "series" then return "series"
+    return ""
+end function
+
+function cinemaDestinationAllows(section as string, kind as dynamic) as boolean
+    return section = "" or section = kind
+end function
+
+function cinemaDestinationName(section as string) as string
+    if section = "movie" then return "Filmes"
+    if section = "series" then return "Séries"
+    return "Catálogo"
+end function
+
+function cinemaPrimaryAction(index as integer) as string
+    keys = ["films", "series", "iptv"]
+    if index < 0 or index >= keys.Count() then return ""
+    return keys[index]
+end function
+
+function cinemaTypedShelves(rows as object, section as string) as object
+    if section = "" then return rows
+    result = []
+    for each shelf in rows
+        visible = []
+        if type(shelf.items) = "roArray"
+            for each item in shelf.items
+                if item.type = section then visible.Push(item)
+            end for
+        end if
+        if visible.Count() > 0 then result.Push({ title: shelf.title, shelfKey: shelf.shelfKey, items: visible })
+    end for
+    return result
+end function
+
+' Decorative provider prefixes do not belong to the shelf label. Keep regions and names intact.
+function cinemaCategoryLabel(title as string) as string
+    text = title
+    for each prefix in ["Filmes · ", "Séries · ", "VOD - ", "SRS - "]
+        size = Len(prefix)
+        if LCase(Left(text, size)) = LCase(prefix) and Len(text) > size then text = Mid(text, size + 1).Trim()
+    end for
+    if text = "" then return title
+    return text
+end function
+
+function cinemaLiveProgressWidth(fraction as double, width as integer) as integer
+    if width <= 0 or fraction <= 0 then return 0
+    if fraction >= 1 then return width
+    return Int(fraction * width)
+end function

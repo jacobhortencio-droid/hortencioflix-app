@@ -20,7 +20,14 @@
         <Poster uri="pkg:/images/cinema_blend.png" width="1920" height="820" loadDisplayMode="scaleToFill" />
         <Rectangle translation="[226,129]" width="1590" height="2" color="0xF5F2ED20" />
         <Poster uri="pkg:/images/wordmark.png" translation="[226,64]" width="232" height="45" loadDisplayMode="scaleToFit" />
-        <Label id="account" translation="[976,66]" width="758" height="40" horizAlign="right" vertAlign="center" font="font:SmallestSystemFont" color="0xE6D7DEFF" />
+        <Label id="account" translation="[1148,66]" width="586" height="40" horizAlign="right" vertAlign="center" font="font:SmallestSystemFont" color="0xE6D7DEFF" />
+        <Rectangle translation="[461,57]" width="671" height="62" color="0x2D1C33DF" />
+        <ButtonGroup id="primaryNav" translation="[465,59]" layoutDirection="horiz" itemSpacings="[7]"
+            buttonHeight="58" minWidth="216" maxWidth="216" iconUri="" focusedIconUri=""
+            textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont"
+            textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
+            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
+            buttons="[&quot;Filmes&quot;, &quot;Séries&quot;, &quot;TV ao vivo&quot;]" />
         <Rectangle id="avatar" translation="[1758,59]" width="58" height="58" color="0x713A53FF" />
         <Label id="avatarLetter" translation="[1758,59]" width="58" height="58" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
 

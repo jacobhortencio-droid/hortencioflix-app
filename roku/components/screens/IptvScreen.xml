@@ -5,6 +5,7 @@
         <field id="catalogOnly" type="boolean" />
         <field id="startSearch" type="boolean" />
         <field id="startTitle" type="string" />
+        <field id="startKind" type="string" />
         <field id="start" type="boolean" onChange="onStart" />
         <field id="refresh" type="boolean" alwaysNotify="true" onChange="onVodReturn" />
         <field id="playRequest" type="assocarray" alwaysNotify="true" />
@@ -18,6 +19,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/SearchPolicy.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/CinemaShelf.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/VodCinema.brs" />
+    <script type="text/brightscript" uri="pkg:/components/screens/LiveCinema.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/IptvScreen.brs" />
     <children>
         <Timer id="catalogueWatch" duration="2.0" repeat="true" />
@@ -34,6 +36,30 @@
             <Label id="cinemaTitle" translation="[512,218]" width="1033" height="63" vertAlign="center" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
             <Label id="cinemaMeta" translation="[514,291]" width="1024" height="38" font="font:SmallestSystemFont" color="0xF4C6C4FF" />
             <Label id="cinemaDesc" translation="[514,332]" width="1018" height="61" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF0E2E9FF" />
+        </Group>
+        <Group id="liveCinema" visible="false">
+            <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+            <Poster uri="pkg:/images/wordmark.png" translation="[96,69]" width="174" height="44" loadDisplayMode="scaleToFit" />
+            <Rectangle translation="[96,151]" width="1728" height="2" color="0xF6A7BE38" />
+            <Rectangle translation="[96,165]" width="360" height="807" color="0x1E1324F7" />
+            <Rectangle translation="[479,165]" width="705" height="807" color="0x261929ED" />
+            <Rectangle translation="[1205,165]" width="619" height="807" color="0x321E35F7" />
+            <Rectangle translation="[1205,165]" width="619" height="3" color="0xFFC486FF" />
+            <Group id="livePreview" visible="false">
+                <Rectangle translation="[1253,208]" width="524" height="131" color="0x412847FF" />
+                <Poster uri="pkg:/images/cinema_stage.png" translation="[1253,208]" width="524" height="131" loadDisplayMode="scaleToZoom" />
+                <Rectangle translation="[1253,208]" width="5" height="131" color="0xFFC486FF" />
+                <Poster id="livePreviewLogo" translation="[1272,223]" width="486" height="101" loadWidth="486" loadHeight="101" loadDisplayMode="scaleToFit" />
+                <Label id="livePreviewName" translation="[1253,359]" width="500" height="90" wrap="true" maxLines="2" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+                <Label text="NO AR" translation="[1253,475]" width="505" height="37" font="font:SmallBoldSystemFont" color="0xFFC486FF" />
+                <Label id="livePreviewNow" translation="[1253,519]" width="508" height="79" wrap="true" maxLines="2" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="livePreviewTime" translation="[1253,606]" width="496" height="35" font="font:SmallestSystemFont" color="0xE6D7DEFF" />
+                <Rectangle id="liveProgressTrack" translation="[1253,657]" width="480" height="6" color="0x573B55FF" />
+                <Rectangle id="liveProgressFill" translation="[1253,657]" width="0" height="6" color="0xFFC486FF" />
+                <Label text="A SEGUIR" translation="[1253,708]" width="505" height="39" font="font:SmallBoldSystemFont" color="0xFFC486FF" />
+                <Label id="livePreviewNext" translation="[1253,756]" width="508" height="82" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+                <Label id="livePreviewCaption" translation="[1253,893]" width="508" height="47" font="font:SmallestSystemFont" color="0xE6D7DEFF" />
+            </Group>
         </Group>
         <Rectangle id="liveMarker" translation="[96,57]" width="56" height="4" color="0xFFC16BFF" />
         <Label id="header" text="TV ao vivo" translation="[96,70]" width="1728" height="60" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
