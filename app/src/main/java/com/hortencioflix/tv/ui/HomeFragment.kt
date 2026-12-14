@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 class HomeFragment : BrowseSupportFragment() {
     private class SpotlightRow(adapter: ArrayObjectAdapter) : ListRow(HeaderItem(4L, "Em destaque"), adapter)
 
+    private var returnTo: Pair<ListRow, MetaItem>? = null
     private val rowsAdapter = ArrayObjectAdapter(ClassPresenterSelector().apply {
         addClassPresenter(ListRow::class.java, ListRowPresenter())
         addClassPresenter(SpotlightRow::class.java, ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE, false))
@@ -68,9 +69,12 @@ class HomeFragment : BrowseSupportFragment() {
         adapter = rowsAdapter
         // No telemóvel o título fica por cima dos cartazes ao deslizar: só o mostramos na TV.
         if (isTv) setOnSearchClickedListener { startActivity(Intent(requireContext(), SearchActivity::class.java)) }
-        onItemViewClickedListener = OnItemViewClickedListener { _, item, _, _ ->
+        onItemViewClickedListener = OnItemViewClickedListener { _, item, _, row ->
             when (item) {
-                is MetaItem -> DetailsActivity.open(requireContext(), item)
+                is MetaItem -> {
+                    returnTo = (row as? ListRow)?.let { it to item }
+                    DetailsActivity.open(requireContext(), item)
+                }
                 is ActionItem -> action(item.key)
             }
         }
@@ -90,6 +94,7 @@ class HomeFragment : BrowseSupportFragment() {
     override fun onResume() {
         super.onResume()
         if (sourceKey != currentSourceKey()) {
+            returnTo = null
             load(false)
         } else if (loaded) refreshContinue()
     }
@@ -126,11 +131,27 @@ class HomeFragment : BrowseSupportFragment() {
                 HomeData.continueItems()
             }
             if (request != generation || !isAdded) return@launch
+            val origin = returnTo
+            returnTo = null
+            val stillOnRow = origin != null && selectedPosition == rowsAdapter.indexOf(origin.first)
             continueAdapter.clear()
             continueAdapter.addAll(0, items)
             val idx = rowsAdapter.indexOf(continueRow)
             if (items.isEmpty() && idx >= 0) rowsAdapter.remove(continueRow)
             if (items.isNotEmpty() && idx < 0) rowsAdapter.add(if (rowsAdapter.indexOf(spotlightRow) >= 0) 2 else 1, continueRow)
+            if (origin != null && stillOnRow && isResumed) {
+                val (row, title) = origin
+                val position = rowsAdapter.indexOf(row)
+                val column = (0 until row.adapter.size()).firstOrNull { i ->
+                    val candidate = row.adapter.get(i) as? MetaItem
+                    candidate?.id == title.id && candidate.type == title.type
+                }
+                if (position >= 0 && column != null) {
+                    setSelectedPosition(position, false, ListRowPresenter.SelectItemViewHolderTask(column).apply {
+                        setSmoothScroll(false)
+                    })
+                }
+            }
         }
     }
 

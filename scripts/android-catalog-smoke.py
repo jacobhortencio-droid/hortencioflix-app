@@ -118,7 +118,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if path in {"/live.m3u", "/guide.xml"}:
             self.send_guide_data(path)
             return
-        if path == "/brand-artwork.png":
+        if path == "/slow-cinema.png":
+            time.sleep(1.5)
+        if path in {"/brand-artwork.png", "/slow-cinema.png"}:
             data = (Path(__file__).resolve().parent.parent / "roku/images/splash_fhd.png").read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
@@ -141,6 +143,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
             "releaseInfo": "2026",
             "description": "Uma sessão de teste para acompanhar a navegação pelo catálogo e confirmar o acesso às fontes.",
         }
+        if provider == "playable" and getattr(self.server, "cinema", False):
+            title["background"] = f"http://{HOST}:{self.server.server_port}/slow-cinema.png"
         if endpoint == "manifest.json":
             resources = ["catalog", "meta", "subtitles"]
             if provider != "metadata":
@@ -225,9 +229,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
 
 
 @contextlib.contextmanager
-def serve_fixture(video):
+def serve_fixture(video, *, cinema=False):
     with ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler) as server:
         server.video = video
+        server.cinema = cinema
         listener = threading.Thread(target=server.serve_forever, daemon=True)
         listener.start()
         try:
@@ -802,6 +807,54 @@ def check_tv_library(phone):
     print("Android TV: the library displayed profile progress and returned to the shelf after opening details with D-pad.")
 
 
+def check_cinema(phone, port):
+    title = TITLES["playable"]
+    launcher = "LEANBACK_LAUNCHER" if phone.tv else "LAUNCHER"
+    with phone.temporary_preferences({
+        "addons": json.dumps([f"http://{HOST}:{port}/playable"]),
+        "stremioAddons": "[]", "disabledAddons": "[]", "askedNotif": "1",
+        "curatorOn": "0", "ptMeta": "0", "restoreSession": "0", "progress": "[]",
+        "reduceMotion": "1", "introAnim": "1" if phone.tv else "0",
+    }):
+        phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} -n {ACTIVITY_PREFIX}MainActivity")
+        if phone.tv:
+            phone.await_node("spotlight_title", title)
+            phone.shell("input keyevent KEYCODE_DPAD_DOWN")
+            phone.await_node("spotlight_title", title, evidence="home")
+            phone.shell("input keyevent KEYCODE_DPAD_CENTER")
+        else:
+            phone.await_node("hero_title", title, evidence="home")
+            phone.tap(phone.await_node("hero_details"))
+        phone.await_node("title", title, evidence="details")
+        play = phone.await_node("btn_play", "Procurar fontes", focused=phone.tv)
+        if phone.tv:
+            phone.shell("input keyevent KEYCODE_DPAD_CENTER")
+        else:
+            phone.tap(play)
+        phone.await_node("src_title", "Fixture H.264")
+        phone.shell("input keyevent KEYCODE_BACK")
+        ready = phone.await_node("btn_play", "▶ Ver", focused=phone.tv)
+        if phone.tv:
+            phone.shell("input keyevent KEYCODE_DPAD_CENTER")
+        else:
+            phone.tap(ready)
+        phone.await_video_frame()
+        # Back dismisses visible controls first. Never send Back past the player.
+        for _ in range(2):
+            if not phone.foreground("PlayerActivity"):
+                break
+            phone.shell("input keyevent KEYCODE_BACK")
+            time.sleep(1.5)
+        phone.await_node("btn_play", focused=phone.tv, evidence="details-return")
+        phone.shell("input keyevent KEYCODE_BACK")
+        phone.await_node("spotlight_title" if phone.tv else "hero_title", title, evidence="home-return")
+        if phone.tv:
+            # Prove the focused item by reopening it without directional input.
+            phone.shell("input keyevent KEYCODE_DPAD_CENTER")
+            phone.await_node("title", title, evidence="reopened")
+    print("Cinema round trip passed", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
@@ -811,13 +864,14 @@ def main():
     mode.add_argument("--archive-only", action="store_true")
     mode.add_argument("--search-only", action="store_true")
     mode.add_argument("--library-tv", action="store_true")
+    mode.add_argument("--cinema", action="store_true")
     args = parser.parse_args()
     no_video = args.guide_only or args.search_only or args.library_tv
     for tool in (("adb",) if no_video else ("adb", "ffmpeg")):
         if shutil.which(tool) is None:
             parser.error(f"{tool} is required")
     args.output.mkdir(parents=True, exist_ok=True)
-    phone = MobileEmulator(args.serial, args.output, guide_only=no_video)
+    phone = MobileEmulator(args.serial, args.output, guide_only=no_video or args.cinema)
     if args.guide_only:
         run_guide(phone)
         return
@@ -831,6 +885,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
         generate_video(video)
+        if args.cinema:
+            with serve_fixture(video, cinema=True) as port:
+                check_cinema(phone, port)
+            return
         with serve_fixture(video) as port, phone.temporary_addons(port), phone.confirmed_fullscreen():
             try:
                 if args.archive_only:

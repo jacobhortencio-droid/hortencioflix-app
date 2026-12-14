@@ -139,7 +139,6 @@ jobs:
           name: Hortencioflix-Android-debug
           path: delivery
       - name: Install media fixture generator
-        if: matrix.profile == 'mobile'
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
             sudo apt-get update
@@ -216,6 +215,7 @@ jobs:
             python3 scripts/android-catalog-smoke.py --library-tv --serial "$(adb -e get-serialno)" --output smoke/library
           fi
           python3 scripts/android-catalog-smoke.py --guide-only --serial "$(adb -e get-serialno)" --output smoke/guide
+          python3 scripts/android-catalog-smoke.py --cinema --serial "$(adb -e get-serialno)" --output smoke/cinema
       - name: Store emulator results
         if: always()
         uses: actions/upload-artifact@v4
@@ -257,6 +257,8 @@ jobs:
           grep -Fx 'PASS_SYNC_REVISION' sync-revision-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/ServerTask.brs tests/BackupWebTest.brs | tee backup-web-results.txt
           grep -Fx 'PASS_BACKUP_WEB' backup-web-results.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/CinemaShelf.brs tests/CinemaShelfTest.brs | tee cinema-shelf.txt
+          grep -q PASS_CINEMA_SHELF cinema-shelf.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/widgets/IntroScreen.brs tests/IntroLifecycleTest.brs | tee intro-lifecycle-results.txt
           grep -Fx 'PASS_INTRO_LIFECYCLE' intro-lifecycle-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Http.brs components/utils/AddonTask.brs tests/SourceProbeTest.brs | tee source-probe-results.txt

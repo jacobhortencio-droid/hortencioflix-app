@@ -224,7 +224,15 @@ sub render_x()
     m.heroTimer.control = "stop"
     if rows.Count() > 0
         m.status.visible = false
+        prior = focusedContent(m.rows)
+        target = invalid
+        if prior <> invalid
+            rowIndex = m.rows.rowItemFocused[0]
+            oldTitle = m.rows.content.getChild(rowIndex).title
+            target = cinemaShelfPosition(rows, oldTitle, prior.metaType, prior.metaId)
+        end if
         m.rows.content = buildRowContent(rows)
+        if target <> invalid then m.rows.jumpToRowItem = target
         m.focusTarget = m.rows
         if m.top.isInFocusChain() and not m.menu.isInFocusChain() then m.rows.setFocus(true)
         m.heroKey = ""

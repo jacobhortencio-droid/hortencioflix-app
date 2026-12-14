@@ -345,6 +345,8 @@ class MobileHomeFragment : Fragment() {
     private var loadJob: Job? = null
     private var enrichmentJob: Job? = null
     private var loaded = false
+    private data class ShelfAnchor(val id: String, val type: String, val index: Int, val offset: Int)
+    private val shelfAnchors = mutableMapOf<String, ShelfAnchor>()
     private var sourceKey = ""
     private var generation = 0
     private var continueJob: Job? = null
@@ -491,6 +493,7 @@ class MobileHomeFragment : Fragment() {
         val profile = Prefs.profileId
         sourceKey = key
         if (changed) {
+            shelfAnchors.clear()
             catalogs = emptyList()
             continueItems = emptyList()
             library = emptyList()
@@ -670,7 +673,7 @@ class MobileHomeFragment : Fragment() {
             when (holder) {
                 is HeroVH -> row.items.getOrNull(row.selection)?.let { holder.bind(it, row.selection, row.items.size) }
                 is NoticeVH -> row.status?.let(holder::bind)
-                is SectionVH -> holder.bind(row.title, row.items)
+                is SectionVH -> holder.bind(row.key, row.title, row.items)
                 else -> if (row.type == 2) {
                     val rv = holder.itemView as RecyclerView
                     val chips = arrayListOf(
@@ -707,6 +710,7 @@ class MobileHomeFragment : Fragment() {
         }
 
         override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+            if (holder is SectionVH) holder.rememberShelf()
             if (holder is HeroVH) {
                 holder.stopMotion()
                 holder.clearArtwork()
@@ -751,7 +755,30 @@ class MobileHomeFragment : Fragment() {
         val list: RecyclerView = v.findViewById(R.id.section_list)
         val more: TextView = v.findViewById(R.id.section_more)
         init { ViewCompat.setAccessibilityHeading(title, true) }
-        fun bind(t: String, items: List<MetaItem>) {
+        private var shelfKey: String? = null
+        private var boundSource = ""
+        private var boundItems = emptyList<MetaItem>()
+
+        fun rememberShelf() {
+            val key = shelfKey ?: return
+            shelfKey = null
+            if (boundSource != sourceKey) return
+            val layout = list.layoutManager as LinearLayoutManager
+            val index = layout.findFirstVisibleItemPosition()
+            val child = layout.findViewByPosition(index) ?: return
+            val item = boundItems.getOrNull(index) ?: return
+            val offset = if (list.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+                list.width - list.paddingRight - layout.getDecoratedRight(child)
+            else layout.getDecoratedLeft(child) - list.paddingLeft
+            shelfAnchors[key] = ShelfAnchor(item.id, item.type, index, offset)
+            boundItems = emptyList()
+        }
+
+        fun bind(key: String, t: String, items: List<MetaItem>) {
+            rememberShelf()
+            shelfKey = key
+            boundSource = sourceKey
+            boundItems = items
             title.text = t
             val ref = Addons.catalogRefs[t]
             more.visibility = if (ref != null || Addons.isXtreamHomeRow(t) || Addons.isM3uHomeRow(t)) View.VISIBLE else View.GONE
@@ -773,7 +800,12 @@ class MobileHomeFragment : Fragment() {
                     adapter.rebuild()
                 }
             }) { openMeta(it, play = resumeOnTap()) }.apply { panoramic = true } else if (t == NEW_EPS) PosterAdapter(items) { openMeta(it) } else PosterAdapter(items) { openMeta(it) }
-            list.scrollToPosition(0)
+            val anchor = shelfAnchors[key]
+            val index = if (anchor == null) 0 else items.indexOfFirst {
+                it.id == anchor.id && it.type == anchor.type
+            }.takeIf { it >= 0 } ?: anchor.index.coerceAtMost(items.lastIndex)
+            if (items.isNotEmpty()) (list.layoutManager as LinearLayoutManager)
+                .scrollToPositionWithOffset(index, anchor?.offset ?: 0)
         }
     }
 

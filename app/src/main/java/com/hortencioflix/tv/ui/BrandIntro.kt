@@ -127,7 +127,18 @@ fun Activity.showSplash() {
     // A tap dismisses the reveal instead of activating a hidden catalogue item.
     overlay.setOnClickListener { motion.cancel() }
     root.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-    motion.start()
+    // Never strand the launch window if the animator fails to finish.
+    val deadline = Runnable { if (overlay.parent === root) root.removeView(overlay) }
+    overlay.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(view: View) = Unit
+        override fun onViewDetachedFromWindow(view: View) { root.removeCallbacks(deadline) }
+    })
+    root.postDelayed(deadline, 1500L)
+    try {
+        motion.start()
+    } catch (_: RuntimeException) {
+        deadline.run()
+    }
 }
 
 private fun Activity.allowsBrandMotion(): Boolean {

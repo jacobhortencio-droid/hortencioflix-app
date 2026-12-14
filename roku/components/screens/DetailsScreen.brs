@@ -166,8 +166,8 @@ sub onItem_x()
     m.backdrop.scale = [1,1]
     m.posterUrl = strOr(it.poster)
     bg = strOr(it.bg)
-    if bg = "" then bg = metahubBg(strOr(it.id))
     if bg = "" then bg = m.posterUrl
+    if bg = "" then bg = metahubBg(strOr(it.id))
     if m.backdrop.uri = bg and m.backdrop.loadStatus = "ready"
         onBgLoaded_x()
     else
@@ -194,6 +194,13 @@ sub onItem()
 end sub
 
 sub onBgLoaded_x()
+    if m.backdrop.loadStatus = "failed"
+        m.bgFade.control = "stop"
+        m.bgDrift.control = "stop"
+        m.backdrop.opacity = 0
+        if m.posterUrl <> "" and m.backdrop.uri <> m.posterUrl then m.backdrop.uri = m.posterUrl
+        return
+    end if
     if m.backdrop.loadStatus = "ready"
         if cfgRead("reduceMotion", "0") = "1"
             m.backdrop.opacity = 1

@@ -255,9 +255,9 @@ class DetailsActivity : BaseActivity() {
         // O trailer tem a sua própria janela: no ecrã deitado/TV fica à direita, ao lado do texto;
         // no telemóvel ao alto fica em cima, e o título começa por baixo dele. Nunca por trás do texto.
         val box = findViewById<FrameLayout>(R.id.trailer_box)
-        val withTrailer = Trailer.autoEnabled()
+        val withTrailer = Trailer.autoEnabled() && allowsEditorialMotion()
+        bg.setBackgroundResource(R.drawable.hero_projection)
         if (!isTv) {
-            bg.setBackgroundResource(R.drawable.hero_projection)
             findViewById<View>(R.id.details_editorial_header).apply {
                 setBackgroundResource(R.drawable.hero_editorial_surface)
                 setPadding(dp(16), dp(12), dp(16), dp(16))
@@ -292,9 +292,6 @@ class DetailsActivity : BaseActivity() {
 
     /** Entrada suave: o fundo surge e o texto sobe em cascata. */
     private fun animateEntry() {
-        val bg = findViewById<View>(R.id.bg_image)
-        bg.alpha = 0f
-        bg.animate().alpha(1f).setDuration(240).start()
         for ((i, id) in listOf(R.id.logo, R.id.title, R.id.info, R.id.btn_play, R.id.description).withIndex()) {
             val v = findViewById<View>(id) ?: continue
             v.alpha = 0f
@@ -303,10 +300,28 @@ class DetailsActivity : BaseActivity() {
         }
     }
 
+    private var activeArtwork: String? = null
+
     private fun showBackground(url: String) {
         val bg = findViewById<ImageView>(R.id.bg_image)
-        val u = url.ifEmpty { if (meta.id.startsWith("tt")) "https://images.metahub.space/background/medium/${meta.id}/img" else "" }
-        if (u.isNotEmpty()) bg.load(u) { crossfade(if (allowsEditorialMotion()) 240 else 0) }
+        val poster = meta.poster.takeIf { it.isNotBlank() }
+        val art = url.takeIf { it.isNotBlank() } ?: poster
+            ?: if (meta.id.startsWith("tt")) "https://images.metahub.space/background/medium/${meta.id}/img" else null
+        if (activeArtwork == art && art != null) return
+        activeArtwork = art
+        val duration = if (allowsEditorialMotion()) 220 else 0
+        val previous = bg.drawable
+        bg.load(art) {
+            placeholder(previous ?: ContextCompat.getDrawable(this@DetailsActivity, R.drawable.banner))
+            fallback(R.drawable.banner)
+            error(previous ?: ContextCompat.getDrawable(this@DetailsActivity, R.drawable.banner))
+            crossfade(duration)
+            listener(onError = { _, _ ->
+                if (poster != null && poster != art && activeArtwork == art) {
+                    bg.post { if (!isDestroyed && activeArtwork == art) showBackground(poster) }
+                }
+            })
+        }
     }
 
     /** Jump links, not simulated tabs: only expose sections with loaded content. */
@@ -494,7 +509,7 @@ class DetailsActivity : BaseActivity() {
     private val previewStart = Runnable { startPreview() }
 
     private fun schedulePreview() {
-        if (trailerId.isEmpty() || !Trailer.autoEnabled()) return
+        if (!allowsEditorialMotion() || trailerId.isEmpty() || !Trailer.autoEnabled()) return
         val v = findViewById<View>(R.id.trailer_box)
         v.removeCallbacks(previewStart)
         // espera um pouco: só quem fica na página vê o trailer (e não gasta dados a quem passa rápido)
@@ -502,7 +517,7 @@ class DetailsActivity : BaseActivity() {
     }
 
     private fun startPreview() {
-        if (isFinishing || previewOn || trailerId.isEmpty()) return
+        if (!allowsEditorialMotion() || isFinishing || previewOn || trailerId.isEmpty()) return
         try {
             val w = findViewById<android.webkit.WebView>(R.id.trailer_view)
                 ?: findViewById<android.view.ViewStub>(R.id.trailer_stub)?.inflate() as? android.webkit.WebView
@@ -768,7 +783,7 @@ class DetailsActivity : BaseActivity() {
                 return@launch
             }
             renderSources()
-            streamsView.animateIn()
+            if (allowsEditorialMotion()) streamsView.animateIn()
             streamsView.post { streamsView.getChildAt(0)?.requestFocus() }
         }
     }

@@ -696,8 +696,12 @@ class PlayerActivity : BaseActivity() {
             val thumb = findViewById<android.widget.ImageView>(R.id.next_thumb)
             if (ep != null && ep.thumbnail.isNotEmpty()) thumb.load(ep.thumbnail) else thumb.setImageDrawable(null)
             nextCard.visibility = View.VISIBLE
-            nextCard.translationX = dp(360).toFloat()
-            nextCard.animate().translationX(0f).setDuration(380).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            nextCard.animate().cancel()
+            nextCard.translationX = 0f
+            if (allowsEditorialMotion()) {
+                nextCard.translationX = dp(24).toFloat()
+                nextCard.animate().translationX(0f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            }
             if (isTv) findViewById<View>(R.id.next_now).requestFocus()
         } else {
             nextCountdown--
@@ -925,6 +929,11 @@ class PlayerActivity : BaseActivity() {
         if (headingShown == show) return
         headingShown = show
         topBar.animate().cancel()
+        if (!allowsEditorialMotion()) {
+            topBar.alpha = 1f
+            topBar.visibility = if (show) View.VISIBLE else View.GONE
+            return
+        }
         if (show) {
             if (topBar.visibility != View.VISIBLE) topBar.alpha = 0f
             topBar.visibility = View.VISIBLE
@@ -2053,7 +2062,7 @@ class PlayerActivity : BaseActivity() {
             playerView.hideController()
             return
         }
-        if (pipSupported() && player?.isPlaying == true && enterPip()) {
+        if (Session.live && pipSupported() && player?.isPlaying == true && enterPip()) {
             mainToFront()
             return
         }
