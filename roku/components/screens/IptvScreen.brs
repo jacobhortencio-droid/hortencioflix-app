@@ -220,8 +220,7 @@ sub selectSource(i as integer)
     m.vodTypeFilter = "all"
     src = m.sources[i]
     if m.top.catalogOnly
-        key = rokuVodKey(src.u)
-        if key <> "" then cfgWrite(pkey("vodSourceSelection:" + rokuVodMode()), key)
+        rokuRememberVodList(src.u, rokuVodMode())
     else
         cfgWrite("iptvCurKey", src.key)
     end if

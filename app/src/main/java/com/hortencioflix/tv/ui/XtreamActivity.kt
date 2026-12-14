@@ -443,7 +443,7 @@ class XtreamActivity : BaseActivity() {
             if (account.streamFor(m.id) == null) return
             progress.visibility = View.VISIBLE
             playbackJob = lifecycleScope.launch {
-                val found = withContext(Dispatchers.IO) { try { kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "movie") } } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
+                val found = withContext(Dispatchers.IO) { try { if (Prefs.subLang == "off") null else kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "movie") } } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
                 if (!loadingCatalog) progress.visibility = View.GONE
                 val s = currentAccount("movie")?.streamFor(m.id) ?: run { unavailable(); return@launch }
                 Session.vod(m, m.id, listOf(s), 0, found?.takeIf { it.type == "movie" }?.subs ?: emptyList(), emptyList(), Prefs.resumeFor(m.id, m.id))
@@ -491,7 +491,7 @@ class XtreamActivity : BaseActivity() {
         progress.visibility = View.VISIBLE
         val found = try {
             withContext(Dispatchers.IO) {
-                try { kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "series", ep.season, ep.episode) } }
+                try { if (Prefs.subLang == "off") null else kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "series", ep.season, ep.episode) } }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { null }
             }

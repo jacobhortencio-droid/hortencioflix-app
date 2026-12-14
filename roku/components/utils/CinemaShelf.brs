@@ -46,27 +46,33 @@ function directHomeShelves(groups as object, locked as boolean) as object
     for each group in groups
         label = strOr(group.title)
         if type(group.channels) = "roArray" and (not locked or not isAdultText(label))
-            items = []
-            shelfKind = ""
+            itemsByType = { movie: [], series: [] }
+            kindSeen = { movie: false, series: false }
             for each entry in group.channels
                 id = strOr(entry.directKey)
                 title = strOr(entry.name)
                 kind = strOr(entry.mediaType)
-                if kind = "movie" or kind = "series"
-                    if byType[kind] < 5 and (shelfKind = "" or shelfKind = kind) and id <> "" and title <> "" and not seen.DoesExist(id)
-                        if not locked or not isAdultText(title)
-                            shelfKind = kind
-                            seen[id] = true
-                            items.Push({ id: id, type: kind, name: title, poster: strOr(entry.logo), info: label })
-                            if items.Count() >= 20 then exit for
-                        end if
+                if (kind = "movie" or kind = "series") and id <> "" and title <> "" and (not locked or not isAdultText(title))
+                    kindSeen[kind] = true
+                    itemKey = kind + ":" + id
+                    if byType[kind] < 5 and itemsByType[kind].Count() < 20 and not seen.DoesExist(itemKey)
+                        seen[itemKey] = true
+                        itemsByType[kind].Push({ id: id, type: kind, name: title, poster: strOr(entry.logo), info: label })
                     end if
                 end if
             end for
-            if items.Count() > 0
-                byType[shelfKind] = byType[shelfKind] + 1
-                out.Push({ title: label, shelfKey: shelfKind + ":" + label, items: items })
-            end if
+            for each kind in ["movie", "series"]
+                if itemsByType[kind].Count() > 0
+                    byType[kind] = byType[kind] + 1
+                    title = label
+                    if kindSeen.movie and kindSeen.series
+                        suffix = "Filmes"
+                        if kind = "series" then suffix = "Séries"
+                        title = label + " · " + suffix
+                    end if
+                    out.Push({ title: title, shelfKey: kind + ":" + label, items: itemsByType[kind] })
+                end if
+            end for
         end if
     end for
     return out

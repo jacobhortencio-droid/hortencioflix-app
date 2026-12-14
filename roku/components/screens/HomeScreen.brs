@@ -157,6 +157,8 @@ sub updateAccount()
     account = "Perfil: " + pn
     if rokuDirectOnly()
         account = account + "   ·   " + rokuVodModeLabel()
+        selected = rokuSelectedVodList()
+        if selected <> invalid then account = account + " · " + Left(strOr(selected.n), 48)
     else if stremioLinked()
         account = account + "   ·   Stremio ligado"
     end if

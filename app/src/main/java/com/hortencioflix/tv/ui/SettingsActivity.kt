@@ -509,6 +509,17 @@ class SettingsActivity : BaseActivity() {
         else -> "Híbrido — Xtream, M3U e add-ons"
     }
 
+    private fun cataloguePreferenceSummary(): String {
+        val movies = Addons.vodSource("movie")
+        val series = Addons.vodSource("series")
+        if (movies != series) return "Filmes: ${vodSourceLabel(movies)} · Séries: ${vodSourceLabel(series)}"
+        if (movies != "xtream") return vodSourceLabel(movies)
+        val account = Addons.xtreamSources().singleOrNull()?.first?.name
+        if (account != null) return "Só Xtream · $account"
+        return if (Prefs.str("vodXtreamAccount").isNotEmpty()) "Só Xtream · Conta indisponível"
+            else "Só Xtream · Escolher conta"
+    }
+
     private fun chooseUnifiedVodSource() {
         if (Prefs.isKids) return
         val modes = listOf("hybrid", "xtream", "m3u", "addons")
@@ -718,7 +729,7 @@ class SettingsActivity : BaseActivity() {
 
         rows.add(header("Conteúdo"))
         if (!Prefs.isKids) {
-            rows.add(Row("Fonte do catálogo", "Escolher filmes e séries juntos; em Xtream, selecionar uma conta", tag = "vodCatalogScope"))
+            rows.add(Row("Fonte do catálogo", cataloguePreferenceSummary(), tag = "vodCatalogScope"))
             rows.add(Row("Fonte dos filmes", vodSourceLabel(Addons.vodSource("movie")), tag = "vodSourceMovie"))
             rows.add(Row("Fonte das séries", vodSourceLabel(Addons.vodSource("series")), tag = "vodSourceSeries"))
         }
@@ -756,7 +767,11 @@ class SettingsActivity : BaseActivity() {
 
         rows.add(header("Legendas"))
         val lang = mapOf("por" to "Português", "eng" to "Inglês", "spa" to "Espanhol", "fre" to "Francês", "off" to "Desligadas")
-        rows.add(Row("Idioma das legendas", lang[Prefs.subLang] ?: Prefs.subLang, tag = "sub"))
+        rows.add(Row("Idioma das legendas", when (Prefs.subLang) {
+            "pt-pt" -> "Português (Portugal)"
+            "pt-br" -> "Português (Brasil)"
+            else -> lang[Prefs.subLang] ?: Prefs.subLang
+        }, tag = "sub"))
         rows.add(Row("Tamanho", listOf("Pequeno", "Normal", "Grande", "Muito grande")[Prefs.subSize.coerceIn(0, 3)], tag = "subSize"))
         rows.add(Row("Cor", listOf("Branco", "Amarelo")[Prefs.subColor.coerceIn(0, 1)], tag = "subColor"))
         rows.add(Row("Fundo", listOf("Contorno", "Semitransparente", "Preto")[Prefs.subBg.coerceIn(0, 2)], tag = "subBg"))
@@ -829,8 +844,8 @@ class SettingsActivity : BaseActivity() {
             "notify" -> { Prefs.notifyEpisodes = !Prefs.notifyEpisodes; com.hortencioflix.tv.EpisodeWorker.schedule(this); refresh() }
             "dataSaver" -> { Prefs.dataSaver = !Prefs.dataSaver; refresh() }
             "sub" -> {
-                val codes = listOf("por", "eng", "spa", "fre", "off")
-                choiceDialog("Idioma das legendas", listOf("Português", "Inglês", "Espanhol", "Francês", "Desligadas")) { Prefs.subLang = codes[it]; refresh() }
+                val codes = listOf("por", "pt-pt", "pt-br", "eng", "spa", "fre", "off")
+                choiceDialog("Idioma das legendas", listOf("Português (qualquer variante)", "Português (Portugal)", "Português (Brasil)", "Inglês", "Espanhol", "Francês", "Desligadas")) { Prefs.subLang = codes[it]; refresh() }
             }
             "quality" -> {
                 val qs = listOf(0, 2160, 1080, 720)

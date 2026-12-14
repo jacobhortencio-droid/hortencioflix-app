@@ -37,7 +37,7 @@ sub run_x()
     else if kind = "search"
         res = loadSearch(req.addons, req.query)
     else if kind = "subtitles"
-        res = loadSubtitles(req.addons, req.type, req.id, req.langs)
+        res = loadSubtitles(req.addons, req.type, req.id, req.langs, req.preferredLangs)
     else if kind = "dlsubs"
         res = downloadSubtitles(req.items)
     else if kind = "m3u"
@@ -89,7 +89,7 @@ sub run_x()
         d = httpJsonAuth("https://api.torbox.app/v1/api/user/me?settings=false", { "Authorization": "Bearer " + sOr(req.key) }, 15000)
         res = { ok: d <> invalid, data: d }
     else if kind = "subfind"
-        res = findSubsByTitle(req.addons, req.title, req.langs)
+        res = findSubsByTitle(req.addons, req.title, req.langs, req.preferredLangs)
     end if
     if kind = "directvod" and res.ok
         res.sourceKey = directTaskKey("source:" + sOr(req.url))
@@ -783,7 +783,7 @@ function rokuLang(code as string) as string
     return c
 end function
 
-function loadSubtitles(addons as object, mtype as string, id as string, langs as dynamic) as object
+function loadSubtitles(addons as object, mtype as string, id as string, langs as dynamic, preferred = invalid as dynamic) as object
     bases = supportingAddons(addons, "subtitles", mtype, id)
     if bases.Count() = 0 then bases = ["https://opensubtitles-v3.strem.io"]
     urls = []
@@ -802,16 +802,40 @@ function loadSubtitles(addons as object, mtype as string, id as string, langs as
         if all.Count() >= 1000 then exit for
     end for
     picked = selectSubtitleCandidates(all, langs)
-    if picked.Count() > 0 then return { ok: true, subtitles: picked }
+    if not rokuSubtitleNeedsFallback(picked, langs, preferred) then return { ok: true, subtitles: picked }
     fallback = "https://opensubtitles-v3.strem.io"
     for each b in bases
-        if b = fallback then return { ok: true, subtitles: picked }
+        if b = fallback or b = fallback + "/" then return { ok: true, subtitles: picked }
     end for
     fallbackData = httpJsonMany([fallback + "/subtitles/" + mtype + "/" + pathId(id) + ".json"], 6000, 1)[0]
     if type(fallbackData) = "roAssociativeArray" and type(fallbackData.subtitles) = "roArray"
-        picked = selectSubtitleCandidates(fallbackData.subtitles, langs)
+        for i = 0 to fallbackData.subtitles.Count() - 1
+            if i >= 500 then exit for
+            all.Push(fallbackData.subtitles[i])
+        end for
+        picked = selectSubtitleCandidates(all, langs)
     end if
     return { ok: true, subtitles: picked }
+end function
+
+function rokuSubtitleNeedsFallback(picked as object, langs as dynamic, preferred as dynamic) as boolean
+    if picked.Count() = 0 then return true
+    if type(preferred) <> "roArray"
+        preferred = []
+        if type(langs) = "roArray"
+            for each lang in langs
+                code = LCase(sOr(lang)).Replace("_", "-")
+                if rokuLang(code) <> "eng" then preferred.Push(code)
+            end for
+        end if
+    end if
+    if preferred.Count() = 0 then return false
+    for each item in picked
+        for each lang in preferred
+            if LCase(sOr(item.lang)).Replace("_", "-") = LCase(sOr(lang)).Replace("_", "-") then return false
+        end for
+    end for
+    return true
 end function
 
 function subtitleHttpUrl(value as dynamic) as boolean
@@ -1628,7 +1652,7 @@ function parseMediaTitle(raw as string) as object
     return { name: name, year: year, season: season, episode: episode }
 end function
 
-function findSubsByTitle(addons as object, title as string, langs as dynamic) as object
+function findSubsByTitle(addons as object, title as string, langs as dynamic, preferred = invalid as dynamic) as object
     t = parseMediaTitle(title)
     if Len(t.name) < 2 or Len(t.name) > 300 or Instr(1, title, "://") > 0 then return { ok: false, subtitles: [] }
     mtype = "movie"
@@ -1654,7 +1678,7 @@ function findSubsByTitle(addons as object, title as string, langs as dynamic) as
     id = sOr(pick.id)
     if Left(id, 2) <> "tt" then return { ok: false, subtitles: [] }
     if mtype = "series" then id = id + ":" + Str(t.season).Trim() + ":" + Str(t.episode).Trim()
-    res = loadSubtitles(addons, mtype, id, langs)
+    res = loadSubtitles(addons, mtype, id, langs, preferred)
     res.imdb = id
     return res
 end function

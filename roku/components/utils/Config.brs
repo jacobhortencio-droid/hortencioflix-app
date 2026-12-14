@@ -183,12 +183,20 @@ end function
 ' Idiomas a pedir aos add-ons de legendas (preferido + inglês)
 function subLangFetchList() as object
     pref = subLangPref()
-    if pref = "off" then return ["por", "pob", "eng"]
+    if pref = "off" then return ["por", "pob", "eng", "en"]
     list = subLangCodes(pref)
     if pref <> "eng"
         list.Push("eng")
+        list.Push("en")
     end if
     return list
+end function
+
+function subLangTargetList() as object
+    pref = subLangPref()
+    if pref = "pt-pt" then return ["pt-pt"]
+    if pref = "pt-br" then return ["pt-br", "pob"]
+    return subLangCodes(pref)
 end function
 
 function subLangLabel(pref as string) as string
@@ -327,7 +335,12 @@ function startAddonTask(req as object, callback as string) as object
     if m.global.hasField("manifests") then req.manifests = m.global.manifests
     req.maxQ = Int(Val(cfgRead("maxQ", "0")))
     req.cachedOnly = (cfgRead("cachedOnly", "0") = "1")
-    if req.langs = invalid then req.langs = subLangFetchList()
+    defaultLangs = req.langs = invalid
+    if defaultLangs then req.langs = subLangFetchList()
+    if (req.kind = "subtitles" or req.kind = "subfind") and req.preferredLangs = invalid
+        req.preferredLangs = req.langs
+        if defaultLangs then req.preferredLangs = subLangTargetList()
+    end if
     req.hideRisky = (cfgRead("hideRisky", "0") = "1")
     req.langTokens = audioLangTokens(cfgRead("audioLang", "any"))
     req.hasDebrid = hasDebridAccount()
@@ -724,43 +737,118 @@ function rokuVodModeLabel() as string
     return "Híbrido"
 end function
 
+function rokuVodQueryPart(url as string, key as string) as string
+    p = Instr(1, url, "?")
+    if p = 0 then return ""
+    query = Mid(url, p + 1)
+    fragment = Instr(1, query, "#")
+    if fragment > 0 then query = Left(query, fragment - 1)
+    for each pair in query.Split("&")
+        split = Instr(1, pair, "=")
+        if split > 1 and LCase(Left(pair, split - 1)) = key then return Mid(pair, split + 1)
+    end for
+    return ""
+end function
+
 function rokuVodMatches(url as string, mode as string) as boolean
     if url = "" then return false
     low = LCase(url)
     if Left(low, 7) <> "http://" and Left(low, 8) <> "https://" then return false
-    xtream = Instr(1, low, "/get.php?") > 0 and Instr(1, low, "username=") > 0 and Instr(1, low, "password=") > 0
+    xtream = Instr(1, low, "/get.php?") > 0 and rokuVodQueryPart(url, "username") <> "" and rokuVodQueryPart(url, "password") <> ""
     return (mode = "xtream" and xtream) or (mode = "m3u" and not xtream)
 end function
 
-' Save an opaque selection separate from TV ao vivo. If a saved key disappears, require a fresh choice.
 function rokuVodKey(url as string) as string
     if url = "" then return ""
+    return rokuVodDigest("vod-selection:" + url)
+end function
+
+function rokuVodDigest(input as string) as string
     try
         bytes = CreateObject("roByteArray")
-        bytes.FromAsciiString("vod-selection:" + url)
+        bytes.FromAsciiString(input)
         digest = CreateObject("roEVPDigest")
         digest.Setup("sha256")
         result = LCase(strOr(digest.Process(bytes)))
         if Len(result) = 64 then return result
     catch e
-        ' A missing digest cannot become an implicit selection of a different account.
+        ' Do not silently switch to a different account on firmware without SHA-256.
     end try
     return ""
 end function
+
+' Mirror how directAccount interprets the query; preserve username and server path case.
+function rokuXtreamIdentity(url as string) as string
+    if not rokuVodMatches(url, "xtream") then return ""
+    p = Instr(1, LCase(url), "/get.php?")
+    server = Left(url, p - 1)
+    rx = CreateObject("roRegex", "^(https?://)([^/]+)(.*)$", "i")
+    parts = rx.Match(server)
+    if parts.Count() <> 4 then return ""
+    if Instr(1, parts[2], "@") > 0 then return ""
+    user = rokuVodQueryPart(url, "username")
+    if Instr(1, user, "%") > 0 or Instr(1, user, "+") > 0 then user = CreateObject("roUrlTransfer").Unescape(user)
+    if user = "" or Instr(1, user, Chr(10)) > 0 or Instr(1, user, Chr(13)) > 0 then return ""
+    scheme = LCase(parts[1])
+    authority = LCase(parts[2])
+    if scheme = "http://" and Right(authority, 3) = ":80" then authority = Left(authority, Len(authority) - 3)
+    if scheme = "https://" and Right(authority, 4) = ":443" then authority = Left(authority, Len(authority) - 4)
+    endpoint = scheme + authority + parts[3]
+    return endpoint + Chr(10) + user
+end function
+
+function rokuVodSelectionKey(url as string, mode as string) as string
+    if mode = "xtream"
+        identity = rokuXtreamIdentity(url)
+        if identity <> "" then return rokuVodDigest("vod-xtream-account:" + identity)
+    end if
+    return rokuVodKey(url)
+end function
+
+function rokuVodKeyMatch(saved as string, stable as string, legacy as string) as boolean
+    if saved = "" then return false
+    return saved = stable or saved = legacy
+end function
+
+sub rokuRememberVodList(url as string, mode as string)
+    stable = rokuVodSelectionKey(url, mode)
+    revision = rokuVodKey(url)
+    if stable <> "" then cfgWrite(pkey("vodSourceSelection:" + mode), stable)
+    if revision <> "" then cfgWrite(pkey("vodSourceRevision:" + mode), revision)
+end sub
 
 function rokuSelectedVodList() as dynamic
     mode = rokuVodMode()
     if not rokuDirectOnly() then return invalid
     key = cfgRead(pkey("vodSourceSelection:" + mode), "")
+    revision = cfgRead(pkey("vodSourceRevision:" + mode), "")
     available = []
     for each source in getIptvLists()
         url = strOr(source.u)
         if rokuVodMatches(url, mode)
-            if key <> "" and key = rokuVodKey(url) then return source
-            available.Push(source)
+            if key = ""
+                available.Push(source)
+            else
+                stable = rokuVodSelectionKey(url, mode)
+                legacy = rokuVodKey(url)
+                if rokuVodKeyMatch(key, stable, legacy)
+                    if key = legacy or (revision <> "" and revision = legacy)
+                        if key <> stable or revision <> legacy then rokuRememberVodList(url, mode)
+                        return source
+                    end if
+                    available.Push(source)
+                end if
+            end if
         end if
     end for
-    if key = "" and available.Count() = 1 then return available[0]
+    ' An unambiguous surviving configuration may rotate credentials. Never guess across duplicates or accounts.
+    if available.Count() = 1
+        url = strOr(available[0].u)
+        if rokuVodSelectionKey(url, mode) <> ""
+            rokuRememberVodList(url, mode)
+            return available[0]
+        end if
+    end if
     return invalid
 end function
 

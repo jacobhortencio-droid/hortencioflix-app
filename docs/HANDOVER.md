@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Correções do catálogo e das legendas · Roku 0.22.12
+
+Base `b1d10e0`: [CI emulador da troca de conta](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49351939538) passou em todos os jobs, incluindo Início e Pesquisa por conta no emulador mobile. Lote seguinte: regressões de legenda e categorias mistas, identidade da conta Roku, e indicação da fonte selecionada. Ver [registo](VALIDATION.md) e não promover as distribuições públicas sem validação do lote novo.
+
 ## Catálogo por fonte · Android e Roku 0.22.11
 
 Branch derivada de `5f1fa87`. Confirmar [matriz](VALIDATION.md#catalogo-por-fonte-e-legendas-independentes) e CI do novo SHA. No Android, **Definições → Conteúdo → Fonte do catálogo** seleciona ambos os tipos, com escolha de conta para Xtream. No Roku, **Definições → Fonte do catálogo** muda o modo; nos modos diretos, **Filmes e séries → Listas** seleciona a conta. Legendas externas não reativam os catálogos de add-ons. Não promover as versões públicas.

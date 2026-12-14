@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · correções auditadas (Roku 0.22.12)
+
+- Android, Android TV e Roku: o fornecedor de reserva para legendas é consultado se faltar o idioma ou a variante preferida, mesmo que exista uma alternativa em inglês. Se o fornecedor de reserva falhar, preservam-se as faixas existentes. Android expõe PT-PT e PT-BR em Definições.
+- Roku: separar cartazes de filmes e séries dentro de categorias mistas. A seleção Xtream usa identidade estável de servidor/utilizador e aceita rotação de palavra-passe sem mudar de conta.
+- Mostrar o âmbito e a conta escolhidos nas Definições Android e junto do perfil no Início Roku.
+
 ## Desenvolvimento · catálogo por fonte (Roku 0.22.11)
 
 - Android e Android TV: uma escolha configura filmes e séries de uma vez. O modo Xtream pode fixar uma conta por perfil; a Home e a Pesquisa não mostram cache de outras contas e títulos sem cartaz também são navegáveis.

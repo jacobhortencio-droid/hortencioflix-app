@@ -133,6 +133,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,05.
 
 - [ ] **HF-04-01** · `A-VALIDAR` · Unificar catálogos configurados IPTV, Xtream, Stremio e Debrid quando suportado.
   - **HF-04-01a** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: fonte única no Início/Pesquisa Android, Android TV e Roku, com conta/lista fixada; catálogo, pesquisa e vídeo não herdam a origem das legendas. Falta teste de alternância de fonte, conta removida e validação física.
+  - **HF-04-01b** · `CONCLUÍDO` no contrato automatizado Roku: uma categoria M3U mista produz filas distintas por tipo e mantém ambos os conteúdos dentro dos limites; teste BrightScript com filme e série. A disposição e o foco no aparelho continuam por validar.
 - [ ] **HF-04-02** · `PARCIAL` · Importar filmes e séries Xtream existentes.
   - **HF-04-02a** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: recuperação Android por categoria quando «Todas» devolve vazio, com limites, deduplicação e estados parciais. Validar duas contas autorizadas num aparelho.
   - **HF-04-02b** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: preservar consulta e categoria por tipo na recriação, ligadas à conta e perfil; recusar resultados de fontes removidas na Home e pesquisa. Faltam rotação, comando e teste de reprodução/retorno.
@@ -174,6 +175,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01.
 - [ ] **HF-05-12** · `A-VALIDAR` · Prioridades, ativação, desativação e teste de ligação.
 - [ ] **HF-05-13** · `A-VALIDAR` · Relatório de estado de fornecedores.
 - [ ] **HF-05-14** · `A-VALIDAR` · Credenciais por fornecedor e isolamento de contas.
+  - **HF-05-14a** · `CONCLUÍDO` no contrato da seleção Roku: mudança de ordem da query, porta padrão ou rotação de palavra-passe não altera a identidade da conta; utilizador e caminho diferentes são separados. A migração é exata; falta validar a substituição da conta na interface e firmware.
 - [ ] **HF-05-15** · `PARCIAL` · Stremio behaviorHints filename e bytes.
 - [ ] **HF-05-16** · `A-VALIDAR` · Validar manifest, stream, meta, catalog, subtitles e negociação de capacidades.
 - [ ] **HF-05-17** · `A-VALIDAR` · Configurações customizadas de add-ons sem regressão por URLs parametrizados.
@@ -187,6 +189,7 @@ Prioridade base: **P1**. Dependências de fase: 02,05.
 - [ ] **HF-06-01** · `A-VALIDAR` · Pesquisa automática por ID, nome e versão.
 - [ ] **HF-06-02** · `A-VALIDAR` · Legendas incorporadas e externas.
   - **HF-06-02a** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: recurso à integração OpenSubtitles quando as fontes configuradas não devolvem legendas adequadas, sem alterar a política do catálogo ou da reprodução. Correspondência real sujeita ao título/episódio e versão.
+  - **HF-06-02b** · `CONCLUÍDO` no âmbito automatizado: procurar variante preferida ainda ausente e preservar alternativas existentes; testes Kotlin e BrightScript com PT-PT, português genérico, inglês e falha do recurso. Uso com fornecedores reais e edição/episódio seguem pendentes.
 - [ ] **HF-06-03** · `A-VALIDAR` · SRT, WebVTT e formatos adicionais por plataforma.
 - [ ] **HF-06-04** · `A-VALIDAR` · Normalizar encoding, idioma e variante.
 - [ ] **HF-06-05** · `PARCIAL` · Atraso, tamanho, cor, fundo e posição.

@@ -48,5 +48,21 @@ sub main()
     if shelves.Count() <> 2 or shelves[0].items.Count() <> 1 then stop
     if shelves[0].items[0].id <> "a" or shelves[1].items[0].id <> "b" then stop
     if shelves[0].items[0].url <> invalid then stop
+    mixed = [{ title: "Categoria mista", channels: [{directKey:"film", name:"Filme", mediaType:"movie"}, {directKey:"show", name:"Série", mediaType:"series"}] }]
+    classified = directHomeShelves(mixed, false)
+    if classified.Count() <> 2 then stop
+    if classified[0].title <> "Categoria mista · Filmes" or classified[0].items[0].id <> "film" then stop
+    if classified[1].title <> "Categoria mista · Séries" or classified[1].items[0].id <> "show" then stop
+    original = "https://TV.invalid/Target/get.php?username=ContaA&password=old"
+    rotated = "https://tv.invalid/Target/get.php?output=mpegts&password=new&username=ContaA"
+    other = "https://tv.invalid/Target/get.php?username=ContaB&password=new"
+    if rokuXtreamIdentity(original) = "" or rokuXtreamIdentity(original) <> rokuXtreamIdentity(rotated) then stop
+    if rokuXtreamIdentity(rotated) = rokuXtreamIdentity(other) then stop
+    if rokuXtreamIdentity(rotated) <> rokuXtreamIdentity("https://tv.invalid:443/Target/get.php?username=ContaA&password=new") then stop
+    if rokuXtreamIdentity(rotated) = rokuXtreamIdentity("https://tv.invalid/target/get.php?username=ContaA&password=new") then stop
+    if rokuXtreamIdentity("https://tv.invalid/get.php?xusername=ContaA&password=a") <> "" then stop
+    if not rokuVodKeyMatch("old", "opaque", "old") then stop
+    if not rokuVodKeyMatch("opaque", "opaque", "other") then stop
+    if rokuVodKeyMatch("removed", "other", "else") then stop
     print "PASS_CINEMA_SHELF"
 end sub

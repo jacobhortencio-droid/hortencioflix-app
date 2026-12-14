@@ -783,7 +783,8 @@ object Addons {
     fun rememberSource(metaId: String, s: StreamItem) = Prefs.put("src:" + metaId.substringBefore(':'), sourceSignature(s))
 
     fun langCodes(pref: String): List<String> = when (pref) {
-        "por" -> listOf("por", "pob", "pt", "pt-br", "pt-pt")
+        "por" -> SubtitleLanguagePolicy.preferred(pref)
+        "pt-pt", "pt-br" -> SubtitleLanguagePolicy.ranking(pref).filterNot { it == "eng" || it == "en" }
         "eng" -> listOf("eng", "en")
         "spa" -> listOf("spa", "es")
         "fre" -> listOf("fre", "fra", "fr")
@@ -791,7 +792,8 @@ object Addons {
     }
 
     fun langName(c: String): String = when (c.lowercase()) {
-        "por", "pt", "pt-pt" -> "Português"
+        "por", "pt" -> "Português"
+        "pt-pt" -> "Português (PT)"
         "pob", "pt-br" -> "Português (BR)"
         "eng", "en" -> "Inglês"
         "spa", "es" -> "Espanhol"
@@ -801,12 +803,13 @@ object Addons {
     }
 
     private suspend fun fetchSubtitles(type: String, id: String): List<SubtitleItem> = coroutineScope {
-        val bases = supporting("subtitles", type, id).ifEmpty { listOf(OPENSUBS) }
+        val pref = Prefs.subLang
+        val bases = supporting("subtitles", type, id).map { it.trimEnd('/') }.distinct().take(8).ifEmpty { listOf(OPENSUBS) }
         val suffix = "/subtitles/$type/${pathId(id)}.json"
-        val responses = bases.distinct().take(8).map { b ->
+        val responses = bases.map { b ->
             async(Dispatchers.IO) { Http.getSmallMetadata(b + suffix) }
         }.awaitAll()
-        val wanted = (langCodes(Prefs.subLang) + listOf("eng")).distinct()
+        val wanted = SubtitleLanguagePolicy.ranking(pref)
         fun select(all: List<JSONObject?>): List<SubtitleItem> {
             val subs = ArrayList<Pair<String, String>>()
             for (d in all) {
@@ -816,7 +819,7 @@ object Addons {
                     val url = item.optString("url")
                     val lang = item.optString("lang")
                     if (url.length <= 4096 && (url.startsWith("https://", true) || url.startsWith("http://", true)) &&
-                        lang.isNotBlank()) subs.add(url to lang)
+                        lang.isNotBlank()) subs.add(url to SubtitleLanguagePolicy.normalize(lang))
                 }
             }
             val out = ArrayList<SubtitleItem>()
@@ -833,9 +836,9 @@ object Addons {
             return out
         }
         val found = select(responses)
-        if (found.isNotEmpty() || bases.take(8).any { it.trimEnd('/') == OPENSUBS }) return@coroutineScope found
-        // External subtitles alone never loosen the selected catalogue or video provider policy.
-        select(listOf(withContext(Dispatchers.IO) { Http.getSmallMetadata(OPENSUBS + suffix) }))
+        if (!SubtitleLanguagePolicy.needsFallback(pref, found.map { it.lang }, OPENSUBS in bases)) return@coroutineScope found
+        // Keep useful original tracks on fallback failure. Never change the selected video provider.
+        select(responses + withContext(Dispatchers.IO) { Http.getSmallMetadata(OPENSUBS + suffix) })
     }
 
     private val fileSubCache = ConcurrentHashMap<String, List<SubtitleItem>>()

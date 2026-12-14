@@ -1,5 +1,13 @@
 # Validação da recuperação em 12/12/2026
 
+## Regresso da auditoria · legendas, M3U e identificação de conta
+
+Base `b1d10e0`: [Platform CI 49351939538](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49351939538) aprovado 5/5. O teste da interface trocou duas contas por Definições e verificou que Início/Pesquisa apresentavam só a conta atual. Os dados eram sintéticos.
+
+No novo lote, testar uma primeira fonte com inglês e uma fonte de reserva com PT-PT; o resultado deve conservar ambos, na ordem da preferência. Se a reserva falhar, conservar inglês. O Português genérico não serve como prova de PT-PT. Validar uma categoria M3U mista com filme e série em filas separadas, e a identidade de uma conta com query reordenada ou palavra-passe substituída. Revogar a conta selecionada e deixar outra configurada: não mostrar a segunda automaticamente. Se houver duas configurações da mesma conta, conservar a ligação selecionada quando existir e exigir escolha se ficar ambíguo.
+
+Os testes de contrato não são prova do serviço de legendas real, de reprodução específica por episódio nem do comando num Roku. Permanece pendente o cenário de remoção durante um pedido em curso no aparelho.
+
 ## Catalogo por fonte e legendas independentes
 
 Testes locais: contrato Kotlin para seleção de fonte e conta, tipo não elegível e perfil infantil; suíte Cinema Roku para classificação URL, filas por tipo, deduplicação, regra parental e ausência de URL de vídeo nas linhas expostas. CI de compilação e ensaio físico são evidências distintas.
