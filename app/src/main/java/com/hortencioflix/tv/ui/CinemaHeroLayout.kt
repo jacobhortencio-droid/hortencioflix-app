@@ -2,7 +2,13 @@ package com.hortencioflix.tv.ui
 
 /** Pure layout policy for the native Home, independent of Android views. */
 internal object CinemaHeroLayout {
-    data class Mode(val compact: Boolean, val split: Boolean, val inline: Boolean, val stageHeightDp: Int, val densePortrait: Boolean)
+    data class Mode(val compact: Boolean, val split: Boolean, val inline: Boolean, val stageHeightDp: Int, val densePortrait: Boolean) {
+        val overlapDp: Int get() = when {
+            split || compact -> 0
+            densePortrait -> 88
+            else -> 64
+        }
+    }
 
     fun resolve(widthDp: Int, heightDp: Int, landscape: Boolean, fontScale: Float): Mode {
         val compact = landscape && heightDp <= 480

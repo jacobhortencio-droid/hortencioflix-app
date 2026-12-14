@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cinema_home_tab">Início</string>
+    <string name="cinema_movies_tab">Filmes</string>
+    <string name="cinema_series_tab">Séries</string>
+    <string name="cinema_xtream_tab">Filmes e séries Xtream</string>
+    <string name="cinema_tv_loading">A carregar o catálogo…</string>
+    <string name="cinema_tv_empty">Sem títulos disponíveis. Abre Definições para verificar as fontes ou Atualizar para tentar novamente.</string>
+</resources>

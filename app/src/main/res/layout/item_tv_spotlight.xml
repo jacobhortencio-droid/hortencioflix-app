@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/spotlight_card"
     android:layout_width="match_parent"
-    android:layout_height="276dp"
+    android:layout_height="256dp"
     android:background="@color/hf_brand_ink"
     android:clickable="true"
     android:focusable="true"
@@ -27,7 +27,14 @@
         android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:orientation="vertical"
-        android:padding="28dp">
+        android:paddingStart="26dp" android:paddingEnd="12dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+
+        <TextView
+            android:id="@+id/spotlight_meta"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:fontFamily="@font/hf_body" android:textSize="13sp"
+            android:textColor="@color/cinema_amber" android:letterSpacing="0.06"
+            android:maxLines="1" android:ellipsize="end" />
 
         <TextView
             android:id="@+id/spotlight_title"
@@ -37,7 +44,7 @@
             android:fontFamily="@font/hf_display"
             android:maxLines="2"
             android:textColor="#FFF8EE"
-            android:textSize="30sp" />
+            android:textSize="29sp" android:textStyle="bold" />
 
         <TextView
             android:id="@+id/spotlight_description"
@@ -52,10 +59,13 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="15dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/cinema_sunrise"
+            android:paddingStart="21dp" android:paddingEnd="21dp"
+            android:gravity="center" android:minHeight="42dp"
             android:fontFamily="@font/hf_display"
             android:text="@string/availability_open_details"
-            android:textColor="@color/cinema_amber"
-            android:textSize="16sp" />
+            android:textColor="@color/cinema_night"
+            android:textSize="15sp" android:textStyle="bold" />
     </LinearLayout>
 </FrameLayout>

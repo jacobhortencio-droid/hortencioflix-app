@@ -14,3 +14,9 @@ function cinemaShelfPosition(rows as object, label as string, kind as string, me
     end for
     return invalid
 end function
+
+function cinemaMenuAction(index as integer) as string
+    names = ["home", "search", "library", "iptv", "settings", "explore", "torbox"]
+    if index < 0 or index >= names.Count() then return ""
+    return names[index]
+end function

@@ -14,38 +14,42 @@
     <children>
         <!-- Cinema stage: real artwork extends beneath one continuous editorial gradient. -->
         <Rectangle width="1920" height="1080" color="0x0B1019FF" />
-        <Rectangle translation="[0,142]" width="1920" height="500" color="0x131D2BFF" />
+        <Rectangle translation="[0,0]" width="1920" height="660" color="0x131D2BFF" />
         <Poster uri="pkg:/images/intro_logo.png" translation="[1286,251]" width="264" height="264" loadDisplayMode="scaleToFit" opacity="0.23" />
-        <Poster id="heroBg" translation="[0,142]" width="1920" height="500" loadWidth="1920" loadHeight="500" loadDisplayMode="scaleToZoom" opacity="0" />
-        <Poster uri="pkg:/images/grad_left.png" translation="[0,142]" width="1920" height="500" />
-        <Poster uri="pkg:/images/grad_bottom.png" translation="[0,142]" width="1920" height="500" />
-        <Rectangle translation="[0,142]" width="1920" height="1" color="0x30465DFF" />
+        <Poster id="heroBg" translation="[0,0]" width="1920" height="660" loadWidth="1920" loadHeight="660" loadDisplayMode="scaleToZoom" opacity="0" />
+        <Poster uri="pkg:/images/grad_left.png" translation="[0,0]" width="1920" height="660" />
+        <Poster uri="pkg:/images/grad_bottom.png" translation="[0,0]" width="1920" height="660" />
+        <Rectangle width="1920" height="145" color="0x0B1019DB" />
+        <Rectangle translation="[104,143]" width="1712" height="2" color="0xF5F2ED22" />
 
-        <!-- Six full-width labels fit between the wordmark and the account, within 5% overscan. -->
-        <Poster uri="pkg:/images/wordmark.png" translation="[104,64]" width="224" height="46" loadDisplayMode="scaleToFit" />
-        <ButtonGroup id="menu" translation="[348,54]" layoutDirection="horiz" itemSpacings="[8]"
-            buttonHeight="62" minWidth="214" maxWidth="214" iconUri="" focusedIconUri=""
-            textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
+        <!-- Seven compact labels fit between the wordmark and the account, within 5% overscan. -->
+        <Poster uri="pkg:/images/intro_logo.png" translation="[100,54]" width="64" height="64" loadDisplayMode="scaleToFit" />
+        <Poster uri="pkg:/images/wordmark.png" translation="[172,64]" width="198" height="46" loadDisplayMode="scaleToFit" />
+        <ButtonGroup id="menu" translation="[390,54]" layoutDirection="horiz" itemSpacings="[8]"
+            buttonHeight="62" minWidth="184" maxWidth="184" iconUri="" focusedIconUri=""
+            textFont="font:SmallestSystemFont" focusedTextFont="font:SmallestSystemFont"
             textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
-            buttons="[&quot;Explorar&quot;, &quot;Pesquisar&quot;, &quot;Biblioteca&quot;, &quot;TV ao vivo&quot;, &quot;TorBox&quot;, &quot;Definições&quot;]" />
+            buttons="[&quot;Início&quot;, &quot;Pesquisar&quot;, &quot;Biblioteca&quot;, &quot;TV ao vivo&quot;, &quot;Definições&quot;, &quot;Explorar&quot;, &quot;TorBox&quot;]" />
         <Rectangle id="avatar" translation="[1756,56]" width="60" height="60" color="0xDF5356FF" />
         <Label id="avatarLetter" translation="[1756,56]" width="60" height="60" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
         <Label id="account" translation="[960,118]" width="856" height="26" horizAlign="right" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
 
+        <Group id="heroCopy">
         <Label id="heroKicker" translation="[104,167]" width="750" height="30" text="EM DESTAQUE" font="font:SmallBoldSystemFont" color="0xFFC16BFF" />
         <Poster id="heroLogo" translation="[104,207]" width="660" height="122" loadDisplayMode="scaleToFit" visible="false" />
         <Label id="heroTitle" translation="[104,202]" width="790" height="138" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
         <Rectangle translation="[104,344]" width="58" height="3" color="0xFFC16BFF" />
         <Label id="heroInfo" translation="[104,360]" width="800" height="62" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xFFC16BFF" />
         <Label id="heroDesc" translation="[104,431]" width="790" height="122" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+        </Group>
         <ButtonGroup id="heroAction" translation="[104,565]" buttonHeight="58" minWidth="282" maxWidth="282"
             iconUri="" focusedIconUri="" textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
             textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF" visible="false"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
             buttons="[&quot;Ver detalhes&quot;]" />
 
-        <Rectangle translation="[0,642]" width="1920" height="438" color="0x0B1019FF" />
+        <Rectangle translation="[0,660]" width="1920" height="420" color="0x0B1019FF" />
         <SkeletonRows id="skeleton" translation="[104,657]" rows="1" columns="8" itemWidth="184" itemHeight="276" />
         <RowList id="rows" translation="[104,650]" itemComponentName="PosterItem"
             numRows="2" itemSize="[1712,332]" rowItemSize="[[184,276]]" rowItemSpacing="[[26,0]]"
@@ -55,7 +59,10 @@
         <Label id="status" translation="[104,685]" width="1460" height="116" wrap="true" maxLines="3" font="font:MediumSystemFont"
             color="0xDCE5EDFF" visible="false" />
 
-        <Timer id="heroTimer" duration="0.35" repeat="false" />
+        <Timer id="heroTimer" duration="0.22" repeat="false" />
+        <Animation id="copyReveal" duration="0.2" easeFunction="outQuad">
+            <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,10], [0,0]]" fieldToInterp="heroCopy.translation" />
+        </Animation>
         <Animation id="heroFade" duration="0.25" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroBg.opacity" />
         </Animation>

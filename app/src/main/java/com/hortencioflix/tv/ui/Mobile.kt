@@ -616,7 +616,9 @@ class MobileHomeFragment : Fragment() {
             s.addAll(catalogs)
             val next = ArrayList<HomeRow>()
             if (hero.isNotEmpty()) next.add(heroRow())
-            next.add(HomeRow("shortcuts", 2, torbox = Prefs.torboxKey.isNotEmpty()))
+            if (hero.isEmpty() || resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+                next.add(HomeRow("shortcuts", 2, torbox = Prefs.torboxKey.isNotEmpty()))
+            }
             if (catalogueStatus != HomeCatalogueStatus.READY)
                 next.add(HomeRow("notice", 3, status = catalogueStatus))
             if (catalogueStatus == HomeCatalogueStatus.LOADING && catalogs.isEmpty())
@@ -835,6 +837,20 @@ class MobileHomeFragment : Fragment() {
         private var lastMode: CinemaHeroLayout.Mode? = null
 
         init {
+            val tabs = v.findViewById<View>(R.id.cinema_mobile_tabs)
+            if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+                tabs.visibility = View.GONE
+            } else {
+                val menu = v.findViewById<android.widget.LinearLayout>(R.id.cinema_mobile_menu)
+                menu.cinemaTab(R.string.cinema_home_tab, current = true) { rowsView?.scrollToPosition(0) }
+                menu.cinemaTab(R.string.cinema_movies_tab) { CatalogActivity.explore(v.context, "movie") }
+                menu.cinemaTab(R.string.cinema_series_tab) { CatalogActivity.explore(v.context, "series") }
+                menu.cinemaTab(R.string.tv_home_live) { startActivity(Intent(v.context, IptvActivity::class.java)) }
+                menu.cinemaTab(R.string.tv_home_explore) { CatalogActivity.explore(v.context) }
+                if (Prefs.torboxKey.isNotEmpty()) {
+                    menu.cinemaTab(R.string.tv_home_torbox) { startActivity(Intent(v.context, TorboxActivity::class.java)) }
+                }
+            }
             val composition: android.widget.LinearLayout = v.findViewById(R.id.hero_composition)
             val stage: View = v.findViewById(R.id.hero_stage)
             val editorial: View = v.findViewById(R.id.hero_editorial)
@@ -854,8 +870,11 @@ class MobileHomeFragment : Fragment() {
                     stage.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, if (mode.compact) .8f else 1.08f)
                     editorial.layoutParams = android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, if (mode.compact) 1.2f else 1f)
                 } else {
-                    stage.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(mode.stageHeightDp))
-                    editorial.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    val overlap = ctx.dp(mode.overlapDp)
+                    stage.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ctx.dp(mode.stageHeightDp) + overlap / 2)
+                    editorial.layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = -overlap }
                 }
                 layoutControls(mode)
             }
@@ -913,8 +932,8 @@ class MobileHomeFragment : Fragment() {
             title.maxLines = if (mode.split || mode.compact || mode.densePortrait) 2 else 3
             info.maxLines = if (mode.compact || mode.densePortrait) 1 else 2
             desc.maxLines = if (mode.split || mode.densePortrait) 2 else 3
-            desc.visibility = if (mode.compact || desc.text.isBlank()) View.GONE else View.VISIBLE
-            itemView.findViewById<View>(R.id.hero_kicker).visibility = if (mode.compact) View.GONE else View.VISIBLE
+            desc.visibility = if (mode.compact || mode.densePortrait || desc.text.isBlank()) View.GONE else View.VISIBLE
+            itemView.findViewById<View>(R.id.hero_kicker).visibility = if (mode.compact || mode.densePortrait) View.GONE else View.VISIBLE
         }
 
         val image: ImageView = v.findViewById(R.id.hero_image)
@@ -923,6 +942,9 @@ class MobileHomeFragment : Fragment() {
         val desc: TextView = v.findViewById(R.id.hero_desc)
 
         fun stopMotion() {
+            image.animate().cancel()
+            image.scaleX = 1f
+            image.scaleY = 1f
             for (t in listOf(title, info, desc)) {
                 t.animate().cancel()
                 t.alpha = 1f
@@ -948,9 +970,19 @@ class MobileHomeFragment : Fragment() {
                 else -> ""
             }
             val changed = bound?.let { it.id != m.id || it.type != m.type } ?: true
-            if (bound != m) image.load(bg.ifBlank { null }) { crossfade(if (motion) 180 else 0) }
+            val reload = bound != m
             bound = m
             stopMotion()
+            if (reload) image.load(bg.ifBlank { null }) {
+                crossfade(if (motion) 200 else 0)
+                if (changed && motion) listener(onSuccess = { _, _ ->
+                    if (bound == m && image.isAttachedToWindow && isResumed && ctx.allowsEditorialMotion()) {
+                        image.scaleX = 1.045f
+                        image.scaleY = 1.045f
+                        image.animate().scaleX(1f).scaleY(1f).setDuration(460).start()
+                    }
+                })
+            }
             if (motion && changed) {
                 for ((i, t) in listOf(title, info, desc).withIndex()) {
                     t.alpha = 0f
@@ -964,7 +996,7 @@ class MobileHomeFragment : Fragment() {
             title.text = m.name
             info.text = listOf(if (m.type == "series") "Série" else "Filme", m.info).filter { it.isNotEmpty() }.joinToString("   ·   ")
             desc.text = m.description
-            desc.visibility = if (m.description.isBlank() || lastMode?.compact == true) View.GONE else View.VISIBLE
+            desc.visibility = if (m.description.isBlank() || lastMode?.compact == true || lastMode?.densePortrait == true) View.GONE else View.VISIBLE
             itemView.findViewById<View>(R.id.hero_details).setOnClickListener { openMeta(m) }
             itemView.findViewById<View>(R.id.hero_stage).apply {
                 setOnClickListener { openMeta(m) }

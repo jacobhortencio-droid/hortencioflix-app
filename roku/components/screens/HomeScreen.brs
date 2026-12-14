@@ -17,6 +17,9 @@ sub init_x()
     m.heroDesc = m.top.findNode("heroDesc")
     m.heroTimer = m.top.findNode("heroTimer")
     m.heroFade = m.top.findNode("heroFade")
+    m.heroCopy = m.top.findNode("heroCopy")
+    m.copyReveal = m.top.findNode("copyReveal")
+    m.heroPoster = ""
     m.heroAction = m.top.findNode("heroAction")
     m.heroAction.observeField("buttonSelected", "onHeroAction")
     m.menu.observeField("buttonSelected", "onMenu")
@@ -218,9 +221,8 @@ sub render_x()
     updateAccount()
     m.skeleton.visible = false
     m.skeleton.active = false
-    m.heroItem = invalid
-    m.heroAction.visible = false
-    m.heroKey = ""
+    keepMenu = m.menu.isInFocusChain()
+    keepAction = m.heroAction.isInFocusChain()
     m.heroTimer.control = "stop"
     if rows.Count() > 0
         m.status.visible = false
@@ -233,8 +235,15 @@ sub render_x()
         end if
         m.rows.content = buildRowContent(rows)
         if target <> invalid then m.rows.jumpToRowItem = target
-        m.focusTarget = m.rows
-        if m.top.isInFocusChain() and not m.menu.isInFocusChain() then m.rows.setFocus(true)
+        if keepMenu
+            m.focusTarget = m.menu
+        else if keepAction and target <> invalid
+            m.focusTarget = m.heroAction
+        else
+            m.focusTarget = m.rows
+            if m.top.isInFocusChain() then m.rows.setFocus(true)
+        end if
+        if target = invalid then clearHero()
         m.heroKey = ""
         m.heroTimer.control = "start"
     else
@@ -269,6 +278,9 @@ sub onRowFocused()
 end sub
 
 sub clearHero()
+    m.copyReveal.control = "stop"
+    m.heroCopy.translation = [0,0]
+    m.heroPoster = ""
     m.heroItem = invalid
     m.heroKey = ""
     m.heroFade.control = "stop"
@@ -302,7 +314,11 @@ sub updateHero_x()
     key = strOr(c.metaType) + ":" + id + ":" + strOr(c.videoId)
     if key = m.heroKey then return
     m.heroKey = key
+    m.copyReveal.control = "stop"
+    m.heroCopy.translation = [0,0]
+    if cfgRead("reduceMotion", "0") <> "1" then m.copyReveal.control = "start"
     m.heroKicker.text = "EM DESTAQUE"
+    m.heroPoster = strOr(c.HDPosterUrl)
     bg = strOr(c.bg)
     if bg = "" then bg = metahubBg(id)
     if bg = "" then bg = c.HDPosterUrl
@@ -311,7 +327,11 @@ sub updateHero_x()
     m.heroTitle.text = c.title
     m.heroTitle.visible = true
     m.heroLogo.visible = false
-    m.heroLogo.uri = logo
+    if logo <> "" and m.heroLogo.uri = logo and m.heroLogo.loadStatus = "ready"
+        onHeroLogoLoaded_x()
+    else
+        m.heroLogo.uri = logo
+    end if
     info = strOr(c.info)
     t = strOr(c.metaType)
     if info = ""
@@ -347,7 +367,7 @@ sub updateHero_x()
     if bg <> m.heroBg.uri
         m.heroFade.control = "stop"
         m.heroBg.opacity = 0
-        m.heroBg.uri = bg
+        setHeroArtwork(bg)
     end if
 end sub
 sub updateHero()
@@ -358,8 +378,32 @@ sub updateHero()
     end try
 end sub
 
+sub setHeroArtwork(url as string)
+    if url <> "" and url = m.heroPoster
+        m.heroBg.translation = [1050,150]
+        m.heroBg.width = 732
+        m.heroBg.height = 492
+        m.heroBg.loadWidth = 732
+        m.heroBg.loadHeight = 492
+        m.heroBg.loadDisplayMode = "scaleToFit"
+    else
+        m.heroBg.translation = [0,0]
+        m.heroBg.width = 1920
+        m.heroBg.height = 660
+        m.heroBg.loadWidth = 1920
+        m.heroBg.loadHeight = 660
+        m.heroBg.loadDisplayMode = "scaleToZoom"
+    end if
+    m.heroBg.uri = url
+end sub
+
 sub onHeroBgLoaded_x()
-    if m.heroItem = invalid or m.heroBg.uri = "" or m.heroBg.loadStatus <> "ready" then return
+    if m.heroItem = invalid or m.heroBg.uri = "" then return
+    if m.heroBg.loadStatus = "failed" and m.heroPoster <> "" and m.heroBg.uri <> m.heroPoster
+        setHeroArtwork(m.heroPoster)
+        return
+    end if
+    if m.heroBg.loadStatus <> "ready" then return
     if cfgRead("reduceMotion", "0") = "1"
         m.heroBg.opacity = 1
     else
@@ -416,9 +460,18 @@ sub onFocusedChild()
 end sub
 
 sub onMenu_x()
-    names = ["explore", "search", "library", "iptv", "torbox", "settings"]
-    idx = m.menu.buttonSelected
-    if idx >= 0 and idx < names.Count() then m.top.menuSelected = names[idx]
+    action = cinemaMenuAction(m.menu.buttonSelected)
+    if action = "home"
+        if m.rows.content <> invalid and m.rows.content.getChildCount() > 0
+            m.rows.jumpToRowItem = [0,0]
+            m.focusTarget = m.rows
+            m.rows.setFocus(true)
+        else
+            load()
+        end if
+    else if action <> ""
+        m.top.menuSelected = action
+    end if
 end sub
 sub onMenu()
     try
@@ -463,6 +516,8 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         end if
     end if
     if key = "up" and m.rows.isInFocusChain()
+        m.heroTimer.control = "stop"
+        updateHero()
         m.focusTarget = m.menu
         if m.heroAction.visible then m.focusTarget = m.heroAction
         m.focusTarget.setFocus(true)

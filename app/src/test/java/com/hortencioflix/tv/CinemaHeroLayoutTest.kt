@@ -5,6 +5,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CinemaHeroLayoutTest {
+    @Test fun overlapIsBoundedAndLeavesSplitControlsAlone() {
+        for (width in listOf(300, 360, 412, 560, 720, 960)) {
+            for (scale in listOf(1f, 1.5f, 2f)) {
+                val mode = CinemaHeroLayout.resolve(width, 800, false, scale)
+                assertTrue(mode.stageHeightDp - mode.overlapDp / 2 >= 100)
+                if (mode.split) assertEquals(0, mode.overlapDp)
+                if (scale > 1.1f) assertTrue(mode.overlapDp <= 64)
+                assertEquals(0, CinemaHeroLayout.resolve(width, 360, true, scale).overlapDp)
+            }
+        }
+    }
+
     @Test fun shortLandscapeUsesSideBySideAndPrioritizesControls() {
         val mode = CinemaHeroLayout.resolve(800, 360, true, 1f)
         assertTrue(mode.compact)

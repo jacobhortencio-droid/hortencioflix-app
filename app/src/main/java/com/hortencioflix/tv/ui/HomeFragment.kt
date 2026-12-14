@@ -1,10 +1,11 @@
 package com.hortencioflix.tv.ui
 
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.os.Bundle
-import androidx.core.content.ContextCompat
-import androidx.leanback.app.BrowseSupportFragment
+import androidx.leanback.app.RowsSupportFragment
 import androidx.leanback.widget.ArrayObjectAdapter
 import androidx.leanback.widget.ClassPresenterSelector
 import androidx.leanback.widget.FocusHighlight
@@ -26,8 +27,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class HomeFragment : BrowseSupportFragment() {
-    private class SpotlightRow(adapter: ArrayObjectAdapter) : ListRow(HeaderItem(4L, "Em destaque"), adapter)
+class HomeFragment : RowsSupportFragment() {
+    private class SpotlightRow(adapter: ArrayObjectAdapter) : ListRow(adapter)
 
     private data class FocusOrigin(
         val row: ListRow, val item: MetaItem,
@@ -44,7 +45,6 @@ class HomeFragment : BrowseSupportFragment() {
     private val spotlightRow = SpotlightRow(spotlightAdapter)
     private var loaded = false
     private var loading = false
-    private var isTv = true
     private var loadJob: Job? = null
     private var continueJob: Job? = null
     private var sourceKey = ""
@@ -59,20 +59,37 @@ class HomeFragment : BrowseSupportFragment() {
         }.distinct().sorted().joinToString(",")
     ).joinToString("|")
 
-    private fun appTitle(suffix: String = ""): String? = if (isTv) getString(R.string.app_name) + suffix else null
+    private fun updateMessage() {
+        val message = activity?.findViewById<TextView>(R.id.cinema_tv_message) ?: return
+        message.visibility = if (rowsAdapter.size() == 0) View.VISIBLE else View.GONE
+        message.setText(if (loading) R.string.cinema_tv_loading else R.string.cinema_tv_empty)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val menu = requireActivity().findViewById<LinearLayout>(R.id.cinema_tv_menu)
+        menu.removeAllViews()
+        val home = menu.cinemaTab(R.string.cinema_home_tab, R.drawable.ic_home, current = true) {
+            if (rowsAdapter.size() > 0) {
+                setSelectedPosition(0, false)
+                view.requestFocus()
+            } else load(true)
+        }
+        menu.cinemaTab(R.string.tv_home_search, R.drawable.ic_search) { action("search") }
+        menu.cinemaTab(R.string.library_title, R.drawable.ic_library) { action("library") }
+        menu.cinemaTab(R.string.tv_home_live, R.drawable.ic_live) { action("live") }
+        menu.cinemaTab(R.string.tv_home_settings, R.drawable.ic_settings) { action("settings") }
+        menu.cinemaTab(R.string.tv_home_explore, R.drawable.ic_explore) { action("explore") }
+        if (!Prefs.isKids) menu.cinemaTab(R.string.cinema_xtream_tab, R.drawable.ic_movie) { action("xtreamVod") }
+        if (Prefs.torboxKey.isNotEmpty()) menu.cinemaTab(R.string.tv_home_torbox, R.drawable.ic_download) { action("torbox") }
+        menu.cinemaTab(R.string.tv_home_reload, R.drawable.ic_sync) { action("reload") }
+        if (savedInstanceState == null) home.requestFocus()
+        updateMessage()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        isTv = requireContext().packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-        title = appTitle()
-        headersState = HEADERS_DISABLED
-        isHeadersTransitionOnBackEnabled = false
-        brandColor = requireContext().themeColor(R.attr.hfBgSolid)
-        if (isTv) badgeDrawable = ContextCompat.getDrawable(requireContext(), R.drawable.logo_wordmark)
-        searchAffordanceColor = requireContext().themeColor(R.attr.hfAccent)
         adapter = rowsAdapter
-        // No telemóvel o título fica por cima dos cartazes ao deslizar: só o mostramos na TV.
-        if (isTv) setOnSearchClickedListener { startActivity(Intent(requireContext(), SearchActivity::class.java)) }
         onItemViewClickedListener = OnItemViewClickedListener { _, item, rowHolder, row ->
             when (item) {
                 is MetaItem -> {
@@ -84,21 +101,17 @@ class HomeFragment : BrowseSupportFragment() {
                 is ActionItem -> action(item.key)
             }
         }
-        val actions = ArrayObjectAdapter(ActionPresenter())
-        actions.add(ActionItem("search", getString(R.string.tv_home_search)))
-        actions.add(ActionItem("live", getString(R.string.tv_home_live)))
-        if (isTv) actions.add(ActionItem("library", getString(R.string.library_title)))
-        actions.add(ActionItem("explore", getString(R.string.tv_home_explore)))
-        if (!Prefs.isKids) actions.add(ActionItem("xtreamVod", "Filmes e séries Xtream"))
-        if (Prefs.torboxKey.isNotEmpty()) actions.add(ActionItem("torbox", getString(R.string.tv_home_torbox)))
-        actions.add(ActionItem("settings", getString(R.string.tv_home_settings)))
-        actions.add(ActionItem("reload", getString(R.string.tv_home_reload)))
-        rowsAdapter.add(ListRow(HeaderItem(0L, getString(R.string.tv_home_navigation)), actions))
         load(false)
     }
 
     override fun onResume() {
         super.onResume()
+        requireActivity().findViewById<TextView>(R.id.cinema_tv_profile).apply {
+            val name = Prefs.currentProfile().name
+            text = name.trim().take(1).uppercase().ifEmpty { "P" }
+            contentDescription = getString(R.string.home_switch_profile, name)
+            setOnClickListener { activity?.let { Profiles.pick(it) } }
+        }
         if (sourceKey != currentSourceKey()) {
             returnTo = null
             load(false)
@@ -148,8 +161,9 @@ class HomeFragment : BrowseSupportFragment() {
             continueAdapter.addAll(0, items)
             val idx = rowsAdapter.indexOf(continueRow)
             if (items.isEmpty() && idx >= 0) rowsAdapter.remove(continueRow)
-            if (items.isNotEmpty() && idx < 0) rowsAdapter.add(if (rowsAdapter.indexOf(spotlightRow) >= 0) 2 else 1, continueRow)
+            if (items.isNotEmpty() && idx < 0) rowsAdapter.add(if (rowsAdapter.indexOf(spotlightRow) >= 0) 1 else 0, continueRow)
             // Leanback keeps unchanged holders focused. Only restore the shelf we actually replaced.
+            updateMessage()
             if (origin != null && origin.row === continueRow && shelf != null && previousColumn != null &&
                 idx >= 0 && items.isNotEmpty() && isResumed && shelf.isAttachedToWindow && shelf.hasFocus()) {
                 val column = items.indexOfFirst { it.id == origin.item.id && it.type == origin.item.type }
@@ -161,11 +175,13 @@ class HomeFragment : BrowseSupportFragment() {
     private fun showRows(rows: List<Pair<String, List<MetaItem>>>, lib: List<MetaItem>) {
         val visibleRows = Addons.filterVodRows(rows)
         val visibleLibrary = Addons.filterVodRows(listOf("library" to lib)).flatMap { it.second }
-        while (rowsAdapter.size() > 1) rowsAdapter.removeItems(1, rowsAdapter.size() - 1)
-        val spotlight = visibleRows.asSequence().flatMap { it.second.asSequence() }
-            .firstOrNull { it.background.isNotBlank() && (it.type == "movie" || it.type == "series") }
+        rowsAdapter.clear()
+        val candidates = visibleRows.asSequence().flatMap { it.second.asSequence() }
+            .filter { it.type == "movie" || it.type == "series" }
+        val spotlight = candidates.firstOrNull { it.background.isNotBlank() }
+            ?: candidates.firstOrNull { it.poster.isNotBlank() } ?: candidates.firstOrNull()
         spotlightAdapter.clear()
-        if (isTv && spotlight != null) {
+        if (spotlight != null) {
             spotlightAdapter.add(spotlight)
             rowsAdapter.add(spotlightRow)
         }
@@ -187,6 +203,7 @@ class HomeFragment : BrowseSupportFragment() {
             if (Addons.isXtreamHomeRow(t) || Addons.isM3uHomeRow(t) || Addons.catalogRefs[t] != null) a.add(ActionItem("more:$t", "Ver tudo ›"))
             rowsAdapter.add(ListRow(HeaderItem(id++, t), a))
         }
+        updateMessage()
         refreshContinue()
     }
 
@@ -197,12 +214,12 @@ class HomeFragment : BrowseSupportFragment() {
             loadJob?.cancel()
             continueJob?.cancel()
             loaded = false
-            while (rowsAdapter.size() > 1) rowsAdapter.removeItems(1, rowsAdapter.size() - 1)
+            rowsAdapter.clear()
         }
         sourceKey = key
         val request = ++generation
         loading = true
-        title = appTitle("  ·  a carregar…")
+        updateMessage()
         loadJob = lifecycleScope.launch {
             try {
                 if (!loaded && !forceSync) {
@@ -237,7 +254,7 @@ class HomeFragment : BrowseSupportFragment() {
             } finally {
                 if (request == generation) {
                     loading = false
-                    if (isAdded) title = appTitle()
+                    if (isAdded) updateMessage()
                 }
             }
         }

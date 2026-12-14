@@ -96,30 +96,48 @@ class ActionPresenter : Presenter() {
 class TvSpotlightPresenter : Presenter() {
     override fun onCreateViewHolder(parent: ViewGroup): ViewHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_tv_spotlight, parent, false)
-        val width = (parent.resources.configuration.screenWidthDp - 140).coerceIn(420, 820)
+        val config = parent.resources.configuration
+        val width = (config.screenWidthDp - 112).coerceAtLeast(320)
+        view.layoutParams.height = parent.context.dp((256 * config.fontScale.coerceIn(1f, 1.7f)).toInt())
         view.layoutParams.width = parent.context.dp(width)
-        view.findViewById<View>(R.id.spotlight_copy).layoutParams.width = parent.context.dp(width * 55 / 100)
+        view.findViewById<View>(R.id.spotlight_copy).layoutParams.width = parent.context.dp(width * 53 / 100)
         return ViewHolder(view)
     }
 
     override fun onBindViewHolder(viewHolder: ViewHolder, item: Any?) {
         val title = item as? MetaItem ?: return
         val view = viewHolder.view
+        val kind = if (title.type == "series") R.string.cinema_series_tab else R.string.cinema_movies_tab
+        view.findViewById<TextView>(R.id.spotlight_meta).text =
+            listOf(view.context.getString(kind).uppercase(), title.info).filter { it.isNotBlank() }.joinToString("   ·   ")
         view.findViewById<TextView>(R.id.spotlight_title).text = title.name
         view.findViewById<TextView>(R.id.spotlight_description).apply {
             text = title.description
             visibility = if (title.description.isBlank()) View.GONE else View.VISIBLE
         }
-        view.findViewById<ImageView>(R.id.spotlight_art).load(title.background.ifBlank { title.poster }.ifBlank { null }) {
+        val art = view.findViewById<ImageView>(R.id.spotlight_art)
+        val motion = view.context.allowsEditorialMotion()
+        val cover = title.background.isBlank() && title.poster.isNotBlank()
+        art.scaleType = if (cover) ImageView.ScaleType.FIT_END else ImageView.ScaleType.CENTER_CROP
+        art.animate().cancel()
+        art.scaleX = 1f
+        art.scaleY = 1f
+        art.load(title.background.ifBlank { title.poster }.ifBlank { null }) {
             placeholder(R.drawable.hero_projection)
             fallback(R.drawable.banner)
             error(R.drawable.banner)
-            crossfade(if (view.context.allowsEditorialMotion()) 180 else 0)
+            crossfade(if (motion) 200 else 0)
+            if (motion && !cover) listener(onSuccess = { _, _ ->
+                art.scaleX = 1.035f
+                art.scaleY = 1.035f
+                art.animate().scaleX(1f).scaleY(1f).setDuration(480).start()
+            })
         }
     }
 
     override fun onUnbindViewHolder(viewHolder: ViewHolder) {
         viewHolder.view.findViewById<ImageView>(R.id.spotlight_art).apply {
+            animate().cancel()
             dispose()
             setImageDrawable(null)
         }
