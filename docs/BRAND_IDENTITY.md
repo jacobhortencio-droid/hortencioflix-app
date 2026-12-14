@@ -46,3 +46,7 @@ O lote cobre os recursos de marca Android, Android TV e Roku, a abertura acessí
 ## Revelação das faces no próximo lote
 
 A abertura usa a geometria original do H em duas camadas. As faces coral e âmbar aproximam-se em diagonais opostas, compõem o símbolo e só depois dão lugar ao traço de projeção e ao nome. A composição de Android TV fica maior que a do telefone, limitada pela altura disponível. No Roku, a opção de reduzir movimento desativa também a abertura animada, mantendo o ecrã estático do sistema. As camadas são recursos locais gerados pelo mesmo script e mantêm o orçamento temporal de 1,12 s no Android e 1,16 s no Roku.
+
+
+### Cinema — ícone adaptativo Android
+HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.

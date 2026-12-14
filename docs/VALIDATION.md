@@ -396,3 +396,7 @@ Run 49174543020 da base 0bd55cf: android e Roku aprovados, Android TV smoke apro
 
 ## Cinema — primeira apresentação do destaque
 Run 49177003993: Android build/JVM/lint, TV e Roku aprovados; mobile falhou na espera de hero_title, antes de testar o carrossel. Correção de âncora inicial preparada; mantém os testes existentes, sem reduzir asserções. Confirmar o resultado da revisão seguinte em emulador.
+
+
+### Cinema — ícone adaptativo Android
+HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.

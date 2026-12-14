@@ -78,3 +78,7 @@ Cinema: estabilizar interação e legibilidade da Home mobile; seleção manual 
 
 
 Cinema: corrigir âncora inicial da Home sem remover DiffUtil; validar o smoke mobile antes de encerrar a regressão. Recursos de marca em revisões independentes.
+
+
+### Cinema — ícone adaptativo Android
+HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.

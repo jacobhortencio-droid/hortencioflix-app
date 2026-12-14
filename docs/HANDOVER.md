@@ -248,3 +248,7 @@ Base `0bd55cf`: [Platform CI 49174543020](https://github.com/jacobhortencio-droi
 
 ## Retoma Cinema — âncora inicial
 Base `fec584f`: [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49177003993), Roku, build/JVM/lint Android e TV aprovados; mobile falhou antes do primeiro toque, ao aguardar hero_title (linha 602). O artefacto 16703031660 mostra a fila de atalhos visível e o destaque fora da área inicial. Correção isolada da âncora quando a lista está no topo; não fechar antes do smoke. Marca em commits separados. Sem publicar ou alterar assinatura.
+
+
+### Cinema — ícone adaptativo Android
+HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.

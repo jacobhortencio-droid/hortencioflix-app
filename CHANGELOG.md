@@ -176,3 +176,7 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 
 ### Desenvolvimento — Cinema, âncora da Home
 - Mostrar o primeiro destaque quando chega acima da fila inicialmente visível, sem interferir com quem já percorreu o catálogo. Preservar DiffUtil e seleção manual. Smoke mobile ainda por confirmar.
+
+
+### Cinema — ícone adaptativo Android
+HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.

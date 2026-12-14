@@ -564,3 +564,7 @@ HF-11-01/09/11/13/14 e HF-10-09: snapshots imutáveis da Home e DiffUtil evitam 
 
 ### Cinema — correção da âncora inicial da Home
 HF-11-01/09/11/13: quando o destaque chega depois dos atalhos, manter o topo da lista se o utilizador ainda estiver no topo. Não reposicionar quem já desceu no catálogo. Base fec584f: Android build, JVM, lint, TV e Roku aprovados; mobile falhou na primeira apresentação do destaque. Correção ainda requer smoke em execução; estado PARCIAL.
+
+
+### Cinema — ícone adaptativo Android
+HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.

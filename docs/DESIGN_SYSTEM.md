@@ -92,3 +92,7 @@ Paleta Cinema, cartões responsivos, links de secção, foco acessível, restaur
 ## Cinema — interação mobile
 
 A Home manual por padrão permite decidir quando mudar o destaque; a rotação é opt-in e pausa ao interagir. A lista não se desloca por animação de entrada nem troca holders desnecessariamente quando outras filas são carregadas. A imagem é reduzida em retratos de altura comum; CTA e paginação podem ficar lado a lado, mantendo alvos de 48 dp e evitando linha apertada com tipografia ampliada. As animações editoriais mantêm respeito por acessibilidade/poupança de energia. Capturas do CI e aprovação visual pendentes.
+
+
+### Cinema — ícone adaptativo Android
+HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.
