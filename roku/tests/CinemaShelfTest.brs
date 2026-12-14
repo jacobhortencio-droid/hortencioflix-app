@@ -29,14 +29,21 @@ sub main()
     if cinemaMenuAction(0) <> "home" or cinemaMenuAction(3) <> "iptv" then stop
     if cinemaMenuAction(4) <> "settings" or cinemaMenuAction(6) <> "torbox" then stop
     directEntries = cinemaMenuEntries(true)
-    if directEntries.Count() <> 5 or directEntries[2].label <> "Filmes e séries" then stop
+    if directEntries.Count() <> 5 or directEntries[2].label <> "Catálogo" then stop
     if cinemaMenuAction(2, true) <> "vod" or cinemaMenuAction(3, true) <> "iptv" then stop
     if cinemaMenuAction(4, true) <> "settings" or cinemaMenuAction(5, true) <> "" then stop
     if cinemaDirectState(false, true, false, false) <> "source" then stop
     if cinemaDirectState(true, true, false, false) <> "loading" then stop
     if cinemaDirectState(true, false, true, true) <> "partial" then stop
     if cinemaDirectState(true, false, true, false) <> "ready" then stop
-    if cinemaDirectState(true, false, false, true) <> "empty" then stop
+    if cinemaDirectState(true, false, false, true) <> "incomplete" then stop
+    if cinemaDirectState(true, false, false, false) <> "empty" then stop
+    cache = { revision: "a", profile: "main", at: 100, result: { ok: true, partial: false } }
+    if not rokuVodCacheMatches(cache, "a", "main", 200) then stop
+    if rokuVodCacheMatches(cache, "b", "main", 200) or rokuVodCacheMatches(cache, "a", "other", 200) then stop
+    if rokuVodCacheMatches(cache, "a", "main", 220) or rokuVodCacheMatches(cache, "a", "main", 90) then stop
+    cache.result.partial = true
+    if rokuVodCacheMatches(cache, "a", "main", 130) or not rokuVodCacheMatches(cache, "a", "main", 120) then stop
     selected = cinemaHeroVisualKey("series", "42")
     if selected = cinemaHeroVisualKey("movie", "42") then stop
     if cinemaHeroVisualKey("series", "") <> "" then stop

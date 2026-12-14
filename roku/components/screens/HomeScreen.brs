@@ -41,6 +41,7 @@ sub init_x()
     m.menuIsDirect = invalid
     m.directState = ""
     m.scopeKey = homeSourceScope()
+    m.directUrl = ""
     m.directStatus = ""
     m.catalogRows = invalid
     m.calRecent = []
@@ -107,6 +108,11 @@ sub load_x()
             labels.Push(entry.label)
         end for
         m.menuIsDirect = direct
+        width = 184
+        if direct then width = 248
+        m.menu.maxWidth = 248
+        m.menu.minWidth = width
+        m.menu.maxWidth = width
         m.menu.buttons = labels
     end if
     if direct
@@ -116,8 +122,14 @@ sub load_x()
         source = rokuSelectedVodList()
         m.directState = cinemaDirectState(source <> invalid, true, false, false)
         if source <> invalid
-            m.directStatus = "A preparar «" + Left(strOr(source.n), 75) + "»."
-            m.directTask = startAddonTask({ kind: "directvod", url: strOr(source.u) }, "onDirectHome")
+            m.directUrl = strOr(source.u)
+            cache = rokuVodCached(m.directUrl)
+            if cache <> invalid
+                applyDirectHome(cache)
+                return
+            end if
+            m.directStatus = "A ler a conta selecionada. Listas grandes podem demorar."
+            m.directTask = startAddonTask({ kind: "directvod", url: m.directUrl }, "onDirectHome")
         end if
         render()
         return
@@ -153,23 +165,29 @@ sub onDirectHome(event as object)
             return
         end if
         result = event.getData()
-        if type(result) <> "roAssociativeArray"
-            m.directState = "empty"
-            m.directStatus = "Não foi possível carregar o catálogo desta fonte."
-            render()
-            return
-        end if
-        m.catalogRows = []
-        m.directStatus = strOr(result.error)
-        if result.ok and type(result.groups) = "roArray"
-            m.catalogRows = directHomeShelves(result.groups, adultLocked())
-            if m.catalogRows.Count() = 0 then m.directStatus = "Não há títulos visíveis nesta fonte."
-        end if
-        m.directState = cinemaDirectState(true, false, m.catalogRows.Count() > 0, result.partial = true)
-        render()
+        if type(result) = "roAssociativeArray" and result.ok then rokuVodSaveCache(m.directUrl, result)
+        applyDirectHome(result)
     catch e
         reportCrash("HomeScreen.onDirectHome", e)
     end try
+end sub
+
+sub applyDirectHome(result as dynamic)
+    m.catalogRows = []
+    m.directStatus = "O servidor não devolveu uma resposta utilizável."
+    if type(result) <> "roAssociativeArray"
+        m.directState = "incomplete"
+    else
+        m.directStatus = strOr(result.error)
+        if result.ok and type(result.groups) = "roArray"
+            m.catalogRows = directHomeShelves(result.groups, adultLocked())
+            if m.catalogRows.Count() = 0 then m.directStatus = "Não há títulos visíveis para este perfil."
+        end if
+        incomplete = result.partial = true or (result.ok <> true and result.empty <> true)
+        m.directState = cinemaDirectState(true, false, m.catalogRows.Count() > 0, incomplete)
+        if result.forbidden = true or result.limited = true then m.directState = "restricted"
+    end if
+    render()
 end sub
 
 sub load()
@@ -345,6 +363,7 @@ sub render_x()
     m.skeleton.visible = false
     m.skeleton.active = false
     m.directNotice.visible = rokuDirectOnly() and rows.Count() = 0
+    m.heroCopy.visible = not m.directNotice.visible
     m.directPartial.visible = rokuDirectOnly() and m.directState = "partial"
     keepMenu = m.menu.isInFocusChain()
     keepAction = m.heroAction.isInFocusChain()
@@ -389,24 +408,32 @@ sub renderDirectNotice()
     m.directNoticeAction.visible = m.directState <> "loading"
     if m.directState = "source"
         m.directNoticeHeading.text = "Escolhe uma fonte"
-        m.directNoticeBody.text = "Seleciona a conta ou lista de filmes e séries. Não misturamos outros catálogos."
+        m.directNoticeBody.text = "Seleciona uma conta ou lista de filmes e séries."
         m.directNoticeAction.buttons = ["Escolher fonte"]
     else if m.directState = "loading"
         m.directNoticeHeading.text = "A carregar o catálogo"
         m.directNoticeBody.text = m.directStatus
     else
-        m.directNoticeHeading.text = "Sem títulos para mostrar"
+        title = "Sem títulos nesta lista"
+        if m.directState = "incomplete" then title = "Leitura incompleta da lista"
+        if m.directState = "restricted" then title = "O fornecedor recusou a leitura"
+        m.directNoticeHeading.text = title
         m.directNoticeBody.text = m.directStatus
-        if m.directStatus = "" then m.directNoticeBody.text = "Tenta novamente ou altera a fonte em «Filmes e séries»."
-        m.directNoticeAction.buttons = ["Tentar novamente"]
+        if m.directStatus = "" then m.directNoticeBody.text = "Podes recarregar ou abrir a lista."
+        if m.directState = "restricted"
+            m.directNoticeAction.buttons = ["Abrir lista"]
+        else
+            m.directNoticeAction.buttons = ["Recarregar", "Abrir lista"]
+        end if
     end if
 end sub
 
 sub onDirectNoticeAction()
     if not m.directNotice.visible or not m.directNoticeAction.visible then return
-    if m.directState = "source"
+    if m.directState = "source" or m.directState = "restricted" or m.directNoticeAction.buttonSelected = 1
         m.top.menuSelected = "vod"
-    else if m.directState = "empty"
+    else if m.directState = "empty" or m.directState = "incomplete"
+        rokuVodForgetCache()
         load()
     end if
 end sub
@@ -631,6 +658,7 @@ sub onMenu_x()
             m.focusTarget = m.rows
             m.rows.setFocus(true)
         else
+            if rokuDirectOnly() then rokuVodForgetCache()
             load()
         end if
     else if action <> ""

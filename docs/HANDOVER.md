@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Recuperação do catálogo Xtream · Roku 0.22.16
+
+Base `2f2cb4c`. A versão da fotografia era 0.22.14. Novo teste offline recupera os títulos depois de falhar o agregado e protege o limite de acesso do fornecedor. Ensaio real: instalar o ZIP de teste, comparar Início, Catálogo e pesquisa com a mesma lista e medir a carga inicial/seguinte. Não alterar a Stable.
+
 ## Pesquisa e regresso · Roku 0.22.15
 
 Base `a81c9f1`. Testar HF-11-05c e HF-12-03d pela [matriz](VALIDATION.md#pesquisa-e-regresso-ao-cartaz). Confirmar o run do SHA correto. Em Roku a consulta atual é local à sessão e à fonte; no Android guarda-se a preferência de tipo por perfil. Nenhuma promoção para Stable.

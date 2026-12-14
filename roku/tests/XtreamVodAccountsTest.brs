@@ -33,7 +33,37 @@ sub main()
     crowded = { srv: "https://crowded.invalid", u: "fixture", p: "sample", api: "https://crowded.invalid/player_api.php?username=fixture&password=sample" }
     count = m.requests.Count()
     large = loadDirectXtreamType(crowded, crowded.srv + "/get.php", "movie", fetchFixture)
-    if not large.partial or m.requests.Count() <> count + 6 or large.count <> 1 then stop
+    if not large.partial or m.requests.Count() <> count + 14 or large.count <> 1 then stop
+
+    ' Image report: an aggregate may time out even though a later category has titles.
+    wrapped = { srv: "https://slow.invalid", u: "fixture", p: "sample", api: "https://slow.invalid/player_api.php?username=fixture&password=sample" }
+    m.waves = []
+    m.playlistReads = 0
+    restored = loadDirectXtreamAccount(wrapped, wrapped.srv + "/get.php", invalid, batchFixture, fallbackFixture)
+    if not restored.ok or not restored.partial or restored.total <> 2 then stop
+    if restored.groups[0].channels[0].name <> "Filme encontrado" or restored.groups[1].channels[0].name <> "Série encontrada" then stop
+    if m.waves.Count() <> 4 or m.waves[0].actions.Count() <> 2 or m.waves[1].actions.Count() <> 2 then stop
+    if m.waves[0].timeout <> 6000 or m.waves[1].timeout <> 8000 or m.waves[2].timeout <> 11000 then stop
+    if m.waves[2].actions.Count() <> 9 or m.playlistReads <> 0 then stop
+
+    missingApi = { srv: "https://playlist.invalid", u: "fixture", p: "sample", api: "https://playlist.invalid/player_api.php?username=fixture&password=sample" }
+    playlist = loadDirectXtreamAccount(missingApi, missingApi.srv + "/get.php", invalid, batchFixture, fallbackFixture)
+    if not playlist.ok or not playlist.partial or playlist.total <> 2 or m.playlistReads <> 1 then stop
+    if playlist.groups[0].channels[0].name <> "Filme M3U" or playlist.groups[1].channels[0].name <> "Série M3U" then stop
+    if playlist.groups.Count() <> 2 then stop
+    denied = loadDirectXtreamAccount(expired, expired.srv + "/get.php", invalid, batchFixture, fallbackFixture)
+    if denied.forbidden <> true or m.playlistReads <> 1 then stop
+    limited = { srv: "https://limited.invalid", u: "fixture", p: "sample", api: "https://limited.invalid/player_api.php?username=fixture&password=sample" }
+    throttled = loadDirectXtreamAccount(limited, limited.srv + "/get.php", invalid, batchFixture, fallbackFixture)
+    if throttled.limited <> true or m.playlistReads <> 1 then stop
+    check = directReply({ code: 200, ok: true, body: "{""user_info"":{""auth"":""0"",""status"":""Expired""}}" })
+    if not check.forbidden then stop
+    check = directReply({ code: 200, ok: true, body: "{""user_info"":{""auth"":false}}" })
+    if not check.forbidden then stop
+    check = directReply({ code: 200, ok: true, body: "<html>Sem catálogo</html>" })
+    if check.ok then stop
+    check = directReply({ code: 503, ok: false, body: "" })
+    if check.ok or directStop(check) then stop
 
     first = { id: 81, episode_num: 1, title: "Primeiro" }
     second = { id: 82, episode: 2, season: 2, title: "Segundo" }
@@ -61,7 +91,7 @@ function fetchFixture(account as object, listUrl as string, action as string, ti
     categories = [{ category_id: 31, category_name: "Seleção" }]
     if Instr(1, url, "alpha.invalid") > 0 then categories.Push({ category_id: 32, category_name: "Indisponível" })
     if Instr(1, url, "crowded.invalid") > 0
-        for i = 33 to 38
+        for i = 33 to 49
             categories.Push({ category_id: i, category_name: "Categoria " + i.ToStr() })
         end for
     end if
@@ -72,4 +102,45 @@ function fetchFixture(account as object, listUrl as string, action as string, ti
     if label = "Alpha" and Instr(1, url, "&category_id=") = 0 then return { ok: true, data: [] }
     if Instr(1, url, "get_vod_streams") > 0 then return { ok: true, data: [{ stream_id: 91, name: "Filme " + label }] }
     return { ok: true, data: [{ series_id: 72, name: "Série " + label }] }
+end function
+
+function batchFixture(account as object, listUrl as string, actions as object, timeout as integer) as object
+    m.waves.Push({ actions: actions, timeout: timeout })
+    out = {}
+    for each action in actions
+        reply = { ok: false }
+        if account.srv = "https://expired.invalid"
+            reply = { ok: false, forbidden: true }
+        else if account.srv = "https://limited.invalid"
+            reply = { ok: false, limited: true }
+        else if account.srv = "https://slow.invalid"
+            if Instr(1, action, "_categories") > 0
+                categories = []
+                for i = 1 to 9
+                    categories.Push({ category_id: i, category_name: "Categoria " + i.ToStr() })
+                end for
+                reply = { ok: true, data: categories }
+            else if Instr(1, action, "&category_id=") > 0
+                reply = { ok: true, data: [] }
+                if action = "get_vod_streams&category_id=7" then reply.data = [{ stream_id: 77, name: "Filme encontrado" }]
+                if action = "get_series&category_id=8" then reply.data = [{ series_id: 88, name: "Série encontrada" }]
+                if action = "get_series&category_id=9" then reply = { ok: false }
+            end if
+        end if
+        out[action] = reply
+    end for
+    return out
+end function
+
+function fallbackFixture(url as string) as object
+    m.playlistReads = m.playlistReads + 1
+    if url <> "https://playlist.invalid/get.php" then return { ok: false }
+    lf = Chr(10)
+    body = "#EXTM3U" + lf
+    body = body + "#EXTINF:-1,Canal ao vivo" + lf + "https://playlist.invalid/live/u/p/1.ts" + lf
+    body = body + "#EXTINF:-1,Filme M3U" + lf + "https://playlist.invalid/movie/u/p/2.mp4" + lf
+    body = body + "#EXTINF:-1,Série M3U S01E01" + lf + "https://playlist.invalid/series/u/p/3.mp4" + lf
+    result = parseM3uBody(body, url, true)
+    result.partial = true
+    return result
 end function

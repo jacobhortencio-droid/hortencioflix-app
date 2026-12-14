@@ -1949,3 +1949,33 @@ function preferredSubtitleTrack(tracks as object, codes as object) as integer
     end for
     return -1
 end function
+
+' One volatile snapshot, shared by the Home and the full browser. No credentials or title data are added to disk.
+function rokuVodCacheMatches(cache as dynamic, revision as string, profile as string, now as integer) as boolean
+    if type(cache) <> "roAssociativeArray" or revision = "" or profile = "" then return false
+    if cache.revision <> revision or cache.profile <> profile or type(cache.result) <> "roAssociativeArray" then return false
+    if cache.result.ok <> true or cache.at = invalid then return false
+    age = now - cache.at
+    ttl = 120
+    if cache.result.partial = true then ttl = 30
+    return age >= 0 and age < ttl
+end function
+
+function rokuVodCached(url as string) as dynamic
+    if not m.global.hasField("vodLast") then return invalid
+    cache = m.global.vodLast
+    if rokuVodCacheMatches(cache, rokuVodKey(url), currentProfileId(), CreateObject("roDateTime").AsSeconds()) then return cache.result
+    return invalid
+end function
+
+sub rokuVodForgetCache()
+    if m.global.hasField("vodLast") then m.global.vodLast = {}
+end sub
+
+sub rokuVodSaveCache(url as string, result as object)
+    if not m.global.hasField("vodLast") or result.ok <> true then return
+    if type(result.groups) <> "roArray" or result.total = invalid or result.total <= 0 or result.total > 4500 then return
+    revision = rokuVodKey(url)
+    if revision = "" then return
+    m.global.vodLast = { revision: revision, profile: currentProfileId(), at: CreateObject("roDateTime").AsSeconds(), result: result }
+end sub

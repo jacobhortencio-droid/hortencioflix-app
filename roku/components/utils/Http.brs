@@ -1,19 +1,19 @@
 ' Rede (só para Tasks): pedidos em paralelo, POST JSON e descargas
 
-function newXfer(url as string) as object
+function newXfer(url as string, ua = "Hortencioflix/0.4 (Roku)" as string) as object
     x = CreateObject("roUrlTransfer")
     x.SetUrl(url)
     x.SetCertificatesFile("common:/certs/ca-bundle.crt")
     x.InitClientCertificates()
     x.EnableEncodings(true)
     x.RetainBodyOnError(true)
-    x.AddHeader("User-Agent", "Hortencioflix/0.4 (Roku)")
+    x.AddHeader("User-Agent", ua)
     x.AddHeader("Accept", "*/*")
     return x
 end function
 
 ' Faz vários GET em simultâneo; devolve [{ok, code, body}] pela mesma ordem
-function httpGetMany(urls as object, timeoutMs as integer, maxParallel as integer) as object
+function httpGetMany(urls as object, timeoutMs as integer, maxParallel as integer, ua = "Hortencioflix/0.4 (Roku)" as string) as object
     results = []
     for i = 0 to urls.Count() - 1
         results.Push({ ok: false, code: 0, body: "" })
@@ -25,7 +25,7 @@ function httpGetMany(urls as object, timeoutMs as integer, maxParallel as intege
     timer = CreateObject("roTimespan")
     while true
         while nextIdx < urls.Count() and pending < maxParallel
-            x = newXfer(urls[nextIdx])
+            x = newXfer(urls[nextIdx], ua)
             x.SetMessagePort(port)
             if x.AsyncGetToString()
                 active[x.GetIdentity().ToStr()] = { x: x, i: nextIdx }

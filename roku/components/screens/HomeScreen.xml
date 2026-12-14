@@ -61,12 +61,12 @@
             color="0xDCE5EDFF" visible="false" />
 
         <Group id="directNotice" visible="false">
-            <Rectangle translation="[104,675]" width="1080" height="245" color="0x131D2BFF" />
-            <Rectangle translation="[104,675]" width="4" height="245" color="0xFFC16BFF" />
-            <Label translation="[135,696]" width="950" height="29" text="FONTE DO CATÁLOGO" font="font:SmallBoldSystemFont" color="0xFFC16BFF" />
-            <Label id="directNoticeHeading" translation="[135,732]" width="975" height="40" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
-            <Label id="directNoticeBody" translation="[135,783]" width="990" height="62" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xDCE5EDFF" />
-            <ButtonGroup id="directNoticeAction" translation="[135,849]" buttonHeight="52" minWidth="290" maxWidth="290"
+            <Rectangle translation="[104,240]" width="1048" height="323" color="0x131D2BFF" />
+            <Rectangle translation="[104,240]" width="4" height="323" color="0xFFC16BFF" />
+            <Label translation="[145,271]" width="950" height="29" text="FONTE DO CATÁLOGO" font="font:SmallBoldSystemFont" color="0xFFC16BFF" />
+            <Label id="directNoticeHeading" translation="[145,321]" width="963" height="56" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="directNoticeBody" translation="[145,386]" width="958" height="80" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xDCE5EDFF" />
+            <ButtonGroup id="directNoticeAction" translation="[145,491]" layoutDirection="horiz" itemSpacings="[12]" buttonHeight="58" minWidth="330" maxWidth="330"
                 iconUri="" focusedIconUri="" textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
                 textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
                 focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />

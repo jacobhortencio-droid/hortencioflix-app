@@ -255,6 +255,14 @@ sub selectSource(i as integer)
         focusOn(m.groupsList)
         return
     end if
+    m.loadingUrl = src.u
+    if m.vodMode and directSourceCurrent()
+        directCache = rokuVodCached(src.u)
+        if directCache <> invalid
+            onParsed(directCache)
+            return
+        end if
+    end if
     cache = invalid
     if m.global.hasField("iptvLast") then cache = m.global.iptvLast
     if not m.vodMode and cache <> invalid and strOr(cache.url) = src.u and cache.result <> invalid
@@ -264,7 +272,6 @@ sub selectSource(i as integer)
     m.summary.text = ""
     renderGroups(0)
     m.status.text = "A carregar «" + src.n + "»…" + Chr(10) + "Listas grandes podem demorar alguns segundos."
-    m.loadingUrl = src.u
     kind = "m3u"
     if m.vodMode then kind = "directvod"
     m.task = startAddonTask({ kind: kind, url: m.loadingUrl }, "onLoaded")
@@ -279,7 +286,9 @@ sub onLoaded_x(event as object)
         invalidateDirectView()
         return
     end if
-    if res.ok and not m.vodMode
+    if res.ok and m.vodMode
+        rokuVodSaveCache(m.loadingUrl, res)
+    else if res.ok
         if not m.global.hasField("iptvLast") then m.global.addField("iptvLast", "assocarray", false)
         m.global.iptvLast = { url: m.loadingUrl, result: res }
     end if
@@ -299,6 +308,8 @@ sub onParsed(res as object)
         renderGroups(0)
         ' a versão ajuda a perceber se a TV já tem a atualização que corrige o problema
         m.status.text = strOr(res.error) + Chr(10) + Chr(10) + "(Hortêncioflix Roku " + appVersion() + ")"
+        if m.vodMode and res.partial = true then m.viewHeading.text = "LEITURA INCOMPLETA · * PARA RECARREGAR"
+        if m.vodMode and res.forbidden = true then m.viewHeading.text = "ACESSO RECUSADO PELO FORNECEDOR"
         focusOn(m.groupsList)
         return
     end if
@@ -1477,6 +1488,7 @@ sub onMenuSelected_x()
             removeCurrent()
         else if action = "reload"
             closeMenu()
+            if m.vodMode then rokuVodForgetCache()
             if m.global.hasField("iptvLast") then m.global.iptvLast = {}
             selectSource(m.cur)
         else

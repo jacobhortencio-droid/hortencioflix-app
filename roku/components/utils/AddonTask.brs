@@ -983,7 +983,10 @@ function loadM3u(url as string, vodOnly = false as boolean) as object
         return { ok: false, url: url, error: lastErr }
     end if
     iptvUaRemember(url, usedUa)
-    body = r.body
+    return parseM3uBody(r.body, url, vodOnly)
+end function
+
+function parseM3uBody(body as string, url as string, vodOnly as boolean) as object
     epgUrl = ""
     hdrEnd = Instr(1, body, Chr(10))
     if hdrEnd > 0
@@ -999,6 +1002,7 @@ function loadM3u(url as string, vodOnly = false as boolean) as object
     order = []
     total = 0
     pending = invalid
+    vodExtension = CreateObject("roRegex", "\.(mp4|mkv|avi|mov|m4v|wmv|webm)$", "i")
     for each raw in lines
         line = raw.Trim()
         if Left(line, 7) = "#EXTINF"
@@ -1010,7 +1014,7 @@ function loadM3u(url as string, vodOnly = false as boolean) as object
         else if Left(line, 7) = "#EXTGRP" and pending <> invalid
             pending.group = Mid(line, 9).Trim()
         else if line <> "" and Left(line, 1) <> "#" and pending <> invalid
-            media = directVodKind(line, pending.name)
+            media = directVodKind(line, pending.name, vodExtension)
             validUrl = Left(LCase(line), 7) = "http://" or Left(LCase(line), 8) = "https://"
             if (vodOnly and validUrl and media <> "") or (not vodOnly and media = "")
             g = pending.group
@@ -1054,7 +1058,7 @@ function loadM3u(url as string, vodOnly = false as boolean) as object
     end for
     message = "A lista não tem canais."
     if vodOnly then message = "A lista não tem filmes ou episódios reconhecidos."
-    return { ok: total > 0, url: url, groups: out, total: total, epgUrl: epgUrl, partial: total >= 15000, error: message }
+    return { ok: total > 0, empty: total = 0, url: url, groups: out, total: total, epgUrl: epgUrl, partial: total >= 15000, error: message }
 end function
 
 ' ---------- TV ao vivo via add-ons Stremio ----------
@@ -2475,7 +2479,7 @@ end function
 
 
 ' Direct VOD, separate from live TV. No provider URL is sent to subtitle services.
-function directVodKind(url as string, title as string) as string
+function directVodKind(url as string, title as string, ext = invalid as dynamic) as string
     lower = LCase(url)
     if Left(lower, 7) <> "http://" and Left(lower, 8) <> "https://" then return ""
     path = LCase(url.Split("?")[0].Split("#")[0])
@@ -2489,7 +2493,7 @@ function directVodKind(url as string, title as string) as string
         if kind = "series" then return "series"
         if kind = "movie" then return "movie"
     end if
-    ext = CreateObject("roRegex", "\.(mp4|mkv|avi|mov|m4v|wmv|webm)$", "i")
+    if ext = invalid then ext = CreateObject("roRegex", "\.(mp4|mkv|avi|mov|m4v|wmv|webm)$", "i")
     if not ext.IsMatch(path) then return ""
     if directEpisodeParts(title) <> invalid then return "series"
     return "movie"
@@ -2509,63 +2513,129 @@ function directAccount(url as string) as dynamic
     return { srv: srv, u: u, p: p, api: srv + "/player_api.php?username=" + u + "&password=" + p }
 end function
 
-function directNumericId(value as dynamic) as string
+function directNumericId(value as dynamic, rx = invalid as dynamic) as string
     id = axStr(value)
     if Len(id) = 0 or Len(id) > 32 then return ""
-    if not CreateObject("roRegex", "^[0-9]+$", "").IsMatch(id) then return ""
+    if rx = invalid then rx = CreateObject("roRegex", "^[0-9]+$", "")
+    if not rx.IsMatch(id) then return ""
     return id
 end function
 
-function directExtension(value as dynamic) as string
+function directExtension(value as dynamic, rx = invalid as dynamic) as string
     ext = LCase(axStr(value))
-    if not CreateObject("roRegex", "^[a-z0-9]{1,16}$", "").IsMatch(ext) then return ""
+    if rx = invalid then rx = CreateObject("roRegex", "^[a-z0-9]{1,16}$", "")
+    if not rx.IsMatch(ext) then return ""
     return ext
+end function
+
+function directReply(reply as object) as object
+    code = reply.code
+    if code = 401 or code = 403 then return { ok: false, forbidden: true, error: "O servidor recusou a conta Xtream." }
+    if code = 429 then return { ok: false, limited: true, error: "O fornecedor limitou os pedidos. Tenta mais tarde." }
+    if not reply.ok then return { ok: false, error: iptvHttpErr(code) }
+    if Len(reply.body) > 12000000 then return { ok: false, oversized: true, error: "Resposta demasiado grande para esta Roku." }
+    body = reply.body.Trim()
+    first = Left(body, 1)
+    if first <> "[" and first <> "{" then return { ok: false, error: "O servidor não devolveu um catálogo Xtream." }
+    data = ParseJson(body)
+    if type(data) = "roAssociativeArray" and type(data.user_info) = "roAssociativeArray"
+        user = data.user_info
+        status = LCase(sOr(user.status))
+        refused = axStr(user.auth) = "0"
+        if type(user.auth) = "Boolean" or type(user.auth) = "roBoolean" then refused = user.auth = false
+        if refused or status = "expired" or status = "disabled" or status = "banned"
+            return { ok: false, forbidden: true, error: "A conta Xtream está inválida, expirada ou desativada." }
+        end if
+    end if
+    return { ok: data <> invalid, data: data, error: "Resposta Xtream incompleta." }
+end function
+
+function directStop(result as object) as boolean
+    return result.forbidden = true or result.limited = true
 end function
 
 function directGet(account as object, url as string, action as string, timeout = 12000 as integer, attempts = 2 as integer) as object
     tried = 0
+    last = { ok: false, error: "Não foi possível carregar o catálogo." }
     for each ua in iptvUaList(url)
         if tried >= attempts then exit for
         tried = tried + 1
         reply = httpGetUA(account.api + "&action=" + action, ua, timeout)
-        if reply.ok
-            if Len(reply.body) > 12000000 then return { ok: false, oversized: true, error: "Catálogo demasiado grande para esta Roku." }
-            data = ParseJson(reply.body)
-            if data <> invalid
-                iptvUaRemember(url, ua)
-                return { ok: true, data: data }
-            end if
-        else if reply.code = 401 or reply.code = 403
-            return { ok: false, forbidden: true, error: "Conta Xtream recusada pelo servidor." }
-        else if reply.code = 404
-            return { ok: false, error: iptvHttpErr(reply.code) }
+        last = directReply(reply)
+        if directStop(last) or last.oversized = true or reply.code = 404 then return last
+        if last.ok
+            iptvUaRemember(url, ua)
+            return last
         end if
     end for
-    return { ok: false, error: "Não foi possível carregar o catálogo." }
+    return last
+end function
+
+function directGetBatch(acc as object, url as string, actions as object, timeout as integer) as object
+    urls = []
+    for each action in actions
+        urls.Push(acc.api + "&action=" + action)
+    end for
+    replies = httpGetMany(urls, timeout, 2, iptvUaList(url)[0])
+    out = {}
+    for i = 0 to actions.Count() - 1
+        out[actions[i]] = directReply(replies[i])
+    end for
+    return out
+end function
+
+function directXtreamPlaylist(url as string) as object
+    ' The original configured playlist only. Never switch accounts or repeat after an access refusal.
+    response = httpGetUA(url, iptvUaList(url)[0], 11000)
+    if response.code = 401 or response.code = 403 or response.code = 429 then return directReply(response)
+    if not response.ok or Len(response.body) > 12000000 then return { ok: false }
+    if Instr(1, Left(response.body, 256), "#EXTM3U") = 0 then return { ok: false }
+    parsed = parseM3uBody(response.body, url, true)
+    parsed.partial = true
+    return parsed
 end function
 
 function loadDirectXtream(url as string) as object
     acc = directAccount(url)
     if acc = invalid then return { ok: false, error: "Conta Xtream inválida." }
-    return loadDirectXtreamAccount(acc, url)
+    return loadDirectXtreamAccount(acc, url, invalid, directGetBatch, directXtreamPlaylist)
 end function
 
-function loadDirectXtreamAccount(acc as object, url as string, fetch = invalid as dynamic) as object
+function loadDirectXtreamAccount(acc as object, url as string, fetch = invalid as dynamic, batch = invalid as dynamic, playlist = invalid as dynamic) as object
     out = []
     total = 0
     partial = false
+    prefetched = {}
+    if batch <> invalid
+        categories = batch(acc, url, ["get_vod_categories", "get_series_categories"], 6000)
+        for each k in categories
+            if directStop(categories[k]) then return categories[k]
+            prefetched[k] = categories[k]
+        end for
+        streams = batch(acc, url, ["get_vod_streams", "get_series"], 8000)
+        for each k in streams
+            if directStop(streams[k]) then return streams[k]
+            prefetched[k] = streams[k]
+        end for
+    end if
     for each mt in ["movie", "series"]
-        result = loadDirectXtreamType(acc, url, mt, fetch)
-        if result.forbidden = true then return { ok: false, error: result.error }
+        result = loadDirectXtreamType(acc, url, mt, fetch, prefetched, batch)
+        if directStop(result) then return result
         partial = partial or result.partial
         total = total + result.count
         out.Append(result.groups)
     end for
-    if total = 0 and partial then return { ok: false, partial: true, error: "Consulta Xtream incompleta. Usa «Recarregar» para tentar novamente." }
-    return { ok: total > 0, groups: out, total: total, partial: partial, error: "Sem filmes ou séries disponíveis nesta conta." }
+    if total = 0 and playlist <> invalid
+        fallback = playlist(url)
+        if fallback.ok or directStop(fallback) then return fallback
+    end if
+    if total = 0 and partial
+        return { ok: false, partial: true, error: "O servidor não concluiu a leitura. Podes recarregar ou abrir a lista." }
+    end if
+    return { ok: total > 0, empty: total = 0, groups: out, total: total, partial: partial, error: "A conta não devolveu filmes nem séries." }
 end function
 
-function loadDirectXtreamType(acc as object, url as string, mt as string, fetch = invalid as dynamic) as object
+function loadDirectXtreamType(acc as object, url as string, mt as string, fetch = invalid as dynamic, prefetched = invalid as dynamic, batch = invalid as dynamic) as object
     if fetch = invalid then fetch = directGet
     categoryAction = "get_vod_categories"
     streamAction = "get_vod_streams"
@@ -2576,8 +2646,12 @@ function loadDirectXtreamType(acc as object, url as string, mt as string, fetch 
         prefix = "Séries"
     end if
     state = { count: 0, partial: false, byGroup: {}, order: [], seen: {}, groups: [] }
-    rc = fetch(acc, url, categoryAction, 8000, 1)
-    if rc.forbidden = true then return rc
+    if prefetched <> invalid and prefetched.DoesExist(categoryAction)
+        rc = prefetched[categoryAction]
+    else
+        rc = fetch(acc, url, categoryAction, 8000, 1)
+    end if
+    if directStop(rc) then return rc
     cats = {}
     ids = []
     categoryValid = rc.ok and type(rc.data) = "roArray"
@@ -2596,26 +2670,46 @@ function loadDirectXtreamType(acc as object, url as string, mt as string, fetch 
             end if
         end for
     end if
-    result = fetch(acc, url, streamAction, 12000, 2)
-    if result.forbidden = true then return result
+    if prefetched <> invalid and prefetched.DoesExist(streamAction)
+        result = prefetched[streamAction]
+    else
+        result = fetch(acc, url, streamAction, 12000, 2)
+    end if
+    if directStop(result) then return result
     aggregateValid = result.ok and type(result.data) = "roArray"
     if aggregateValid and result.data.Count() > 0
         appendDirectXtreamItems(state, result.data, acc, mt, prefix, cats, "")
-    else if (aggregateValid or result.oversized = true) and ids.Count() > 0
-        if ids.Count() > 4 then state.partial = true
+        if state.count = 0 then state.partial = true
+    end if
+    ' A timeout, HTTP 5xx, HTML or malformed JSON is not proof that the categories are empty.
+    if state.count = 0 and ids.Count() > 0
+        if ids.Count() > 12 then state.partial = true
+        actions = []
         for i = 0 to ids.Count() - 1
-            if i >= 4 or state.count >= 6000 then exit for
-            id = ids[i]
-            page = fetch(acc, url, streamAction + "&category_id=" + id, 6500, 1)
-            if page.forbidden = true then return page
+            if i >= 12 then exit for
+            actions.Push(streamAction + "&category_id=" + ids[i])
+        end for
+        pages = invalid
+        if batch <> invalid then pages = batch(acc, url, actions, 11000)
+        for i = 0 to actions.Count() - 1
+            if state.count >= 6000 then exit for
+            action = actions[i]
+            if pages <> invalid
+                page = pages[action]
+            else
+                page = fetch(acc, url, action, 6500, 1)
+            end if
+            if directStop(page) then return page
             if page.ok and type(page.data) = "roArray"
-                appendDirectXtreamItems(state, page.data, acc, mt, prefix, cats, id)
+                before = state.count
+                appendDirectXtreamItems(state, page.data, acc, mt, prefix, cats, ids[i])
+                if page.data.Count() > 0 and state.count = before and not aggregateValid then state.partial = true
             else
                 state.partial = true
             end if
         end for
-        if state.count >= 6000 then state.partial = true
-    else if not aggregateValid or not categoryValid
+        if state.count >= 6000 or (state.count = 0 and not aggregateValid) then state.partial = true
+    else if state.count = 0 and (not aggregateValid or not categoryValid)
         state.partial = true
     end if
     for each group in state.order
@@ -2625,22 +2719,24 @@ function loadDirectXtreamType(acc as object, url as string, mt as string, fetch 
 end function
 
 sub appendDirectXtreamItems(state as object, entries as object, acc as object, mt as string, prefix as string, cats as object, category as string)
+    digitRx = CreateObject("roRegex", "^[0-9]+$", "")
+    extensionRx = CreateObject("roRegex", "^[a-z0-9]{1,16}$", "")
     for each item in entries
         if state.count >= 6000
             state.partial = true
             return
         end if
         if type(item) = "roAssociativeArray"
-            id = directNumericId(item.stream_id)
+            id = directNumericId(item.stream_id, digitRx)
             logo = sOr(item.stream_icon)
             if mt = "series"
-                id = directNumericId(item.series_id)
+                id = directNumericId(item.series_id, digitRx)
                 logo = sOr(item.cover)
             end if
-            ext = directMediaExtension(item.container_extension)
+            ext = directMediaExtension(item.container_extension, extensionRx)
             title = Left(sOr(item.name).Trim(), 512)
             if id <> "" and title <> "" and not state.seen.DoesExist(id) and (mt = "series" or ext <> "")
-                cid = directNumericId(item.category_id)
+                cid = directNumericId(item.category_id, digitRx)
                 if cid = "" then cid = category
                 group = prefix
                 if cats.DoesExist(cid) and cats[cid] <> "" then group = prefix + " · " + cats[cid]
@@ -2662,9 +2758,9 @@ sub appendDirectXtreamItems(state as object, entries as object, acc as object, m
     end for
 end sub
 
-function directMediaExtension(value as dynamic) as string
+function directMediaExtension(value as dynamic, rx = invalid as dynamic) as string
     if axStr(value) = "" then return "mp4"
-    return directExtension(value)
+    return directExtension(value, rx)
 end function
 
 function loadDirectEpisodes(url as string, seriesId as dynamic) as object

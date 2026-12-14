@@ -155,3 +155,8 @@ A Pesquisa Android guarda apenas a opção do filtro na preferência do perfil.
 A posição temporária contém a identidade do título e o âmbito da consulta,
 não um índice ambiguamente aplicável a outro catálogo. A Pesquisa do catálogo
 Roku direto corre sobre o conteúdo local da mesma fonte, sem consultas externas.
+
+O catálogo direto Roku consulta metadados e resultados gerais em lotes de até
+dois pedidos em paralelo. Respostas inválidas acionam recuperação por categoria.
+Início e Catálogo podem partilhar um único snapshot em memória, ligado à
+revisão da ligação e ao perfil, com vida útil menor quando parcial.

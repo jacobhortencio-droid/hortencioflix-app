@@ -36,7 +36,7 @@ function cinemaMenuEntries(direct as boolean) as object
     if direct then return [
         { label: "Início", action: "home" }
         { label: "Pesquisar", action: "search" }
-        { label: "Filmes e séries", action: "vod" }
+        { label: "Catálogo", action: "vod" }
         { label: "TV ao vivo", action: "iptv" }
         { label: "Definições", action: "settings" }
     ]
@@ -62,6 +62,7 @@ function cinemaDirectState(sourcePresent as boolean, loading as boolean, hasRows
     if loading then return "loading"
     if hasRows and partial then return "partial"
     if hasRows then return "ready"
+    if partial then return "incomplete"
     return "empty"
 end function
 

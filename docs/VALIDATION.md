@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Recuperação do catálogo Xtream na Roku
+
+A fotografia da versão 0.22.14 mostrava «Consulta Xtream incompleta», não uma lista comprovadamente vazia. No código anterior, HTML, timeout e HTTP 5xx do pedido agregado não acionavam a recuperação por categoria. O limite antigo de quatro categorias podia ainda excluir todo o conteúdo se só as seguintes funcionassem.
+
+As fixtures do interpretador simulam falha das duas consultas gerais e confirmam recuperação de filmes na categoria 7 e séries na 8, isolamento entre contas, M3U da própria conta sem canais ao vivo, bloqueio do fallback após 401/403/429 ou negação dentro de um JSON e expiração do cache. Não medem a rede no televisor. A versão 0.22.16 usa até dois pedidos simultâneos, até 12 categorias por tipo e reutiliza catálogos recentes até 4 500 títulos; não promete leitura de todo o catálogo se ultrapassar os limites. Teste físico: medir primeira leitura, entrada seguinte em Catálogo e recarregar; confirmar filmes, séries, acesso a episódios e nomes/botões completos. Sem usar credenciais nos relatórios.
+
 ## Pesquisa e regresso ao cartaz
 
 - Android mobile e TV: verificar contagens Todos/Filmes/Séries, filtro vazio e recuperação, regresso de Detalhes e recriação com cartaz visível. O smoke exige reter o filtro vazio em retrato/paisagem; a precisão visual do regresso num catálogo paginado continua por observar. Trocar de perfil deve limpar o termo anterior na interface.

@@ -130,3 +130,8 @@ está ativo; o perfil infantil não recebe o atalho nem o nome da conta.
 Na Pesquisa, mudanças de perfil não reutilizam a consulta exibida por outro
 perfil. Trocar a fonte invalida a posição guardada no Android e o teclado
 pendente no catálogo direto Roku; consulta e filtro do Roku não saem do aparelho.
+
+A leitura alternativa usa apenas o URL M3U original da conta selecionada.
+Recusa (401/403, conta inativa indicada no JSON) e limite do fornecedor (429)
+encerram a recuperação sem tentativa alternativa. O novo cache é volátil;
+não escreve os URLs ou credenciais do catálogo em disco.

@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · recuperação de listas Xtream (Roku 0.22.16)
+
+- Consultar categorias quando a resposta geral falha, expira ou não é utilizável. Pedidos independentes em pares e leitura alternativa da M3U da mesma conta, sem tentar outra origem.
+- Reutilizar resultados limitados por conta e perfil entre Início e Catálogo. O painel distingue lista vazia, leitura incompleta e recusa do fornecedor; botões encurtados e alargados no modo direto.
+
 ## Desenvolvimento · pesquisa e regresso (Roku 0.22.15)
 
 - Android e Android TV: contagens por filtro durante a pesquisa, seleção guardada por perfil e tentativa de reposição do cartaz/posição após recriação, desde que pesquisa, filtro e fonte sejam os mesmos.
