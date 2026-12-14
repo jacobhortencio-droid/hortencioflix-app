@@ -14,6 +14,8 @@ Na Home Roku, o movimento do destaque acompanha a mudança de título, não as a
 
 O sideload Roku 0.22.9 inclui o lote Pesquisa → Resultados → Detalhes → Voltar (HF-04-03b, HF-11-05a/b e HF-12-03a). O teste físico e a integração de fontes IPTV/Xtream na pesquisa mantêm-se separados.
 
+No Android, HF-04-02a/b evita perder filmes ou séries só porque o endpoint global está vazio; o ensaio com duas contas e dispositivos reais mantém-se pendente.
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as

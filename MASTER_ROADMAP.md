@@ -133,6 +133,8 @@ Prioridade base: **P1**. Dependências de fase: 00,01,05.
 
 - [ ] **HF-04-01** · `A-VALIDAR` · Unificar catálogos configurados IPTV, Xtream, Stremio e Debrid quando suportado.
 - [ ] **HF-04-02** · `PARCIAL` · Importar filmes e séries Xtream existentes.
+  - **HF-04-02a** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: recuperação Android por categoria quando «Todas» devolve vazio, com limites, deduplicação e estados parciais. Validar duas contas autorizadas num aparelho.
+  - **HF-04-02b** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: preservar consulta e categoria por tipo na recriação, ligadas à conta e perfil; recusar resultados de fontes removidas na Home e pesquisa. Faltam rotação, comando e teste de reprodução/retorno.
 - [ ] **HF-04-03** · `PARCIAL` · Eliminar catálogo padrão enganador; distinguir descoberta de disponibilidade.
   - **HF-04-03a** · P1 · `CONCLUÍDO` · Corrigir o destaque mobile de catálogos exclusivamente de metadados. A captura do APK de `e1388b3` mostrava «Ver» antes de verificar fontes. A ação passou a abrir os detalhes em `06fdd07`. Depende da distinção entre metadados e fontes de reprodução em HF-04-01. O emulador confirmou catálogo de metadados, erro de fornecedor e reprodução de um ficheiro H.264. [Evidência](docs/VALIDATION.md)
   - **HF-04-03b** · `CONCLUÍDO` no âmbito do contrato Roku offline: distinguir falta de add-ons, falta de suporte, resposta parcial e resposta vazia válida. Evidência nas duas suites de pesquisa; a validação com fornecedores reais permanece no gate da fase.
@@ -442,6 +444,10 @@ Prioridade base: **P0**. Dependências de fase: 00–18 conforme lote.
 - [ ] **HF-19-13** · `PARCIAL` · Auditoria final de código e experiência visual.
 - [ ] **HF-19-14** · `PARCIAL` · Validar critérios e entregar APK/ZIP.
 - [ ] **HF-19-15** · `PARCIAL` · Registar SHA, versões, certificados, checksums e limites dos testes.
+
+## Auditoria de continuidade · 14/12/2026
+
+A branch deste lote deriva de `ef84fa1` (Pesquisa Roku); não funde nem altera a distribuição pública. O [CI do lote anterior](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49342163114) passou as suites Roku mas falhou no empacotamento: manifesto 0.22.9 versus configuração 0.22.8. Corrigida a configuração da branch, com teste de correspondência independente adicionado. Os 278 IDs principais permanecem como no balanço acima; os novos subitens não inflam o total. Consultar a [matriz de aceitação](docs/VALIDATION.md) para separar fixture, CI e aparelho.
 
 ## Registo de evidência por tarefa
 

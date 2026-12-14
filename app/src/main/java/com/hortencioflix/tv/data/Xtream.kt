@@ -60,26 +60,28 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
 
     data class Category(val id: String, val name: String)
 
-    private fun categories(action: String): List<Category> {
-        val arr = Http.getJsonArray(api(action), emptyMap()) ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { i ->
-            val item = arr.optJSONObject(i) ?: return@mapNotNull null
-            val id = item.optString("category_id").trim()
-            val name = item.optString("category_name").trim()
-            if (!mediaId.matches(id) || name.isBlank()) null else Category(id, name)
-        }.distinctBy { it.id }
+    internal fun categories(movie: Boolean): List<Category> =
+        XtreamCatalog.categories(api(if (movie) "get_vod_categories" else "get_series_categories"))
+
+    internal fun catalogue(
+        movie: Boolean,
+        categoryId: String? = null,
+        force: Boolean = false,
+        knownCategories: List<Category>? = null,
+        checkpoint: () -> Unit = {}
+    ): XtreamCatalogueFallback.Result<MetaItem> {
+        val action = if (movie) "get_vod_streams" else "get_series"
+        val result = XtreamCatalogueFallback.resolve(
+            categoryId = categoryId,
+            categories = { (knownCategories ?: categories(movie)).map { it.id } },
+            load = { category, limit ->
+                XtreamCatalog.load(api(action, "category_id", category), movie, force, limit)
+            },
+            key = { if (movie) it.id.substringBeforeLast(':') else it.id },
+            checkpoint = checkpoint
+        )
+        return result.copy(items = result.items.map { it.copy(id = scoped(it.id)) })
     }
-
-    fun vodCategories() = categories("get_vod_categories")
-    fun seriesCategories() = categories("get_series_categories")
-
-    fun vod(categoryId: String?, force: Boolean = false): List<MetaItem> =
-        XtreamCatalog.load(api("get_vod_streams", "category_id", categoryId), movie = true, force = force)
-            .map { it.copy(id = scoped(it.id)) }
-
-    fun series(categoryId: String?, force: Boolean = false): List<MetaItem> =
-        XtreamCatalog.load(api("get_series", "category_id", categoryId), movie = false, force = force)
-            .map { it.copy(id = scoped(it.id)) }
 
     /** Episódios de uma série (ids «xte:<id>:<ext>»). */
     fun episodes(seriesId: String): List<Episode> {

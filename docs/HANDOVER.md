@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Lote Xtream Android e integridade do pacote Roku
+
+Base `ef84fa1`. Consultar HF-04-02a/b e os [critérios de validação](VALIDATION.md). A recuperação por categoria é limitada, indica estado parcial e não usa outra conta. Alinhar manifesto com release/versions.properties antes de empacotar Roku; o CI anterior recusou uma divergência real. Manter Android e Roku públicos intactos.
+
 ## Lote de pesquisa Roku 0.22.9
 
 A partir de `e70791f` (Platform CI 49332760988 aprovado). Ver [matriz de aceitação da Pesquisa](VALIDATION.md#lote-pesquisa-roku--14122026) e os subitens HF-04-03b, HF-11-05a/b e HF-12-03a. Os limites e estados da consulta são testáveis offline; o novo mapa do comando, a persistência e o regresso ao cartaz continuam sujeitos a ensaio em Roku real. Android e publicação não fazem parte do lote. Prossiga para integração com fontes diretas e para o ensaio de dois Xtream; a pesquisa deste lote é de add-ons.

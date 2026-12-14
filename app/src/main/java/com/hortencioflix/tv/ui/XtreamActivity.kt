@@ -111,6 +111,9 @@ class XtreamActivity : BaseActivity() {
     private lateinit var count: TextView
     private lateinit var refreshButton: Button
     private var catalogFailed = false
+    private var catalogIncomplete = false
+    private val categoryByType = mutableMapOf<String, String>()
+    private var categoriesKnown = false
     private var searchJob: Job? = null
     private var generation = 0
     private var loadingCatalog = false
@@ -155,6 +158,7 @@ class XtreamActivity : BaseActivity() {
             contentDescription = "Pesquisar filmes ou séries"
             inputType = InputType.TYPE_CLASS_TEXT
             setSingleLine(true)
+            filters = arrayOf(android.text.InputFilter.LengthFilter(120))
             textSize = 16f
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
@@ -174,7 +178,7 @@ class XtreamActivity : BaseActivity() {
         refreshButton = Button(this).apply {
             text = "Atualizar"
             contentDescription = "Atualizar catálogo Xtream"
-            setOnClickListener { loadCatalog(refreshCategories = cats.isEmpty(), force = true) }
+            setOnClickListener { loadCatalog(refreshCategories = true, force = true) }
         }
         statusRow.addView(count, LinearLayout.LayoutParams(0, -2, 1f))
         statusRow.addView(refreshButton, LinearLayout.LayoutParams(-2, -2))
@@ -200,6 +204,7 @@ class XtreamActivity : BaseActivity() {
             val selected = row.tag as String
             if (selected != type) {
                 type = selected
+                categoriesKnown = false
                 cats = emptyList()
                 cat = null
                 loadCatalog(refreshCategories = true)
@@ -209,6 +214,7 @@ class XtreamActivity : BaseActivity() {
             val selected = row.tag as Xtream.Category
             if (selected in cats && selected != cat) {
                 cat = selected
+                categoryByType[type] = selected.id
                 loadCatalog()
             }
         })
@@ -227,13 +233,34 @@ class XtreamActivity : BaseActivity() {
             type = if (type == "movie") "series" else "movie"
             if (!Addons.allowsVod(type, "xtream") || requested != null) { unavailable(); finish(); return }
         }
+        if (savedInstanceState != null && savedInstanceState.getString("catalogAccount") == xt.accountId &&
+            savedInstanceState.getString("catalogProfile") == initialProfile) {
+            for (mediaType in listOf("movie", "series")) {
+                savedInstanceState.getString("catalogCategory:$mediaType")?.let { categoryByType[mediaType] = it }
+            }
+            search.setText(savedInstanceState.getString("catalogSearch").orEmpty())
+        }
         loadCatalog(refreshCategories = true)
         if (requested != null) onItem(requested)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("catalogType", type)
+        if (::xt.isInitialized && ::search.isInitialized) {
+            outState.putString("catalogAccount", xt.accountId)
+            outState.putString("catalogProfile", initialProfile)
+            outState.putString("catalogSearch", search.text.toString())
+            categoryByType.forEach { (mediaType, id) -> outState.putString("catalogCategory:$mediaType", id) }
+        }
         super.onSaveInstanceState(outState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::xt.isInitialized && currentAccount(type) == null && !isFinishing) {
+            unavailable()
+            finish()
+        }
     }
 
     private fun chips() {
@@ -248,6 +275,7 @@ class XtreamActivity : BaseActivity() {
         val request = ++generation
         loadingCatalog = true
         catalogFailed = false
+        catalogIncomplete = false
         refreshButton.isEnabled = false
         catalog = emptyList()
         filtered = emptyList()
@@ -260,17 +288,33 @@ class XtreamActivity : BaseActivity() {
         val movies = type == "movie"
         job = lifecycleScope.launch {
             try {
-            if (refreshCategories) {
-                cats = withContext(Dispatchers.IO) { if (movies) account.vodCategories() else account.seriesCategories() }
-                if (request != generation || currentAccount(type) == null) return@launch
-                cats = listOf(Xtream.Category("", "Todas")) + cats.filter { it.id.isNotBlank() }
-                cat = cats.firstOrNull()
-                chips()
-            }
-            val category = cat?.id?.takeIf { it.isNotBlank() }
-                val items = withContext(Dispatchers.IO) { if (movies) account.vod(category, force) else account.series(category, force) }
-                if (request != generation || currentAccount(type) == null) return@launch
-                catalog = items
+                if (refreshCategories) {
+                    val loaded = try {
+                        withContext(Dispatchers.IO) { account.categories(movies) }
+                    } catch (_: java.io.IOException) {
+                        // Some providers return the complete catalogue without exposing category metadata.
+                        null
+                    }
+                    if (request != generation) return@launch
+                    if (currentAccount(type) == null) { unavailable(); finish(); return@launch }
+                    categoriesKnown = loaded != null
+                    if (loaded != null) {
+                        cats = listOf(Xtream.Category("", "Todas")) + loaded
+                        val selected = cats.firstOrNull { it.id == categoryByType[type] } ?: cats.first()
+                        cat = selected
+                        categoryByType[type] = selected.id
+                        chips()
+                    }
+                }
+                val category = cat?.id?.takeIf { it.isNotBlank() }
+                val known = cats.takeIf { categoriesKnown }
+                val result = withContext(Dispatchers.IO) {
+                    account.catalogue(movies, category, force, known, checkpoint = { coroutineContext.ensureActive() })
+                }
+                if (request != generation) return@launch
+                if (currentAccount(type) == null) { unavailable(); finish(); return@launch }
+                catalogIncomplete = result.incomplete || (!categoriesKnown && category == null)
+                catalog = result.items
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -313,22 +357,27 @@ class XtreamActivity : BaseActivity() {
             shown = 0
             adapter.entries = emptyList()
             if (matches.isNotEmpty()) grid.scrollToPosition(0)
-            empty.text = if (query.isEmpty()) "Sem conteúdo nesta categoria. Experimenta outra categoria." else "Não foram encontrados títulos para esta pesquisa."
+            empty.text = when {
+                catalogIncomplete -> "Catálogo incompleto. Experimenta outra categoria ou toca em Atualizar."
+                query.isEmpty() -> "Sem conteúdo nesta categoria. Experimenta outra categoria."
+                else -> "Não foram encontrados títulos para esta pesquisa."
+            }
             empty.visibility = if (matches.isEmpty()) View.VISIBLE else View.GONE
             appendPage()
         }
     }
 
     private fun appendPage() {
+        val summary = if (catalogIncomplete) "Parcial · " else ""
         if (loadingCatalog || catalogFailed || shown >= filtered.size) {
-            if (!loadingCatalog && !catalogFailed) count.text = "$shown de ${filtered.size} títulos"
+            if (!loadingCatalog && !catalogFailed) count.text = "$summary$shown de ${filtered.size} títulos"
             return
         }
         val end = minOf(shown + pageSize, filtered.size)
         val page = filtered.subList(shown, end).toList()
         shown = end
         adapter.appendEntries(page)
-        count.text = "$shown de ${filtered.size} títulos"
+        count.text = "$summary$shown de ${filtered.size} títulos"
     }
 
     private fun onItem(m: MetaItem) {

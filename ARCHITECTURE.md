@@ -22,6 +22,10 @@ A identidade visual do destaque é independente do identificador usado para atua
 
 O Task valida a capacidade do catálogo e reporta se uma consulta está completa, parcial, sem add-ons ou sem suporte. O ecrã mantém um snapshot dos resultados e filtra-o localmente; a preferência de tipo é guardada por perfil. Substituir a consulta ou fechar o ecrã desliga o observador e solicita a paragem do Task. A callback também exige identidade do Task atual. O ecrã na pilha conserva os resultados e o foco quando se abre Detalhes. O regresso após reiniciar a app não restaura o resultado ou o cartaz.
 
+## Android · catálogo Xtream por conta
+
+A resolução começa no endpoint da secção (filmes ou séries), com filtro explícito quando aplicável. Só uma lista agregada validamente vazia autoriza a recuperação por categoria; um erro permanente não desencadeia esse caminho. A recuperação partilha a conta, elimina duplicados, não substitui um catálogo completo e devolve um sinal de resultado parcial. Cada categoria é limitada em tempo, bytes e número de itens. Home, pesquisa e ecrã de catálogo chamam a mesma resolução. O ecrã guarda pesquisa e categoria por tipo sob a identidade de conta/perfil na recriação, e rejeita respostas obsoletas por geração de pedido.
+
 ## Contrato de sincronização em desenvolvimento
 
 LAN: GET v2 obtém revisão no perfil principal; POST v2 confirma a mesma revisão e estado; respostas sem revisão correspondente não são aplicadas. Android mantém o snapshot de dados/preferências e uma geração de perfil até ao compare-and-commit local. Cloud: a resposta Android é aplicada apenas se o snapshot ainda coincide; na Roku só o Task atual e o estado original podem atualizar o perfil principal. A leitura v1 não autoriza escrita. O contrato ainda precisa de ensaio de concorrência entre dispositivos e não oferece atomicidade distribuída.

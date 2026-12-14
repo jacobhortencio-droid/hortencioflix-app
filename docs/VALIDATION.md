@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Xtream Android e empacotamento Roku · 14/12/2026
+
+O CI do lote anterior passou a compilação estática e as regressões Roku, mas recusou o ZIP por versão divergente. O teste Python verifica a configuração e o manifesto rastreados logo no ciclo de testes, sem substituir a conferência do artefacto. Não interpretar o ZIP prévio como aprovado pelo CI.
+
+Os testes Kotlin da recuperação distinguem lista vazia válida, seleção explícita, falha parcial, cancelamento, erro permanente e limites. O teste físico permanece aberto: configurar A/B com títulos ou IDs coincidentes; filtrar uma categoria em A, reproduzir um filme e um episódio, voltar e rodar o ecrã; manter a pesquisa e a categoria. Alternar para B, repetir, remover A durante uma consulta e alternar para perfil infantil. Nenhum resultado de A deve aparecer após a desativação; uma resposta parcial deve continuar navegável. Cobrir Android mobile e D-pad.
+
 ## Lote Pesquisa Roku · 14/12/2026
 
 **Código e validação automatizada:** BrighterScript e 13 suites no interpretador local. As duas suites novas verificam os estados visuais da consulta, filtro sobre o snapshot, normalização e limites, e executam o `loadSearch` real com transporte simulado: fonte vazia mas válida, fonte inoperante, consulta parcial, manifesto sem suporte e catálogo com parâmetro adicional. O ZIP de desenvolvimento 0.22.9 é criado com o empacotador do repositório e validado com `unzip -t`. Não é validação física nem de fornecedores reais.

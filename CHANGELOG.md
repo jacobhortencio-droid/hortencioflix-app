@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · recuperação e estado Xtream
+
+- Android: quando «Todas» devolve uma lista vazia, consulta até quatro categorias da mesma conta; preserva títulos encontrados se só algumas categorias responderem, sem apresentar a amostra como catálogo completo.
+- Android: pesquisa e categoria por tipo mantidas durante a recriação do ecrã, apenas na mesma conta e perfil. Home e pesquisa voltam a verificar a fonte e o perfil antes de mostrar títulos.
+- Roku: manifesto e configuração de evidências voltam a concordar em 0.22.9. O teste de distribuição passa a detetar desvios antes de empacotar.
+
 ## Roku 0.22.9 · sideload de desenvolvimento
 
 - Pesquisa: filtros Todos, Filmes e Séries; a escolha é guardada por perfil. Repetir a consulta sem voltar a escrever, com estados distintos para falta de add-ons, indisponibilidade, resultado vazio e resposta parcial.

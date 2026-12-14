@@ -269,6 +269,7 @@ object Addons {
     /** Bound work per account and keep direct-provider failures isolated from add-ons. */
     private suspend fun xtreamHomeRows(): List<Pair<String, List<MetaItem>>> = withContext(Dispatchers.IO) {
         if (Prefs.isKids) return@withContext emptyList()
+        val profile = Prefs.profileId
         val useMovies = allowsVod("movie", "xtream")
         val useSeries = allowsVod("series", "xtream")
         if (!useMovies && !useSeries) return@withContext emptyList()
@@ -278,17 +279,20 @@ object Addons {
         for (account in accounts) {
             coroutineContext.ensureActive()
             try {
-                if (useMovies && movies.size < 60) movies.addAll(account.vod(null).asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
+                if (useMovies && movies.size < 60) movies.addAll(account.catalogue(movie = true, checkpoint = { coroutineContext.ensureActive() }).items.asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
             } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             coroutineContext.ensureActive()
             try {
-                if (useSeries && series.size < 60) series.addAll(account.series(null).asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
+                if (useSeries && series.size < 60) series.addAll(account.catalogue(movie = false, checkpoint = { coroutineContext.ensureActive() }).items.asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
             } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             if ((!useMovies || movies.size >= 60) && (!useSeries || series.size >= 60)) break
         }
-        if (Prefs.isKids) return@withContext emptyList()
-        listOf(XTREAM_MOVIES_ROW to movies.distinctBy { it.id }.take(60),
-            XTREAM_SERIES_ROW to series.distinctBy { it.id }.take(60)).filter { it.second.isNotEmpty() }
+        if (Prefs.isKids || Prefs.profileId != profile) return@withContext emptyList()
+        val available = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
+        val activeMovies = movies.filter { allowsVod("movie", "xtream") && it.id.split(':').getOrNull(1) in available }
+        val activeSeries = series.filter { allowsVod("series", "xtream") && it.id.split(':').getOrNull(1) in available }
+        listOf(XTREAM_MOVIES_ROW to activeMovies.distinctBy { it.id }.take(60),
+            XTREAM_SERIES_ROW to activeSeries.distinctBy { it.id }.take(60)).filter { it.second.isNotEmpty() }
     }
 
     /** Filas do Início: um catálogo por fila (sem canais de TV; «Outros» no fim). */
@@ -400,6 +404,7 @@ object Addons {
 
     private suspend fun searchXtream(query: String): SearchLookup = withContext(Dispatchers.IO) {
         if (Prefs.isKids) return@withContext SearchLookup(emptyList(), false)
+        val profile = Prefs.profileId
         val types = listOf("movie", "series").filter { allowsVod(it, "xtream") }
         if (types.isEmpty()) return@withContext SearchLookup(emptyList(), false)
         val words = searchText(query).split(searchWhitespace).filter { it.isNotEmpty() }
@@ -411,8 +416,9 @@ object Addons {
             for (type in types) {
                 coroutineContext.ensureActive()
                 try {
-                    val catalog = if (type == "movie") account.vod(null) else account.series(null)
-                    val matches = catalog.asSequence().filter { item ->
+                    val catalogue = account.catalogue(movie = type == "movie", checkpoint = { coroutineContext.ensureActive() })
+                    if (catalogue.incomplete) partial = true
+                    val matches = catalogue.items.asSequence().filter { item ->
                         coroutineContext.ensureActive()
                         val name = searchText(item.name)
                         words.all { name.contains(it) }
@@ -426,7 +432,10 @@ object Addons {
                 }
             }
         }
-        SearchLookup(results.distinctBy { it.id }, partial)
+        if (Prefs.isKids || Prefs.profileId != profile) return@withContext SearchLookup(emptyList(), true)
+        val available = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
+        val active = results.filter { allowsVod(it.type, "xtream") && it.id.split(':').getOrNull(1) in available }
+        SearchLookup(active.distinctBy { it.id }, partial || active.size != results.size)
     }
 
     suspend fun searchMerged(query: String): SearchLookup = coroutineScope {

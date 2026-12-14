@@ -63,6 +63,13 @@ class ReleaseTests(unittest.TestCase):
         self.config_file.write_text(CONFIG.format(fingerprint=fingerprint), encoding='utf-8')
         return release.read_config(self.config_file)
 
+    def test_tracked_roku_manifest_matches_release_config(self):
+        config = release.read_config(release.DEFAULT_CONFIG)
+        manifest = dict(line.split('=', 1) for line in
+                        (release.ROOT / 'roku' / 'manifest').read_text(encoding='utf-8').splitlines()
+                        if '=' in line and not line.lstrip().startswith('#'))
+        self.assertEqual(config.roku, '.'.join(manifest[key] for key in release.VERSION_FIELDS))
+
     def test_selects_channel_and_fixed_identity(self):
         self.assertEqual(self.config.android['stable'], release.AndroidVersion(137, '1.9.137'))
         self.assertEqual(self.config.android['beta'], release.AndroidVersion(136, '1.9.136-beta'))

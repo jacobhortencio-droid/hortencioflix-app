@@ -8,6 +8,10 @@ A chave de fila é um identificador de apresentação derivado por digest; não 
 
 A busca limita a consulta a 100 caracteres, 12 add-ons e 30 catálogos; o transporte mantém o limite de seis pedidos de catálogo em paralelo. A interface não mostra URLs de fornecedores em erros. O filtro de tipo é guardado sob a chave do perfil; só a pesquisa confirmada pelo utilizador ou associada a um resultado escolhido entra no histórico existente.
 
+## Limites da recuperação Xtream
+
+A recuperação do catálogo agregado vazio fica limitada a quatro categorias, seis segundos e 12 MiB por pedido de amostra, e 20 mil títulos agregados. A listagem de categorias usa até 2 MiB e oito segundos. Uma amostra truncada ou um catálogo vazio não é gravado como entrada válida na cache de catálogos; as credenciais não são incluídas no estado de navegação. Não se alteram contratos de autenticação, servidor ou assinatura.
+
 ## Sincronização em desenvolvimento (HF-08-04/05)
 
 A sincronização LAN escreve apenas com protocolo v2 e revisão válida na Roku; a leitura v1 permanece para diagnóstico, mas a escrita antiga é recusada. A sincronização cloud Android usa uma captura do perfil principal e um compare-and-commit; na Roku a callback confirma o Task, o perfil e o estado capturado. O Android usa uma geração de perfil para rejeitar uma resposta após sair e voltar ao Principal. Estes controlos não tornam o transporte LAN HTTP cifrado, não constituem uma transação distribuída e não resolvem tombstones, autorização por dispositivo ou a consistência do servidor. A aplicação antiga não deve perder dados, mas a sincronização bidirecional exige atualização coordenada. Não publicar antes dos ensaios.

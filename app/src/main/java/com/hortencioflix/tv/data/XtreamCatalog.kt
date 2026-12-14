@@ -11,6 +11,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 /** Compact VOD metadata only. No complete HTTP body or JSON tree is retained. */
 internal object XtreamCatalog {
@@ -44,30 +45,38 @@ internal object XtreamCatalog {
         MessageDigest.getInstance("SHA-256").digest(url.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 255) }
 
-    fun load(url: String, movie: Boolean, force: Boolean = false): List<MetaItem> {
+    fun load(url: String, movie: Boolean, force: Boolean = false, readLimit: Int? = null): List<MetaItem> {
         val digest = key(url)
         val dir = File(Prefs.app.cacheDir, "xtream-catalog-v1")
         val file = File(dir, "$digest.json")
         return synchronized(locks[(digest.hashCode() and Int.MAX_VALUE) % locks.size]) {
-            if (!force) readCache(file, movie, TTL)?.let { return@synchronized it }
+            if (!force) readCache(file, movie, TTL, readLimit)?.takeIf { it.isNotEmpty() }?.let { return@synchronized it }
             val request = Request.Builder().url(url).header("User-Agent", Http.UA).build()
             // Only connection/transfer failures and temporary server errors may use stale data.
             // Authentication and other permanent HTTP errors must remain visible.
             val items = try {
-                Http.client.newCall(request).execute().use { response ->
+                val call = Http.client.newCall(request)
+                if (readLimit != null) call.timeout().timeout(6, TimeUnit.SECONDS)
+                call.execute().use { response ->
                     if (!response.isSuccessful) {
                         if (response.code == 408 || response.code == 429 || response.code in 500..599)
                             throw IOException("Xtream temporarily unavailable")
                         throw PermanentHttpFailure(response.code)
                     }
                     val body = response.body ?: throw IOException("Empty Xtream response")
-                    body.byteStream().use { parse(it, movie, cached = false) }
+                    body.byteStream().use { parse(it, movie, cached = false, readLimit = readLimit) }
                 }
             } catch (failure: IOException) {
                 if (Thread.currentThread().isInterrupted || force || failure is CatalogLimitExceeded) throw failure
-                return@synchronized readCache(file, movie, OFFLINE_TTL) ?: throw failure
+                return@synchronized readCache(file, movie, OFFLINE_TTL, readLimit)?.takeIf { it.isNotEmpty() } ?: throw failure
             }
-            synchronized(diskLock) {
+            synchronized(diskLock) saveCache@{
+                // A truncated sample is never written as a complete category; an empty aggregate must not be cached.
+                if (items.isEmpty()) {
+                    file.delete()
+                    return@saveCache
+                }
+                if (readLimit != null && items.size >= readLimit) return@saveCache
                 try {
                     if (dir.isDirectory || dir.mkdirs()) {
                         val tmp = File.createTempFile("catalog-", ".tmp", dir)
@@ -102,15 +111,61 @@ internal object XtreamCatalog {
         }
     }
 
+    private const val MAX_CATEGORY_BODY = 2L * 1024 * 1024
+    private const val MAX_CATEGORIES_TO_DISPLAY = 1_000
+
+    fun categories(url: String): List<Xtream.Category> {
+        val req = Request.Builder().url(url).header("User-Agent", Http.UA).build()
+        val call = Http.client.newCall(req)
+        call.timeout().timeout(8, TimeUnit.SECONDS)
+        return call.execute().use { response ->
+            if (!response.isSuccessful) {
+                if (response.code == 401 || response.code == 403) throw PermanentHttpFailure(response.code)
+                throw IOException("Xtream categories unavailable")
+            }
+            val body = response.body ?: throw IOException("Empty Xtream categories")
+            body.byteStream().use { parseCategories(it) }
+        }
+    }
+
+    internal fun parseCategories(input: InputStream): List<Xtream.Category> {
+        val result = ArrayList<Xtream.Category>()
+        val seen = HashSet<String>()
+        JsonReader(InputStreamReader(Bounded(input, MAX_CATEGORY_BODY), Charsets.UTF_8)).use { reader ->
+            reader.beginArray()
+            while (reader.hasNext()) {
+                if (reader.peek() != JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
+                var id = ""
+                var name = ""
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    when (reader.nextName()) {
+                        "category_id" -> id = string(reader).trim()
+                        "category_name" -> name = string(reader).trim()
+                        else -> reader.skipValue()
+                    }
+                }
+                reader.endObject()
+                if (numericId.matches(id) && name.isNotBlank() && seen.add(id)) {
+                    if (result.size >= MAX_CATEGORIES_TO_DISPLAY) throw IOException("Xtream category limit exceeded")
+                    result.add(Xtream.Category(id, name.take(160)))
+                }
+            }
+            reader.endArray()
+            if (reader.peek() != JsonToken.END_DOCUMENT) throw IOException("Unexpected Xtream categories")
+        }
+        return result
+    }
+
     private class CatalogLimitExceeded(message: String) : IOException(message)
 
     private class PermanentHttpFailure(code: Int) : IllegalStateException("Xtream HTTP $code")
 
-    private fun readCache(file: File, movie: Boolean, maxAge: Long): List<MetaItem>? = synchronized(diskLock) {
+    private fun readCache(file: File, movie: Boolean, maxAge: Long, readLimit: Int?): List<MetaItem>? = synchronized(diskLock) {
         val age = System.currentTimeMillis() - file.lastModified()
         if (!file.isFile || file.length() !in 1..MAX_FILE || age !in 0..maxAge) return@synchronized null
         try {
-            file.inputStream().use { parse(it, movie, cached = true) }
+            file.inputStream().use { parse(it, movie, cached = true, readLimit = readLimit) }
         } catch (_: Exception) {
             file.delete()
             null
@@ -127,11 +182,11 @@ internal object XtreamCatalog {
         }
     }
 
-    private class Bounded(input: InputStream) : FilterInputStream(input) {
+    private class Bounded(input: InputStream, private val maxBytes: Long = MAX_BODY) : FilterInputStream(input) {
         private var bytes = 0L
         private fun account(n: Int): Int {
             if (n > 0) bytes += n
-            if (bytes > MAX_BODY) throw CatalogLimitExceeded("Xtream catalog exceeds transfer limit")
+            if (bytes > maxBytes) throw CatalogLimitExceeded("Xtream catalog exceeds transfer limit")
             return n
         }
         override fun read(): Int {
@@ -148,10 +203,10 @@ internal object XtreamCatalog {
         else -> { reader.skipValue(); "" }
     }
 
-    internal fun parse(input: InputStream, movie: Boolean, cached: Boolean = false): List<MetaItem> {
+    internal fun parse(input: InputStream, movie: Boolean, cached: Boolean = false, readLimit: Int? = null): List<MetaItem> {
         val result = ArrayList<MetaItem>()
         val seen = HashSet<String>()
-        JsonReader(InputStreamReader(Bounded(input), Charsets.UTF_8)).use { reader ->
+        JsonReader(InputStreamReader(Bounded(input, if (readLimit == null) MAX_BODY else 12L * 1024 * 1024), Charsets.UTF_8)).use { reader ->
             reader.beginArray()
             while (reader.hasNext()) {
                 if (reader.peek() != JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
@@ -195,6 +250,7 @@ internal object XtreamCatalog {
                 }
                 result.add(MetaItem(itemId, if (movie) "movie" else "series", name.trim().take(512),
                     artwork(poster), artwork(background), description.take(4096), info.take(128)))
+                if (readLimit != null && result.size >= readLimit) return result
             }
             reader.endArray()
             if (reader.peek() != JsonToken.END_DOCUMENT) throw IOException("Unexpected Xtream response")
