@@ -195,3 +195,10 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 - Android: controlos locais de redução de movimento e abertura; política comum, prevenção de overlay duplicado e dispensa por toque.
 - Roku: deadline armado antes do media, início após observador de done, limpeza idempotente e transições sem movimento quando configurado.
 - QA: 30/30 recursos no commit 315d06e coincidem com o gerador local; 27 verificações Kotlin isoladas passaram. Corrigido comando YAML do novo job brand-assets que impedia o arranque do CI (run 49246357995); sideload Roku desse commit passou. Fixture Roku e novo CI ainda por executar. Sem publicação.
+
+## Desenvolvimento · Cinema · 14/12/2026
+
+- Regresso do leitor ao título em filmes e séries, recuperação de foco nas filas e preservação da posição horizontal mobile.
+- Fundo alternativo em Detalhes, transição da arte, controlo de movimento no leitor e melhor contraste no carregamento Roku.
+- Ícone redondo Android ligado ao manifesto, cor de arranque Roku alinhada, licença Inter e verificações de recursos.
+- Ensaio de ida e volta com vídeo local e imagem atrasada em Android e Android TV. Sem promoção para Stable.

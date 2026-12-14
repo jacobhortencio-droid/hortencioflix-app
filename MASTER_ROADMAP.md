@@ -1,11 +1,11 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
-**Baseline documental:** 11/12/2026. **Repositório:** `jacobhortencio-droid/hortencioflix-app`. **Branch de continuidade:** `security/phase-01-worker-hardening`.
+**Baseline documental:** 11/12/2026. **Repositório:** `jacobhortencio-droid/hortencioflix-app`. **Branch de continuidade:** `security/hortencioflix-recovery`.
 
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 13/12/2026** · A branch de continuidade é `security/hortencioflix-recovery`. Dos 278 IDs principais, 12 estão concluídos, 84 parciais, 3 implementados e a aguardar validação integral, 175 a validar/inventariar, 3 testados em servidor e 1 bloqueado. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta.
+**Atualização de 14/12/2026** · A branch de continuidade é `security/hortencioflix-recovery`. Dos 278 IDs principais, 12 estão concluídos, 86 parciais, 3 implementados e a aguardar validação integral, 173 a validar/inventariar, 3 testados em servidor e 1 bloqueado. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta.
 
 ## Execução
 
@@ -261,7 +261,7 @@ Prioridade base: **P1**. Dependências de fase: 00.
 - [ ] **HF-10-09** · `PARCIAL` · Motion guidelines e reduced motion.
 - [ ] **HF-10-10** · `PARCIAL` · Assets 4K/TV, banner e tamanhos exigidos pela plataforma.
 - [ ] **HF-10-11** · `PARCIAL` · Documentar design system e licenças dos assets.
-- [ ] **HF-10-12** · `A-VALIDAR` · Auditar referências visuais fornecidas sem copiar indiscriminadamente.
+- [ ] **HF-10-12** · `PARCIAL` · Auditar referências visuais fornecidas sem copiar indiscriminadamente.
 
 ## Fase 11 — UI/UX Android mobile e tablet
 
@@ -283,7 +283,7 @@ Prioridade base: **P1**. Dependências de fase: 04,10.
 - [ ] **HF-11-12** · `PARCIAL` · Edge-to-edge e insets corretos.
 - [ ] **HF-11-13** · `PARCIAL` · Navegação acessível, TalkBack e fontes grandes.
 - [ ] **HF-11-14** · `PARCIAL` · Reduced motion e desempenho em equipamentos modestos.
-- [ ] **HF-11-15** · `A-VALIDAR` · Listas com diff incremental e estado restaurável.
+- [ ] **HF-11-15** · `PARCIAL` · Listas com diff incremental e estado restaurável.
 
 ## Fase 12 — Android TV e Roku Next Generation
 
@@ -580,3 +580,19 @@ HF-10-02/03/04/05/06/09/10/11: onze PNG Roku (ícones, splash, faces, halo, word
 
 ### Cinema — marca verificada e movimento acessível (14/12/2026)
 HF-10-02/03/04 passam de PARCIAL para IMPLEMENTADO-NÃO-VALIDADO: os 27 PNG da marca e dois vetores + som (30/30 recursos) coincidiram com a regeneração local por SHA-256 de pixels/bytes no commit 315d06e, com quatro testes de geração aprovados; abertura e controlo de movimento integrados. Ainda faltam CI completo e hardware para CONCLUÍDO. HF-10-09 permanece PARCIAL: Android respeita preferências locais e sistema nos caminhos editoriais partilhados; Roku evita slide/fade de navegação em redução de movimento e abre/fecha intro com deadline e cleanup. 27 verificações Kotlin locais aprovadas (política pura). Fixture Roku prevista no CI. HF-10-10 permanece PARCIAL (sem assets 4K nativos e validação física).
+
+## Cinema · 14/12/2026 · percurso do catálogo ao vídeo
+
+Os 278 IDs mantêm 12 encerrados. Neste lote, dois IDs saíram de inventário para parcial e nenhum atingiu os critérios de conclusão integral. Ver [evidências](docs/VALIDATION.md) e [comparação de referências](docs/DESIGN_SYSTEM.md).
+
+| IDs | Estado | Evidência e limite |
+|---|---|---|
+| HF-10-02/03 | Implementados, aguardam validação | 30 recursos regenerados, manifestos, camadas adaptativas e 16 PNG conferidos no APK. Faltam máscaras reais e avaliação no televisor. |
+| HF-10-04 | Implementado, aguarda validação | Arranque, política de movimento e recuperação com substitutos de nós Roku. Faltam interrupção física, falha injetada na abertura Android e ciclo de vida no firmware Roku. |
+| HF-10-05/06/07/09 | Parciais | Cor de arranque, contraste, imagem alternativa e transições. Restam temas, tipografia ampliada, leitores de ecrã e medição de fluidez em hardware. |
+| HF-10-11 | Parcial | Fontes Inter e Poppins documentadas com licenças no APK. Falta inventário completo dos outros recursos. |
+| HF-10-12 | A validar → parcial | Duas referências comparadas. Falta o conjunto original completo e aprovação visual nas três plataformas. |
+| HF-11-15 | A validar → parcial | A fila recupera o primeiro item visível por tipo e ID com deslocamento. Falta ensaiar reciclagem extensa, rotação fora do destaque e recriação do processo. |
+| HF-11-01/08/09/11/13/14, HF-12-02/03/05 | Parciais | Preservar os testes de catálogo e validar várias filas, perfis, D-pad e leitor nos equipamentos. |
+
+HF-10-01 continua a validar. HF-10-08 e HF-10-10 permanecem parciais. Não há nova identidade sonora nem arte 4K nativa neste lote.

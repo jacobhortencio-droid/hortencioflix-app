@@ -96,3 +96,7 @@ Recursos de marca locais: validação do formato, dimensões, pixels e integrida
 
 
 Preferências de redução de movimento e abertura Android são locais, sem novos dados ou serviços. Falhas da animação Roku libertam recursos e permitem continuar a aplicação; mensagens de diagnóstico não incluem credenciais. CI mantém permissões apenas de leitura.
+
+## Validação Cinema · 14/12/2026
+
+O ensaio usa um emulador descartável identificado por ADB, substitui temporariamente as preferências e repõe o conteúdo original ao sair. O servidor de teste escuta em loopback e fornece vídeo sintético e arte local. Os ficheiros de comparação incluem apenas capturas selecionadas, sem dumps de preferências. A alteração de manifesto Android associa o ícone redondo. O lote mantém permissões, configuração de assinatura e canais de publicação anteriores.

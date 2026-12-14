@@ -1,6 +1,10 @@
 # Handover do Hortêncioflix
 
-## Prioridade atual — Redesign Cinema (13/12/2026)
+## Cinema · 14/12/2026
+
+Código b3a523e na branch security/hortencioflix-recovery. [Platform CI 49255135569](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49255135569) aprovado em todos os jobs. Os [resultados por plataforma](VALIDATION.md) incluem hashes, limites da validação e certificado debug. Próximo ensaio em Android, Android TV e Roku reais com rotação, listas longas, cartazes repetidos, retorno após inserir progresso, interrupção da abertura e movimento reduzido. Guardar capturas por aparelho e medir tempos de frame antes de encerrar os IDs. Nenhuma Stable nova.
+
+## Histórico — Redesign Cinema (13/12/2026)
 
 Lotes `875482a` e `8ee76d5` introduziram a nova paleta e composição Roku/Android. Próximo incremento: masthead persistente, atalhos antes do destaque, adaptação de controlos e abertura Cinema. O sideload Roku de `875482a` passou; Platform CI foi cancelado ao avançar a branch e o de `8ee76d5` estava em execução na última consulta. Validar HEAD atual e capturas antes de qualquer publicação.
 

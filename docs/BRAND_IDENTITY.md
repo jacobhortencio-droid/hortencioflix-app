@@ -64,3 +64,16 @@ A paleta em vigor substitui a referência histórica: noite #0B1019, marfim #F5F
 
 ## Movimento e abertura — Cinema
 A opção local de redução de movimento Android afeta os caminhos editoriais que consultam a política partilhada e suprime a abertura; a animação também pode ser desligada separadamente. Em Roku a redução de movimento evita a abertura e as transições principais. A abertura não deve bloquear a aplicação: deadline, limpeza idempotente e dispensa por toque Android/tecla Roku. Não equivale a auditoria de todas as animações de todos os componentes. A identidade sonora original permanece inalterada.
+
+## Cinema · 14 de dezembro de 2026
+
+O launcher normal e o redondo usam os PNG por densidade e as variantes adaptativas, com fundo noite. O banner de TV e o splash Roku partilham o mesmo desenho. O manifesto Roku usa #0B1019 no intervalo antes da imagem. A abertura Android aceita toque, confirmação por comando e Voltar. A proteção de 1,5 s remove a camada se a animação não terminar enquanto a fila da interface responde.
+
+| Recurso | Origem e distribuição |
+|---|---|
+| Títulos e marca | Poppins Medium/Bold. O APK inclui assets/licenses/poppins-OFL.txt. |
+| Corpo | Inter Regular/SemiBold/Bold. Os três ficheiros indicam versão 4.000, git-a52131595. O APK inclui assets/licenses/inter-OFL.txt, obtido do [projeto Inter v4.0](https://github.com/rsms/inter/blob/v4.0/LICENSE.txt). |
+| Símbolo, faces, halo, fundo e som | Geração local em tools/brand/render_assets.py. A composição do nome depende de Poppins Bold. |
+| Imagens de catálogo | Os serviços configurados fornecem a arte em execução. As referências do proprietário servem para comparação visual e não são incorporadas no pacote. |
+
+O teste de contratos verifica a ligação do launcher aos recursos, as duas variantes adaptativas, as referências da abertura Roku e o contraste em fundos sólidos. A validação de máscaras, tamanhos aparentes e overscan continua dependente dos aparelhos.

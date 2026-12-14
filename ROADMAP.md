@@ -4,6 +4,10 @@ Atualizada a 14/11/2026 (Android 1.9.134 · Roku 0.22.2 · servidor 1.5.1).
 
 A lista histórica abaixo mantém a referência original. O estado atual de cada tarefa está no [Master Roadmap](MASTER_ROADMAP.md). A distribuição pública Android está na [Stable 1.9.144](https://github.com/jacobhortencio-droid/hortencioflix-app/releases/tag/v1.9.144).
 
+## Cinema · 14/12/2026
+
+Consultar os IDs HF-10-02 a HF-10-12, HF-11-15 e HF-12-02/03/05 no [Master Roadmap](MASTER_ROADMAP.md). Próxima validação em aparelho com várias filas, texto ampliado, interrupção da abertura e retorno ao mesmo cartaz após guardar progresso.
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as

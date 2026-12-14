@@ -106,3 +106,9 @@ Os recursos locais Android de marca e as duas faixas TV mantêm geometria e dime
 
 
 A política pura CinemaMotionPolicy concentra os gates da animação editorial (preferência local, acessibilidade, energia e escala) e da revelação opcional. Android evita overlay duplicado e permite dispensar a abertura pelo toque; Roku anexa o nó e regista o observador antes de iniciar a animação, arma o timer primeiro e sinaliza done após libertação de recursos. Transições Roku respeitam reduceMotion. Sem alteração a sincronização ou protocolo.
+
+## Regresso ao catálogo · Cinema
+
+A Home mobile conserva por chave de fila a identidade do primeiro cartaz visível e o deslocamento em píxeis. Limpa as posições quando muda a origem. A posição vertical continua a cargo do RecyclerView exterior e do DiffUtil. Na TV o Leanback repõe fila e título após a consulta de progresso. A Roku resolve a coluna dentro da fila original por nome, tipo e ID antes de substituir o ContentNode. Títulos repetidos em filas homónimas e recriação do processo ainda exigem testes.
+
+Voltar em vídeo a pedido passa pelo encerramento normal e guarda progresso. Os controlos visíveis podem consumir a primeira tecla. O direto conserva o mini-leitor. A ação de minimizar permanece no menu Roku e a saída por Início continua a respeitar a opção PiP Android.

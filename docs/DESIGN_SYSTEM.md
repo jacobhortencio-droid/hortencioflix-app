@@ -104,3 +104,18 @@ Símbolo, wordmark, ícones, banners, splash e fundos nine-patch Android/Roku pa
 
 ## Motion guidelines — Cinema
 Transições editoriais funcionais e curtas (normalmente 180–280 ms), sem deslocar controlos durante toque ou troca de catálogo. Abertura 1,12 s Android e 1,16 s Roku no máximo normal, dispensável; sem rede. Android: opção local de redução de movimento e abertura, política partilhada respeita acessibilidade, energia e sistema. Roku: entrada/retorno de ecrãs sem slide/fade em redução de movimento; início da animação após anexar e observar done, timer primeiro. Confirmar foco, ciclo de vida e outras animações em hardware; HF-10-09 continua PARCIAL.
+
+## Cinema · passagem entre catálogo, ficha e vídeo
+
+A Home mantém o título como ponto de referência. Detalhes conserva o cartaz quando não há imagem panorâmica, usa o símbolo sobre o gradiente na ausência de arte e identifica o título por um traço âmbar. Na TV, o símbolo fica à direita para não competir com o texto. A arte que chega depois substitui a anterior em 220 ms ou imediatamente com movimento reduzido. O trailer automático também respeita esta opção. A barra do leitor usa um gradiente mais opaco e o aviso de carregamento Roku tem fundo próprio.
+
+| Texto | Noite #0B1019 | Superfície #131D2B | Elevado #1D2A3A |
+|---|---:|---:|---:|
+| Marfim | 17,06 | 15,19 | 13,02 |
+| Âmbar | 11,88 | 10,57 | 9,06 |
+| Secundário | 10,85 | 9,66 | 8,28 |
+| Coral | 5,00 | 4,45 | 3,81 |
+
+Reservar coral para a marca e decoração sobre os dois fundos mais claros. Relações calculadas em sRGB para superfícies opacas. Fotografias e vídeo exigem inspeção própria.
+
+Foram consultadas as duas referências do proprietário de 13/12, «Apresentação UI da Hortêncioflix em tons cinematográficos» e «Hortêncioflix: Experiência Cinematográfica Multiplataforma». Coincidem no brilho quente da ação principal, destaque panorâmico e identidade bicolor. O símbolo angular e a paleta Cinema continuam a ser os do produto. Na TV, a estrutura Leanback ainda difere da navegação compacta acima da arte. O vídeo de teste tem fundo verde para verificação de descodificação, pelo que não permite aprovar a composição sobre conteúdos de cinema.

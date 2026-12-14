@@ -409,3 +409,26 @@ Marca Cinema: testes locais do gerador (quatro cenários) e regeneração seguid
 
 
 Cinema — evidência 14/12: 30/30 recursos de 315d06e correspondem à regeneração local (PNG: SHA-256 dos pixels descodificados, vetores/WAV: SHA-256 dos bytes); quatro testes Python aprovados, gerador e --check executados. O sideload 49246360093 passou. CI 49246357995 não criou jobs; a linha run do pip foi rejeitada por PyYAML com mapping values are not allowed here, corrigida com escalar de bloco. CinemaMotionPolicy compilada com Kotlin standalone e 27 verificações de combinações/bordas aprovadas; não é teste Android. CI de integração e fixture Roku pendentes. Aprovação visual em hardware ainda aberta.
+
+## Cinema · 14/12/2026 · HF-10, HF-11, HF-12
+
+O [CI de partida](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49247187825) de a92eb0e terminou com cinco jobs aprovados, incluindo mobile. A revisão 5b7c5b8 falhou no lint por dispatchKeyEvent restrito. A revisão 48e04a6 corrigiu a abertura. O ensaio TV abriu Pesquisa ao presumir foco no destaque. Em 5782cd3 o teste verificou o foco antes de OK, mas o segundo Voltar acabou no launcher. Em mobile o tutorial de ecrã inteiro alterava os píxeis do vídeo. A revisão b3a523e preserva as filas Leanback intactas e usa a preparação temporária do modo imersivo já existente nos testes. Não foi isolada uma exceção específica na revisão anterior.
+
+[CI 49255135569](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49255135569) · código b3a523e4cea29e9bcea8e4592d54a7040a001c8c · cinco jobs aprovados.
+
+| Plataforma | Resultado observado |
+|---|---|
+| Android | 127 testes JVM sem falhas ou exclusões. Lint com 0 erros e 219 avisos, contra 220 na base. Verificação de assinatura debug, alinhamento e hash. |
+| [Mobile Android 14](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49255135569/artifacts/16735838061) | Destaques, rotação, arte ausente, indisponibilidade e repetição da consulta. No cenário Cinema com abertura desativada e movimento reduzido, mesmo título na Home antes e depois de reproduzir H.264, regressando por Detalhes. |
+| [Android TV 14](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49255135569/artifacts/16735449784) | No cenário Cinema com movimento reduzido, D-pad, fonte, vídeo, regresso a Ver, regresso ao destaque e reabertura com OK. O cartão focado antes e depois ocupou [112,366] a [1752,918]. |
+| Roku | BrighterScript, empacotamento e 11 cenários BrightScript, incluindo recuperação de posição após inserção de fila, ausência do título, abertura, dispensa e timer ausente. Sem execução gráfica. |
+| Marca | Sete testes Python e 30 recursos regenerados. Os 16 PNG de marca extraídos do APK coincidiram por píxel com os da revisão. Referências XML locais, PNG e som conferidos no ZIP Roku. |
+
+O servidor local atrasa a arte em 1,5 s. O exercício não representa perda de pacotes ou um fornecedor real. Os dois emuladores usam vídeo gerado e o cenário Cinema tem um destaque reproduzível. A biblioteca TV inclui um caso de cartaz sem panorama. A comprovação de foco não abrange todas as filas. Não houve medição de tempos de frame, memória, TalkBack, overscan ou ensaio físico. A dispensa e a recuperação de falhas da abertura Android continuam a exigir validação em execução.
+
+| Pacote | SHA-256 |
+|---|---|
+| Android 1.9.154-debug, com.hortencioflix.tv.debug | `32421d04a5a763cf27772c63c06fb24efa5d72d51cfa9a8dcd683f7fcd8b4ef2` |
+| Roku 0.22.8, desenvolvimento | `7c7c76568ce7087bfe28d9dde9341ca63c2dde42f9f54e56b29ab93a77ecb001` |
+
+Certificado debug SHA-256 `b4c2fd5b532dade518c8fc82d25d0646ff039056104c9806c2878121d48f18d1`. Difere do debug de a92eb0e. Usar um perfil ou equipamento de teste compatível. Sem distribuição Stable ou mudança da chave de produção.
