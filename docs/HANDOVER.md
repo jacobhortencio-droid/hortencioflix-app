@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Sala HJ · movimento (Roku 0.22.21)
+
+Base `e856ca2`. A direção usa a arte disponível do título, luz âmbar e movimento curto no foco. Implementação nativa usando [Roku SceneGraph](https://developer.roku.com/dev/docs/animation-nodes) e princípios de [design tvOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-tvos); não incorpora código ou arte de outras plataformas. Ver [validação](VALIDATION.md#sala-hj--movimento-na-roku). O GIF é um protótipo visual, não uma captura nativa.
+
 ## Home → Título · Roku 0.22.20
 
 Base `35ffad2`. A fotografia do proprietário mostra que a seleção de um cartaz voltava a abrir o catálogo completo mesmo quando já se conhecia o título. A Home agora guarda a referência exata de até 200 cartazes apresentados, valida perfil/conta e abre a ficha independente ou o vídeo solicitado. [Aceitação física](VALIDATION.md#da-home-diretamente-ao-título-roku).

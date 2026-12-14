@@ -141,3 +141,6 @@ Cinema: 30/30 recursos gerados correspondem ao Git; logotipo, ícones e abertura
 
 - **HF-12-05a:** ensaiar a ligação direta Início → ficha/leitor em um catálogo
   grande no Roku; localizar regressões de foco, episódio, ví­deo e conta selecionada.
+
+- **HF-10-09b**: medir transições da Home Cinema em Roku físico, com rede lenta,
+  D-pad rápido e movimento reduzido, antes de promover.

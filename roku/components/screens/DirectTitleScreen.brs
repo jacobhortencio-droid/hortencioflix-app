@@ -1,5 +1,7 @@
 sub init()
     m.poster = m.top.findNode("poster")
+    m.editorial = m.top.findNode("titleEditorial")
+    m.titleArrival = m.top.findNode("titleArrival")
     m.title = m.top.findNode("title")
     m.badge = m.top.findNode("badge")
     m.description = m.top.findNode("description")
@@ -43,6 +45,10 @@ sub onSelection()
         m.badge.text = cinemaVodBadge(title.mediaType, strOr(title.year))
         m.description.text = cleanText(strOr(title.plot))
         m.poster.uri = strOr(title.logo)
+        m.titleArrival.control = "stop"
+        m.editorial.translation = [0,0]
+        m.editorial.opacity = 1
+        if screenIsActive() and cfgRead("reduceMotion", "0") <> "1" then m.titleArrival.control = "start"
         if title.mediaType = "series"
             loadEpisodesForTitle()
         else if directTitleHttp(strOr(title.url))
@@ -73,6 +79,9 @@ sub titleUnavailable()
     stopEpisodesForTitle()
     m.phase = "unavailable"
     m.episodes = []
+    m.titleArrival.control = "stop"
+    m.editorial.translation = [0,0]
+    m.editorial.opacity = 1
     m.poster.uri = ""
     m.title.text = "Título indisponível"
     m.badge.text = ""

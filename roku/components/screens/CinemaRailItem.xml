@@ -8,7 +8,7 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/screens/CinemaRailItem.brs" />
     <children>
-        <Rectangle id="focusFill" translation="[4,3]" width="286" height="58" color="0x713A53FF" opacity="0" />
+        <Rectangle id="focusFill" translation="[4,3]" width="70" height="58" color="0x713A53FF" opacity="0" />
         <Rectangle id="marker" translation="[4,12]" width="5" height="40" color="0xFFC486FF" />
         <Poster id="glyph" translation="[20,14]" width="36" height="36" loadDisplayMode="scaleToFit" />
         <Label id="caption" translation="[76,0]" width="204" height="64" vertAlign="center" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" visible="false" />

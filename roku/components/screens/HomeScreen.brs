@@ -10,6 +10,11 @@ sub init_x()
     m.railEdge = m.top.findNode("railEdge")
     m.railTitle = m.top.findNode("railTitle")
     m.railHelp = m.top.findNode("railHelp")
+    m.railTravel = m.top.findNode("railTravel")
+    m.railWidthTravel = m.top.findNode("railWidthTravel")
+    m.railEdgeTravel = m.top.findNode("railEdgeTravel")
+    m.railShadeTravel = m.top.findNode("railShadeTravel")
+    m.railExpanded = false
     m.railOrigin = invalid
     m.autoEnterStage = true
     m.rows = m.top.findNode("rows")
@@ -24,7 +29,10 @@ sub init_x()
     m.directPartial = m.top.findNode("directPartial")
     m.account = m.top.findNode("account")
     m.skeleton = m.top.findNode("skeleton")
-    m.heroBg = m.top.findNode("heroBg")
+    initCinemaProjection()
+    m.positionMeter = m.top.findNode("positionMeter")
+    m.positionFill = m.top.findNode("positionFill")
+    m.positionText = m.top.findNode("positionText")
     m.heroKicker = m.top.findNode("heroKicker")
     m.heroItem = invalid
     m.heroLogo = m.top.findNode("heroLogo")
@@ -34,7 +42,6 @@ sub init_x()
     m.heroInfo = m.top.findNode("heroInfo")
     m.heroDesc = m.top.findNode("heroDesc")
     m.heroTimer = m.top.findNode("heroTimer")
-    m.heroFade = m.top.findNode("heroFade")
     m.heroCopy = m.top.findNode("heroCopy")
     m.copyReveal = m.top.findNode("copyReveal")
     m.heroPoster = ""
@@ -45,7 +52,6 @@ sub init_x()
     m.rows.observeField("rowItemSelected", "onRowSelected")
     m.rows.observeField("rowItemFocused", "onRowFocused")
     m.heroTimer.observeField("fire", "updateHero")
-    m.heroBg.observeField("loadStatus", "onHeroBgLoaded")
     m.heroLogo.observeField("loadStatus", "onHeroLogoLoaded")
     m.top.observeField("focusedChild", "onFocusedChild")
     m.focusTarget = m.menu
@@ -176,12 +182,24 @@ end sub
 
 sub updateRail()
     expanded = m.menu.isInFocusChain()
+    if m.railExpanded = expanded then return
+    m.railExpanded = expanded
     width = cinemaRailWidth(expanded)
-    m.railScrim.visible = expanded
-    m.railSurface.width = width
-    m.railEdge.translation = [95 + width, 54]
-    m.railHelp.visible = expanded
+    opacity = 0.0
+    if expanded then opacity = 1.0
     m.railTitle.visible = expanded
+    m.railHelp.visible = expanded
+    m.railTravel.control = "stop"
+    if cfgRead("reduceMotion", "0") = "1" or not screenIsActive()
+        m.railSurface.width = width
+        m.railEdge.translation = [95 + width, 54]
+        m.railScrim.opacity = opacity
+        return
+    end if
+    m.railWidthTravel.keyValue = [m.railSurface.width, width]
+    m.railEdgeTravel.keyValue = [m.railEdge.translation, [95 + width, 54]]
+    m.railShadeTravel.keyValue = [m.railScrim.opacity, opacity]
+    m.railTravel.control = "start"
 end sub
 
 sub focusCinema(target as object)
@@ -520,13 +538,13 @@ end sub
 sub clearHero()
     m.copyReveal.control = "stop"
     m.heroCopy.translation = [0,0]
+    m.heroCopy.opacity = 1
+    m.positionMeter.visible = false
     m.heroPoster = ""
     m.heroItem = invalid
     m.heroKey = ""
     m.heroVisualKey = ""
-    m.heroFade.control = "stop"
-    m.heroBg.opacity = 0
-    m.heroBg.uri = ""
+    clearProjection()
     m.heroLogo.visible = false
     m.heroLogo.uri = ""
     m.heroTitle.visible = true
@@ -567,15 +585,27 @@ sub updateHero_x()
     if m.heroVisualKey <> visualKey or reduceMotion
         m.copyReveal.control = "stop"
         m.heroCopy.translation = [0,0]
+        m.heroCopy.opacity = 1
         if cinemaHeroRevealAllowed(m.heroVisualKey, visualKey, reduceMotion) then m.copyReveal.control = "start"
     end if
     m.heroVisualKey = visualKey
+    shelf = m.rows.content.getChild(m.rows.rowItemFocused[0])
+    m.positionMeter.visible = false
+    if shelf <> invalid
+        count = shelf.getChildCount()
+        column = m.rows.rowItemFocused[1]
+        label = cinemaProjectPosition(column, count)
+        if label <> ""
+            m.positionText.text = label
+            m.positionFill.width = Int(131 * (column + 1) / count)
+            m.positionMeter.visible = true
+        end if
+    end if
     ' Progress and artwork can refresh without starting another navigation animation.
     key = visualKey + ":" + strOr(c.videoId)
     if key = m.heroKey then return
     m.heroKey = key
     m.heroKicker.text = "EM DESTAQUE"
-    shelf = m.rows.content.getChild(m.rows.rowItemFocused[0])
     if shelf <> invalid and strOr(shelf.title) <> "" then m.heroKicker.text = Left(UCase(cleanText(shelf.title)), 58)
     m.heroPoster = strOr(c.HDPosterUrl)
     bg = strOr(c.bg)
@@ -627,50 +657,13 @@ sub updateHero_x()
             m.heroMetaTask = startAddonTask({ kind: "meta", type: t, id: id.Split(":")[0] }, "onHeroMeta")
         end if
     end if
-    if bg <> m.heroBg.uri
-        m.heroFade.control = "stop"
-        m.heroBg.opacity = 0
-        setHeroArtwork(bg)
-    end if
+    requestProjection(visualKey, bg, m.heroPoster)
 end sub
 sub updateHero()
     try
         updateHero_x()
     catch e
         reportCrash("HomeScreen.updateHero", e)
-    end try
-end sub
-
-sub setHeroArtwork(url as string)
-    layout = cinemaHeroStage(url <> "" and url = m.heroPoster)
-    m.heroBg.translation = layout.xy
-    m.heroBg.width = layout.width
-    m.heroBg.height = layout.height
-    m.heroBg.loadWidth = layout.width
-    m.heroBg.loadHeight = layout.height
-    m.heroBg.loadDisplayMode = layout.mode
-    m.heroBg.uri = url
-end sub
-
-sub onHeroBgLoaded_x()
-    if m.heroItem = invalid or m.heroBg.uri = "" then return
-    if m.heroBg.loadStatus = "failed" and m.heroPoster <> "" and m.heroBg.uri <> m.heroPoster
-        setHeroArtwork(m.heroPoster)
-        return
-    end if
-    if m.heroBg.loadStatus <> "ready" then return
-    if not m.top.visible or cfgRead("reduceMotion", "0") = "1"
-        m.heroFade.control = "stop"
-        m.heroBg.opacity = 1
-    else
-        m.heroFade.control = "start"
-    end if
-end sub
-sub onHeroBgLoaded()
-    try
-        onHeroBgLoaded_x()
-    catch e
-        reportCrash("HomeScreen.onHeroBgLoaded", e)
     end try
 end sub
 

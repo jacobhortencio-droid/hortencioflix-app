@@ -117,7 +117,7 @@ sub onFocus_x()
     f = m.top.focusPercent
     if not m.top.rowListHasFocus and not m.top.gridHasFocus then f = 0
     s = 1.0
-    if not m.reduceMotion then s = 1.0 + 0.025 * f
+    if not m.reduceMotion then s = 1.0 + 0.040 * f
     m.g.scale = [s, s]
     if m.reduceMotion
         m.focusStroke.opacity = 0

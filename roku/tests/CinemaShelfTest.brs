@@ -116,6 +116,17 @@ sub main()
     if directTitleMedia(selection, ep2, [ep1], false) <> invalid then stop
     if directTitleEpisodeStart([ep1, ep2], { v: "ep1", done: true }) <> 1 then stop
     if directTitleEpisodeStart([ep1, ep2], { v: "ep2", done: false }) <> 1 then stop
+    if cinemaProjectionTransition(true, true, true) <> "instant" then stop
+    if cinemaProjectionTransition(false, false, true) <> "instant" then stop
+    if cinemaProjectionTransition(false, true, false) <> "reveal" or cinemaProjectionTransition(false, true, true) <> "dissolve" then stop
+    if cinemaProjectPosition(0, 1) <> "" or cinemaProjectPosition(-1, 9) <> "" or cinemaProjectPosition(9, 9) <> "" then stop
+    if cinemaProjectPosition(1, 9) <> "02 / 09" or cinemaProjectPosition(12, 18) <> "13 / 18" then stop
+    projection = { key: "movie:one", scope: "profile:source-a", active: "https://images.invalid/one.jpg" }
+    if not cinemaProjectionAccepts(projection, "movie:one", "profile:source-a", projection.active) then stop
+    if cinemaProjectionAccepts(projection, "movie:two", "profile:source-a", projection.active) then stop
+    if cinemaProjectionAccepts(projection, "movie:one", "profile:source-b", projection.active) then stop
+    if cinemaProjectionAccepts(projection, "movie:one", "profile:source-a", "https://images.invalid/stale.jpg") then stop
+    if cinemaProjectionAccepts(invalid, "movie:one", "profile:source-a", projection.active) then stop
     selected = cinemaHeroVisualKey("series", "42")
     if selected = cinemaHeroVisualKey("movie", "42") then stop
     if cinemaHeroVisualKey("series", "") <> "" then stop

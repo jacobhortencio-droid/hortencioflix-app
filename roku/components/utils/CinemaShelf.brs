@@ -204,3 +204,23 @@ function cinemaLiveProgressWidth(fraction as double, width as integer) as intege
     if fraction >= 1 then return width
     return Int(fraction * width)
 end function
+
+function cinemaProjectionTransition(reduce as boolean, visible as boolean, readyBefore as boolean) as string
+    if reduce or not visible then return "instant"
+    if readyBefore then return "dissolve"
+    return "reveal"
+end function
+
+function cinemaProjectPosition(column as integer, count as integer) as string
+    if count <= 1 or column < 0 or column >= count then return ""
+    number = (column + 1).ToStr()
+    total = count.ToStr()
+    if Len(number) = 1 then number = "0" + number
+    if Len(total) = 1 then total = "0" + total
+    return number + " / " + total
+end function
+
+function cinemaProjectionAccepts(request as dynamic, focusedKey as string, currentScope as string, receivedUri as string) as boolean
+    if type(request) <> "roAssociativeArray" then return false
+    return focusedKey <> "" and currentScope <> "" and receivedUri <> "" and request.key = focusedKey and request.scope = currentScope and request.active = receivedUri
+end function

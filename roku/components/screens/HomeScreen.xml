@@ -12,13 +12,18 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/CinemaShelf.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/DirectTitle.brs" />
+    <script type="text/brightscript" uri="pkg:/components/screens/CinemaProjection.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
     <children>
         <Timer id="homeScopeWatch" duration="2.0" repeat="true" />
         <!-- Continuous Cinema stage. Wide artwork sits behind the shelves and blends into the floor. -->
         <Rectangle width="1920" height="1080" color="0x150D1CFF" />
         <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
-        <Poster id="heroBg" translation="[552,50]" width="1368" height="744" loadWidth="1368" loadHeight="744" loadDisplayMode="scaleToZoom" opacity="0" />
+        <!-- Warm spill behind the ready/incoming artwork. No loop and no video autoplay. -->
+        <Poster id="projectionLight" uri="pkg:/images/intro_glow.png" translation="[781,51]" width="1120" height="780"
+            loadWidth="448" loadHeight="318" loadDisplayMode="scaleToFill" opacity="0.18" />
+        <Group id="projectionStable" clippingRect="[385,44,1535,745]" />
+        <Group id="projectionIncoming" clippingRect="[385,44,1535,745]" opacity="0" />
         <Poster uri="pkg:/images/cinema_blend.png" width="1920" height="820" loadDisplayMode="scaleToFill" />
         <Rectangle translation="[226,129]" width="1590" height="2" color="0xF5F2ED20" />
         <Poster uri="pkg:/images/wordmark.png" translation="[226,64]" width="232" height="45" loadDisplayMode="scaleToFit" />
@@ -40,6 +45,12 @@
             <Rectangle translation="[226,343]" width="56" height="3" color="0xFFC486FF" />
             <Label id="heroInfo" translation="[226,361]" width="770" height="39" font="font:SmallestBoldSystemFont" color="0xF4C6C4FF" />
             <Label id="heroDesc" translation="[226,408]" width="740" height="102" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+        </Group>
+        <Group id="positionMeter" visible="false">
+            <Rectangle translation="[1582,570]" width="131" height="4" color="0xF4C6C466" />
+            <Rectangle id="positionFill" translation="[1582,570]" width="0" height="4" color="0xFFC486FF" />
+            <Label id="positionText" translation="[1719,553]" width="97" height="26" horizAlign="right" vertAlign="center"
+                font="font:SmallestBoldSystemFont" color="0xF5F2EDFF" />
         </Group>
         <ButtonGroup id="heroAction" translation="[226,506]" buttonHeight="58" minWidth="332" maxWidth="332"
             iconUri="" focusedIconUri="" textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont"
@@ -75,7 +86,7 @@
         </Group>
 
         <!-- The rail overlays the stage only while focused; its icons remain when browsing posters. -->
-        <Rectangle id="railScrim" width="1920" height="1080" color="0x0F0916B8" visible="false" />
+        <Rectangle id="railScrim" width="1920" height="1080" color="0x0F0916B8" opacity="0" />
         <Rectangle id="railSurface" translation="[96,54]" width="96" height="972" color="0x1E1324F7" />
         <Rectangle id="railEdge" translation="[191,54]" width="2" height="972" color="0xF6A7BE28" />
         <Poster uri="pkg:/images/intro_logo.png" translation="[113,78]" width="62" height="62" loadDisplayMode="scaleToFit" />
@@ -87,12 +98,22 @@
         <Label id="railHelp" translation="[120,946]" width="266" height="45" text="→  Voltar ao catálogo"
             vertAlign="center" font="font:SmallestSystemFont" color="0xE6D7DEFF" visible="false" />
 
-        <Timer id="heroTimer" duration="0.22" repeat="false" />
-        <Animation id="copyReveal" duration="0.2" easeFunction="outQuad">
-            <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,10], [0,0]]" fieldToInterp="heroCopy.translation" />
+        <Animation id="railTravel" duration="0.20" easeFunction="outQuad">
+            <FloatFieldInterpolator id="railWidthTravel" key="[0.0, 1.0]" keyValue="[96.0, 330.0]" fieldToInterp="railSurface.width" />
+            <Vector2DFieldInterpolator id="railEdgeTravel" key="[0.0, 1.0]" keyValue="[[191,54], [425,54]]" fieldToInterp="railEdge.translation" />
+            <FloatFieldInterpolator id="railShadeTravel" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="railScrim.opacity" />
         </Animation>
-        <Animation id="heroFade" duration="0.25" easeFunction="outQuad">
-            <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroBg.opacity" />
+        <Timer id="heroTimer" duration="0.22" repeat="false" />
+        <Animation id="copyReveal" duration="0.24" easeFunction="outQuad">
+            <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,12], [0,0]]" fieldToInterp="heroCopy.translation" />
+            <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.68, 1.0]" fieldToInterp="heroCopy.opacity" />
+        </Animation>
+        <Timer id="projectionLimit" duration="4.0" repeat="false" />
+        <Animation id="projectionFade" duration="0.32" easeFunction="outQuad" repeat="false">
+            <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="projectionIncoming.opacity" />
+            <FloatFieldInterpolator key="[0.0, 0.72, 1.0]" keyValue="[0.76, 0.76, 0.0]" fieldToInterp="projectionStable.opacity" />
+            <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[18,0], [0,0]]" fieldToInterp="projectionIncoming.translation" />
+            <FloatFieldInterpolator key="[0.0, 0.46, 1.0]" keyValue="[0.18, 0.41, 0.28]" fieldToInterp="projectionLight.opacity" />
         </Animation>
     </children>
 </component>

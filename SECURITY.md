@@ -154,3 +154,7 @@ do tipo e da identidade; volta a verificar a fonte e a proteção parental antes
 da reprodução e ao receber episódios. Os endereços ficam nas referências em
 memória e nos pedidos ao leitor, não nas linhas visuais nem no estado de
 navegação persistido.
+
+A nova projeção reutiliza a arte da fonte já escolhida. A mudança de conta,
+perfil ou origem invalida as camadas pendentes; nenhum URL é escrito em disco
+pela animação, e as respostas visuais não desencadeiam reprodução.

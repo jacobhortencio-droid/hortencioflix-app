@@ -181,3 +181,8 @@ separado dos nós dos cartazes. Uma seleção de fonte direta resolve tipo e cha
 nesse índice e dispara a ficha do título ou o leitor, não o navegador integral.
 A ficha consulta episódios só quando faltam no título; a rota é distinta de
 abrir deliberadamente o catálogo.
+
+A projeção da Home guarda uma imagem pronta e no máximo uma imagem em trânsito.
+Carregamento e animação são independentes da seleção navegável. A confirmação
+exige que o título em foco, URI e âmbito ainda coincidam; a troca de fonte
+limpa ambas as camadas. A imagem de referência pode falhar sem bloquear o comando.

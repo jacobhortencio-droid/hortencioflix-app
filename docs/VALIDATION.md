@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Sala HJ · movimento na Roku
+
+- Contratos locais: arte atrasada, URI diferente e mudança de perfil/fonte não podem confirmar uma transição obsoleta; estados com movimento reduzido e Home escondida não animam. Validar alvos, durações e recursos do pacote. O ZIP não contém o GIF demonstrativo.
+- Ensaio físico: com o comando, mudar de cartaz rapidamente numa rede lenta; não deve piscar a preto, parar a navegação, reaparecer uma capa de fonte anterior ou abrir outro título. Testar uma arte panorâmica, uma capa vertical, capa indisponível, mover Esquerda/Direita para o rail e regressar da ficha. Repetir com «Reduzir movimento» e em 720p/1080p.
+- A validação visual em aparelho, fluidez e memória em modelos Roku mais antigos continuam em aberto. Referências de princípios: [Apple tvOS Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/designing-for-tvos) e [documentação de animação SceneGraph](https://developer.roku.com/dev/docs/animationbase).
+
 ## Da Home diretamente ao título Roku
 
 - Em uma lista real grande cujo cache integral não é reutilizado, escolher um filme na Home. OK abre a ficha do mesmo filme; «Ver filme» no destaque e Play no cartaz abrem o leitor diretamente. Nenhum dos três deve mostrar «A carregar a lista», categorias ou uma conta diferente.

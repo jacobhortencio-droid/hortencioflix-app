@@ -33,6 +33,9 @@ sub paint()
             if m.top.itemHasFocus then amount = 1
         end if
     end if
+    m.fill.width = 70
+    if not m.instant and m.top.listHasFocus then m.fill.width = 70 + Int(216 * amount)
+    if m.instant and m.top.listHasFocus then m.fill.width = 286
     m.fill.opacity = amount
     m.marker.visible = amount > 0.2 or (m.home and not m.top.listHasFocus)
     m.glyph.opacity = 0.80

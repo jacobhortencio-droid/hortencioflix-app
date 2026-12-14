@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · Sala HJ (Roku 0.22.21)
+
+- A Home mantém a arte anterior enquanto chega a nova e faz a dissolução com ligeiro movimento e luz de palco. Escolhas rápidas descartam a arte em trânsito; erros tentam só a capa do mesmo título. Novo indicador da posição na fila.
+- O menu lateral e a entrada da ficha respondem ao comando sem animações em ciclo. «Reduzir movimento» mantém as transições imediatas. O acesso direto ao filme e à série da 0.22.20 não é alterado.
+
 ## Desenvolvimento · título direto da Home (Roku 0.22.20)
 
 - Filmes já presentes na Home passam a abrir a própria ficha com OK e a reproduzir com «Ver filme»/Play sem recarregar o catálogo. Séries abrem a ficha e só consultam os episódios daquela série.
