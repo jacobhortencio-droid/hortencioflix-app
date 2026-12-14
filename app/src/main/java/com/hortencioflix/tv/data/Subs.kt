@@ -27,7 +27,7 @@ object SubFinder {
         val now = android.os.SystemClock.elapsedRealtime()
         synchronized(cache) { cache[key]?.takeIf { now - it.at < CACHE_TTL } }?.let { return it.found }
         if (type == "series" && (s == null || e == null || s < 0 || e < 1)) return null
-        val found = Addons.metas(Http.getJson("${Addons.CINEMETA}/catalog/$type/top/search=${Addons.enc(title)}.json"), 10)
+        val found = Addons.metas(Http.getSmallMetadata("${Addons.CINEMETA}/catalog/$type/top/search=${Addons.enc(title)}.json"), 10)
         val norm = Epg.norm(title)
         // A title or year alone must not silently select an unrelated film.
         val matching = found.filter { f ->

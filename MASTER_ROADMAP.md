@@ -144,6 +144,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,05.
 - [ ] **HF-04-07** · `A-VALIDAR` · Elenco com fotografias e filmografia.
 - [ ] **HF-04-08** · `A-VALIDAR` · Pesquisa por ator, realizador, género, ano, idioma e classificação.
 - [ ] **HF-04-09** · `A-VALIDAR` · Temporadas em separadores e episódios.
+  - **HF-04-09a** · `CONCLUÍDO` no âmbito da normalização de episódios Android: listas agrupadas/planas, ordem, especiais, IDs de conta, resposta inválida versus vazio; testes JVM de contrato executados. Seleção com comando e hardware continua por validar.
 - [ ] **HF-04-10** · `A-VALIDAR` · Trailers autorizados.
 - [ ] **HF-04-11** · `A-VALIDAR` · Coleções e franquias.
 - [ ] **HF-04-12** · `A-VALIDAR` · Semelhantes, recentes e calendário.
@@ -302,6 +303,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 - [ ] **HF-12-03** · `PARCIAL` · Memorizar posição e filtros ao regressar.
   - Home Roku: restaurar pelo identificador do catálogo em vez do nome visível e não escolher entre correspondências ambíguas no cache antigo. Os casos de lógica estão em `CinemaShelfTest.brs`; validar SceneGraph e comando em aparelho antes de concluir.
   - **HF-12-03a** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: Pesquisa Roku conserva resultado e foco ao voltar dos Detalhes; guarda o filtro por perfil ao reabrir. Falta a matriz com comando real.
+  - **HF-12-03b** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: Android Xtream repõe cartaz e filtros no regresso e na recriação, condicionado à conta e ao perfil; cenário mobile acrescentado ao CI, comando e hardware por verificar.
 - [ ] **HF-12-04** · `PARCIAL` · Carrosséis e menu lateral.
 - [ ] **HF-12-05** · `PARCIAL` · Detalhe, temporadas e leitor para comando.
 - [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.

@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Retoma: percurso Android Xtream
+
+O lote deriva de `a0bf988`, integra seleção de episódio e regresso ao cartaz e acrescenta o cenário de duas contas ao Platform CI. Conferir os resultados exatos do novo SHA antes de associar um APK aos testes. O APK do run anterior não contém este lote. Não promover para Stable nem substituir o ZIP Roku por esta alteração exclusivamente Android.
+
 ## Lote Xtream Android e integridade do pacote Roku
 
 Base `ef84fa1`. Consultar HF-04-02a/b e os [critérios de validação](VALIDATION.md). A recuperação por categoria é limitada, indica estado parcial e não usa outra conta. Alinhar manifesto com release/versions.properties antes de empacotar Roku; o CI anterior recusou uma divergência real. Manter Android e Roku públicos intactos.

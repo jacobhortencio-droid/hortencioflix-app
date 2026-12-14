@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Percurso Android Xtream: duas contas, reprodução e regresso
+
+Base `a0bf988`, com APK debug e ZIP Roku gerados no [Platform CI 49344459588](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49344459588). O lote seguinte acrescenta 16 verificações Kotlin locais de conta, recuperação e ordenação, e uma verificação HTTP Python da nova fixture.
+
+O CI mobile executa `scripts/android-catalog-smoke.py --xtream`: instala a app debug, seleciona A e B pelo ecrã real de Definições, testa a recuperação de A com falha parcial e B com catálogo agregado, exige o caminho de reprodução da conta selecionada no servidor e verifica frames descodificados, episódios, regresso com filtros e rotação. Os números de filme/série são iguais nas duas contas. A passagem da fixture HTTP local não equivale à passagem do percurso no emulador. A remoção de conta durante uma consulta, a navegação física por comando e fornecedores reais mantêm-se pendentes.
+
 ## Xtream Android e empacotamento Roku · 14/12/2026
 
 O CI do lote anterior passou a compilação estática e as regressões Roku, mas recusou o ZIP por versão divergente. O teste Python verifica a configuração e o manifesto rastreados logo no ciclo de testes, sem substituir a conferência do artefacto. Não interpretar o ZIP prévio como aprovado pelo CI.

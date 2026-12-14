@@ -219,6 +219,9 @@ jobs:
           fi
           python3 scripts/android-catalog-smoke.py --guide-only --serial "$(adb -e get-serialno)" --output smoke/guide
           python3 scripts/android-catalog-smoke.py --cinema --serial "$(adb -e get-serialno)" --output smoke/cinema
+          if [[ "$LAUNCHER" == LAUNCHER ]]; then
+            python3 scripts/android-catalog-smoke.py --xtream --serial "$(adb -e get-serialno)" --output smoke/xtream
+          fi
       - name: Store emulator results
         if: always()
         uses: actions/upload-artifact@v4

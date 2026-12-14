@@ -76,4 +76,27 @@ class XtreamAccountTest {
     @Test fun legacyIdsWorkOnlyInExplicitAccountContext() {
         assertEquals("https://example.invalid/movie/alice/secret/123.mp4", account().streamFor("xtv:123:mp4")?.url)
     }
+    @Test fun acceptsGroupedAndFlatEpisodesWithoutCrossingAccounts() {
+        val a = account()
+        val b = account(user = "bob")
+        val grouped = org.json.JSONObject("""{"episodes":{"2":[{"id":42,"episode_num":4,"title":"Fourth"},{"id":41,"episode_num":1,"title":"First"}],"0":[{"id":"30","episode_num":1,"title":"Special"}]}}""")
+        val flat = org.json.JSONObject("""{"episodes":[{"id":42,"season":2,"episode":4,"title":"Fourth"},{"id":42,"season":2,"episode":4},{"id":"invalid","season":2,"episode":1}]}""")
+        val sorted = a.parseEpisodes(grouped)
+        assertEquals(listOf("Special", "First", "Fourth"), sorted.map { it.name })
+        val other = b.parseEpisodes(flat).single()
+        assertEquals(2, other.season)
+        assertEquals(4, other.episode)
+        assertNotEquals(sorted.last().id, other.id)
+        assertNull(a.streamFor(other.id))
+        assertTrue(b.streamFor(other.id)!!.url.contains("/series/bob/"))
+    }
+
+    @Test fun episodeLookupSeparatesEmptyFromInvalidResponse() {
+        val a = account()
+        assertTrue(a.parseEpisodes(org.json.JSONObject("""{"episodes":[]}""")).isEmpty())
+        assertThrows(java.io.IOException::class.java) {
+            a.parseEpisodes(org.json.JSONObject("""{"message":"unavailable"}"""))
+        }
+    }
+
 }

@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 import threading
 import time
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 import xml.etree.ElementTree as ET
 
 
@@ -96,11 +96,53 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(raw)
 
+    def serve_xtream(self, path):
+        namespace, _, resource = path.lstrip("/").partition("/")
+        if namespace not in {"alpha", "beta"}:
+            return False
+        label = namespace.title()
+        if resource == "player_api.php":
+            params = parse_qs(urlsplit(self.path).query)
+            action = params.get("action", [""])[0]
+            category = params.get("category_id", [""])[0]
+            if params.get("username") != ["fixture"] or params.get("password") != ["sample"]:
+                self.send_json({}, 401)
+            elif action in {"get_vod_categories", "get_series_categories"}:
+                categories = [{"category_id": "31", "category_name": "Seleção"}]
+                if namespace == "alpha":
+                    categories.append({"category_id": "32", "category_name": "Indisponível"})
+                self.send_json(categories)
+            elif action in {"get_vod_streams", "get_series"}:
+                if namespace == "alpha" and category == "32":
+                    time.sleep(0.3)
+                    self.send_json({}, 503)
+                elif category == "31" or (namespace == "beta" and not category):
+                    items = ([{"stream_id": 91, "name": f"Filme {label} Teste", "container_extension": "mp4"}]
+                             if action == "get_vod_streams" else [{"series_id": 72, "name": f"Série {label} Teste"}])
+                    self.send_json(items)
+                else:
+                    self.send_json([])
+            elif action == "get_series_info" and params.get("series_id") == ["72"]:
+                instances = [{"id": 81, "season": 1, "episode_num": 1, "title": f"Episódio {label}"}]
+                self.send_json({"episodes": {"1": instances} if namespace == "alpha" else instances})
+            else:
+                self.send_json({}, 404)
+        elif resource in {"movie/fixture/sample/91.mp4", "series/fixture/sample/81.mp4"} and self.server.video is not None:
+            if self.command == "GET":
+                with self.server.xtream_lock:
+                    self.server.xtream_reads.append((namespace, resource.split("/", 1)[0]))
+            self.serve_video()
+        else:
+            self.send_error(404)
+        return True
+
     def do_HEAD(self):
         self.do_GET()
 
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
+        if self.serve_xtream(path):
+            return
         if path in {"/captions.vtt", "/captions.srt"}:
             if path.endswith(".vtt"):
                 payload = b"WEBVTT\n\n00:00.000 --> 01:30.000 align:center\nFixture portuguesa\n"
@@ -229,10 +271,12 @@ class FixtureHandler(BaseHTTPRequestHandler):
 
 
 @contextlib.contextmanager
-def serve_fixture(video, *, cinema=False):
+def serve_fixture(video, *, cinema=False, xtream_reads=None):
     with ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler) as server:
         server.video = video
         server.cinema = cinema
+        server.xtream_lock = threading.Lock()
+        server.xtream_reads = [] if xtream_reads is None else xtream_reads
         listener = threading.Thread(target=server.serve_forever, daemon=True)
         listener.start()
         try:
@@ -880,6 +924,94 @@ def check_cinema(phone, port):
     print("Cinema round trip passed", flush=True)
 
 
+
+def check_xtream_round_trip(phone, video):
+    reads = []
+    with serve_fixture(video, xtream_reads=reads) as port, phone.confirmed_fullscreen():
+        lists = [
+            {"n": f"Conta {account.title()}", "u": f"http://{HOST}:{port}/{account}/get.php?username=fixture&password=sample"}
+            for account in ("alpha", "beta")
+        ]
+        with phone.temporary_preferences({
+            "iptvLists": json.dumps(lists), "vodSourceMovie": "xtream", "vodSourceSeries": "xtream",
+            "addons": "[]", "stremioAddons": "[]", "askedNotif": "1", "curatorOn": "0", "ptMeta": "0",
+            "restoreSession": "0", "reduceMotion": "1", "introAnim": "0", "progress": "[]",
+        }):
+            phone.shell(f"wm user-rotation lock 0; am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ACTIVITY_PREFIX}MainActivity")
+            phone.tap(phone.await_node("nav_settings"))
+            phone.tap(phone.scroll_to("cat_title", "Conteúdo", "list"))
+            option = "Filmes e séries Xtream"
+
+            def open_account(label):
+                phone.tap(phone.scroll_to("set_title", option, "list"))
+                phone.tap(phone.await_node(None, f"Conta {label}"))
+                phone.await_node("cat_title", f"Conta {label}")
+
+            def record_playback(label, kind, evidence, before):
+                phone.await_video_frame(evidence)
+                observed = set(reads[before:])
+                if observed != {(label.lower(), kind)}:
+                    raise RuntimeError(f"Wrong Xtream playback namespace/type: {sorted(observed)!r}.")
+                for _ in range(3):
+                    if not phone.foreground("PlayerActivity"):
+                        break
+                    phone.shell("input keyevent KEYCODE_BACK")
+                    time.sleep(1.25)
+                phone.await_node("cat_title", f"Conta {label}")
+
+            for label in ("Alpha", "Beta"):
+                open_account(label)
+                film = f"Filme {label} Teste"
+                # Both accounts share numeric IDs. The successful fallback must present this account's title.
+                phone.await_node("poster_title", film, evidence=f"{label}-aggregate-recovered")
+                if label == "Alpha":
+                    phone.await_node(None, "Parcial ·", prefix=True, evidence="Alpha-partial")
+                phone.tap(phone.await_node(None, "Seleção"))
+                search = phone.await_node("xtream_catalog_query")
+                phone.tap(search)
+                phone.shell("input text Teste; input keyevent KEYCODE_BACK")
+                phone.await_node("xtream_catalog_query", "Teste")
+                before = len(reads)
+                phone.tap(phone.await_node("poster_title", film))
+                record_playback(label, "movie", f"{label}-film", before)
+                phone.await_node("xtream_catalog_query", "Teste")
+                phone.await_node(None, "● Seleção", evidence=f"{label}-movie-return")
+                phone.await_node("poster_title", film)
+
+                phone.tap(phone.await_node(None, "📺 Séries"))
+                series = f"Série {label} Teste"
+                phone.await_node("poster_title", series)
+                phone.tap(phone.await_node(None, "Seleção"))
+                phone.tap(phone.await_node("poster_title", series))
+                entry = phone.await_node(None, f"Episódio {label}", contains=True)
+                before = len(reads)
+                phone.tap(entry)
+                record_playback(label, "series", f"{label}-episode", before)
+                phone.await_node("xtream_catalog_query", "Teste")
+                phone.await_node(None, "● Seleção", evidence=f"{label}-series-return")
+                phone.await_node("poster_title", series)
+                # Recreate the Activity in landscape without reopening a different account or its default category.
+                phone.shell("wm user-rotation lock 1")
+                try:
+                    deadline = time.monotonic() + 20
+                    while time.monotonic() < deadline:
+                        width, height = phone.screen_size()
+                        if width > height:
+                            break
+                        time.sleep(0.5)
+                    else:
+                        raise RuntimeError("The Xtream catalogue did not rotate to landscape.")
+                    phone.await_node("cat_title", f"Conta {label}")
+                    phone.await_node("xtream_catalog_query", "Teste")
+                    phone.await_node(None, "● Seleção", evidence=f"{label}-series-rotation")
+                finally:
+                    phone.shell("wm user-rotation lock 0")
+                    time.sleep(2)
+                phone.shell("input keyevent KEYCODE_BACK")
+                phone.await_node("settings_title", "Conteúdo")
+    print("Xtream round trip: two accounts, four decoded video frames and filter restoration", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
@@ -890,6 +1022,7 @@ def main():
     mode.add_argument("--search-only", action="store_true")
     mode.add_argument("--library-tv", action="store_true")
     mode.add_argument("--cinema", action="store_true")
+    mode.add_argument("--xtream", action="store_true")
     args = parser.parse_args()
     no_video = args.guide_only or args.search_only or args.library_tv
     for tool in (("adb",) if no_video else ("adb", "ffmpeg")):
@@ -910,6 +1043,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"
         generate_video(video)
+        if args.xtream:
+            check_xtream_round_trip(phone, video)
+            return
         if args.cinema:
             with serve_fixture(video, cinema=True) as port, phone.confirmed_fullscreen():
                 try:

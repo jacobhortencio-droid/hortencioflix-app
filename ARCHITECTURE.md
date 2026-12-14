@@ -26,6 +26,8 @@ O Task valida a capacidade do catálogo e reporta se uma consulta está completa
 
 A resolução começa no endpoint da secção (filmes ou séries), com filtro explícito quando aplicável. Só uma lista agregada validamente vazia autoriza a recuperação por categoria; um erro permanente não desencadeia esse caminho. A recuperação partilha a conta, elimina duplicados, não substitui um catálogo completo e devolve um sinal de resultado parcial. Cada categoria é limitada em tempo, bytes e número de itens. Home, pesquisa e ecrã de catálogo chamam a mesma resolução. O ecrã guarda pesquisa e categoria por tipo sob a identidade de conta/perfil na recriação, e rejeita respostas obsoletas por geração de pedido.
 
+O retorno do leitor usa âncora opaca por título e valida consulta, tipo e categoria antes de restaurar posição; após recriação, também valida a conta e o perfil. Episódios são resolvidos dentro da conta de origem, independentemente do formato agrupado ou plano usado pelo fornecedor. O arranque serializa pedidos de episódio, e uma mudança de pesquisa ou catálogo cancela a ação de reprodução pendente.
+
 ## Contrato de sincronização em desenvolvimento
 
 LAN: GET v2 obtém revisão no perfil principal; POST v2 confirma a mesma revisão e estado; respostas sem revisão correspondente não são aplicadas. Android mantém o snapshot de dados/preferências e uma geração de perfil até ao compare-and-commit local. Cloud: a resposta Android é aplicada apenas se o snapshot ainda coincide; na Roku só o Task atual e o estado original podem atualizar o perfil principal. A leitura v1 não autoriza escrita. O contrato ainda precisa de ensaio de concorrência entre dispositivos e não oferece atomicidade distribuída.

@@ -5,6 +5,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
+import java.io.IOException
 
 /** Conta Xtream Codes: filmes (VOD) e séries além dos canais. Funções bloqueantes. */
 class Xtream private constructor(private val server: HttpUrl, private val user: String, private val pass: String) {
@@ -92,22 +93,39 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
             else -> return emptyList()
         }
         if (!mediaId.matches(rawId)) return emptyList()
-        val d = Http.getJsonAuth(api("get_series_info", "series_id", rawId), emptyMap()) ?: return emptyList()
-        val eps = d.optJSONObject("episodes") ?: return emptyList()
+        return parseEpisodes(XtreamCatalog.episodePayload(api("get_series_info", "series_id", rawId)))
+    }
+
+    internal fun parseEpisodes(payload: JSONObject): List<Episode> {
+        val groups = payload.opt("episodes")
         val out = ArrayList<Episode>()
-        for (k in eps.keys()) {
-            val arr: JSONArray = eps.optJSONArray(k) ?: continue
-            for (i in 0 until arr.length()) {
-                val e: JSONObject = arr.optJSONObject(i) ?: continue
-                val info = e.optJSONObject("info")
-                val ext = e.optString("container_extension").ifBlank { "mp4" }
+        val seen = HashSet<String>()
+        fun append(entries: JSONArray, defaultSeason: Int) {
+            for (i in 0 until entries.length()) {
+                val e = entries.optJSONObject(i) ?: continue
                 val id = e.optString("id")
-                if (!mediaId.matches(id) || !mediaExtension.matches(ext)) continue
-                out.add(Episode(scoped("xte:$id:$ext"), e.optInt("season", k.toIntOrNull() ?: 1), e.optInt("episode_num"),
-                    e.optString("title"), info?.optString("movie_image") ?: "", info?.optString("plot") ?: "", info?.optString("releasedate") ?: ""))
+                val ext = e.optString("container_extension").ifBlank { "mp4" }
+                val season = e.optInt("season", defaultSeason)
+                val number = e.optInt("episode_num", e.optInt("episode", 0))
+                if (!mediaId.matches(id) || !mediaExtension.matches(ext) || season !in 0..9999 || number !in 1..99999) continue
+                val scopedId = scoped("xte:$id:$ext")
+                if (!seen.add(scopedId)) continue
+                if (out.size >= 5_000) throw IOException("Xtream episode limit exceeded")
+                val info = e.optJSONObject("info")
+                out.add(Episode(scopedId, season, number,
+                    e.optString("title").take(512), info?.optString("movie_image").orEmpty().take(4096),
+                    info?.optString("plot").orEmpty().take(4096), info?.optString("releasedate").orEmpty().take(32)))
             }
         }
-        return out.distinctBy { it.id }.sortedWith(compareBy({ it.season }, { it.episode }))
+        when (groups) {
+            is JSONArray -> append(groups, 1)
+            is JSONObject -> for (season in groups.keys()) {
+                val entries = groups.optJSONArray(season) ?: continue
+                append(entries, season.toIntOrNull() ?: 1)
+            }
+            else -> throw IOException("Resposta de episódios não reconhecida")
+        }
+        return out.sortedWith(compareBy({ it.season }, { it.episode }))
     }
 
     fun streamFor(id: String): StreamItem? {

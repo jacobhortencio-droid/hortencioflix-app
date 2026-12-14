@@ -117,6 +117,30 @@ object Http {
         return try { JSONObject(s) } catch (e: Exception) { null }
     }
 
+    /** Nonessential metadata should never monopolize the launch path. */
+    fun getSmallMetadata(url: String): JSONObject? = try {
+        val request = Request.Builder().url(url).header("User-Agent", UA).build()
+        val call = client.newCall(request)
+        call.timeout().timeout(4, TimeUnit.SECONDS)
+        call.execute().use { response ->
+            val body = response.body
+            if (!response.isSuccessful || body == null || body.contentLength() > 512 * 1024) return null
+            body.byteStream().use { input ->
+                val result = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (result.size() + count > 512 * 1024) return null
+                    result.write(buffer, 0, count)
+                }
+                JSONObject(result.toString(Charsets.UTF_8.name()))
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
     fun getJsonArray(url: String, headers: Map<String, String>): JSONArray? = try {
         val b = Request.Builder().url(url).header("User-Agent", UA)
         for ((k, v) in headers) b.header(k, v)

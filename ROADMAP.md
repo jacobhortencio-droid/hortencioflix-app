@@ -16,6 +16,8 @@ O sideload Roku 0.22.9 inclui o lote Pesquisa → Resultados → Detalhes → Vo
 
 No Android, HF-04-02a/b evita perder filmes ou séries só porque o endpoint global está vazio; o ensaio com duas contas e dispositivos reais mantém-se pendente.
 
+O próximo APK de teste acrescenta ao lote Xtream a seleção de episódio, a reposição do cartaz e um cenário de emulador com duas contas (HF-04-09a e HF-12-03b). Não encerrar os IDs principais sem concluir o ensaio físico e as variantes de fornecedor.
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as

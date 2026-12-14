@@ -4,6 +4,7 @@ import android.util.JsonReader
 import android.util.JsonToken
 import android.util.JsonWriter
 import okhttp3.Request
+import org.json.JSONObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.File
 import java.io.FilterInputStream
@@ -155,6 +156,20 @@ internal object XtreamCatalog {
             if (reader.peek() != JsonToken.END_DOCUMENT) throw IOException("Unexpected Xtream categories")
         }
         return result
+    }
+
+    fun episodePayload(url: String): JSONObject {
+        val request = Request.Builder().url(url).header("User-Agent", Http.UA).build()
+        val call = Http.client.newCall(request)
+        call.timeout().timeout(12, TimeUnit.SECONDS)
+        return call.execute().use { response ->
+            if (!response.isSuccessful) throw IOException("Xtream episodes unavailable")
+            val body = response.body ?: throw IOException("Missing Xtream episode body")
+            body.byteStream().use { input ->
+                val raw = Bounded(input, 8L * 1024 * 1024).readBytes().toString(Charsets.UTF_8)
+                JSONObject(raw)
+            }
+        }
     }
 
     private class CatalogLimitExceeded(message: String) : IOException(message)

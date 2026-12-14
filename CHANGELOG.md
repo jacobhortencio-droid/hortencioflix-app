@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · percurso de reprodução Xtream
+
+- Android: restaurar o cartaz, a pesquisa e a categoria ao voltar do leitor ou recriar o catálogo; pedidos de reprodução pendentes são cancelados quando se muda de filtro.
+- Séries: aceitar episódios agrupados por temporada ou em lista, com ordenação, validação e separação por conta. Resposta inválida não é tratada como série sem episódios.
+- CI mobile: novo percurso com duas contas sintéticas, IDs coincidentes, catálogo parcial, ficheiro H.264, regresso e rotação. Este cenário não substitui um fornecedor ou aparelho real.
+
 ## Desenvolvimento · recuperação e estado Xtream
 
 - Android: quando «Todas» devolve uma lista vazia, consulta até quatro categorias da mesma conta; preserva títulos encontrados se só algumas categorias responderem, sem apresentar a amostra como catálogo completo.
