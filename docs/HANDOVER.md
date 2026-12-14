@@ -336,3 +336,6 @@ Base 5db91de: compilação Android e validação Roku aprovadas na consulta; emu
 
 ## Retoma — marca verificada, movimento e CI (14/12/2026)
 49b7ff2 integrou seis PNG Android/TV; 315d06e integrou onze PNG Roku e gerador. Todos os 30 recursos do Git foram comparados com a regeneração local: 27 hashes SHA-256 de pixels e três hashes de bytes coincidiram. Gerador e testes locais com SHAs 1a2386cffd69ef55d18e981827de32f1c4aaad65 e 4f905f6a1c60ceb2fc2e1cb14d761b3ac26d0ad4. Sideload 49246360093 aprovado; Platform CI 49246357995 falhou antes de criar jobs, reproduzido erro YAML no --only-binary=:all: sem bloco. Corrigido nesta revisão. Política CinemaMotionPolicy (SHA 0996d6f6cf5ebdc6d7b54dd3bc87976de2df141a) compilada localmente com 27 verificações; JUnit e fixture Roku no CI. Confirmar HEAD e hardware. Não publicar nem mudar assinatura.
+
+## Estúdio de Definições da Roku
+Retoma em `security/jacob-roku-settings-studio`: 0.22.22 agrupa opções mantendo as ações, mostra valores separados, preserva seleção nas secções e evita expor chaves. Validar na Roku física, sobretudo retorno de diálogos e seleção com movimento reduzido. Próximo ecrã visual: ficha do título e sua continuidade com o catálogo; não publicar.

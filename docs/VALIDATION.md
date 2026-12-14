@@ -541,3 +541,9 @@ O servidor local atrasa a arte em 1,5 s. O exercício não representa perda de p
 | Roku 0.22.8, desenvolvimento | `7c7c76568ce7087bfe28d9dde9341ca63c2dde42f9f54e56b29ab93a77ecb001` |
 
 Certificado debug SHA-256 `b4c2fd5b532dade518c8fc82d25d0646ff039056104c9806c2878121d48f18d1`. Difere do debug de a92eb0e. Usar um perfil ou equipamento de teste compatível. Sem distribuição Stable ou mudança da chave de produção.
+
+### Estúdio de Definições · Roku 0.22.22
+
+Seis secções substituem a lista única. Setas percorrem as secções, Direita/OK entra nas opções, Esquerda/Voltar recua uma coluna. A lista conserva a linha por secção durante a sessão e indica posição/total. Estados aparecem à direita da opção; a faixa inferior dá contexto. A animação local é desligada por «Reduzir movimento». O fundo de íris é original, sem dependências e não carrega nada da rede.
+
+A divisão mantém os 41 casos das opções originais (incluindo ações alternativas conforme o estado), com ramos de perfil e sincronização preservados. Segredos não aparecem nas listas; os add-ons aparecem pelo anfitrião quando seguro, com confirmação de remoção e nova verificação do endereço alvo. Navegação e aspeto ainda requerem o comando e televisor reais: abrir via menu protegido, testar cada secção, voltar dos diálogos, testar glossário, foco e movimento reduzido em 720p e 1080p. A prévia de layout não constitui teste de SceneGraph ou gravação.

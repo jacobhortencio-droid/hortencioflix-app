@@ -4,6 +4,22 @@ sub init_x()
     m.list = m.top.findNode("list")
     m.header = m.top.findNode("header")
     m.help = m.top.findNode("help")
+    m.current = m.top.findNode("current")
+    m.page = m.top.findNode("page")
+    m.categoryTag = m.top.findNode("categoryTag")
+    m.nav = m.top.findNode("categories")
+    m.sectionKeyline = m.top.findNode("sectionKeyline")
+    m.detail = m.top.findNode("detail")
+    m.reveal = m.top.findNode("detailReveal")
+    m.nav.observeField("itemFocused", "onCategoryFocus")
+    m.nav.observeField("itemSelected", "enterOptions")
+    m.list.observeField("itemFocused", "onOptionFocus")
+    m.section = 0
+    m.rowBySection = {}
+    m.column = "categories"
+    m.groupNames = ["Perfil e dispositivos", "Fontes e catálogo", "Imagem e leitor", "Áudio e legendas", "Aspeto e acesso", "Sistema"]
+    m.groupIcons = ["library", "explore", "live", "vod", "home", "settings"]
+    m.groupHelp = ["Perfis, conta Stremio e ligações entre a Roku e o telemóvel.", "Escolhe os conteúdos que aparecem no Início e gere as ligações ao catálogo.", "Ajusta a imagem, a qualidade e o que acontece antes e depois de um vídeo.", "Define o idioma e o tipo de faixa que preferes nos teus conteúdos.", "Personaliza o Início, o movimento e as proteções desta Roku.", "Consulta o estado da app, atualizações e dados locais."]
     m.list.observeField("itemSelected", "onSelected")
     m.header.color = "0xF5F2EDFF"
     m.menu = m.top.findNode("menu")
@@ -11,6 +27,8 @@ sub init_x()
     m.menu.observeField("cancelled", "closeMenu")
     m.top.observeField("focusedChild", "onFocusedChild")
     m.mode = "main"
+    m.top.findNode("version").text = "ROKU   " + appVersion()
+    buildCategories()
     render()
 end sub
 sub init()
@@ -26,7 +44,11 @@ sub onFocusedChild_x()
         if m.menu.visible
             m.menu.setFocus(true)
         else
-            m.list.setFocus(true)
+            if m.mode = "addons" or m.column = "options"
+                m.list.setFocus(true)
+            else
+                m.nav.setFocus(true)
+            end if
         end if
     end if
 end sub
@@ -51,11 +73,11 @@ function qualityLabel(v as string) as string
 end function
 
 sub render_x()
-    focus = m.list.itemFocused
+    if m.rendering = true then return
+    m.rendering = true
     items = []
     m.actions = []
     if m.mode = "main"
-        m.header.text = "Definições"
         items.Push("Perfil: " + strOr(currentProfile().n) + "  (mudar / criar)")
         m.actions.Push("profile")
         items.Push("Configurar pelo telemóvel (código QR)")
@@ -63,9 +85,7 @@ sub render_x()
         items.Push("Sincronizar com a app Android · ver código e instruções")
         m.actions.Push("syncInfo")
         if stremioLinked()
-            email = cfgRead("stremioEmail", "")
-            if email = "" then email = "ligada"
-            items.Push("Conta Stremio: " + email)
+            items.Push("Conta Stremio: Ligada")
             m.actions.Push("stremio")
         else
             items.Push("Ligar conta Stremio (código no telemóvel)")
@@ -75,7 +95,7 @@ sub render_x()
         end if
         items.Push("Enviar progresso para o Stremio: " + yesNo(cfgRead("syncProgress", "1")))
         m.actions.Push("syncProgress")
-        items.Push("Chave TorBox: " + mask(cfgRead("torboxKey", "")))
+        items.Push("Chave TorBox: " + settingsConfigured(cfgRead("torboxKey", "")))
         m.actions.Push("torbox")
         tr = "não ligado"
         if cfgRead("traktToken", "") <> "" then tr = "ligado"
@@ -85,7 +105,7 @@ sub render_x()
         if cfgRead("tmdbKey", "") <> "" or cfgRead("traktId", "") <> "" then pl = yesNo(cfgRead("ptDesc", "1"))
         items.Push("Sinopses em português: " + pl)
         m.actions.Push("ptDesc")
-        items.Push("Chave TMDB (sinopses em português e filmografias): " + mask(cfgRead("tmdbKey", "")))
+        items.Push("Chave TMDB: " + settingsConfigured(cfgRead("tmdbKey", "")))
         m.actions.Push("tmdb")
         items.Push("Idioma das legendas: " + subLangLabel(subLangPref()))
         m.actions.Push("subLang")
@@ -185,20 +205,10 @@ sub render_x()
         items.Push("Repor predefinições")
         m.actions.Push("reset")
 
-        help = "Hortêncioflix v" + appVersion() + Chr(10) + Chr(10)
-        if stremioLinked()
-            help = help + "Conta Stremio ligada: " + stremioAddons().Count().ToStr() + " add-ons e " + libAll().Count().ToStr() + " itens da biblioteca sincronizados. Os add-ons gerem-se na app/site do Stremio e passam para aqui ao abrir a app." + Chr(10) + Chr(10)
-        else
-            help = help + "Liga a tua conta Stremio para trazer automaticamente os teus add-ons, a biblioteca e o «Continuar a ver»." + Chr(10) + Chr(10)
-        end if
-        help = help + "Legendas: escolhidas automaticamente no idioma definido; muda durante o vídeo com a tecla *." + Chr(10) + Chr(10)
-        help = help + "Dica: para escrever mais depressa usa o teclado da app Roku no telemóvel."
-        m.help.text = help
     else if m.mode = "addons"
-        m.header.text = "Add-ons locais — OK para remover"
         m.addonList = getUserAddons()
         for each a in m.addonList
-            items.Push(a)
+            items.Push(settingsAddonLabel(a, items.Count()))
             m.actions.Push("removeAddon")
         end for
         if items.Count() = 0
@@ -214,15 +224,90 @@ sub render_x()
             items.Push("+ Torrentio com TorBox (automático pela chave, se a tua conta não o tiver)")
             m.actions.Push("none")
         end if
-        m.help.text = "Estes add-ons ficam só nesta Roku. Os da conta Stremio aparecem automaticamente."
     end if
-    m.list.content = labelContent(items)
-    if focus > 0 and focus < items.Count() then m.list.jumpToItem = focus
+    allActions = m.actions
+    m.actions = []
+    m.display = []
+    content = CreateObject("roSGNode", "ContentNode")
+    for i = 0 to items.Count() - 1
+        action = allActions[i]
+        if m.mode = "addons" or settingsSection(action) = m.section
+            parts = settingsParts(action, items[i])
+            m.display.Push(parts)
+            m.actions.Push(action)
+            row = content.createChild("ContentNode")
+            row.title = parts.title
+            row.description = parts.value
+        end if
+    end for
+    m.list.content = content
+    focus = 0
+    if m.mode = "main"
+        m.categoryTag.text = "0" + (m.section + 1).ToStr() + "  /  06"
+        m.sectionKeyline.translation = [110,346 + m.section * 77]
+        m.header.text = m.groupNames[m.section]
+        saved = m.rowBySection[m.section.ToStr()]
+        if saved <> invalid and saved < m.actions.Count() then focus = saved
+    else
+        m.categoryTag.text = "FONTES  /  ADD-ONS"
+        m.header.text = "Add-ons locais"
+    end if
+    if m.actions.Count() > 0 then m.list.jumpToItem = focus
+    m.rendering = false
+    drawOption(focus, false)
 end sub
+
+sub buildCategories()
+    content = CreateObject("roSGNode", "ContentNode")
+    for i = 0 to m.groupNames.Count() - 1
+        row = content.createChild("ContentNode")
+        row.title = m.groupNames[i]
+        row.HDPosterUrl = "pkg:/images/cinema_nav_" + m.groupIcons[i] + ".png"
+    end for
+    m.nav.content = content
+end sub
+
+sub onCategoryFocus()
+    idx = m.nav.itemFocused
+    if m.mode <> "main" or idx < 0 or idx >= m.groupNames.Count() or idx = m.section then return
+    m.section = idx
+    render()
+end sub
+
+sub enterOptions()
+    if m.mode <> "main" or m.actions.Count() = 0 then return
+    m.column = "options"
+    m.list.setFocus(true)
+end sub
+
+sub onOptionFocus()
+    if m.rendering = true or m.display = invalid then return
+    idx = m.list.itemFocused
+    if idx < 0 or idx >= m.display.Count() then return
+    if m.mode = "main" and m.column = "options" then m.rowBySection[m.section.ToStr()] = idx
+    drawOption(idx, m.column = "options")
+end sub
+
+sub drawOption(idx as integer, animate as boolean)
+    if m.display.Count() = 0 or idx < 0 or idx >= m.display.Count() then return
+    row = m.display[idx]
+    m.page.text = (idx + 1).ToStr() + " / " + m.display.Count().ToStr()
+    m.current.text = row.title
+    if m.mode = "addons"
+        m.help.text = "Os add-ons locais ficam nesta Roku. Os add-ons da conta gerem-se no Stremio."
+    else
+        m.help.text = settingsHint(m.actions[idx], m.groupHelp[m.section])
+    end if
+    m.reveal.control = "stop"
+    m.detail.opacity = 1
+    if animate and cfgRead("reduceMotion", "0") <> "1" then m.reveal.control = "start"
+end sub
+
 sub render()
     try
         render_x()
     catch e
+        m.rendering = false
         reportCrash("SettingsScreen.render", e)
     end try
 end sub
@@ -238,6 +323,7 @@ end sub
 
 sub onSelected_x()
     idx = m.list.itemSelected
+    if idx < 0 or idx >= m.actions.Count() then return
     action = m.actions[idx]
     if action = "link"
         m.top.action = "link"
@@ -296,8 +382,10 @@ sub onSelected_x()
         render()
     else if action = "introAnim"
         cycle("introAnim", ["1", "0"], "1")
+        render()
     else if action = "restoreState"
         cycle("restoreState", ["1", "0"], "1")
+        render()
     else if action = "vodCatalogMode"
         cycle(pkey("vodCatalogMode"), ["hybrid", "xtream", "m3u", "addons"], "hybrid")
         m.top.changed = true
@@ -339,10 +427,14 @@ sub onSelected_x()
         m.mode = "addons"
         render()
     else if action = "removeAddon"
-        m.addonList.Delete(idx)
-        setUserAddons(m.addonList)
-        m.top.changed = true
-        render()
+        m.removeTarget = m.addonList[idx]
+        dlg = CreateObject("roSGNode", "StandardMessageDialog")
+        dlg.title = "Remover add-on local?"
+        dlg.message = [m.display[idx].title, "Isto não altera os add-ons da tua conta Stremio."]
+        dlg.buttons = ["Cancelar", "Remover"]
+        dlg.observeFieldScoped("buttonSelected", "onRemoveAddon")
+        m.removeDialog = dlg
+        m.top.getScene().dialog = dlg
     else if action = "clearProgress"
         cfgDelete(pkey("progress"))
         m.top.changed = true
@@ -406,6 +498,32 @@ sub onSelected()
         onSelected_x()
     catch e
         reportCrash("SettingsScreen.onSelected", e)
+    end try
+end sub
+
+sub onRemoveAddon()
+    try
+        dlg = m.removeDialog
+        if dlg = invalid then return
+        idx = dlg.buttonSelected
+        target = m.removeTarget
+        m.removeDialog = invalid
+        m.removeTarget = invalid
+        dlg.close = true
+        if idx <> 1 or target = invalid then return
+        current = getUserAddons()
+        for i = 0 to current.Count() - 1
+            if current[i] = target
+                current.Delete(i)
+                setUserAddons(current)
+                m.top.changed = true
+                render()
+                return
+            end if
+        end for
+        render()
+    catch e
+        reportCrash("SettingsScreen.onRemoveAddon", e)
     end try
 end sub
 
@@ -532,9 +650,20 @@ sub onLogin(event as object)
 end sub
 
 function onKeyEvent_x(key as string, press as boolean) as boolean
-    if press and key = "back" and m.mode <> "main"
+    if not press or m.menu.visible then return false
+    if key = "back" and m.mode = "addons"
         m.mode = "main"
         render()
+        return true
+    end if
+    if m.mode <> "main" then return false
+    if key = "right" and m.nav.hasFocus()
+        enterOptions()
+        return true
+    end if
+    if (key = "left" or key = "back") and m.list.hasFocus()
+        m.column = "categories"
+        m.nav.setFocus(true)
         return true
     end if
     return false
