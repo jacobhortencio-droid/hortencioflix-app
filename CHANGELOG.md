@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · Home Cinema (Roku 0.22.17)
+
+- Novo menu lateral por comando: recolhe enquanto navegas pelos cartazes e expande com rótulos e foco visível. A fila conserva o cartaz ao passar pelo menu.
+- Palco cinematográfico contínuo, composição diferente para fundo horizontal e cartaz vertical, duas zonas de leitura e filas mais visíveis. O erro da lista usa o mesmo sistema visual. Mantém a recuperação Xtream e o isolamento de fontes de 0.22.16.
+
 ## Desenvolvimento · recuperação de listas Xtream (Roku 0.22.16)
 
 - Consultar categorias quando a resposta geral falha, expira ou não é utilizável. Pedidos independentes em pares e leitura alternativa da M3U da mesma conta, sem tentar outra origem.

@@ -160,3 +160,8 @@ O catálogo direto Roku consulta metadados e resultados gerais em lotes de até
 dois pedidos em paralelo. Respostas inválidas acionam recuperação por categoria.
 Início e Catálogo podem partilhar um único snapshot em memória, ligado à
 revisão da ligação e ao perfil, com vida útil menor quando parcial.
+
+A Home Roku usa MarkupList para o menu lateral e RowList para cartazes; o foco
+e a posição do cartaz são independentes da expansão do menu. Recursos locais do
+palco são renderizados com `tools/brand/render_roku_cinema.py`; arte de títulos
+continua a pertencer ao catálogo selecionado.

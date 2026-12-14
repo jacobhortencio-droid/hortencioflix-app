@@ -44,6 +44,15 @@ sub main()
     if rokuVodCacheMatches(cache, "a", "main", 220) or rokuVodCacheMatches(cache, "a", "main", 90) then stop
     cache.result.partial = true
     if rokuVodCacheMatches(cache, "a", "main", 130) or not rokuVodCacheMatches(cache, "a", "main", 120) then stop
+    if cinemaRailWidth(false) <> 96 or cinemaRailWidth(true) <> 330 then stop
+    if not cinemaRailEntryAllowed("left", true, 0) or cinemaRailEntryAllowed("left", true, 1) then stop
+    if not cinemaRailEntryAllowed("left", false, 1) or not cinemaRailEntryAllowed("back", true, 5) then stop
+    if cinemaRailEntryAllowed("right", true, 0) or cinemaRailEntryAllowed("up", false, 0) then stop
+    wide = cinemaHeroStage(false)
+    portrait = cinemaHeroStage(true)
+    if wide.width <= wide.height or wide.mode <> "scaleToZoom" then stop
+    if portrait.width >= portrait.height or portrait.mode <> "scaleToFit" then stop
+    if directEntries[2].icon <> "vod" or cinemaMenuEntries(false)[2].icon <> "library" then stop
     selected = cinemaHeroVisualKey("series", "42")
     if selected = cinemaHeroVisualKey("movie", "42") then stop
     if cinemaHeroVisualKey("series", "") <> "" then stop

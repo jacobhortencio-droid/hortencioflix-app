@@ -34,20 +34,20 @@ end function
 
 function cinemaMenuEntries(direct as boolean) as object
     if direct then return [
-        { label: "Início", action: "home" }
-        { label: "Pesquisar", action: "search" }
-        { label: "Catálogo", action: "vod" }
-        { label: "TV ao vivo", action: "iptv" }
-        { label: "Definições", action: "settings" }
+        { label: "Início", action: "home", icon: "home" }
+        { label: "Pesquisar", action: "search", icon: "search" }
+        { label: "Catálogo", action: "vod", icon: "vod" }
+        { label: "TV ao vivo", action: "iptv", icon: "live" }
+        { label: "Definições", action: "settings", icon: "settings" }
     ]
     return [
-        { label: "Início", action: "home" }
-        { label: "Pesquisar", action: "search" }
-        { label: "Biblioteca", action: "library" }
-        { label: "TV ao vivo", action: "iptv" }
-        { label: "Definições", action: "settings" }
-        { label: "Explorar", action: "explore" }
-        { label: "TorBox", action: "torbox" }
+        { label: "Início", action: "home", icon: "home" }
+        { label: "Pesquisar", action: "search", icon: "search" }
+        { label: "Biblioteca", action: "library", icon: "library" }
+        { label: "TV ao vivo", action: "iptv", icon: "live" }
+        { label: "Definições", action: "settings", icon: "settings" }
+        { label: "Explorar", action: "explore", icon: "explore" }
+        { label: "TorBox", action: "torbox", icon: "downloads" }
     ]
 end function
 
@@ -55,6 +55,22 @@ function cinemaMenuAction(index as integer, direct = false as boolean) as string
     entries = cinemaMenuEntries(direct)
     if index < 0 or index >= entries.Count() then return ""
     return entries[index].action
+end function
+
+function cinemaRailWidth(expanded as boolean) as integer
+    if expanded then return 330
+    return 96
+end function
+
+' Only the first column hands Left to the sidebar. Preserve navigation between posters.
+function cinemaRailEntryAllowed(key as string, fromRows as boolean, column as integer) as boolean
+    if key = "back" then return true
+    return key = "left" and (not fromRows or column = 0)
+end function
+
+function cinemaHeroStage(poster as boolean) as object
+    if poster then return { xy: [1148,146], width: 432, height: 548, mode: "scaleToFit" }
+    return { xy: [552,50], width: 1368, height: 744, mode: "scaleToZoom" }
 end function
 
 function cinemaDirectState(sourcePresent as boolean, loading as boolean, hasRows as boolean, partial as boolean) as string

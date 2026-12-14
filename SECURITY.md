@@ -135,3 +135,7 @@ A leitura alternativa usa apenas o URL M3U original da conta selecionada.
 Recusa (401/403, conta inativa indicada no JSON) e limite do fornecedor (429)
 encerram a recuperação sem tentativa alternativa. O novo cache é volátil;
 não escreve os URLs ou credenciais do catálogo em disco.
+
+O redesenho da Home Roku não introduz fornecedores, telemetria ou permissões.
+O menu limita-se às rotas existentes e a pintura do destaque não muda a
+seleção de origem nem a política de reprodução.

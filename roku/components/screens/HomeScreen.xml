@@ -13,70 +13,70 @@
     <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
     <children>
         <Timer id="homeScopeWatch" duration="2.0" repeat="true" />
-        <!-- Cinema stage: real artwork extends beneath one continuous editorial gradient. -->
-        <Rectangle width="1920" height="1080" color="0x0B1019FF" />
-        <Rectangle translation="[0,0]" width="1920" height="660" color="0x131D2BFF" />
-        <Poster uri="pkg:/images/intro_logo.png" translation="[1286,251]" width="264" height="264" loadDisplayMode="scaleToFit" opacity="0.23" />
-        <Poster id="heroBg" translation="[0,0]" width="1920" height="660" loadWidth="1920" loadHeight="660" loadDisplayMode="scaleToZoom" opacity="0" />
-        <Poster uri="pkg:/images/grad_left.png" translation="[0,0]" width="1920" height="660" />
-        <Poster uri="pkg:/images/grad_bottom.png" translation="[0,0]" width="1920" height="660" />
-        <Rectangle width="1920" height="145" color="0x0B1019DB" />
-        <Rectangle translation="[104,143]" width="1712" height="2" color="0xF5F2ED22" />
-
-        <!-- Seven compact labels fit between the wordmark and the account, within 5% overscan. -->
-        <Poster uri="pkg:/images/intro_logo.png" translation="[100,54]" width="64" height="64" loadDisplayMode="scaleToFit" />
-        <Poster uri="pkg:/images/wordmark.png" translation="[172,64]" width="198" height="46" loadDisplayMode="scaleToFit" />
-        <ButtonGroup id="menu" translation="[390,54]" layoutDirection="horiz" itemSpacings="[8]"
-            buttonHeight="62" minWidth="184" maxWidth="184" iconUri="" focusedIconUri=""
-            textFont="font:SmallestSystemFont" focusedTextFont="font:SmallestSystemFont"
-            textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
-            buttons="[&quot;Início&quot;, &quot;Pesquisar&quot;, &quot;Biblioteca&quot;, &quot;TV ao vivo&quot;, &quot;Definições&quot;, &quot;Explorar&quot;, &quot;TorBox&quot;]" />
-        <Rectangle id="avatar" translation="[1756,56]" width="60" height="60" color="0xDF5356FF" />
-        <Label id="avatarLetter" translation="[1756,56]" width="60" height="60" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
-        <Label id="account" translation="[960,118]" width="856" height="26" horizAlign="right" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+        <!-- Continuous Cinema stage. Wide artwork sits behind the shelves and blends into the floor. -->
+        <Rectangle width="1920" height="1080" color="0x150D1CFF" />
+        <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+        <Poster id="heroBg" translation="[552,50]" width="1368" height="744" loadWidth="1368" loadHeight="744" loadDisplayMode="scaleToZoom" opacity="0" />
+        <Poster uri="pkg:/images/cinema_blend.png" width="1920" height="820" loadDisplayMode="scaleToFill" />
+        <Rectangle translation="[226,129]" width="1590" height="2" color="0xF5F2ED20" />
+        <Poster uri="pkg:/images/wordmark.png" translation="[226,64]" width="232" height="45" loadDisplayMode="scaleToFit" />
+        <Label id="account" translation="[976,66]" width="758" height="40" horizAlign="right" vertAlign="center" font="font:SmallestSystemFont" color="0xE6D7DEFF" />
+        <Rectangle id="avatar" translation="[1758,59]" width="58" height="58" color="0x713A53FF" />
+        <Label id="avatarLetter" translation="[1758,59]" width="58" height="58" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
 
         <Group id="heroCopy">
-        <Label id="heroKicker" translation="[104,167]" width="750" height="30" text="EM DESTAQUE" font="font:SmallBoldSystemFont" color="0xFFC16BFF" />
-        <Poster id="heroLogo" translation="[104,207]" width="660" height="122" loadDisplayMode="scaleToFit" visible="false" />
-        <Label id="heroTitle" translation="[104,202]" width="790" height="138" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
-        <Rectangle translation="[104,344]" width="58" height="3" color="0xFFC16BFF" />
-        <Label id="heroInfo" translation="[104,360]" width="800" height="62" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xFFC16BFF" />
-        <Label id="heroDesc" translation="[104,431]" width="790" height="122" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Label id="heroKicker" translation="[226,165]" width="710" height="34" text="EM DESTAQUE" font="font:SmallBoldSystemFont" color="0xFFC486FF" />
+            <Label id="heroTitle" translation="[226,210]" width="754" height="123" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
+            <Poster id="heroLogo" translation="[226,207]" width="590" height="122" loadDisplayMode="scaleToFit" visible="false" />
+            <Rectangle translation="[226,343]" width="56" height="3" color="0xFFC486FF" />
+            <Label id="heroInfo" translation="[226,361]" width="770" height="39" font="font:SmallestBoldSystemFont" color="0xF4C6C4FF" />
+            <Label id="heroDesc" translation="[226,408]" width="740" height="102" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xF5F2EDFF" />
         </Group>
-        <ButtonGroup id="heroAction" translation="[104,565]" buttonHeight="58" minWidth="282" maxWidth="282"
-            iconUri="" focusedIconUri="" textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
+        <ButtonGroup id="heroAction" translation="[226,506]" buttonHeight="58" minWidth="332" maxWidth="332"
+            iconUri="" focusedIconUri="" textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont"
             textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF" visible="false"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
             buttons="[&quot;Ver detalhes&quot;]" />
 
-        <Rectangle translation="[0,660]" width="1920" height="420" color="0x0B1019FF" />
-        <SkeletonRows id="skeleton" translation="[104,657]" rows="1" columns="8" itemWidth="184" itemHeight="276" />
-        <RowList id="rows" translation="[104,650]" itemComponentName="PosterItem"
-            numRows="2" itemSize="[1712,332]" rowItemSize="[[184,276]]" rowItemSpacing="[[26,0]]"
-            itemSpacing="[0,20]" showRowLabel="[true]" rowLabelOffset="[[0,12]]" drawFocusFeedback="false"
+        <SkeletonRows id="skeleton" translation="[226,595]" rows="1" columns="8" itemWidth="172" itemHeight="258" />
+        <RowList id="rows" translation="[226,580]" itemComponentName="PosterItem"
+            numRows="2" itemSize="[1590,310]" rowItemSize="[[172,258]]" rowItemSpacing="[[22,0]]"
+            itemSpacing="[0,17]" showRowLabel="[true]" rowLabelOffset="[[0,10]]" drawFocusFeedback="false"
             rowLabelColor="0xF5F2EDFF" rowLabelFont="font:SmallBoldSystemFont" rowFocusAnimationStyle="floatingFocus"
             vertFocusAnimationStyle="fixedFocus" />
-        <Label id="status" translation="[104,685]" width="1460" height="116" wrap="true" maxLines="3" font="font:MediumSystemFont"
+        <Label id="status" translation="[226,493]" width="1130" height="104" wrap="true" maxLines="3" font="font:MediumSystemFont"
             color="0xDCE5EDFF" visible="false" />
 
         <Group id="directNotice" visible="false">
-            <Rectangle translation="[104,240]" width="1048" height="323" color="0x131D2BFF" />
-            <Rectangle translation="[104,240]" width="4" height="323" color="0xFFC16BFF" />
-            <Label translation="[145,271]" width="950" height="29" text="FONTE DO CATÁLOGO" font="font:SmallBoldSystemFont" color="0xFFC16BFF" />
-            <Label id="directNoticeHeading" translation="[145,321]" width="963" height="56" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
-            <Label id="directNoticeBody" translation="[145,386]" width="958" height="80" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xDCE5EDFF" />
-            <ButtonGroup id="directNoticeAction" translation="[145,491]" layoutDirection="horiz" itemSpacings="[12]" buttonHeight="58" minWidth="330" maxWidth="330"
-                iconUri="" focusedIconUri="" textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
+            <Rectangle translation="[226,240]" width="1010" height="323" color="0x2D1C33EB" />
+            <Rectangle translation="[226,240]" width="4" height="323" color="0xFFC486FF" />
+            <Label translation="[267,271]" width="900" height="29" text="FONTE DO CATÁLOGO" font="font:SmallBoldSystemFont" color="0xFFC486FF" />
+            <Label id="directNoticeHeading" translation="[267,321]" width="920" height="56" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="directNoticeBody" translation="[267,386]" width="920" height="80" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xF1E5EDFF" />
+            <ButtonGroup id="directNoticeAction" translation="[267,491]" layoutDirection="horiz" itemSpacings="[12]" buttonHeight="58" minWidth="330" maxWidth="330"
+                iconUri="" focusedIconUri="" textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont"
                 textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
                 focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
         </Group>
         <Group id="directPartial" visible="false">
-            <Rectangle translation="[1312,591]" width="504" height="44" color="0x131D2BFF" />
-            <Rectangle translation="[1312,591]" width="4" height="44" color="0xFFC16BFF" />
-            <Label translation="[1330,591]" width="465" height="44" vertAlign="center"
-                text="Catálogo parcial · Faltam categorias" font="font:SmallestSystemFont" color="0xFFC16BFF" />
+            <Rectangle translation="[1312,506]" width="504" height="46" color="0x2D1C33EE" />
+            <Rectangle translation="[1312,506]" width="4" height="46" color="0xFFC486FF" />
+            <Label translation="[1330,507]" width="465" height="44" vertAlign="center"
+                text="Catálogo parcial · Faltam categorias" font="font:SmallestSystemFont" color="0xF4C6C4FF" />
         </Group>
+
+        <!-- The rail overlays the stage only while focused; its icons remain when browsing posters. -->
+        <Rectangle id="railScrim" width="1920" height="1080" color="0x0F0916B8" visible="false" />
+        <Rectangle id="railSurface" translation="[96,54]" width="96" height="972" color="0x1E1324F7" />
+        <Rectangle id="railEdge" translation="[191,54]" width="2" height="972" color="0xF6A7BE28" />
+        <Poster uri="pkg:/images/intro_logo.png" translation="[113,78]" width="62" height="62" loadDisplayMode="scaleToFit" />
+        <Label id="railTitle" translation="[195,84]" width="184" height="52" vertAlign="center"
+            text="NAVEGAR" font="font:SmallestBoldSystemFont" color="0xF4C6C4FF" visible="false" />
+        <MarkupList id="menu" translation="[108,224]" itemComponentName="CinemaRailItem"
+            itemSize="[292,64]" itemSpacing="[0,10]" numRows="7" drawFocusFeedback="false"
+            vertFocusAnimationStyle="floatingFocus" />
+        <Label id="railHelp" translation="[120,946]" width="266" height="45" text="→  Voltar ao catálogo"
+            vertAlign="center" font="font:SmallestSystemFont" color="0xE6D7DEFF" visible="false" />
 
         <Timer id="heroTimer" duration="0.22" repeat="false" />
         <Animation id="copyReveal" duration="0.2" easeFunction="outQuad">

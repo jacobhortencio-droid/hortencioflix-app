@@ -126,3 +126,7 @@ Cinema: 30/30 recursos gerados correspondem ao Git; logotipo, ícones e abertura
 - **HF-04-02d**: repetir na Roku física a lista com resposta incompleta.
   Confirmar categorias tardias, leitura alternativa da mesma fonte, cache recente
   e indicação explícita de recusa ou limitação do fornecedor.
+
+- **HF-12-02a**: ensaio da Home Cinema em Roku real com menu recolhido, expandido,
+  D-pad e vários tipos de arte. Próxima superfície visual: TV ao vivo e guia
+  integrados com janela do canal.

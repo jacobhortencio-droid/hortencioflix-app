@@ -2,6 +2,13 @@
 
 sub init_x()
     m.menu = m.top.findNode("menu")
+    m.railScrim = m.top.findNode("railScrim")
+    m.railSurface = m.top.findNode("railSurface")
+    m.railEdge = m.top.findNode("railEdge")
+    m.railTitle = m.top.findNode("railTitle")
+    m.railHelp = m.top.findNode("railHelp")
+    m.railOrigin = invalid
+    m.autoEnterStage = true
     m.rows = m.top.findNode("rows")
     m.homeScopeWatch = m.top.findNode("homeScopeWatch")
     m.homeScopeWatch.observeField("fire", "onHomeScopeWatch")
@@ -30,7 +37,8 @@ sub init_x()
     m.heroPoster = ""
     m.heroAction = m.top.findNode("heroAction")
     m.heroAction.observeField("buttonSelected", "onHeroAction")
-    m.menu.observeField("buttonSelected", "onMenu")
+    m.menu.observeField("itemSelected", "onMenu")
+    m.menu.observeField("itemFocused", "onRailIndex")
     m.rows.observeField("rowItemSelected", "onRowSelected")
     m.rows.observeField("rowItemFocused", "onRowFocused")
     m.heroTimer.observeField("fire", "updateHero")
@@ -39,6 +47,7 @@ sub init_x()
     m.top.observeField("focusedChild", "onFocusedChild")
     m.focusTarget = m.menu
     m.menuIsDirect = invalid
+    m.railReducedMotion = invalid
     m.directState = ""
     m.scopeKey = homeSourceScope()
     m.directUrl = ""
@@ -102,19 +111,7 @@ sub load_x()
         m.directTask = invalid
     end if
     direct = rokuDirectOnly()
-    if m.menuIsDirect = invalid or m.menuIsDirect <> direct
-        labels = []
-        for each entry in cinemaMenuEntries(direct)
-            labels.Push(entry.label)
-        end for
-        m.menuIsDirect = direct
-        width = 184
-        if direct then width = 248
-        m.menu.maxWidth = 248
-        m.menu.minWidth = width
-        m.menu.maxWidth = width
-        m.menu.buttons = labels
-    end if
+    updateCinemaMenu(direct)
     if direct
         m.homeScopeWatch.control = "start"
         m.catalogRows = []
@@ -145,6 +142,44 @@ sub load_x()
     if m.global.hasField("syncState") and m.global.syncState = "running" then return
     m.task = startAddonTask({ kind: "home" }, "onHomeLoaded")
     loadExtras()
+end sub
+
+sub updateCinemaMenu(direct as boolean)
+    instant = cfgRead("reduceMotion", "0") = "1"
+    if m.menuIsDirect = direct and m.railReducedMotion = instant then return
+    previous = m.menu.itemFocused
+    if m.menuIsDirect <> direct then previous = 0
+    content = CreateObject("roSGNode", "ContentNode")
+    for each entry in cinemaMenuEntries(direct)
+        child = content.createChild("ContentNode")
+        child.title = entry.label
+        child.addFields({ railAction: entry.action, railInstant: instant })
+        child.HDPosterUrl = "pkg:/images/cinema_nav_" + entry.icon + ".png"
+    end for
+    m.menuIsDirect = direct
+    m.railReducedMotion = instant
+    m.menu.content = content
+    if previous >= 0 and previous < content.getChildCount() then m.menu.jumpToItem = previous
+end sub
+
+sub onRailIndex()
+    if m.menu.isInFocusChain() and m.menu.itemFocused > 0 then m.autoEnterStage = false
+end sub
+
+sub updateRail()
+    expanded = m.menu.isInFocusChain()
+    width = cinemaRailWidth(expanded)
+    m.railScrim.visible = expanded
+    m.railSurface.width = width
+    m.railEdge.translation = [95 + width, 54]
+    m.railHelp.visible = expanded
+    m.railTitle.visible = expanded
+end sub
+
+sub focusCinema(target as object)
+    m.focusTarget = target
+    target.setFocus(true)
+    updateRail()
 end sub
 
 sub onHomeScopeWatch()
@@ -359,6 +394,7 @@ sub render_x()
     end for
     ' Início personalizado (Definições › Organizar o Início)
     if not rokuDirectOnly() then rows = applyHomeLayout(rows)
+    updateCinemaMenu(rokuDirectOnly())
     updateAccount()
     m.skeleton.visible = false
     m.skeleton.active = false
@@ -381,14 +417,15 @@ sub render_x()
         end if
         m.rows.content = buildRowContent(rows)
         if target <> invalid then m.rows.jumpToRowItem = target
-        if keepMenu
+        if keepMenu and not m.autoEnterStage
             m.focusTarget = m.menu
         else if keepAction and target <> invalid
             m.focusTarget = m.heroAction
         else
             m.focusTarget = m.rows
-            if m.top.isInFocusChain() then m.rows.setFocus(true)
+            if m.top.isInFocusChain() then focusCinema(m.rows)
         end if
+        m.autoEnterStage = false
         if target = invalid then clearHero()
         m.heroKey = ""
         m.heroTimer.control = "start"
@@ -398,9 +435,13 @@ sub render_x()
         m.rows.content = invalid
         clearHero()
         if rokuDirectOnly() then renderDirectNotice()
-        if not m.directNotice.visible or not m.directNoticeAction.visible or not m.directNoticeAction.isInFocusChain()
+        if m.directNotice.visible and m.directNoticeAction.visible and m.autoEnterStage
+            m.autoEnterStage = false
+            m.focusTarget = m.directNoticeAction
+            if m.top.isInFocusChain() then focusCinema(m.directNoticeAction)
+        else if not m.directNotice.visible or not m.directNoticeAction.visible or not m.directNoticeAction.isInFocusChain()
             m.focusTarget = m.menu
-            if m.top.isInFocusChain() then m.menu.setFocus(true)
+            if m.top.isInFocusChain() then focusCinema(m.menu)
         end if
     end if
 end sub
@@ -508,6 +549,8 @@ sub updateHero_x()
     if key = m.heroKey then return
     m.heroKey = key
     m.heroKicker.text = "EM DESTAQUE"
+    shelf = m.rows.content.getChild(m.rows.rowItemFocused[0])
+    if shelf <> invalid and strOr(shelf.title) <> "" then m.heroKicker.text = Left(UCase(cleanText(shelf.title)), 58)
     m.heroPoster = strOr(c.HDPosterUrl)
     bg = strOr(c.bg)
     if bg = "" then bg = metahubBg(id)
@@ -532,7 +575,11 @@ sub updateHero_x()
         end if
     end if
     setHeroInfo(info, c)
-    m.heroDesc.text = cleanText(c.desc)
+    description = cleanText(c.desc)
+    m.heroDesc.text = description
+    m.heroDesc.visible = description <> ""
+    m.heroAction.translation = [226,449]
+    if m.heroDesc.visible then m.heroAction.translation = [226,514]
     ' sinopse em português, quando há chave TMDB ou Trakt
     if ptTranslationsOn() and Left(id, 2) = "tt" and (t = "movie" or t = "series")
         pt = ptCacheGet(id)
@@ -569,21 +616,13 @@ sub updateHero()
 end sub
 
 sub setHeroArtwork(url as string)
-    if url <> "" and url = m.heroPoster
-        m.heroBg.translation = [1050,150]
-        m.heroBg.width = 732
-        m.heroBg.height = 492
-        m.heroBg.loadWidth = 732
-        m.heroBg.loadHeight = 492
-        m.heroBg.loadDisplayMode = "scaleToFit"
-    else
-        m.heroBg.translation = [0,0]
-        m.heroBg.width = 1920
-        m.heroBg.height = 660
-        m.heroBg.loadWidth = 1920
-        m.heroBg.loadHeight = 660
-        m.heroBg.loadDisplayMode = "scaleToZoom"
-    end if
+    layout = cinemaHeroStage(url <> "" and url = m.heroPoster)
+    m.heroBg.translation = layout.xy
+    m.heroBg.width = layout.width
+    m.heroBg.height = layout.height
+    m.heroBg.loadWidth = layout.width
+    m.heroBg.loadHeight = layout.height
+    m.heroBg.loadDisplayMode = layout.mode
     m.heroBg.uri = url
 end sub
 
@@ -641,6 +680,7 @@ end sub
 
 sub onFocusedChild_x()
     if m.top.hasFocus() then m.focusTarget.setFocus(true)
+    updateRail()
 end sub
 sub onFocusedChild()
     try
@@ -651,12 +691,12 @@ sub onFocusedChild()
 end sub
 
 sub onMenu_x()
-    action = cinemaMenuAction(m.menu.buttonSelected, rokuDirectOnly())
+    m.autoEnterStage = false
+    action = cinemaMenuAction(m.menu.itemSelected, m.menuIsDirect)
     if action = "home"
         if m.rows.content <> invalid and m.rows.content.getChildCount() > 0
             m.rows.jumpToRowItem = [0,0]
-            m.focusTarget = m.rows
-            m.rows.setFocus(true)
+            focusCinema(m.rows)
         else
             if rokuDirectOnly() then rokuVodForgetCache()
             load()
@@ -707,32 +747,54 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
             return true
         end if
     end if
+    if m.menu.isInFocusChain()
+        if key = "right"
+            m.autoEnterStage = false
+            target = m.railOrigin
+            if target <> invalid
+                if target.isSameNode(m.rows) and m.rows.content = invalid then target = invalid
+            end if
+            if target = invalid
+                if m.directNotice.visible and m.directNoticeAction.visible
+                    target = m.directNoticeAction
+                else if m.heroAction.visible
+                    target = m.heroAction
+                else if m.rows.content <> invalid
+                    target = m.rows
+                end if
+            else if not target.visible
+                target = invalid
+                if m.rows.content <> invalid then target = m.rows
+            end if
+            if target <> invalid then focusCinema(target)
+            return true
+        end if
+        return false
+    end if
+
+    inRows = m.rows.isInFocusChain()
+    column = 0
+    if inRows and m.rows.rowItemFocused.Count() = 2 then column = m.rows.rowItemFocused[1]
+    if cinemaRailEntryAllowed(key, inRows, column)
+        m.railOrigin = m.focusTarget
+        focusCinema(m.menu)
+        return true
+    end if
     if key = "up" and m.directNoticeAction.isInFocusChain()
-        m.focusTarget = m.menu
-        m.menu.setFocus(true)
+        m.railOrigin = m.directNoticeAction
+        focusCinema(m.menu)
         return true
-    else if key = "down" and m.menu.isInFocusChain() and m.directNotice.visible and m.directNoticeAction.visible
-        m.focusTarget = m.directNoticeAction
-        m.directNoticeAction.setFocus(true)
-        return true
-    else if key = "up" and m.rows.isInFocusChain()
+    else if key = "up" and inRows and m.rows.rowItemFocused[0] = 0
         m.heroTimer.control = "stop"
         updateHero()
-        m.focusTarget = m.menu
-        if m.heroAction.visible then m.focusTarget = m.heroAction
-        m.focusTarget.setFocus(true)
+        if m.heroAction.visible then focusCinema(m.heroAction)
         return true
     else if key = "up" and m.heroAction.isInFocusChain()
-        m.focusTarget = m.menu
-        m.menu.setFocus(true)
+        m.railOrigin = m.heroAction
+        focusCinema(m.menu)
         return true
-    else if key = "down" and m.menu.isInFocusChain() and m.heroAction.visible
-        m.focusTarget = m.heroAction
-        m.heroAction.setFocus(true)
-        return true
-    else if key = "down" and (m.menu.isInFocusChain() or m.heroAction.isInFocusChain()) and m.rows.content <> invalid
-        m.focusTarget = m.rows
-        m.rows.setFocus(true)
+    else if key = "down" and m.heroAction.isInFocusChain() and m.rows.content <> invalid
+        focusCinema(m.rows)
         return true
     end if
     return false
@@ -800,13 +862,15 @@ sub applyHeroMeta(hit as object, c as object)
     pt = invalid
     if ptTranslationsOn() then pt = ptCacheGet(strOr(c.metaId))
     if pt <> invalid and strOr(pt.desc) <> "" then m.heroDesc.text = cleanText(pt.desc) else m.heroDesc.text = cleanText(hit.desc)
+    m.heroDesc.visible = m.heroDesc.text <> ""
+    if m.heroDesc.visible then m.heroAction.translation = [226,514]
     info = hit.info
     if info = "" then return
     setHeroInfo(info, c)
 end sub
 
 sub setHeroInfo(info as string, c as object)
-    label = "Disponibilidade por confirmar"
+    label = "Fontes nos detalhes"
     if rokuDirectOnly() then label = rokuVodModeLabel()
     if info <> "" then label = label + "   ·   " + info
     if c.hasField("progress") and c.progress > 0.01 then label = label + "   ·   " + Int(c.progress * 100).ToStr() + "% visto"
@@ -822,7 +886,11 @@ sub onHeroPt(event as object)
         if res <> invalid and res.ok = true
             ptCacheSet(id, { name: strOr(res.name), desc: strOr(res.desc), cert: strOr(res.cert) })
             c = focusedContent(m.rows)
-            if c <> invalid and strOr(c.metaId) = id then m.heroDesc.text = cleanText(res.desc)
+            if c <> invalid and strOr(c.metaId) = id and strOr(res.desc) <> ""
+                m.heroDesc.text = cleanText(res.desc)
+                m.heroDesc.visible = true
+                m.heroAction.translation = [226,514]
+            end if
         else
             ptCacheSet(id, { name: "", desc: "" })
         end if

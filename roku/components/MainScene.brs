@@ -287,7 +287,8 @@ sub pushScreen(node as object)
     if m.stack.Count() > 0
         m.stack.Peek().visible = false
     end if
-    if glassMode() then glassify(node)
+    ' Cinema Home supplies its own translucent layers; keep focus text contrast in Glass mode.
+    if glassMode() and node.subtype() <> "HomeScreen" then glassify(node)
     applyAccent(node, accentColor())
     m.screens.appendChild(node)
     m.stack.Push(node)

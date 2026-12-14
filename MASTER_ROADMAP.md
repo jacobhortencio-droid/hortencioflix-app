@@ -310,6 +310,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 
 - [ ] **HF-12-01** · `PARCIAL` · Layout próprio de TV, overscan e 4K assets.
 - [ ] **HF-12-02** · `PARCIAL` · D-pad completo, foco e animações de foco.
+  - **HF-12-02a** · `PARCIAL` · Roku Cinema: Home com rail recolhido/expandido, foco explícito por zona, destaque a fundir-se com as filas e distinção de capa vs fundo horizontal. Confirmar dimensões, primeiro foco, retorno e modo sem movimento num televisor. [Ver matriz](docs/VALIDATION.md#home-cinema-roku--rail-e-palco-editorial)
 - [ ] **HF-12-03** · `PARCIAL` · Memorizar posição e filtros ao regressar.
   - Home Roku: restaurar pelo identificador do catálogo em vez do nome visível e não escolher entre correspondências ambíguas no cache antigo. Os casos de lógica estão em `CinemaShelfTest.brs`; validar SceneGraph e comando em aparelho antes de concluir.
   - **HF-12-03a** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: Pesquisa Roku conserva resultado e foco ao voltar dos Detalhes; guarda o filtro por perfil ao reabrir. Falta a matriz com comando real.

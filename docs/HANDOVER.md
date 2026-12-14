@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Home Cinema · Roku 0.22.17
+
+Base `dd5eb62`. A referência do proprietário é FilmRise: menu lateral que se abre, fundo integrado com o texto e o catálogo, contraste e hierarquia vistos a partir do sofá. A implementação é própria; nenhum fotograma, logótipo ou cartaz da referência está no pacote. A prévia gráfica não é uma captura nativa. Testar [matriz](VALIDATION.md#home-cinema-roku--rail-e-palco-editorial) antes de declarar fidelidade em hardware.
+
 ## Recuperação do catálogo Xtream · Roku 0.22.16
 
 Base `2f2cb4c`. A versão da fotografia era 0.22.14. Novo teste offline recupera os títulos depois de falhar o agregado e protege o limite de acesso do fornecedor. Ensaio real: instalar o ZIP de teste, comparar Início, Catálogo e pesquisa com a mesma lista e medir a carga inicial/seguinte. Não alterar a Stable.

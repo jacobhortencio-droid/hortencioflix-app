@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Home Cinema Roku · rail e palco editorial
+
+- Regenerar e comparar 10 recursos; o contrato BrightScript cobre larguras do menu, limites da navegação horizontal e geometria/tipo da arte de destaque. A composição visual ilustrativa é uma referência de layout, não captura de Roku.
+- Em Roku real, medir 720p/1080p: iniciar com e sem catálogo; da coluna 0 pressionar Esquerda para abrir menu, Cima/Baixo para escolher e Direita para regressar ao mesmo cartaz. Da coluna 1 pressionar Esquerda deve ir ao cartaz anterior. Testar Voltar, foco após sair de Detalhes, pressão rápida e elenco de atalhos no modo direto e híbrido.
+- Verificar cartaz vertical, fundo panorâmico mais claro, título longo, sinopse tardia, modo movimento reduzido e mensagem de leitura incompleta. As referências de TV ao vivo com vídeo e guia vertical continuam para lote independente.
+
 ## Recuperação do catálogo Xtream na Roku
 
 A fotografia da versão 0.22.14 mostrava «Consulta Xtream incompleta», não uma lista comprovadamente vazia. No código anterior, HTML, timeout e HTTP 5xx do pedido agregado não acionavam a recuperação por categoria. O limite antigo de quatro categorias podia ainda excluir todo o conteúdo se só as seguintes funcionassem.
