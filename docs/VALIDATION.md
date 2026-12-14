@@ -403,3 +403,6 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 
 Recursos Android/TV: transformação e descodificação dos seis PNG confirmam dimensões, igualdade dos pixels após recodificação e preservação de alfa. CI e comparação com regeneração integral ainda pendentes.
+
+
+Marca Cinema: testes locais do gerador (quatro cenários) e regeneração seguida de --check (30 recursos) aprovados em árvore local com a fonte Poppins do APK anterior, cujo SHA Git coincide com o repositório. --check compara pixels exatos para PNG e bytes para XML/WAV. As verificações de integração, job brand-assets e testes de emulador ainda requerem resultado do HEAD; não equivalem a aprovação visual em hardware.

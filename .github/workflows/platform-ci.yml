@@ -12,6 +12,7 @@ on:
       - 'gradle.properties'
       - 'release/**'
       - 'scripts/**'
+      - 'tools/brand/**'
       - '.github/workflows/platform-ci.yml'
   pull_request:
     paths:
@@ -21,6 +22,7 @@ on:
       - 'gradle.properties'
       - 'release/**'
       - 'scripts/**'
+      - 'tools/brand/**'
       - '.github/workflows/platform-ci.yml'
 
 concurrency:
@@ -32,6 +34,23 @@ permissions:
   contents: read
 
 jobs:
+  brand-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned brand renderer
+        run: python -m pip install --disable-pip-version-check --only-binary=:all: -r tools/brand/requirements.txt
+      - name: Validate Cinema palette and exact decoded assets
+        run: |
+          python -m unittest discover -s tools/brand/tests -v
+          python tools/brand/render_assets.py --check
+
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30

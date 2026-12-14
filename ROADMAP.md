@@ -85,3 +85,6 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 
 Cinema: seis PNG Android/TV harmonizados; fechar a migração Roku e o gerador antes da aceitação da marca.
+
+
+Cinema: completar a migração dos PNG gerados para Android/TV/Roku; manter a regeneração verificável e prosseguir para motion e ensaios de launcher e foco em hardware. CI independente de marca em cada revisão.

@@ -572,3 +572,7 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 ### Cinema — recursos de marca Android e TV
 HF-10-02/03/04/05/10: símbolo, faces, wordmark e dois banners Android TV migram para Cinema. Seis PNG verificados quanto à geometria e alfa. Restam recursos Roku, verificação de regeneração e hardware; estados PARCIAL mantidos.
+
+
+### Cinema — marca Roku e regeneração integral
+HF-10-02/03/04/05/06/09/10/11: onze PNG Roku (ícones, splash, faces, halo, wordmark, nine-patches) alinhados aos recursos Android. Gerador Cinema com transformação inteira determinística, comparação exata dos pixels descodificados, verificação dos vetores e áudio byte a byte. Novo job de CI executa fixtures e `--check`. A revisão local com Pillow 12.3.0 produziu e verificou 30 recursos e passou quatro testes. A inspeção em equipamento e critérios visuais completos permanecem abertos; estados PARCIAL mantidos até evidência suficiente.

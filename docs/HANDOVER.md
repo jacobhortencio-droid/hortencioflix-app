@@ -256,3 +256,7 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 ## Cinema — marca Android/TV
 Base 5db91de: compilação Android e validação Roku aprovadas na consulta; emuladores em execução (run 49243794832). Seis PNG de marca Android e TV integrados na revisão seguinte, sem mudança de geometria. Prosseguir Roku e gerador. Não publicar ou alterar assinatura.
+
+
+## Retoma Cinema — marca multiplataforma
+49b7ff2 integrou seis PNG Android/TV. Revisão seguinte integra os onze PNG Roku e a verificação integral do gerador. Fonte Poppins do APK anterior verificada pelo Git SHA 69a271028a83ddc2aefe605994a317645ff20806. Gerador e quatro testes executados localmente em Python 3.13/Pillow 12.3.0, com regeneração e --check de 30 recursos na árvore local. Confirmar igualdade dos ficheiros integrados e CI; hardware, motion e comparação com referências continuam abertos. Não publicar nem alterar assinatura.

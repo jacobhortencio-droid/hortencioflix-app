@@ -184,3 +184,8 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 ### Desenvolvimento — Cinema, recursos Android/TV
 - Símbolo completo e faces da abertura (288 × 288), wordmark (611 × 100), banners de 320 × 180 e 640 × 360 recoloridos; dimensões e alfa preservados. Validação integral do gerador e Roku pendentes.
+
+
+### Desenvolvimento — Cinema, Roku e gerador
+- Ícones Roku HD/FHD, splash 720p/1080p, símbolo e faces, halo, wordmark e fundos nine-patch migrados; dimensões e transparência preservadas.
+- Gerador harmonizado, verificação pixel a pixel dos PNG, binária para XML/WAV; quatro testes de paleta, alfa, nine-patch, comparação e vetor. CI de marca independente. Geometria e tipografia licenciada preservadas. CI/hardware ainda a validar.

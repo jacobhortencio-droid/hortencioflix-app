@@ -1,25 +1,36 @@
 #!/usr/bin/env python3
-"""Render the Hortêncioflix identity with its bundled Poppins font and Pillow."""
+"""Render the Hortencioflix Cinema identity with bundled Poppins and Pillow."""
 
 import argparse
 import math
 import struct
 import wave
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = ROOT / "app/src/main/res"
 ROKU = ROOT / "roku/images"
+# Render the original geometry in its reference palette, then apply the
+# deterministic Cinema colour grade to the finished raster. This preserves
+# the antialiasing and coverage of the already migrated launcher artwork.
 INK = "#0F1014"
 BONE = "#F6EFE4"
 CORAL = "#FF4D69"
 AMBER = "#FFC55A"
 GARNET = "#9F2146"
 WHITE = "#FFFFFF"
+CINEMA_HEX = {
+    "#000000": "#000000", "#FFFFFF": "#FFFFFF",
+    INK: "#0B1019", BONE: "#F5F2ED", CORAL: "#DF5356",
+    AMBER: "#FFC16B", GARNET: "#8D2937", "#741D35": "#783D2B",
+    "#2F2029": "#26394C", "#1D171F": "#1A2637", "#2A2225": "#1D2A3A",
+}
+COLOR_PAIRS = tuple((ImageColor.getrgb(a), ImageColor.getrgb(b)) for a, b in CINEMA_HEX.items())
 
 # Each facet is authored on the same 100-unit grid. The offset edges
 # leave an open aperture in the centre at even the smallest icon size.
@@ -32,9 +43,52 @@ FACETS = (
 ASSETS = {}
 
 
+@lru_cache(maxsize=65536)
+def cinema_rgb(rgb):
+    """Reproduce the migrated raster's colour grade using integer arithmetic."""
+    total = 0
+    delta = [0, 0, 0]
+    for source, target in COLOR_PAIRS:
+        distance = sum((rgb[i] - source[i]) ** 2 for i in range(3))
+        if distance == 0:
+            return bytes(target)
+        weight = 10**12 // (distance + 1)**2
+        total += weight
+        for i in range(3):
+            delta[i] += (target[i] - source[i]) * weight
+    return bytes(max(0, min(255, rgb[i] + (2 * delta[i] + total) // (2 * total))) for i in range(3))
+
+
+def cinema_raster(image):
+    if image.mode not in ("RGB", "RGBA"):
+        raise ValueError(f"Unexpected brand raster mode: {image.mode}")
+    channels = len(image.getbands())
+    pixels = bytearray(image.tobytes())
+    for i in range(0, len(pixels), channels):
+        if channels == 4 and pixels[i + 3] == 0:
+            continue
+        pixels[i:i + 3] = cinema_rgb(tuple(pixels[i:i + 3]))
+    return Image.frombytes(image.mode, image.size, bytes(pixels))
+
+
+def equivalent(path, contents):
+    """PNG compression may differ; decoded dimensions, mode and pixels may not."""
+    if not path.is_file():
+        return False
+    if path.suffix.lower() != ".png":
+        return path.read_bytes() == contents
+    try:
+        with Image.open(path) as actual, Image.open(BytesIO(contents)) as expected:
+            return (actual.format == expected.format == "PNG" and
+                    actual.size == expected.size and actual.mode == expected.mode and
+                    actual.tobytes() == expected.tobytes())
+    except (OSError, ValueError):
+        return False
+
+
 def png(path, image):
     stream = BytesIO()
-    image.save(stream, format="PNG", optimize=True)
+    cinema_raster(image).save(stream, format="PNG", optimize=True)
     ASSETS[path] = stream.getvalue()
 
 
@@ -139,7 +193,7 @@ def vector(monochrome):
         if monochrome and color == GARNET:
             continue
         coordinates = " L".join(f"{x},{y}" for x, y in points)
-        lines.append(f'        <path android:fillColor="{WHITE if monochrome else color}" android:pathData="M{coordinates} Z" />')
+        lines.append(f'        <path android:fillColor="{WHITE if monochrome else CINEMA_HEX[color]}" android:pathData="M{coordinates} Z" />')
     return "\n".join(lines + ["    </group>", "</vector>", ""]).encode()
 
 
@@ -181,6 +235,7 @@ def sound():
 
 
 def generate():
+    ASSETS.clear()
     for density, size in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
         png(ANDROID / f"mipmap-{density}/ic_launcher.png", legacy_icon(size, False))
         png(ANDROID / f"mipmap-{density}/ic_launcher_round.png", legacy_icon(size, True))
@@ -211,15 +266,16 @@ def generate():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify checked-in artwork")
+    parser.add_argument("--check", action="store_true", help="verify checked-in artwork and exact decoded PNG pixels")
     args = parser.parse_args()
     generate()
     changed = []
     for path, contents in ASSETS.items():
         if args.check:
-            if not path.is_file() or path.read_bytes() != contents:
+            if not equivalent(path, contents):
                 changed.append(str(path.relative_to(ROOT)))
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(contents)
     if changed:
         parser.exit(1, "Different assets:\n" + "\n".join(changed) + "\n")

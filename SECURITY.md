@@ -90,3 +90,6 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 
 Migração de seis PNG locais: sem novos dados, permissões, acesso de rede, assinatura ou distribuição. Verificar integridade dos recursos no CI e em hardware.
+
+
+Recursos de marca locais: validação do formato, dimensões, pixels e integridade; sem novos pedidos de rede, permissões, credenciais, serviços ou mudanças de assinatura. O job de marca tem contents: read, checkout sem credenciais persistentes, sem deploy. Pillow é uma dependência de desenvolvimento fixada, não distribuída nas apps.

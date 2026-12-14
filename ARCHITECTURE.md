@@ -100,3 +100,6 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 
 Os recursos locais Android de marca e as duas faixas TV mantêm geometria e dimensões e passam a usar o tratamento Cinema; não alteram a lógica de abertura ou reprodução.
+
+
+`tools/brand/render_assets.py` renderiza a geometria de referência com Poppins e aplica a paleta Cinema determinística aos pixels RGB/RGBA, preservando o alfa. O vetor usa diretamente os valores Cinema. `--check` exige dimensões, modo e todos os pixels idênticos para PNG, e bytes idênticos para vetores e som. A compressão PNG pode variar. O job brand-assets usa Pillow 12.3.0 apenas no ambiente de desenvolvimento; nenhum custo ou dependência de runtime.

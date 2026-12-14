@@ -54,3 +54,7 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 ## Estado da migração Cinema — Android e TV
 O símbolo e suas duas faces, wordmark Android e banners 320 × 180 / 640 × 360 foram migrados para a paleta Cinema. A geometria e a fonte Poppins são preservadas. A tabela histórica acima ainda descreve a paleta usada pela versão anterior e pelo gerador antes da sua harmonização. Recursos Roku e verificação integral de regeneração são o próximo grupo.
+
+
+## Cinema — paleta e geração de recursos
+A paleta em vigor substitui a referência histórica: noite #0B1019, marfim #F5F2ED, âmbar #FFC16B, coral #DF5356 e granada #8D2937. Os 27 PNG do gerador (16 Android/TV e 11 Roku), dois vetores e som original são validados por `python tools/brand/render_assets.py --check`. O script renderiza na paleta de referência para preservar antialiasing e aplica a transformação determinística Cinema; a comparação é exata por pixel, não por compressão. Ambiente testado: Python 3.13 e Pillow 12.3.0, instalado com `python -m pip install -r tools/brand/requirements.txt`. A camada monocromática, as geometrias e a licença Poppins mantêm-se. Sobre #0B1019, contraste: marfim 17,06:1, âmbar 11,88:1, coral 5,00:1, granada 2,27:1 (apenas face decorativa, não texto ou foco). Roku mantém HD/FHD exigidos pelo manifesto; não declarar suporte de assets 4K nativos sem necessidade de plataforma e ensaio físico.
