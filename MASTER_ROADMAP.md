@@ -568,3 +568,7 @@ HF-11-01/09/11/13: quando o destaque chega depois dos atalhos, manter o topo da 
 
 ### Cinema — ícone adaptativo Android
 HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.
+
+
+### Cinema — recursos de marca Android e TV
+HF-10-02/03/04/05/10: símbolo, faces, wordmark e dois banners Android TV migram para Cinema. Seis PNG verificados quanto à geometria e alfa. Restam recursos Roku, verificação de regeneração e hardware; estados PARCIAL mantidos.

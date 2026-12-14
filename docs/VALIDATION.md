@@ -400,3 +400,6 @@ Run 49177003993: Android build/JVM/lint, TV e Roku aprovados; mobile falhou na e
 
 ### Cinema — ícone adaptativo Android
 HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.
+
+
+Recursos Android/TV: transformação e descodificação dos seis PNG confirmam dimensões, igualdade dos pixels após recodificação e preservação de alfa. CI e comparação com regeneração integral ainda pendentes.

@@ -180,3 +180,7 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 
 ### Cinema — ícone adaptativo Android
 HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.
+
+
+### Desenvolvimento — Cinema, recursos Android/TV
+- Símbolo completo e faces da abertura (288 × 288), wordmark (611 × 100), banners de 320 × 180 e 640 × 360 recoloridos; dimensões e alfa preservados. Validação integral do gerador e Roku pendentes.

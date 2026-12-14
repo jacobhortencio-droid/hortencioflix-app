@@ -252,3 +252,7 @@ Base `fec584f`: [Platform CI](https://github.com/jacobhortencio-droid/hortenciof
 
 ### Cinema — ícone adaptativo Android
 HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cinema (#0B1019, #DF5356, #8D2937, #FFC16B). Geometria e variante monocromática preservadas. Os PNG de marca/TV/Roku e a fonte de regeneração continuam pendentes; o conector rejeitou um blob raster na criação da árvore. Sem mudança de assinatura, permissões, dependências ou distribuição. CI e inspeção das máscaras do launcher em hardware ainda necessários; tarefas PARCIAL mantidas.
+
+
+## Cinema — marca Android/TV
+Base 5db91de: compilação Android e validação Roku aprovadas na consulta; emuladores em execução (run 49243794832). Seis PNG de marca Android e TV integrados na revisão seguinte, sem mudança de geometria. Prosseguir Roku e gerador. Não publicar ou alterar assinatura.
