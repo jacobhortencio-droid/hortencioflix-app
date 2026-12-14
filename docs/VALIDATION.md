@@ -406,3 +406,6 @@ Recursos Android/TV: transformação e descodificação dos seis PNG confirmam d
 
 
 Marca Cinema: testes locais do gerador (quatro cenários) e regeneração seguida de --check (30 recursos) aprovados em árvore local com a fonte Poppins do APK anterior, cujo SHA Git coincide com o repositório. --check compara pixels exatos para PNG e bytes para XML/WAV. As verificações de integração, job brand-assets e testes de emulador ainda requerem resultado do HEAD; não equivalem a aprovação visual em hardware.
+
+
+Cinema — evidência 14/12: 30/30 recursos de 315d06e correspondem à regeneração local (PNG: SHA-256 dos pixels descodificados, vetores/WAV: SHA-256 dos bytes); quatro testes Python aprovados, gerador e --check executados. O sideload 49246360093 passou. CI 49246357995 não criou jobs; a linha run do pip foi rejeitada por PyYAML com mapping values are not allowed here, corrigida com escalar de bloco. CinemaMotionPolicy compilada com Kotlin standalone e 27 verificações de combinações/bordas aprovadas; não é teste Android. CI de integração e fixture Roku pendentes. Aprovação visual em hardware ainda aberta.

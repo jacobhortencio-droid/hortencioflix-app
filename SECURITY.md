@@ -93,3 +93,6 @@ Migração de seis PNG locais: sem novos dados, permissões, acesso de rede, ass
 
 
 Recursos de marca locais: validação do formato, dimensões, pixels e integridade; sem novos pedidos de rede, permissões, credenciais, serviços ou mudanças de assinatura. O job de marca tem contents: read, checkout sem credenciais persistentes, sem deploy. Pillow é uma dependência de desenvolvimento fixada, não distribuída nas apps.
+
+
+Preferências de redução de movimento e abertura Android são locais, sem novos dados ou serviços. Falhas da animação Roku libertam recursos e permitem continuar a aplicação; mensagens de diagnóstico não incluem credenciais. CI mantém permissões apenas de leitura.

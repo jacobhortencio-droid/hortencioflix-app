@@ -88,3 +88,6 @@ Cinema: seis PNG Android/TV harmonizados; fechar a migração Roku e o gerador a
 
 
 Cinema: completar a migração dos PNG gerados para Android/TV/Roku; manter a regeneração verificável e prosseguir para motion e ensaios de launcher e foco em hardware. CI independente de marca em cada revisão.
+
+
+Cinema: 30/30 recursos gerados correspondem ao Git; logotipo, ícones e abertura passam a implementado-não-validado, com hardware em aberto. Movimento reduzido local Android e transições Roku; corrigido erro YAML do job de marca. Continuar QA visual, acessibilidade e temas, sem marcar release.

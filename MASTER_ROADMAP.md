@@ -5,7 +5,7 @@
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.
 
 
-**Atualização de 13/12/2026** · A branch de continuidade é `security/hortencioflix-recovery`. Dos 278 IDs principais, 12 estão concluídos, 87 parciais, 175 a validar, 3 testados em servidor e 1 bloqueado. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta.
+**Atualização de 13/12/2026** · A branch de continuidade é `security/hortencioflix-recovery`. Dos 278 IDs principais, 12 estão concluídos, 84 parciais, 3 implementados e a aguardar validação integral, 175 a validar/inventariar, 3 testados em servidor e 1 bloqueado. O [registo de validação](docs/VALIDATION.md) liga os resultados aos IDs e explicita as verificações em falta.
 
 ## Execução
 
@@ -251,9 +251,9 @@ Prioridade base: **P1**. Dependências de fase: 00.
 **Gate de aceitação:** Sistema de marca original, aprovado por revisão visual, com assets funcionais e acessíveis nas três plataformas.
 
 - [ ] **HF-10-01** · `A-VALIDAR` · Estratégia de marca e naming.
-- [ ] **HF-10-02** · `PARCIAL` · Logotipo original e variantes.
-- [ ] **HF-10-03** · `PARCIAL` · Ícone adaptativo Android e ícone Roku.
-- [ ] **HF-10-04** · `PARCIAL` · Animação de logotipo e splash.
+- [ ] **HF-10-02** · `IMPLEMENTADO-NÃO-VALIDADO` · Logotipo original e variantes.
+- [ ] **HF-10-03** · `IMPLEMENTADO-NÃO-VALIDADO` · Ícone adaptativo Android e ícone Roku.
+- [ ] **HF-10-04** · `IMPLEMENTADO-NÃO-VALIDADO` · Animação de logotipo e splash.
 - [ ] **HF-10-05** · `PARCIAL` · Paleta, tipografia e iconografia.
 - [ ] **HF-10-06** · `PARCIAL` · Design tokens e componentes reutilizáveis.
 - [ ] **HF-10-07** · `PARCIAL` · Temas premium e contrastes.
@@ -576,3 +576,7 @@ HF-10-02/03/04/05/10: símbolo, faces, wordmark e dois banners Android TV migram
 
 ### Cinema — marca Roku e regeneração integral
 HF-10-02/03/04/05/06/09/10/11: onze PNG Roku (ícones, splash, faces, halo, wordmark, nine-patches) alinhados aos recursos Android. Gerador Cinema com transformação inteira determinística, comparação exata dos pixels descodificados, verificação dos vetores e áudio byte a byte. Novo job de CI executa fixtures e `--check`. A revisão local com Pillow 12.3.0 produziu e verificou 30 recursos e passou quatro testes. A inspeção em equipamento e critérios visuais completos permanecem abertos; estados PARCIAL mantidos até evidência suficiente.
+
+
+### Cinema — marca verificada e movimento acessível (14/12/2026)
+HF-10-02/03/04 passam de PARCIAL para IMPLEMENTADO-NÃO-VALIDADO: os 27 PNG da marca e dois vetores + som (30/30 recursos) coincidiram com a regeneração local por SHA-256 de pixels/bytes no commit 315d06e, com quatro testes de geração aprovados; abertura e controlo de movimento integrados. Ainda faltam CI completo e hardware para CONCLUÍDO. HF-10-09 permanece PARCIAL: Android respeita preferências locais e sistema nos caminhos editoriais partilhados; Roku evita slide/fade de navegação em redução de movimento e abre/fecha intro com deadline e cleanup. 27 verificações Kotlin locais aprovadas (política pura). Fixture Roku prevista no CI. HF-10-10 permanece PARCIAL (sem assets 4K nativos e validação física).

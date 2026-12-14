@@ -189,3 +189,9 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 ### Desenvolvimento — Cinema, Roku e gerador
 - Ícones Roku HD/FHD, splash 720p/1080p, símbolo e faces, halo, wordmark e fundos nine-patch migrados; dimensões e transparência preservadas.
 - Gerador harmonizado, verificação pixel a pixel dos PNG, binária para XML/WAV; quatro testes de paleta, alfa, nine-patch, comparação e vetor. CI de marca independente. Geometria e tipografia licenciada preservadas. CI/hardware ainda a validar.
+
+
+### Desenvolvimento — Cinema, movimento e QA
+- Android: controlos locais de redução de movimento e abertura; política comum, prevenção de overlay duplicado e dispensa por toque.
+- Roku: deadline armado antes do media, início após observador de done, limpeza idempotente e transições sem movimento quando configurado.
+- QA: 30/30 recursos no commit 315d06e coincidem com o gerador local; 27 verificações Kotlin isoladas passaram. Corrigido comando YAML do novo job brand-assets que impedia o arranque do CI (run 49246357995); sideload Roku desse commit passou. Fixture Roku e novo CI ainda por executar. Sem publicação.

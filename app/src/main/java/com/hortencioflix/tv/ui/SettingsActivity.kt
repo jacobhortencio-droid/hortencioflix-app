@@ -661,6 +661,9 @@ class SettingsActivity : BaseActivity() {
         rows.add(Row("Perfil: ${pr.name}" + if (pr.kids) " (infantil)" else "", com.hortencioflix.tv.data.Text.plural(Prefs.profiles().size, "perfil", "perfis") + " — cada um tem o seu progresso, vistos e favoritos", tag = "profile"))
         rows.add(Row("Organizar o Início", com.hortencioflix.tv.data.HomeLayout.hidden().size.let { if (it == 0) "Escolhe que filas aparecem e qual vem primeiro" else com.hortencioflix.tv.data.Text.plural(it, "fila escondida", "filas escondidas") }, tag = "homeLayout"))
         if (!MobileNav.isTv(this)) rows.add(Row("Rotação automática dos destaques", if (Prefs.str("heroAutoRotate", "0") == "1") "Ativada · pausa ao interagir" else "Desativada · seleção manual", tag = "heroAutoRotate"))
+        rows.add(Row(getString(R.string.cinema_reduce_motion), onOff(Prefs.str("reduceMotion", "0") == "1"), tag = "reduceMotion"))
+        rows.add(Row(getString(R.string.cinema_intro_animation), if (Prefs.str("reduceMotion", "0") == "1")
+            getString(R.string.cinema_intro_reduced) else onOff(Prefs.str("introAnim", "1") == "1"), tag = "introAnim"))
         rows.add(Row("Tema", when (Prefs.themeMode) {
             "amoled" -> "AMOLED — preto puro (poupa bateria em ecrãs OLED)"
             "light" -> "Claro"
@@ -831,6 +834,14 @@ class SettingsActivity : BaseActivity() {
             }
             "releaseHistory" -> WhatsNew.show(this)
             "homeLayout" -> homeLayoutDialog()
+            "reduceMotion" -> {
+                Prefs.put("reduceMotion", if (Prefs.str("reduceMotion", "0") == "1") "0" else "1")
+                refresh()
+            }
+            "introAnim" -> {
+                Prefs.put("introAnim", if (Prefs.str("introAnim", "1") == "1") "0" else "1")
+                refresh()
+            }
             "heroAutoRotate" -> choiceDialog("Rotação automática dos destaques", listOf("Desativada (manual)", "Ativada")) {
                 Prefs.put("heroAutoRotate", if (it == 1) "1" else "0"); refresh()
             }

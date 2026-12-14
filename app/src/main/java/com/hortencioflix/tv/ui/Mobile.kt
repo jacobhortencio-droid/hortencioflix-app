@@ -302,11 +302,19 @@ internal enum class HomeCatalogueStatus {
 
 internal fun Context.allowsEditorialMotion(): Boolean {
     val accessibility = getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-    if (accessibility?.isTouchExplorationEnabled == true) return false
     val power = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
-    if (power?.isPowerSaveMode == true) return false
-    return if (Build.VERSION.SDK_INT >= 26) android.animation.ValueAnimator.areAnimatorsEnabled()
-    else android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+    val systemEnabled = if (Build.VERSION.SDK_INT >= 26) android.animation.ValueAnimator.areAnimatorsEnabled()
+    else try {
+        android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+    } catch (_: SecurityException) {
+        false
+    }
+    return CinemaMotionPolicy.editorialAllowed(
+        Prefs.str("reduceMotion", "0") == "1",
+        accessibility?.isTouchExplorationEnabled == true,
+        power?.isPowerSaveMode == true,
+        systemEnabled
+    )
 }
 
 class MobileHomeFragment : Fragment() {

@@ -4,13 +4,13 @@ A marca usa um H formado por duas faces que se encontram no centro. As diagonais
 
 | Cor | Valor | Utilização |
 |---|---|---|
-| Tinta | `#0F1014` | Fundo opaco da abertura, faixa e ícones |
-| Marfim | `#F6EFE4` | Nome da aplicação |
-| Âmbar | `#FFC55A` | Parte direita do símbolo, «flix» e traço |
-| Coral | `#FF4D69` | Parte esquerda do símbolo |
-| Granada | `#9F2146` | Face secundária do símbolo |
+| Tinta | `#0B1019` | Fundo opaco da abertura, faixa e ícones |
+| Marfim | `#F5F2ED` | Nome da aplicação |
+| Âmbar | `#FFC16B` | Parte direita do símbolo, «flix» e traço |
+| Coral | `#DF5356` | Parte esquerda do símbolo |
+| Granada | `#8D2937` | Face secundária do símbolo |
 
-Sobre o fundo sólido, o contraste WCAG do marfim é 16,65:1, o do âmbar é 12,12:1 e o do coral é 5,90:1. A granada é reservada ao detalhe do símbolo. As cores da abertura Android estão em `res/values/brand_palette.xml`.
+Sobre o fundo sólido, o contraste WCAG do marfim é 17,06:1, o do âmbar é 11,88:1 e o do coral é 5,00:1. A granada é reservada ao detalhe do símbolo. As cores da abertura Android estão em `res/values/brand_palette.xml`.
 
 ## Android e Android TV
 
@@ -24,17 +24,19 @@ O manifesto usa ícones de 290 × 218 e 540 × 405 pixels e ecrãs de abertura d
 
 ## Início em Roku
 
-A navegação ocupa o cabeçalho, com a marca à esquerda e o perfil à direita. O destaque reserva espaço para o título ou logótipo e a sinopse à esquerda. A imagem fica à direita, confinada à faixa editorial para preservar a leitura dos cartazes. A composição respeita uma margem de 5% para os elementos prioritários no referencial Full HD usado pela aplicação.
+A navegação ocupa o cabeçalho, com a marca à esquerda e o perfil à direita. O destaque reserva espaço para o título ou logótipo e a sinopse à esquerda. A imagem panorâmica ocupa a faixa editorial com scrims que preservam o contraste do texto e a leitura dos cartazes. A composição respeita uma margem de 5% para os elementos prioritários no referencial Full HD usado pela aplicação.
 
 O menu usa um fundo âmbar e texto escuro no foco ativo, com um fundo discreto na posição que manterá ao regressar. Os cartazes têm uma moldura âmbar e contorno escuro que se distinguem de imagens claras e escuras. A grelha aproxima a dimensão dos cartões fantasma da dimensão dos cartazes apresentados. O início mantém visíveis o nome do perfil, a versão e o estado de ligação da conta.
 
 ## Fonte e regeneração
 
-`tools/brand/render_assets.py` contém a geometria original, o desenho dos recursos PNG e a síntese do som local usado no Roku. Para regeneração idêntica, usar Python 3 com Pillow 13.0.0 e a fonte incluída no repositório.
+`tools/brand/render_assets.py` contém a geometria original, o desenho dos recursos PNG e a síntese do som local usado no Roku. Para regeneração idêntica, usar Python 3.13 com Pillow 12.3.0 e a fonte incluída no repositório.
 
 ```sh
+python3 -m pip install -r tools/brand/requirements.txt
 python3 tools/brand/render_assets.py
 python3 tools/brand/render_assets.py --check
+python3 -m unittest discover -s tools/brand/tests -v
 ```
 
 As fontes Poppins Bold e Medium já presentes na aplicação incluem o copyright de 2020 dos autores Poppins. O texto da licença SIL Open Font License 1.1 é distribuído no APK em `assets/licenses/poppins-OFL.txt`. [Poppins nos Google Fonts](https://github.com/google/fonts/tree/main/ofl/poppins)
@@ -53,8 +55,12 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 
 ## Estado da migração Cinema — Android e TV
-O símbolo e suas duas faces, wordmark Android e banners 320 × 180 / 640 × 360 foram migrados para a paleta Cinema. A geometria e a fonte Poppins são preservadas. A tabela histórica acima ainda descreve a paleta usada pela versão anterior e pelo gerador antes da sua harmonização. Recursos Roku e verificação integral de regeneração são o próximo grupo.
+O símbolo e suas duas faces, wordmark Android e banners 320 × 180 / 640 × 360 foram migrados para a paleta Cinema. A geometria e a fonte Poppins são preservadas. Nesse momento ainda faltavam os recursos Roku e a verificação integral; o commit 315d06e completou essa migração.
 
 
 ## Cinema — paleta e geração de recursos
 A paleta em vigor substitui a referência histórica: noite #0B1019, marfim #F5F2ED, âmbar #FFC16B, coral #DF5356 e granada #8D2937. Os 27 PNG do gerador (16 Android/TV e 11 Roku), dois vetores e som original são validados por `python tools/brand/render_assets.py --check`. O script renderiza na paleta de referência para preservar antialiasing e aplica a transformação determinística Cinema; a comparação é exata por pixel, não por compressão. Ambiente testado: Python 3.13 e Pillow 12.3.0, instalado com `python -m pip install -r tools/brand/requirements.txt`. A camada monocromática, as geometrias e a licença Poppins mantêm-se. Sobre #0B1019, contraste: marfim 17,06:1, âmbar 11,88:1, coral 5,00:1, granada 2,27:1 (apenas face decorativa, não texto ou foco). Roku mantém HD/FHD exigidos pelo manifesto; não declarar suporte de assets 4K nativos sem necessidade de plataforma e ensaio físico.
+
+
+## Movimento e abertura — Cinema
+A opção local de redução de movimento Android afeta os caminhos editoriais que consultam a política partilhada e suprime a abertura; a animação também pode ser desligada separadamente. Em Roku a redução de movimento evita a abertura e as transições principais. A abertura não deve bloquear a aplicação: deadline, limpeza idempotente e dispensa por toque Android/tecla Roku. Não equivale a auditoria de todas as animações de todos os componentes. A identidade sonora original permanece inalterada.

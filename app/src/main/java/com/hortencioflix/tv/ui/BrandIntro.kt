@@ -5,25 +5,27 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.pm.PackageManager
-import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.accessibility.AccessibilityManager
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import com.hortencioflix.tv.R
+import com.hortencioflix.tv.data.Prefs
 
 /** Plays the brand reveal after the platform launch window. */
 fun Activity.showSplash() {
     if (!allowsBrandMotion()) return
     val root = window.decorView as? ViewGroup ?: return
+    if (root.findViewWithTag<View>("hf.cinema.intro") != null) return
     val overlay = FrameLayout(this).apply {
+        tag = "hf.cinema.intro"
+        isClickable = true
+        isFocusable = false
         setBackgroundColor(ContextCompat.getColor(context, R.color.cinema_night))
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }
@@ -118,26 +120,26 @@ fun Activity.showSplash() {
 
         override fun onViewDetachedFromWindow(view: View) {
             motion.removeAllListeners()
+            motion.removeAllUpdateListeners()
             motion.cancel()
         }
     })
+    // A tap dismisses the reveal instead of activating a hidden catalogue item.
+    overlay.setOnClickListener { motion.cancel() }
     root.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     motion.start()
 }
 
 private fun Activity.allowsBrandMotion(): Boolean {
-    if (ContextCompat.getSystemService(this, AccessibilityManager::class.java)?.isTouchExplorationEnabled == true) return false
-    if (ContextCompat.getSystemService(this, PowerManager::class.java)?.isPowerSaveMode == true) return false
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) return false
+    if (Prefs.str("introAnim", "1") != "1" || !allowsEditorialMotion()) return false
 
-    // Shorten startup only through the normal motion setting. A user-selected
-    // slower animation scale must not keep the startup overlay on screen longer.
+    // A slower system animation scale must not extend the startup overlay.
     val scale = try {
         Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
     } catch (_: SecurityException) {
         return false
     }
-    return scale in .01f..1f
+    return CinemaMotionPolicy.introAllowed(true, true, scale)
 }
 
 private fun Float.interval(start: Float, end: Float): Float = ((this - start) / (end - start)).coerceIn(0f, 1f)

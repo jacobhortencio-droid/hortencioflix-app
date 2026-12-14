@@ -45,7 +45,8 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install pinned brand renderer
-        run: python -m pip install --disable-pip-version-check --only-binary=:all: -r tools/brand/requirements.txt
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: -r tools/brand/requirements.txt
       - name: Validate Cinema palette and exact decoded assets
         run: |
           python -m unittest discover -s tools/brand/tests -v
@@ -256,6 +257,8 @@ jobs:
           grep -Fx 'PASS_SYNC_REVISION' sync-revision-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/ServerTask.brs tests/BackupWebTest.brs | tee backup-web-results.txt
           grep -Fx 'PASS_BACKUP_WEB' backup-web-results.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/widgets/IntroScreen.brs tests/IntroLifecycleTest.brs | tee intro-lifecycle-results.txt
+          grep -Fx 'PASS_INTRO_LIFECYCLE' intro-lifecycle-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Http.brs components/utils/AddonTask.brs tests/SourceProbeTest.brs | tee source-probe-results.txt
           grep -Fx 'PASS_SOURCE_PROBE' source-probe-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Http.brs components/utils/AddonTask.brs tests/XtreamGuideTest.brs | tee xtream-guide-results.txt

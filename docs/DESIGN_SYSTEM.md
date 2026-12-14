@@ -100,3 +100,7 @@ HF-10-03/05: vetor de primeiro plano e fundo adaptativo alinhados à paleta Cine
 
 ## Cinema — recursos gráficos multiplataforma
 Símbolo, wordmark, ícones, banners, splash e fundos nine-patch Android/Roku partilham a paleta atual. As bordas pretas de nine-patch e o canal alfa são preservados; a regeneração tem verificação pixel a pixel no CI. O fundo de foco usa âmbar #FFC16B, texto noite #0B1019, a posição anterior usa #1D2A3A. Motion e ensaios físicos seguem abertos.
+
+
+## Motion guidelines — Cinema
+Transições editoriais funcionais e curtas (normalmente 180–280 ms), sem deslocar controlos durante toque ou troca de catálogo. Abertura 1,12 s Android e 1,16 s Roku no máximo normal, dispensável; sem rede. Android: opção local de redução de movimento e abertura, política partilhada respeita acessibilidade, energia e sistema. Roku: entrada/retorno de ecrãs sem slide/fade em redução de movimento; início da animação após anexar e observar done, timer primeiro. Confirmar foco, ciclo de vida e outras animações em hardware; HF-10-09 continua PARCIAL.

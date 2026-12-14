@@ -97,8 +97,11 @@ sub init_x()
     ' abertura animada (pode ser desligada nas Definições)
     if cfgRead("introAnim", "1") = "1" and cfgRead("reduceMotion", "0") <> "1" and not boolOr(m.restored)
         m.intro = CreateObject("roSGNode", "IntroScreen")
-        m.intro.observeField("done", "onIntroDone")
-        m.top.appendChild(m.intro)
+        if m.intro <> invalid
+            m.intro.observeField("done", "onIntroDone")
+            m.top.appendChild(m.intro)
+            m.intro.callFunc("beginIntro")
+        end if
     end if
 end sub
 sub init()
@@ -126,6 +129,10 @@ end sub
 ' ---------- Transições ----------
 
 sub animateIn(node as object, slide as boolean)
+    if cfgRead("reduceMotion", "0") = "1"
+        node.opacity = 1
+        return
+    end if
     if slide
         anim = makeFade(m.screens, node, 0.0, 1.0, 0.28, [70, 0])
     else
