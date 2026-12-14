@@ -59,6 +59,9 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         val ctx = itemView.context
         val motion = ctx.allowsEditorialMotion()
         if (!motion) itemView.stateListAnimator = null
+        else if (itemView.stateListAnimator == null) {
+            itemView.stateListAnimator = android.animation.AnimatorInflater.loadStateListAnimator(ctx, R.animator.press_scale)
+        }
         if (cellWidth > 0) {
             val lp = itemView.layoutParams
             lp.width = cellWidth - ctx.dp(8)

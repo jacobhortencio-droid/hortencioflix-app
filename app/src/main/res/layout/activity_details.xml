@@ -4,6 +4,23 @@
     android:layout_height="match_parent"
     android:background="?attr/hfBg">
 
+    <FrameLayout
+        android:id="@+id/details_stage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/hero_projection"
+        android:importantForAccessibility="noHideDescendants">
+
+        <ImageView
+            android:id="@+id/details_mark"
+            android:layout_width="104dp"
+            android:layout_height="104dp"
+            android:layout_gravity="center"
+            android:alpha="0.58"
+            android:contentDescription="@null"
+            android:src="@drawable/logo_mark" />
+    </FrameLayout>
+
     <ImageView
         android:id="@+id/bg_image"
         android:contentDescription="@null"
@@ -63,6 +80,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
+
+                <View
+                    android:layout_width="42dp"
+                    android:layout_height="3dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@color/cinema_amber"
+                    android:importantForAccessibility="no" />
 
                 <ImageView
                     android:id="@+id/logo"

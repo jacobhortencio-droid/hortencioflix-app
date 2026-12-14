@@ -101,19 +101,6 @@ class MainActivity : BaseActivity() {
         } catch (e: Exception) {}
     }
 
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (event.action == android.view.KeyEvent.ACTION_DOWN &&
-            event.keyCode in listOf(android.view.KeyEvent.KEYCODE_DPAD_CENTER,
-                android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_BACK)) {
-            val intro = window.decorView.findViewWithTag<View>("hf.cinema.intro")
-            if (intro != null) {
-                intro.performClick()
-                return true
-            }
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("tab", tab)
@@ -149,6 +136,7 @@ class MainActivity : BaseActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (window.decorView.findViewWithTag<View>("hf.cinema.intro")?.performClick() == true) return
         if (!isTv && tab != "home") {
             showTab("home")
             return

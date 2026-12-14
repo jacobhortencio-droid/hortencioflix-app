@@ -12,6 +12,7 @@ sub init_x()
     m.qualResume = 0
     m.video = m.top.findNode("video")
     m.status = m.top.findNode("status")
+    m.statusPlate = m.top.findNode("statusPlate")
     m.osd = m.top.findNode("osd")
     m.osdTitle = m.top.findNode("osdTitle")
     m.osdHint = m.top.findNode("osdHint")
@@ -175,7 +176,7 @@ sub showOsd(title as string)
     if isLive()
         m.osdHint.text = "Cima/Baixo: mudar de canal   ·   * opções (áudio, legendas, temporizador)   ·   Voltar: minimizar"
     else
-        m.osdHint.text = "* ou Baixo: opções (legendas, sincronizar, áudio, outra fonte, info)   ·   Voltar: minimizar"
+        m.osdHint.text = "* ou Baixo para opções e mini-leitor   ·   Voltar para sair do vídeo"
     end if
     m.osd.visible = true
     m.osdTimer.control = "stop"
@@ -196,6 +197,7 @@ end sub
 sub setStatus(text as string)
     m.status.text = text
     m.status.visible = (text <> "")
+    m.statusPlate.visible = m.status.visible
 end sub
 
 ' ---------- Arranque ----------
@@ -559,7 +561,7 @@ sub onState_x()
     end if
     if st = "playing"
         m.startDog.control = "stop"
-        m.status.visible = false
+        setStatus("")
         if not m.started and not isLive()
             logEvent("A tocar: " + cleanText(strOr(m.md.streamName)) + "  " + qualityText(currentQuality()))
             ' guarda a fonte exata (link original do add-on) para retomar com a mesma
@@ -1489,6 +1491,8 @@ sub onMode_x()
         m.video.translation = [1380, 750]
         m.video.width = 480
         m.video.height = 270
+        m.statusPlate.translation = [1380, 848]
+        m.statusPlate.width = 480
         m.status.translation = [1380, 860]
         m.status.width = 480
         updateMiniLabel()
@@ -1499,8 +1503,10 @@ sub onMode_x()
         m.video.width = 1920
         m.video.height = 1080
         m.video.enableUI = true
-        m.status.translation = [0, 980]
-        m.status.width = 1920
+        m.statusPlate.translation = [96, 928]
+        m.statusPlate.width = 1728
+        m.status.translation = [112, 940]
+        m.status.width = 1696
         if m.top.isInFocusChain() or m.top.hasFocus() then m.video.setFocus(true)
         showOsd(strOr(m.md.title))
     end if
@@ -2249,8 +2255,8 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
             hideSkip()
             return true
         end if
-        ' Voltar encolhe o vídeo para o canto; se ainda não começou, fecha
-        if m.started or m.video.state = "paused"
+        ' Keep live zapping in mini mode. VOD returns through closePlayer and saves progress.
+        if isLive() and (m.started or m.video.state = "paused")
             m.top.mode = "mini"
         else
             m.top.finished = true

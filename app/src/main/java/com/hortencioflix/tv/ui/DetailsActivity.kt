@@ -256,7 +256,13 @@ class DetailsActivity : BaseActivity() {
         // no telemóvel ao alto fica em cima, e o título começa por baixo dele. Nunca por trás do texto.
         val box = findViewById<FrameLayout>(R.id.trailer_box)
         val withTrailer = Trailer.autoEnabled() && allowsEditorialMotion()
-        bg.setBackgroundResource(R.drawable.hero_projection)
+        val stage = findViewById<View>(R.id.details_stage)
+        if (isLandscape()) {
+            findViewById<View>(R.id.details_mark).layoutParams = FrameLayout.LayoutParams(dp(144), dp(144)).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.END
+                marginEnd = (dm.widthPixels * 0.19f).toInt()
+            }
+        }
         if (!isTv) {
             findViewById<View>(R.id.details_editorial_header).apply {
                 setBackgroundResource(R.drawable.hero_editorial_surface)
@@ -280,6 +286,7 @@ class DetailsActivity : BaseActivity() {
             // com trailer, a imagem de fundo ocupa exatamente a janela do trailer (16:9): nada espreita por baixo dele
             val h = if (withTrailer) vh else (dm.widthPixels * 0.66f).toInt()
             bg.layoutParams = (bg.layoutParams as FrameLayout.LayoutParams).apply { height = h }
+            stage.layoutParams = (stage.layoutParams as FrameLayout.LayoutParams).apply { height = h }
             scrim.layoutParams = (scrim.layoutParams as FrameLayout.LayoutParams).apply { height = h }
             scrim.setBackgroundResource(R.drawable.scrim_bottom)
             box.layoutParams = (box.layoutParams as FrameLayout.LayoutParams).apply {
@@ -304,7 +311,7 @@ class DetailsActivity : BaseActivity() {
 
     private fun showBackground(url: String) {
         val bg = findViewById<ImageView>(R.id.bg_image)
-        val poster = meta.poster.takeIf { it.isNotBlank() }
+        val poster = meta.poster.ifBlank { full?.optString("poster").orEmpty() }.takeIf { it.isNotBlank() }
         val art = url.takeIf { it.isNotBlank() } ?: poster
             ?: if (meta.id.startsWith("tt")) "https://images.metahub.space/background/medium/${meta.id}/img" else null
         if (activeArtwork == art && art != null) return
@@ -312,9 +319,8 @@ class DetailsActivity : BaseActivity() {
         val duration = if (allowsEditorialMotion()) 220 else 0
         val previous = bg.drawable
         bg.load(art) {
-            placeholder(previous ?: ContextCompat.getDrawable(this@DetailsActivity, R.drawable.banner))
-            fallback(R.drawable.banner)
-            error(previous ?: ContextCompat.getDrawable(this@DetailsActivity, R.drawable.banner))
+            placeholder(previous)
+            error(previous)
             crossfade(duration)
             listener(onError = { _, _ ->
                 if (poster != null && poster != art && activeArtwork == art) {

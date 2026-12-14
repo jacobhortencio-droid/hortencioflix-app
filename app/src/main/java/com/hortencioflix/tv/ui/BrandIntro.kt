@@ -25,7 +25,7 @@ fun Activity.showSplash() {
     val overlay = FrameLayout(this).apply {
         tag = "hf.cinema.intro"
         isClickable = true
-        isFocusable = false
+        isFocusable = true
         setBackgroundColor(ContextCompat.getColor(context, R.color.cinema_night))
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     }
@@ -115,24 +115,26 @@ fun Activity.showSplash() {
             }
         })
     }
+    val previousFocus = root.findFocus()
+    val deadline = Runnable { if (overlay.parent === root) root.removeView(overlay) }
     overlay.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) = Unit
 
         override fun onViewDetachedFromWindow(view: View) {
+            root.removeCallbacks(deadline)
             motion.removeAllListeners()
             motion.removeAllUpdateListeners()
             motion.cancel()
+            if (previousFocus?.isAttachedToWindow == true && !isFinishing && !isDestroyed) {
+                previousFocus.requestFocus()
+            }
         }
     })
     // A tap dismisses the reveal instead of activating a hidden catalogue item.
     overlay.setOnClickListener { motion.cancel() }
     root.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     // Never strand the launch window if the animator fails to finish.
-    val deadline = Runnable { if (overlay.parent === root) root.removeView(overlay) }
-    overlay.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-        override fun onViewAttachedToWindow(view: View) = Unit
-        override fun onViewDetachedFromWindow(view: View) { root.removeCallbacks(deadline) }
-    })
+    overlay.requestFocus()
     root.postDelayed(deadline, 1500L)
     try {
         motion.start()

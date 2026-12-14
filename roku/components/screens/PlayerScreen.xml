@@ -33,7 +33,8 @@
             <Label id="osdTitle" translation="[128,78]" width="1664" height="58" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
             <Label id="osdHint" translation="[128,144]" width="1664" height="46" font="font:SmallSystemFont" color="0xDCE5EDFF" />
         </Group>
-        <Label id="status" translation="[0,980]" width="1920" horizAlign="center" font="font:SmallSystemFont"
+        <Rectangle id="statusPlate" translation="[96,928]" width="1728" height="84" color="0x0B1019ED" />
+        <Label id="status" translation="[112,940]" width="1696" height="60" vertAlign="center" horizAlign="center" font="font:SmallSystemFont"
             color="0xE6E7EAFF" text="A preparar o vídeo…" />
 
         <!-- botão "Saltar introdução" -->
