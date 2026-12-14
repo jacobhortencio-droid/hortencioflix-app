@@ -8,6 +8,7 @@ sub init_x()
     m.backdrop = m.top.findNode("backdrop")
     m.logoImg = m.top.findNode("logoImg")
     m.title = m.top.findNode("title")
+    sessionInitType(m.title)
     m.info = m.top.findNode("info")
     m.desc = m.top.findNode("desc")
     m.people = m.top.findNode("people")
@@ -153,7 +154,7 @@ sub onItem_x()
     m.prefetching = false
     m.preId = ""
     m.metaName = strOr(it.name)
-    m.title.text = m.metaName
+    sessionSetTitle(m.title, m.metaName)
     m.title.visible = true
     m.logoImg.visible = false
     m.info.text = ""

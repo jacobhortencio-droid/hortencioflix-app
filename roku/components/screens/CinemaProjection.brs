@@ -24,7 +24,7 @@ sub clearProjection()
     m.projectStable.opacity = 1
     m.projectIncoming.opacity = 0
     m.projectIncoming.translation = [0,0]
-    m.projectLight.opacity = 0.18
+    m.projectLight.opacity = 0.11
 end sub
 
 sub dropProjectionPending()
@@ -59,7 +59,7 @@ sub settleProjection()
     m.projectStable.opacity = 1
     m.projectIncoming.opacity = 0
     m.projectIncoming.translation = [0,0]
-    m.projectLight.opacity = 0.28
+    m.projectLight.opacity = 0.22
 end sub
 
 sub requestProjection(key as string, main as string, fallback as string)
@@ -67,13 +67,17 @@ sub requestProjection(key as string, main as string, fallback as string)
         if m.projectRequest.key = key and m.projectRequest.main = main and m.projectRequest.fallback = fallback then return
     end if
     ' If a new selection interrupts a blend, retain the ready frame, not a half-visible layer.
+    previousKey = ""
+    if m.projectRequest <> invalid then previousKey = strOr(m.projectRequest.key)
     if m.projectFading then settleProjection()
+    ' Never leave a neighbouring film recognisable under the new editorial title.
+    if previousKey <> key then dropProjectionFrame()
     dropProjectionPending()
     m.projectLimit.control = "stop"
     m.projectRequest = { key: key, scope: m.scopeKey, main: main, fallback: fallback, active: "" }
     if main = ""
         dropProjectionFrame()
-        m.projectLight.opacity = 0.18
+        m.projectLight.opacity = 0.11
         return
     end if
     queueProjection(main)
@@ -126,7 +130,7 @@ sub projectionFailed()
         ' Never substitute another film permanently for missing artwork.
         dropProjectionFrame()
         m.projectStable.opacity = 1
-        m.projectLight.opacity = 0.18
+        m.projectLight.opacity = 0.11
     end if
 end sub
 

@@ -339,3 +339,6 @@ Base 5db91de: compilação Android e validação Roku aprovadas na consulta; emu
 
 ## Estúdio de Definições da Roku
 Retoma em `security/jacob-roku-settings-studio`: 0.22.22 agrupa opções mantendo as ações, mostra valores separados, preserva seleção nas secções e evita expor chaves. Validar na Roku física, sobretudo retorno de diálogos e seleção com movimento reduzido. Próximo ecrã visual: ficha do título e sua continuidade com o catálogo; não publicar.
+
+## Sessão da Noite · Roku 0.22.23
+Branch `security/jacob-roku-sessao-noite` retoma o Estúdio de Definições (árvore `8768003`). O protótipo HTML e a arte fictícia não são dependências do pacote. O ZIP inclui a fonte editorial própria derivada de Liberation Serif, com licença OFL, e máscaras geradas por `tools/brand/render_roku_session.py`. As duas fichas nativas partilham a linguagem da Home. O passo seguinte é integrar o guia em cima do vídeo mantendo um único stream, sem promover Stable. Ver matriz física em VALIDATION.md.

@@ -5,6 +5,7 @@
         <field id="result" type="assocarray" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/SessionEditorial.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Http.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/ProgrammeArchive.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/SearchPolicy.brs" />

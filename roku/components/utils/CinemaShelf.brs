@@ -69,8 +69,8 @@ function cinemaRailEntryAllowed(key as string, fromRows as boolean, column as in
 end function
 
 function cinemaHeroStage(poster as boolean) as object
-    if poster then return { xy: [1148,146], width: 432, height: 548, mode: "scaleToFit" }
-    return { xy: [552,50], width: 1368, height: 744, mode: "scaleToZoom" }
+    if poster then return { xy: [1214,117], width: 448, height: 571, mode: "scaleToFit" }
+    return { xy: [447,0], width: 1473, height: 900, mode: "scaleToZoom" }
 end function
 
 function cinemaDirectState(sourcePresent as boolean, loading as boolean, hasRows as boolean, partial as boolean) as string
@@ -100,7 +100,7 @@ function directHomeShelves(groups as object, locked as boolean, targetIndex = in
                     itemKey = kind + ":" + id
                     if byType[kind] < 5 and itemsByType[kind].Count() < 20 and not seen.DoesExist(itemKey)
                         seen[itemKey] = true
-                        itemsByType[kind].Push({ id: id, type: kind, name: title, poster: strOr(entry.logo), info: label, desc: strOr(entry.plot) })
+                        itemsByType[kind].Push({ id: id, type: kind, name: title, poster: strOr(entry.logo), bg: strOr(entry.backdrop), info: label, desc: strOr(entry.plot) })
                         if targetIndex <> invalid then targetIndex[itemKey] = { item: entry, group: label }
                     end if
                 end if

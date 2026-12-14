@@ -2745,6 +2745,9 @@ sub appendDirectXtreamItems(state as object, entries as object, acc as object, m
                     state.order.Push(group)
                 end if
                 ch = { name: title, logo: Left(logo, 2048), mediaType: mt, url: "", num: 0 }
+                wide = sessionDirectBackdrop(item.backdrop_path)
+                if wide = "" then wide = sessionDirectBackdrop(item.backdrop)
+                if wide <> "" then ch.backdrop = wide
                 details = Left(sOr(item.plot).Trim(), 360)
                 if details <> "" then ch.plot = details
                 year = axStr(item.year)

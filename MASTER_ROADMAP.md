@@ -275,6 +275,7 @@ Prioridade base: **P1**. Dependências de fase: 00.
 - [ ] **HF-10-09** · `PARCIAL` · Motion guidelines e reduced motion.
   - **HF-10-09b** · `PARCIAL` · Sala HJ: duas camadas de arte na Home, dissolução com atraso limitado, menu e ficha animados pelo foco. Contrato rejeita arte atrasada/conta trocada. Medição de fluidez e contraste ainda pendente na Roku física.
   - **HF-10-09c** · `PARCIAL` · Roku: Estúdio de Definições com secções, valores separados, contexto por ação, foco D-pad e arte própria. BrighterScript e contrato local; falta confirmar comandos e tipografia no aparelho.
+  - **HF-10-09d** · `PARCIAL` · Sessão da Noite: Início e fichas Roku com arte real, cartões panorâmicos e título editorial; escolha exata de fonte e regresso mantidos. Validação estática e regressões automatizadas; falta aparelho.
   - Home Roku: atualização de progresso e catálogo não reinicia a animação do mesmo título. Política de movimento coberta no interpretador; inspeção da animação em aparelho pendente.
 - [ ] **HF-10-10** · `PARCIAL` · Assets 4K/TV, banner e tamanhos exigidos pela plataforma.
 - [ ] **HF-10-11** · `PARCIAL` · Documentar design system e licenças dos assets.

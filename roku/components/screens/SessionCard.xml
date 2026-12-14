@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="SessionCard" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onSessionCard" />
+        <field id="focusPercent" type="float" onChange="onSessionCardFocus" />
+        <field id="rowListHasFocus" type="boolean" onChange="onSessionCardFocus" />
+        <field id="itemHasFocus" type="boolean" onChange="onSessionCardFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/SessionEditorial.brs" />
+    <script type="text/brightscript" uri="pkg:/components/screens/SessionCard.brs" />
+    <children>
+        <Group id="tile" scaleRotateCenter="[188,105]">
+            <Rectangle id="stroke" translation="[-3,-3]" width="382" height="217" color="0xEDBE91FF" opacity="0" />
+            <Rectangle width="376" height="211" color="0x1A2B2BFF" />
+            <Group clippingRect="[0,0,376,211]">
+                <Poster id="image" width="376" height="211" loadWidth="376" loadHeight="211" opacity="0" />
+                <Poster uri="pkg:/images/session_card_shade.png" translation="[0,78]" width="376" height="133" loadDisplayMode="scaleToFill" />
+                <Rectangle translation="[14,12]" width="100" height="29" color="0x0E1918F2" />
+                <Label id="type" translation="[20,12]" width="91" height="29" vertAlign="center" font="font:SmallerBoldSystemFont" color="0xF5D4ADFF" />
+                <Label id="name" translation="[14,139]" width="345" height="65" wrap="true" maxLines="2" vertAlign="bottom" font="font:SmallBoldSystemFont" color="0xF6F3EBFF" />
+                <Rectangle id="progress" translation="[14,204]" width="0" height="3" color="0xEDBE91FF" />
+            </Group>
+        </Group>
+    </children>
+</component>

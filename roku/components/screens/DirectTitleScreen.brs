@@ -1,8 +1,14 @@
 sub init()
     m.poster = m.top.findNode("poster")
+    m.sessionBackdrop = m.top.findNode("sessionBackdrop")
+    m.sessionBackdrop.observeField("loadStatus", "onSessionBackdrop")
+    m.poster.observeField("loadStatus", "onSessionPoster")
+    m.sessionWide = ""
+    m.sessionPortrait = ""
     m.editorial = m.top.findNode("titleEditorial")
     m.titleArrival = m.top.findNode("titleArrival")
     m.title = m.top.findNode("title")
+    sessionInitType(m.title)
     m.badge = m.top.findNode("badge")
     m.description = m.top.findNode("description")
     m.status = m.top.findNode("status")
@@ -41,10 +47,10 @@ sub onSelection()
         end if
         m.watcher.control = "start"
         title = m.pick.item
-        m.title.text = cleanText(title.name)
+        sessionSetTitle(m.title, cleanText(title.name))
         m.badge.text = cinemaVodBadge(title.mediaType, strOr(title.year))
         m.description.text = cleanText(strOr(title.plot))
-        m.poster.uri = strOr(title.logo)
+        showSessionTitleArt(title)
         m.titleArrival.control = "stop"
         m.editorial.translation = [0,0]
         m.editorial.opacity = 1
@@ -66,6 +72,44 @@ sub onSelection()
     end try
 end sub
 
+sub clearSessionTitleArt()
+    m.sessionWide = ""
+    m.sessionPortrait = ""
+    m.sessionBackdrop.opacity = 0
+    m.poster.opacity = 0
+    m.sessionBackdrop.uri = ""
+    m.poster.uri = ""
+end sub
+
+sub showSessionTitleArt(title as object)
+    clearSessionTitleArt()
+    plan = sessionTitleArt(title.backdrop, title.logo)
+    m.sessionWide = plan.wide
+    m.sessionPortrait = plan.portrait
+    if m.sessionWide <> ""
+        m.sessionBackdrop.uri = m.sessionWide
+    else if m.sessionPortrait <> ""
+        m.poster.uri = m.sessionPortrait
+    end if
+end sub
+
+sub onSessionBackdrop()
+    if m.top.closing or m.sessionWide = "" or m.sessionBackdrop.uri <> m.sessionWide then return
+    if not directTitleCurrent(m.pick) then return
+    if m.sessionBackdrop.loadStatus = "ready"
+        m.sessionBackdrop.opacity = 1
+    else if m.sessionBackdrop.loadStatus = "failed"
+        m.sessionWide = ""
+        m.sessionBackdrop.opacity = 0
+        if m.sessionPortrait <> "" then m.poster.uri = m.sessionPortrait
+    end if
+end sub
+
+sub onSessionPoster()
+    if m.top.closing or m.sessionPortrait = "" or m.poster.uri <> m.sessionPortrait then return
+    if directTitleCurrent(m.pick) and m.poster.loadStatus = "ready" then m.poster.opacity = 1
+end sub
+
 sub checkSource()
     try
         if m.top.closing or not screenIsActive() or m.phase = "unavailable" then return
@@ -82,8 +126,8 @@ sub titleUnavailable()
     m.titleArrival.control = "stop"
     m.editorial.translation = [0,0]
     m.editorial.opacity = 1
-    m.poster.uri = ""
-    m.title.text = "Título indisponível"
+    clearSessionTitleArt()
+    sessionSetTitle(m.title, "Título indisponível")
     m.badge.text = ""
     m.description.text = ""
     m.status.text = "Volta ao Início e confirma a fonte selecionada."
@@ -208,6 +252,7 @@ sub onClosing()
     m.watcher.control = "stop"
     m.episodes = []
     m.pick = invalid
+    clearSessionTitleArt()
 end sub
 
 sub playTitleEpisode(index as integer)

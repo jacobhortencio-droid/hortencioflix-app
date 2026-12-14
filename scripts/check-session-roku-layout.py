@@ -1,0 +1,41 @@
+"""Native XML/contract geometry checks, not a SceneGraph renderer."""
+from pathlib import Path
+import xml.etree.ElementTree as E
+
+roku = Path(__file__).resolve().parents[1] / "roku"
+screens = roku / "components" / "screens"
+
+def node(file, name):
+    return E.parse(screens / file).getroot().find(f".//*[@id='{name}']")
+
+def xy(el):
+    return [int(v.strip()) for v in el.attrib["translation"][1:-1].split(",")]
+
+def box(file, name):
+    el = node(file, name)
+    x, y = xy(el)
+    return x, y, x+int(el.attrib["width"]), y+int(el.attrib["height"])
+
+home = "HomeScreen.xml"
+title = "DirectTitleScreen.xml"
+hx, hy = xy(node(home, "heroAction"))
+rx, ry = xy(node(home, "rows"))
+assert box(home, "heroTitle")[3] < box(home, "heroInfo")[1]
+assert box(home, "heroDesc")[3] < hy and hy+63 < ry
+assert rx+4*376+3*21 <= 1824 and ry+268 <= 1026
+assert box(title, "title")[3] < box(title, "description")[1]
+assert box(title, "description")[3] < box(title, "status")[1]
+assert box(title, "status")[3] < xy(node(title, "episodes"))[1]
+assert xy(node(title, "episodes"))[1] + 5*57 + 4*7 < box(title, "footer")[1]
+for file in (home, title, "DetailsScreen.xml", "SessionCard.xml"):
+    for el in E.parse(screens / file).getroot().iter():
+        uri = el.get("uri", "")
+        if uri.startswith("pkg:/"):
+            assert (roku / uri[5:]).exists(), (file, uri)
+home_code = (screens / "HomeScreen.brs").read_text()
+title_code = (screens / "DirectTitleScreen.brs").read_text()
+assert "current.id <> m.heroItem.id or current.type <> m.heroItem.type" in home_code
+assert 'm.heroAction.buttonSelected = 0' in home_code and 'actions.Push("Ver ficha")' in home_code
+assert 'kind: "directepisodes"' in title_code and 'kind: "directvod"' not in title_code
+assert title_code.count("directTitleCurrent(m.pick)") >= 7
+print("PASS native episode/shelf geometry, resource paths, and exact title dispatch contract")

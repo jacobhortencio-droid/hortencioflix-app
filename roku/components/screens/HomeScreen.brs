@@ -39,6 +39,7 @@ sub init_x()
     m.heroLogoOrigin = m.heroLogo.translation
     m.heroLogoSize = [m.heroLogo.width, m.heroLogo.height]
     m.heroTitle = m.top.findNode("heroTitle")
+    sessionInitType(m.heroTitle)
     m.heroInfo = m.top.findNode("heroInfo")
     m.heroDesc = m.top.findNode("heroDesc")
     m.heroTimer = m.top.findNode("heroTimer")
@@ -548,7 +549,7 @@ sub clearHero()
     m.heroLogo.visible = false
     m.heroLogo.uri = ""
     m.heroTitle.visible = true
-    m.heroTitle.text = "O teu cinema"
+    sessionSetTitle(m.heroTitle, "O teu cinema")
     m.heroKicker.text = "HORTÊNCIOFLIX"
     m.heroInfo.text = ""
     m.heroDesc.text = ""
@@ -579,7 +580,10 @@ sub updateHero_x()
         end if
         actionText = cinemaVodPrimaryAction(m.heroItem.type, resume)
     end if
-    if m.heroAction.buttons.Count() = 0 or m.heroAction.buttons[0] <> actionText then m.heroAction.buttons = [actionText]
+    actions = [actionText]
+    if rokuDirectOnly() and m.heroItem <> invalid and m.heroItem.type = "movie" then actions.Push("Ver ficha")
+    previous = m.heroAction.buttons
+    if previous.Count() <> actions.Count() or previous[0] <> actionText then m.heroAction.buttons = actions
     visualKey = cinemaHeroVisualKey(strOr(c.metaType), id)
     reduceMotion = cfgRead("reduceMotion", "0") = "1"
     if m.heroVisualKey <> visualKey or reduceMotion
@@ -605,15 +609,15 @@ sub updateHero_x()
     key = visualKey + ":" + strOr(c.videoId)
     if key = m.heroKey then return
     m.heroKey = key
-    m.heroKicker.text = "EM DESTAQUE"
-    if shelf <> invalid and strOr(shelf.title) <> "" then m.heroKicker.text = Left(UCase(cleanText(shelf.title)), 58)
+    m.heroKicker.text = "SESSÃO DA NOITE"
+    if shelf <> invalid and strOr(shelf.title) <> "" then m.heroKicker.text = "SESSÃO DA NOITE  /  " + Left(UCase(cleanText(shelf.title)), 38)
     m.heroPoster = strOr(c.HDPosterUrl)
     bg = strOr(c.bg)
     if bg = "" then bg = metahubBg(id)
     if bg = "" then bg = c.HDPosterUrl
     logo = strOr(c.logo)
     if logo = "" then logo = metahubLogo(id)
-    m.heroTitle.text = c.title
+    sessionSetTitle(m.heroTitle, cleanText(c.title))
     m.heroTitle.visible = true
     m.heroLogo.visible = false
     if logo <> "" and m.heroLogo.uri = logo and m.heroLogo.loadStatus = "ready"
@@ -634,8 +638,8 @@ sub updateHero_x()
     description = cleanText(c.desc)
     m.heroDesc.text = description
     m.heroDesc.visible = description <> ""
-    m.heroAction.translation = [226,449]
-    if m.heroDesc.visible then m.heroAction.translation = [226,514]
+    m.heroAction.translation = [226,498]
+    if m.heroDesc.visible then m.heroAction.translation = [226,587]
     ' sinopse em português, quando há chave TMDB ou Trakt
     if ptTranslationsOn() and Left(id, 2) = "tt" and (t = "movie" or t = "series")
         pt = ptCacheGet(id)
@@ -792,7 +796,12 @@ end sub
 
 sub onHeroAction()
     try
-        if m.heroItem <> invalid and m.heroAction.visible then selectHomeTitle(m.heroItem, true)
+        if m.heroItem = invalid or not m.heroAction.visible or not m.heroAction.isInFocusChain() then return
+        ' A arte reage ao foco com atraso; nunca despachar com base num título anterior.
+        current = itemFromRowFocus(m.rows)
+        if current = invalid or current.id <> m.heroItem.id or current.type <> m.heroItem.type then return
+        watch = m.heroAction.buttonSelected = 0
+        selectHomeTitle(current, watch)
     catch e
         reportCrash("HomeScreen.onHeroAction", e)
     end try
@@ -948,7 +957,7 @@ sub applyHeroMeta(hit as object, c as object)
     if ptTranslationsOn() then pt = ptCacheGet(strOr(c.metaId))
     if pt <> invalid and strOr(pt.desc) <> "" then m.heroDesc.text = cleanText(pt.desc) else m.heroDesc.text = cleanText(hit.desc)
     m.heroDesc.visible = m.heroDesc.text <> ""
-    if m.heroDesc.visible then m.heroAction.translation = [226,514]
+    if m.heroDesc.visible then m.heroAction.translation = [226,587]
     info = hit.info
     if info = "" then return
     setHeroInfo(info, c)
@@ -974,7 +983,7 @@ sub onHeroPt(event as object)
             if c <> invalid and strOr(c.metaId) = id and strOr(res.desc) <> ""
                 m.heroDesc.text = cleanText(res.desc)
                 m.heroDesc.visible = true
-                m.heroAction.translation = [226,514]
+                m.heroAction.translation = [226,587]
             end if
         else
             ptCacheSet(id, { name: "", desc: "" })

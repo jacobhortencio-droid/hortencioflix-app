@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.23 (candidato de teste)
+
+- Sessão da Noite no Início e nas fichas; capas panorâmicas quando disponíveis, alternativa vertical, dois atalhos explícitos para filme e navegação sem trocar de fonte.
+- Não publicado; falta ensaio em televisor físico.
+
 ## Desenvolvimento · Sala HJ (Roku 0.22.21)
 
 - A Home mantém a arte anterior enquanto chega a nova e faz a dissolução com ligeiro movimento e luz de palco. Escolhas rápidas descartam a arte em trânsito; erros tentam só a capa do mesmo título. Novo indicador da posição na fila.
