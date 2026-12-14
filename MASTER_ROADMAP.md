@@ -322,6 +322,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
   - **HF-12-03d** · `PARCIAL` · Âncora Android composta por origem, consulta, filtro e identidade do cartaz; testa o contrato e planeia aceitação da posição e foco em catálogos longos.
 - [ ] **HF-12-04** · `PARCIAL` · Carrosséis e menu lateral.
 - [ ] **HF-12-05** · `PARCIAL` · Detalhe, temporadas e leitor para comando.
+  - **HF-12-05a** · `PARCIAL` · Roku: cartaz da Home abre a ficha independente do título; Ver/Play usa o filme já carregado. Série consulta só os seus episódios. Não desvia para a grelha nem volta a ler a lista inteira. Contratos e teste físico registados na matriz. [Validação](docs/VALIDATION.md#da-home-diretamente-ao-título-roku)
 - [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.
 - [ ] **HF-12-07** · `A-VALIDAR` · Pesquisa por voz e deep links quando suportados.
 - [ ] **HF-12-08** · `A-VALIDAR` · Android TV Watch Next/Engage quando elegível.

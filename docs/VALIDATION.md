@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Da Home diretamente ao título Roku
+
+- Em uma lista real grande cujo cache integral não é reutilizado, escolher um filme na Home. OK abre a ficha do mesmo filme; «Ver filme» no destaque e Play no cartaz abrem o leitor diretamente. Nenhum dos três deve mostrar «A carregar a lista», categorias ou uma conta diferente.
+- Selecionar uma série com episódios no provedor: a ficha deve consultar apenas o identificador desta série. Para M3U com episódios agrupados já presentes, confirme que nem esse pedido é necessário. Voltar à Home conserva o cartaz; após ver um episódio, voltar à ficha conserva a seleção/página. Retirar a conta durante a consulta não pode iniciar um vídeo nem mostrar dados de outra origem.
+- Contrato local: chaves iguais entre filme e série, URL exato do filme, política/conta/perfil distintos, controlo parental, pedido de episódio e posição no progresso. O arquivo e os contratos não comprovam a reprodução física. Em dispositivo, repetir também fonte indisponível, filme sem cartaz e ação em título retomável.
+
 ## Filmes, Séries e TV ao vivo no primeiro nível
 
 - Na Roku, utilizar os três atalhos a partir da Home. Com Só Xtream ou Só M3U, Filmes abre apenas filmes e Séries abre apenas séries da conta/lista selecionada, incluindo em grupos mistos, pesquisa e histórico. O modo híbrido filtra apenas o Início já carregado; não inventa fontes de reprodução. «Início» repõe todos os tipos.

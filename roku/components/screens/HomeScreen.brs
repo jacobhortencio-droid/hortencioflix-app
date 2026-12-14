@@ -54,6 +54,8 @@ sub init_x()
     m.directState = ""
     m.scopeKey = homeSourceScope()
     m.directUrl = ""
+    m.directSourceKey = ""
+    m.directTitleIndex = {}
     m.directStatus = ""
     m.catalogRows = invalid
     m.calRecent = []
@@ -115,6 +117,8 @@ sub load_x()
         m.directTask = invalid
     end if
     direct = rokuDirectOnly()
+    m.directTitleIndex = {}
+    m.directSourceKey = ""
     updateCinemaMenu(direct)
     if direct
         m.homeScopeWatch.control = "start"
@@ -219,7 +223,8 @@ sub applyDirectHome(result as dynamic)
     else
         m.directStatus = strOr(result.error)
         if result.ok and type(result.groups) = "roArray"
-            m.catalogRows = directHomeShelves(result.groups, adultLocked())
+            m.directSourceKey = strOr(result.sourceKey)
+            m.catalogRows = directHomeShelves(result.groups, adultLocked(), m.directTitleIndex)
             if m.catalogRows.Count() = 0 then m.directStatus = "Não há títulos visíveis para este perfil."
         end if
         incomplete = result.partial = true or (result.ok <> true and result.empty <> true)
@@ -547,6 +552,16 @@ sub updateHero_x()
     end if
     m.heroItem = itemFromRowFocus(m.rows)
     m.heroAction.visible = m.heroItem <> invalid
+    actionText = "Ver detalhes"
+    if rokuDirectOnly() and m.heroItem <> invalid
+        resume = false
+        if m.heroItem.type = "movie"
+            key = strOr(m.heroItem.id)
+            resume = directHistoryResume(directHistoryRows(), m.directSourceKey, key, key) > 30
+        end if
+        actionText = cinemaVodPrimaryAction(m.heroItem.type, resume)
+    end if
+    if m.heroAction.buttons.Count() = 0 or m.heroAction.buttons[0] <> actionText then m.heroAction.buttons = [actionText]
     visualKey = cinemaHeroVisualKey(strOr(c.metaType), id)
     reduceMotion = cfgRead("reduceMotion", "0") = "1"
     if m.heroVisualKey <> visualKey or reduceMotion
@@ -751,13 +766,43 @@ sub onMenu()
     end try
 end sub
 
+sub selectHomeTitle(item as dynamic, watch as boolean)
+    if item = invalid then return
+    if not rokuDirectOnly()
+        m.top.itemSelected = item
+        return
+    end if
+    if m.scopeKey <> homeSourceScope() or m.directSourceKey = ""
+        showMessage("Título indisponível", "A fonte mudou. Volta a selecionar o título quando o catálogo carregar.")
+        return
+    end if
+    indexKey = directTitleIndexKey(strOr(item.type), strOr(item.id))
+    if indexKey = "" or not m.directTitleIndex.DoesExist(indexKey)
+        showMessage("Título indisponível", "Este título já não está disponível na fonte atual.")
+        return
+    end if
+    entry = m.directTitleIndex[indexKey]
+    selection = {
+        item: entry.item, group: entry.group, profile: currentProfileId(), source: m.directUrl,
+        sourceKey: m.directSourceKey, mode: rokuVodMode(), action: directTitleAction(strOr(item.type), watch)
+    }
+    if directTitleCurrent(selection)
+        m.top.directTitleSelected = selection
+    else
+        showMessage("Título indisponível", "A conta ou o acesso a este título mudou.")
+    end if
+end sub
+
 sub onRowSelected_x()
-    item = itemFromRowList(m.rows)
-    if item <> invalid then m.top.itemSelected = item
+    selectHomeTitle(itemFromRowList(m.rows), false)
 end sub
 
 sub onHeroAction()
-    if m.heroItem <> invalid and m.heroAction.visible then m.top.itemSelected = m.heroItem
+    try
+        if m.heroItem <> invalid and m.heroAction.visible then selectHomeTitle(m.heroItem, true)
+    catch e
+        reportCrash("HomeScreen.onHeroAction", e)
+    end try
 end sub
 sub onRowSelected()
     try
@@ -781,7 +826,7 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
                 it.autoPlay = true
                 if strOr(it.videoId) <> "" then it.autoVideo = strOr(it.videoId)
             end if
-            m.top.itemSelected = it
+            selectHomeTitle(it, true)
             return true
         end if
     end if

@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Home → Título · Roku 0.22.20
+
+Base `35ffad2`. A fotografia do proprietário mostra que a seleção de um cartaz voltava a abrir o catálogo completo mesmo quando já se conhecia o título. A Home agora guarda a referência exata de até 200 cartazes apresentados, valida perfil/conta e abre a ficha independente ou o vídeo solicitado. [Aceitação física](VALIDATION.md#da-home-diretamente-ao-título-roku).
+
 ## Navegação por destinos · Roku 0.22.19
 
 Base `a0ac2bf`. A referência do proprietário mostra que o menu recolhido não torna Filmes e Séries descobríveis; os três atalhos ficam visíveis na Home. Confirmar D-pad, tipologia da lista, canais e precisão do EPG. [Matriz](VALIDATION.md#filmes-séries-e-tv-ao-vivo-no-primeiro-nível).

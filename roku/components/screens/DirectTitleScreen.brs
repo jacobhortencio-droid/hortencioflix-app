@@ -1,0 +1,258 @@
+sub init()
+    m.poster = m.top.findNode("poster")
+    m.title = m.top.findNode("title")
+    m.badge = m.top.findNode("badge")
+    m.description = m.top.findNode("description")
+    m.status = m.top.findNode("status")
+    m.action = m.top.findNode("action")
+    m.episodeList = m.top.findNode("episodes")
+    m.footer = m.top.findNode("footer")
+    m.watcher = m.top.findNode("watchSource")
+    m.watcher.observeField("fire", "checkSource")
+    m.action.observeField("buttonSelected", "onAction")
+    m.episodeList.observeField("itemSelected", "onEpisodeSelected")
+    m.top.observeField("focusedChild", "onFocus")
+    m.episodes = []
+    m.viewPage = 0
+    m.target = invalid
+    m.task = invalid
+    m.phase = ""
+    m.uiReady = true
+end sub
+
+sub titleFocus(node as dynamic)
+    m.target = node
+    if node <> invalid and screenIsActive() then node.setFocus(true)
+end sub
+
+sub onFocus()
+    if m.top.hasFocus() and m.target <> invalid and screenIsActive() then m.target.setFocus(true)
+end sub
+
+sub onSelection()
+    try
+        if not m.uiReady then return
+        m.pick = m.top.selection
+        if not directTitleCurrent(m.pick)
+            titleUnavailable()
+            return
+        end if
+        m.watcher.control = "start"
+        title = m.pick.item
+        m.title.text = cleanText(title.name)
+        m.badge.text = cinemaVodBadge(title.mediaType, strOr(title.year))
+        m.description.text = cleanText(strOr(title.plot))
+        m.poster.uri = strOr(title.logo)
+        if title.mediaType = "series"
+            loadEpisodesForTitle()
+        else if directTitleHttp(strOr(title.url))
+            m.phase = "film"
+            resume = directHistoryResume(directHistoryRows(), m.pick.sourceKey, title.directKey, title.directKey)
+            m.action.buttons = [cinemaVodPrimaryAction("movie", resume > 30)]
+            m.action.visible = true
+            titleFocus(m.action)
+        else
+            titleUnavailable()
+        end if
+    catch e
+        reportCrash("DirectTitle.onSelection", e)
+        titleUnavailable()
+    end try
+end sub
+
+sub checkSource()
+    try
+        if m.top.closing or not screenIsActive() or m.phase = "unavailable" then return
+        if not directTitleCurrent(m.pick) then titleUnavailable()
+    catch e
+        reportCrash("DirectTitle.checkSource", e)
+    end try
+end sub
+
+sub titleUnavailable()
+    stopEpisodesForTitle()
+    m.phase = "unavailable"
+    m.episodes = []
+    m.poster.uri = ""
+    m.title.text = "Título indisponível"
+    m.badge.text = ""
+    m.description.text = ""
+    m.status.text = "Volta ao Início e confirma a fonte selecionada."
+    m.episodeList.content = invalid
+    m.episodeList.visible = false
+    m.action.visible = false
+    m.target = invalid
+    m.watcher.control = "stop"
+    if screenIsActive() then m.top.setFocus(true)
+end sub
+
+sub loadEpisodesForTitle()
+    if not directTitleCurrent(m.pick)
+        titleUnavailable()
+        return
+    end if
+    title = m.pick.item
+    stopEpisodesForTitle()
+    m.phase = "loading"
+    m.action.visible = false
+    titleFocus(invalid)
+    if screenIsActive() then m.top.setFocus(true)
+    m.status.text = "A carregar os episódios desta série…"
+    if type(title.directEpisodes) = "roArray" and title.directEpisodes.Count() > 0
+        showTitleEpisodes(title.directEpisodes, false)
+        return
+    end if
+    if strOr(title.seriesId) = ""
+        titleEpisodesFailed("A lista não forneceu episódios para esta série.")
+        return
+    end if
+    m.task = startAddonTask({ kind: "directepisodes", url: m.pick.source, seriesId: title.seriesId }, "onTitleEpisodes")
+end sub
+
+sub onTitleEpisodes(event as object)
+    try
+        if m.task = invalid or m.top.closing or not event.getRoSGNode().isSameNode(m.task) then return
+        job = m.task
+        m.task = invalid
+        job.unobserveField("result")
+        if not directTitleCurrent(m.pick)
+            titleUnavailable()
+            return
+        end if
+        res = event.getData()
+        if type(res) = "roAssociativeArray" and res.ok = true and type(res.channels) = "roArray"
+            showTitleEpisodes(res.channels, res.partial = true)
+        else
+            why = ""
+            if type(res) = "roAssociativeArray" then why = strOr(res.error)
+            if why = "" then why = "O fornecedor não devolveu episódios."
+            titleEpisodesFailed(why)
+        end if
+    catch e
+        reportCrash("DirectTitle.onTitleEpisodes", e)
+        titleEpisodesFailed("Não foi possível carregar os episódios.")
+    end try
+end sub
+
+sub showTitleEpisodes(episodes as object, partial as boolean)
+    m.episodes = []
+    for each ep in episodes
+        if type(ep) = "roAssociativeArray"
+            if strOr(ep.directKey) <> "" and directTitleHttp(strOr(ep.url)) and (not adultLocked() or not isAdultText(strOr(ep.name))) then m.episodes.Push(ep)
+        end if
+    end for
+    if m.episodes.Count() = 0
+        titleEpisodesFailed("Não há episódios disponíveis para este perfil.")
+        return
+    end if
+    m.phase = "episodes"
+    m.status.text = m.episodes.Count().ToStr() + " episódios disponíveis"
+    if partial then m.status.text = m.status.text + " · lista parcial"
+    row = directHistoryFind(directHistoryRows(), m.pick.sourceKey, m.pick.item.directKey)
+    index = directTitleEpisodeStart(m.episodes, row)
+    renderTitleEpisodes(Int(index / 50), index mod 50)
+end sub
+
+sub renderTitleEpisodes(page as integer, index as integer)
+    m.viewPage = page
+    root = CreateObject("roSGNode", "ContentNode")
+    first = page * 50
+    last = first + 49
+    if last >= m.episodes.Count() then last = m.episodes.Count() - 1
+    for i = first to last
+        item = m.episodes[i]
+        row = root.createChild("ContentNode")
+        row.title = cleanText(item.name)
+        row.HDPosterUrl = strOr(item.logo)
+    end for
+    m.episodeList.content = root
+    m.episodeList.visible = true
+    m.episodeList.jumpToItem = index
+    m.footer.text = "Voltar · Início"
+    if m.episodes.Count() > 50
+        pages = Int((m.episodes.Count() + 49) / 50)
+        m.footer.text = "Página " + (page + 1).ToStr() + "/" + pages.ToStr() + "  ·  << / >> páginas  ·  Voltar"
+    end if
+    titleFocus(m.episodeList)
+end sub
+
+sub titleEpisodesFailed(message as string)
+    m.phase = "retry"
+    m.status.text = message
+    m.episodeList.content = invalid
+    m.episodeList.visible = false
+    m.action.buttons = ["Tentar novamente"]
+    m.action.visible = true
+    titleFocus(m.action)
+end sub
+
+sub stopEpisodesForTitle()
+    if m.task = invalid then return
+    m.task.unobserveField("result")
+    m.task.control = "stop"
+    m.task = invalid
+end sub
+
+sub onClosing()
+    if not m.top.closing then return
+    stopEpisodesForTitle()
+    m.watcher.control = "stop"
+    m.episodes = []
+    m.pick = invalid
+end sub
+
+sub playTitleEpisode(index as integer)
+    if m.phase <> "episodes" or index < 0 then return
+    index = m.viewPage * 50 + index
+    if index >= m.episodes.Count() then return
+    if not directTitleCurrent(m.pick)
+        titleUnavailable()
+        return
+    end if
+    req = directTitleMedia(m.pick, m.episodes[index], m.episodes, false, adultLocked())
+    if req <> invalid then m.top.playRequest = req
+end sub
+
+sub onEpisodeSelected()
+    try
+        if m.episodeList.isInFocusChain() then playTitleEpisode(m.episodeList.itemSelected)
+    catch e
+        reportCrash("DirectTitle.onEpisodeSelected", e)
+    end try
+end sub
+
+sub onAction()
+    try
+        if not m.action.visible or not screenIsActive() then return
+        if not directTitleCurrent(m.pick)
+            titleUnavailable()
+            return
+        end if
+        if m.phase = "retry"
+            loadEpisodesForTitle()
+        else if m.phase = "film"
+            req = directTitleMedia(m.pick, m.pick.item, [], true)
+            if req <> invalid then m.top.playRequest = req
+        end if
+    catch e
+        reportCrash("DirectTitle.onAction", e)
+    end try
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "back"
+        m.top.closeRequest = true
+        return true
+    else if key = "play"
+        if m.phase = "film" then onAction()
+        if m.phase = "episodes" then playTitleEpisode(m.episodeList.itemFocused)
+        return true
+    else if m.phase = "episodes" and (key = "rewind" or key = "fastforward")
+        page = m.viewPage + 1
+        if key = "rewind" then page = m.viewPage - 1
+        if page >= 0 and page * 50 < m.episodes.Count() then renderTitleEpisodes(page, 0)
+        return true
+    end if
+    return false
+end function

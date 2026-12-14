@@ -267,7 +267,7 @@ jobs:
           grep -Fx 'PASS_SYNC_REVISION' sync-revision-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/ServerTask.brs tests/BackupWebTest.brs | tee backup-web-results.txt
           grep -Fx 'PASS_BACKUP_WEB' backup-web-results.txt
-          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/CinemaShelf.brs tests/CinemaShelfTest.brs | tee cinema-shelf.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/CinemaShelf.brs components/utils/DirectTitle.brs tests/CinemaShelfTest.brs | tee cinema-shelf.txt
           grep -q PASS_CINEMA_SHELF cinema-shelf.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/SearchPolicy.brs tests/CatalogueSearchTest.brs | tee catalogue-search.txt
           grep -Fx 'PASS_CATALOGUE_SEARCH' catalogue-search.txt

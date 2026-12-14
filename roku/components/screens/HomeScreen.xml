@@ -2,6 +2,7 @@
 <component name="HomeScreen" extends="Group">
     <interface>
         <field id="itemSelected" type="assocarray" alwaysNotify="true" />
+        <field id="directTitleSelected" type="assocarray" alwaysNotify="true" />
         <field id="menuSelected" type="string" alwaysNotify="true" />
         <field id="reloadRequest" type="boolean" alwaysNotify="true" onChange="load" />
         <field id="refreshLocal" type="boolean" alwaysNotify="true" onChange="render" />
@@ -10,6 +11,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/CinemaShelf.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/DirectTitle.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
     <children>
         <Timer id="homeScopeWatch" duration="2.0" repeat="true" />

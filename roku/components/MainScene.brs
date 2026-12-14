@@ -48,6 +48,7 @@ sub init_x()
 
     m.home = CreateObject("roSGNode", "HomeScreen")
     m.home.observeField("itemSelected", "onItemSelected")
+    m.home.observeField("directTitleSelected", "onDirectTitleSelected")
     m.home.observeField("menuSelected", "onMenuSelected")
     pushScreen(m.home)
     ' primeira utilização: assistente de 3 passos enquanto a app não estiver configurada
@@ -324,12 +325,7 @@ end sub
 sub onItemSelected_x(event as object)
     item = event.getData()
     if item = invalid or item.id = invalid then return
-    if rokuDirectOnly()
-        if event.getRoSGNode().isSameNode(m.home) and Len(strOr(item.id)) = 32
-            openRokuVodCatalogue(false, strOr(item.id))
-        end if
-        return
-    end if
+    if rokuDirectOnly() then return
     details = CreateObject("roSGNode", "DetailsScreen")
     details.observeField("playRequest", "onPlayRequest")
     details.observeField("pushJson", "onPushJson")
@@ -347,16 +343,40 @@ sub onItemSelected(event as object)
     end try
 end sub
 
+sub onDirectTitleSelected(event as object)
+    try
+        pick = event.getData()
+        if pick = invalid then return
+        if not event.getRoSGNode().isSameNode(m.home) then return
+        m.home.directTitleSelected = invalid
+        if m.stack.Count() = 0 or not m.stack.Peek().isSameNode(m.home) then return
+        if not directTitleCurrent(pick) then return
+        if pick.action = "play" and pick.item.mediaType = "movie"
+            request = directTitleMedia(pick, pick.item, [], true)
+            if request <> invalid
+                startMedia(request)
+                return
+            end if
+        end if
+        details = CreateObject("roSGNode", "DirectTitleScreen")
+        details.observeField("playRequest", "onPlayRequest")
+        details.observeField("closeRequest", "onCloseRequest")
+        pushScreen(details)
+        details.selection = pick
+    catch e
+        reportCrash("MainScene.onDirectTitleSelected", e)
+    end try
+end sub
+
 sub onMenuSelected_x(event as object)
     openMenuScreen(event.getData())
 end sub
 
-sub openRokuVodCatalogue(searchFirst as boolean, titleId as string, section = "" as string)
+sub openRokuVodCatalogue(searchFirst as boolean, section = "" as string)
     s = CreateObject("roSGNode", "IptvScreen")
     s.catalogOnly = true
     s.startKind = section
     s.startSearch = searchFirst
-    s.startTitle = titleId
     s.observeField("playRequest", "onPlayRequest")
     pushScreen(s)
     s.start = true
@@ -369,7 +389,7 @@ sub openMenuScreen(name as dynamic)
             kind = ""
             if name = "films" then kind = "movie"
             if name = "series" then kind = "series"
-            openRokuVodCatalogue(name = "search", "", kind)
+            openRokuVodCatalogue(name = "search", kind)
             return
         end if
         if name = "torbox" then return

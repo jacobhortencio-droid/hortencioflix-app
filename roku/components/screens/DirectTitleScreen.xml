@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="DirectTitleScreen" extends="Group">
+    <interface>
+        <field id="selection" type="assocarray" onChange="onSelection" />
+        <field id="closing" type="boolean" onChange="onClosing" />
+        <field id="closeRequest" type="boolean" alwaysNotify="true" />
+        <field id="playRequest" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/CinemaShelf.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/DirectTitle.brs" />
+    <script type="text/brightscript" uri="pkg:/components/screens/DirectTitleScreen.brs" />
+    <children>
+        <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+        <Poster uri="pkg:/images/wordmark.png" translation="[98,64]" width="209" height="46" loadDisplayMode="scaleToFit" />
+        <Rectangle translation="[98,132]" width="1724" height="2" color="0xF6A7BE38" />
+        <Rectangle translation="[1268,186]" width="490" height="724" color="0x442C42FF" />
+        <Poster uri="pkg:/images/intro_logo.png" translation="[1427,429]" width="172" height="172" opacity="0.38" loadDisplayMode="scaleToFit" />
+        <Poster id="poster" translation="[1274,192]" width="478" height="712" loadWidth="478" loadHeight="712" loadDisplayMode="scaleToZoom" />
+        <Label id="badge" translation="[100,189]" width="1090" height="42" font="font:SmallBoldSystemFont" color="0xFFC486FF" />
+        <Label id="title" translation="[98,251]" width="1100" height="146" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
+        <Label id="description" translation="[100,401]" width="1070" height="91" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xEDE4ECFF" />
+        <Label id="status" translation="[100,525]" width="1060" height="70" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xFFC486FF" />
+        <ButtonGroup id="action" translation="[100,610]" buttonHeight="66" minWidth="382" maxWidth="382"
+            textFont="font:SmallBoldSystemFont" focusedTextFont="font:SmallBoldSystemFont" iconUri="" focusedIconUri=""
+            textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF" focusBitmapUri="pkg:/images/home_menu_focus.9.png"
+            focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" visible="false" />
+        <MarkupList id="episodes" translation="[100,601]" itemComponentName="ChannelItem" itemSize="[1070,62]"
+            itemSpacing="[0,7]" numRows="5" vertFocusAnimationStyle="floatingFocus" visible="false"
+            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+        <Label id="footer" translation="[100,970]" width="1090" height="42" text="Voltar · Início" font="font:SmallestSystemFont" color="0xDBC6D0FF" />
+        <Timer id="watchSource" duration="2.0" repeat="true" />
+    </children>
+</component>

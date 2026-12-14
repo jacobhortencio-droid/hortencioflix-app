@@ -175,3 +175,9 @@ Os atalhos Filmes/Séries passam um tipo fechado ao catálogo direto; categorias
 histórico e pesquisa usam esse mesmo âmbito. Em híbrido, o filtro é uma projeção
 das filas existentes no Início. Na TV ao vivo, o painel de foco reutiliza o
 guia existente e não abre um segundo stream.
+
+A Home Roku mantém um índice volátil dos títulos efetivamente renderizados,
+separado dos nós dos cartazes. Uma seleção de fonte direta resolve tipo e chave
+nesse índice e dispara a ficha do título ou o leitor, não o navegador integral.
+A ficha consulta episódios só quando faltam no título; a rota é distinta de
+abrir deliberadamente o catálogo.

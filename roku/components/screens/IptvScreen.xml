@@ -4,7 +4,6 @@
         <field id="closing" type="boolean" onChange="onIptvClosing" />
         <field id="catalogOnly" type="boolean" />
         <field id="startSearch" type="boolean" />
-        <field id="startTitle" type="string" />
         <field id="startKind" type="string" />
         <field id="start" type="boolean" onChange="onStart" />
         <field id="refresh" type="boolean" alwaysNotify="true" onChange="onVodReturn" />

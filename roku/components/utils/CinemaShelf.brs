@@ -82,7 +82,7 @@ function cinemaDirectState(sourcePresent as boolean, loading as boolean, hasRows
     return "empty"
 end function
 
-function directHomeShelves(groups as object, locked as boolean) as object
+function directHomeShelves(groups as object, locked as boolean, targetIndex = invalid as dynamic) as object
     out = []
     seen = {}
     byType = { movie: 0, series: 0 }
@@ -100,7 +100,8 @@ function directHomeShelves(groups as object, locked as boolean) as object
                     itemKey = kind + ":" + id
                     if byType[kind] < 5 and itemsByType[kind].Count() < 20 and not seen.DoesExist(itemKey)
                         seen[itemKey] = true
-                        itemsByType[kind].Push({ id: id, type: kind, name: title, poster: strOr(entry.logo), info: label })
+                        itemsByType[kind].Push({ id: id, type: kind, name: title, poster: strOr(entry.logo), info: label, desc: strOr(entry.plot) })
+                        if targetIndex <> invalid then targetIndex[itemKey] = { item: entry, group: label }
                     end if
                 end if
             end for

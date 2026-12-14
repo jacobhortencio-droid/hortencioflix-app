@@ -83,6 +83,39 @@ sub main()
     if cinemaCategoryLabel("Clássicos VOD - Lisboa") <> "Clássicos VOD - Lisboa" then stop
     if cinemaLiveProgressWidth(-0.1, 480) <> 0 or cinemaLiveProgressWidth(1.2, 480) <> 480 then stop
     if cinemaLiveProgressWidth(0.25, 480) <> 120 or cinemaLiveProgressWidth(0.5, 0) <> 0 then stop
+    if directTitleAction("movie", true) <> "play" or directTitleAction("movie", false) <> "details" then stop
+    if directTitleAction("series", true) <> "episodes" or directTitleAction("channel", true) <> "" then stop
+    if directTitleIndexKey("movie", "same") = directTitleIndexKey("series", "same") then stop
+    film = { mediaType: "movie", directKey: "same", name: "A noite", url: "https://alpha.invalid/movie/u/p/42.mp4" }
+    serie = { mediaType: "series", directKey: "same", name: "Fronteira", seriesId: "42" }
+    group = [{ title: "Seleção", channels: [film, serie] }]
+    index = {}
+    shelves = directHomeShelves(group, false, index)
+    if shelves.Count() <> 2 or index.Count() <> 2 then stop
+    if shelves[0].items[0].url <> invalid or shelves[1].items[0].seriesId <> invalid then stop
+    if index["movie:same"].item.url <> film.url or index["series:same"].item.seriesId <> "42" then stop
+    selection = { item: film, group: "Seleção", mode: "xtream", profile: "main", source: "https://alpha.invalid/get.php", sourceKey: "a" }
+    if not directTitleScopeMatches(selection, "xtream", "main", selection.source, false, false) then stop
+    if directTitleScopeMatches(selection, "m3u", "main", selection.source, false, false) then stop
+    if directTitleScopeMatches(selection, "xtream", "other", selection.source, false, false) then stop
+    if directTitleScopeMatches(selection, "xtream", "main", selection.source, true, false) then stop
+    if directTitleScopeMatches(selection, "xtream", "main", "https://beta.invalid/get.php", false, false) then stop
+    selection.group = "XXX"
+    if directTitleScopeMatches(selection, "xtream", "main", selection.source, false, true) then stop
+    selection.group = "Seleção"
+    request = directTitleMedia(selection, film, [], true)
+    if request = invalid or request.url <> film.url or request.format <> "mp4" or request.directGroupKey <> film.directKey then stop
+    if request.directSource <> selection.source or request.directProfile <> "main" or not request.autoResume then stop
+    if directTitleMedia(selection, { directKey: "same", url: "https://beta.invalid/movie/not-the-film.mp4" }, [], false) <> invalid then stop
+    ep1 = { directKey: "ep1", marker: "T1E1", name: "Primeiro", url: "https://alpha.invalid/series/u/p/1.mp4" }
+    ep2 = { directKey: "ep2", marker: "T1E2", name: "Segundo", url: "https://alpha.invalid/series/u/p/2.mp4" }
+    selection.item = serie
+    request = directTitleMedia(selection, ep2, [ep1, ep2], false)
+    if request = invalid or request.url <> ep2.url or request.epIndex <> 1 or request.episodes.Count() <> 2 then stop
+    if request.directGroupKey <> serie.directKey or request.directVideoKey <> ep2.directKey or request.title <> "Fronteira T1E2" then stop
+    if directTitleMedia(selection, ep2, [ep1], false) <> invalid then stop
+    if directTitleEpisodeStart([ep1, ep2], { v: "ep1", done: true }) <> 1 then stop
+    if directTitleEpisodeStart([ep1, ep2], { v: "ep2", done: false }) <> 1 then stop
     selected = cinemaHeroVisualKey("series", "42")
     if selected = cinemaHeroVisualKey("movie", "42") then stop
     if cinemaHeroVisualKey("series", "") <> "" then stop

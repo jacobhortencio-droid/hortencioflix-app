@@ -346,33 +346,6 @@ sub onParsed(res as object)
     else
         focusOn(m.groupsList)
     end if
-    if m.top.catalogOnly and m.top.startTitle <> ""
-        target = m.top.startTitle
-        m.top.startTitle = ""
-        for i = 0 to m.groupMap.Count() - 1
-            mapped = m.groupMap[i]
-            if mapped.k = "g"
-                group = m.groups[mapped.i]
-                for each candidate in group.channels
-                    if strOr(candidate.directKey) = target and (not adultLocked() or not isAdultText(strOr(candidate.name)))
-                        m.groupsList.jumpToItem = i
-                        showGroupAt(i)
-                        for n = 0 to m.vodFiltered.Count() - 1
-                            if strOr(m.vodFiltered[n].directKey) = target
-                                size = cinemaVodPageSize(m.top.catalogOnly, false)
-                                page = Int(n / size)
-                                if page <> m.vodPage then showChannels(m.rawView, page)
-                                position = n - page * size
-                                jumpVodResult(position)
-                                openCinemaDetail(position)
-                                return
-                            end if
-                        end for
-                    end if
-                end for
-            end if
-        end for
-    end if
     if m.top.catalogOnly and m.top.startSearch
         m.top.startSearch = false
         openDirectSearchOptions()
@@ -2103,7 +2076,6 @@ sub invalidateDirectView()
     m.episodeParent = []
     m.episodeTitle = ""
     m.episodeGroupKey = ""
-    m.top.startTitle = ""
     if m.top.catalogOnly then resetVodCinema()
     m.channelsList.content = invalid
     m.summary.text = ""

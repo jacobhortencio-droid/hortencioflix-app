@@ -9,6 +9,7 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/DirectTitle.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <children>
         <Rectangle id="bg" color="0x0B1019FF" width="1920" height="1080" />

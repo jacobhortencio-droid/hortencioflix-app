@@ -148,3 +148,9 @@ a identidade e a revisão do título são conferidas sem usar a posição como
 Os novos atalhos não alteram a fonte ativa, permissões, restrições parentais
 ou credenciais. O painel de TV reaproveita o EPG autorizado e não consulta
 serviços externos adicionais, nem faz reprodução automática ao mudar o foco.
+
+O novo percurso Início → título exige correspondência da fonte, do perfil,
+do tipo e da identidade; volta a verificar a fonte e a proteção parental antes
+da reprodução e ao receber episódios. Os endereços ficam nas referências em
+memória e nos pedidos ao leitor, não nas linhas visuais nem no estado de
+navegação persistido.

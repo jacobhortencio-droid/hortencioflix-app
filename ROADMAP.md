@@ -138,3 +138,6 @@ Cinema: 30/30 recursos gerados correspondem ao Git; logotipo, ícones e abertura
 - **HF-11-04a / HF-12-02b**: testar atalhos principais, separação VOD/Direto e
   painel do guia com a conta real. Depois integrar guia sobre vídeo, zapping e
   retorno ao mesmo canal sem regressão na reprodução ou no EPG.
+
+- **HF-12-05a:** ensaiar a ligação direta Início → ficha/leitor em um catálogo
+  grande no Roku; localizar regressões de foco, episódio, ví­deo e conta selecionada.

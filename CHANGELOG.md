@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · título direto da Home (Roku 0.22.20)
+
+- Filmes já presentes na Home passam a abrir a própria ficha com OK e a reproduzir com «Ver filme»/Play sem recarregar o catálogo. Séries abrem a ficha e só consultam os episódios daquela série.
+- Não há desvio para «Listas e conta» nem troca de fornecedor quando a origem muda. A alteração não elimina a entrada explícita em Filmes, Séries, Catálogo ou TV ao vivo.
+
 ## Desenvolvimento · Filmes, Séries e Direto (Roku 0.22.19)
 
 - Primeira linha da Home: Filmes, Séries e TV ao vivo. No modo direto, cada botão de VOD abre todos os títulos disponíveis do seu tipo na fonte escolhida. Categorias e pesquisa permanecem dentro da secção. No modo híbrido, os botões filtram os catálogos já carregados na Home.
