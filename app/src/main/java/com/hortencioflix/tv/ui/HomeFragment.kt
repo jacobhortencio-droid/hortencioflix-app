@@ -29,7 +29,11 @@ import kotlinx.coroutines.withContext
 class HomeFragment : BrowseSupportFragment() {
     private class SpotlightRow(adapter: ArrayObjectAdapter) : ListRow(HeaderItem(4L, "Em destaque"), adapter)
 
-    private var returnTo: Pair<ListRow, MetaItem>? = null
+    private data class FocusOrigin(
+        val row: ListRow, val item: MetaItem,
+        val shelf: java.lang.ref.WeakReference<androidx.leanback.widget.ListRowPresenter.ViewHolder>
+    )
+    private var returnTo: FocusOrigin? = null
     private val rowsAdapter = ArrayObjectAdapter(ClassPresenterSelector().apply {
         addClassPresenter(ListRow::class.java, ListRowPresenter())
         addClassPresenter(SpotlightRow::class.java, ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE, false))
@@ -69,10 +73,12 @@ class HomeFragment : BrowseSupportFragment() {
         adapter = rowsAdapter
         // No telemóvel o título fica por cima dos cartazes ao deslizar: só o mostramos na TV.
         if (isTv) setOnSearchClickedListener { startActivity(Intent(requireContext(), SearchActivity::class.java)) }
-        onItemViewClickedListener = OnItemViewClickedListener { _, item, _, row ->
+        onItemViewClickedListener = OnItemViewClickedListener { _, item, rowHolder, row ->
             when (item) {
                 is MetaItem -> {
-                    returnTo = (row as? ListRow)?.let { it to item }
+                    if (row is ListRow && rowHolder is ListRowPresenter.ViewHolder) {
+                        returnTo = FocusOrigin(row, item, java.lang.ref.WeakReference(rowHolder))
+                    }
                     DetailsActivity.open(requireContext(), item)
                 }
                 is ActionItem -> action(item.key)
@@ -133,24 +139,21 @@ class HomeFragment : BrowseSupportFragment() {
             if (request != generation || !isAdded) return@launch
             val origin = returnTo
             returnTo = null
-            val stillOnRow = origin != null && selectedPosition == rowsAdapter.indexOf(origin.first)
+            val shelf = origin?.shelf?.get()?.gridView
+            val previousColumn = shelf?.selectedPosition
+            if (continueAdapter.size() == items.size && items.indices.all { continueAdapter.get(it) == items[it] }) {
+                return@launch
+            }
             continueAdapter.clear()
             continueAdapter.addAll(0, items)
             val idx = rowsAdapter.indexOf(continueRow)
             if (items.isEmpty() && idx >= 0) rowsAdapter.remove(continueRow)
             if (items.isNotEmpty() && idx < 0) rowsAdapter.add(if (rowsAdapter.indexOf(spotlightRow) >= 0) 2 else 1, continueRow)
-            if (origin != null && stillOnRow && isResumed) {
-                val (row, title) = origin
-                val position = rowsAdapter.indexOf(row)
-                val column = (0 until row.adapter.size()).firstOrNull { i ->
-                    val candidate = row.adapter.get(i) as? MetaItem
-                    candidate?.id == title.id && candidate.type == title.type
-                }
-                if (position >= 0 && column != null) {
-                    setSelectedPosition(position, false, ListRowPresenter.SelectItemViewHolderTask(column).apply {
-                        setSmoothScroll(false)
-                    })
-                }
+            // Leanback keeps unchanged holders focused. Only restore the shelf we actually replaced.
+            if (origin != null && origin.row === continueRow && shelf != null && previousColumn != null &&
+                idx >= 0 && items.isNotEmpty() && isResumed && shelf.isAttachedToWindow && shelf.hasFocus()) {
+                val column = items.indexOfFirst { it.id == origin.item.id && it.type == origin.item.type }
+                shelf.setSelectedPosition(if (column >= 0) column else previousColumn.coerceIn(items.indices))
             }
         }
     }

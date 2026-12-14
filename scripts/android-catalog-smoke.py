@@ -895,8 +895,14 @@ def main():
         video = Path(temp) / "test.mp4"
         generate_video(video)
         if args.cinema:
-            with serve_fixture(video, cinema=True) as port:
-                check_cinema(phone, port)
+            with serve_fixture(video, cinema=True) as port, phone.confirmed_fullscreen():
+                try:
+                    check_cinema(phone, port)
+                except Exception:
+                    with contextlib.suppress(subprocess.SubprocessError):
+                        (phone.output / "cinema-crash.txt").write_bytes(phone.adb("logcat", "-d", "-b", "crash", "-t", "150"))
+                        (phone.output / "cinema-stack.txt").write_text(phone.shell("dumpsys activity activities"))
+                    raise
             return
         with serve_fixture(video) as port, phone.temporary_addons(port), phone.confirmed_fullscreen():
             try:
