@@ -341,6 +341,9 @@ class MobileEmulator:
                         self.capture(evidence)
                     return node
             time.sleep(0.5)
+        with contextlib.suppress(subprocess.SubprocessError):
+            self.capture("timeout")
+            (self.output / "timeout-activities.txt").write_text(self.shell("dumpsys activity activities"))
         raise RuntimeError(f"Timed out waiting for {resource!r} with text {text!r}.")
 
     def tap(self, node):
@@ -819,6 +822,8 @@ def check_cinema(phone, port):
         phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} -n {ACTIVITY_PREFIX}MainActivity")
         if phone.tv:
             phone.await_node("spotlight_title", title)
+            # The earlier guide scenario uses touch. Exercise the transition back to D-pad.
+            phone.shell("input keyevent KEYCODE_DPAD_LEFT")
             phone.await_node(None, "Início", focused=True, evidence="menu")
             for label in ("Pesquisar", "Biblioteca", "TV ao vivo", "Definições", "Mais"):
                 phone.shell("input keyevent KEYCODE_DPAD_RIGHT")

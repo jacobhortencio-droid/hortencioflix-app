@@ -93,6 +93,8 @@ class HomeFragment : RowsSupportFragment() {
                 action(options[it].second)
             }
         }
+        // A mouse or touchpad can leave a TV in touch mode across activity launches.
+        home.isFocusableInTouchMode = true
         if (savedInstanceState == null) home.requestFocus()
         updateMessage()
     }
