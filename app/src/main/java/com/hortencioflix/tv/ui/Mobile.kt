@@ -408,6 +408,18 @@ class MobileHomeFragment : Fragment() {
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         brand.text = word
+        root.findViewById<View>(R.id.cinema_explore).apply {
+            visibility = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+                View.GONE else View.VISIBLE
+            setOnClickListener {
+                if (Prefs.torboxKey.isEmpty()) CatalogActivity.explore(context)
+                else requireActivity().glassChoice(getString(R.string.cinema_more),
+                    listOf(getString(R.string.tv_home_explore), getString(R.string.tv_home_torbox))) { index ->
+                    if (index == 0) CatalogActivity.explore(context)
+                    else startActivity(Intent(context, TorboxActivity::class.java))
+                }
+            }
+        }
         val avatar = root.findViewById<TextView>(R.id.hero_profile)
         val name = Prefs.currentProfile().name
         avatar.text = name.trim().take(1).uppercase().ifEmpty { "P" }
@@ -846,10 +858,6 @@ class MobileHomeFragment : Fragment() {
                 menu.cinemaTab(R.string.cinema_movies_tab) { CatalogActivity.explore(v.context, "movie") }
                 menu.cinemaTab(R.string.cinema_series_tab) { CatalogActivity.explore(v.context, "series") }
                 menu.cinemaTab(R.string.tv_home_live) { startActivity(Intent(v.context, IptvActivity::class.java)) }
-                menu.cinemaTab(R.string.tv_home_explore) { CatalogActivity.explore(v.context) }
-                if (Prefs.torboxKey.isNotEmpty()) {
-                    menu.cinemaTab(R.string.tv_home_torbox) { startActivity(Intent(v.context, TorboxActivity::class.java)) }
-                }
             }
             val composition: android.widget.LinearLayout = v.findViewById(R.id.hero_composition)
             val stage: View = v.findViewById(R.id.hero_stage)
@@ -941,7 +949,47 @@ class MobileHomeFragment : Fragment() {
         val info: TextView = v.findViewById(R.id.hero_info)
         val desc: TextView = v.findViewById(R.id.hero_desc)
 
-        fun stopMotion() {
+        private val marks: android.widget.LinearLayout = v.findViewById(R.id.cinema_page_marks)
+
+        private fun updatePageMarks(index: Int, count: Int, animate: Boolean) {
+            marks.visibility = if (count > 1 && resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_PORTRAIT) View.VISIBLE else View.GONE
+            if (marks.visibility != View.VISIBLE) return
+            val ctx = marks.context
+            if (marks.childCount != count) {
+                marks.removeAllViews()
+                repeat(count) {
+                    val mark = View(ctx).apply {
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = ctx.dp(2).toFloat()
+                            setColor(ContextCompat.getColor(ctx, R.color.cinema_amber))
+                        }
+                    }
+                    marks.addView(mark, android.widget.LinearLayout.LayoutParams(ctx.dp(14), ctx.dp(4)).apply {
+                        marginEnd = ctx.dp(3)
+                    })
+                }
+            }
+            for (i in 0 until count) {
+                val mark = marks.getChildAt(i)
+                val scale = if (i == index) 1f else .30f
+                val opacity = if (i == index) 1f else .45f
+                mark.animate().cancel()
+                if (animate) mark.animate().scaleX(scale).alpha(opacity).setDuration(190).start()
+                else {
+                    mark.scaleX = scale
+                    mark.alpha = opacity
+                }
+            }
+        }
+
+        fun stopMotion(resetMarks: Boolean = true) {
+            if (resetMarks) for (i in 0 until marks.childCount) {
+                val mark = marks.getChildAt(i)
+                mark.animate().cancel()
+                mark.scaleX = if (i == heroIndex) 1f else .30f
+                mark.alpha = if (i == heroIndex) 1f else .45f
+            }
             image.animate().cancel()
             image.scaleX = 1f
             image.scaleY = 1f
@@ -972,7 +1020,7 @@ class MobileHomeFragment : Fragment() {
             val changed = bound?.let { it.id != m.id || it.type != m.type } ?: true
             val reload = bound != m
             bound = m
-            stopMotion()
+            stopMotion(resetMarks = false)
             if (reload) image.load(bg.ifBlank { null }) {
                 crossfade(if (motion) 200 else 0)
                 if (changed && motion) listener(onSuccess = { _, _ ->
@@ -991,6 +1039,7 @@ class MobileHomeFragment : Fragment() {
                 }
             }
             controls.visibility = if (count > 1) View.VISIBLE else View.GONE
+            updatePageMarks(index, count, motion && changed)
             position.text = getString(R.string.home_hero_count, index + 1, count)
             position.contentDescription = getString(R.string.home_select_hero, index + 1, count)
             title.text = m.name

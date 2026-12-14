@@ -203,6 +203,9 @@ jobs:
           adb -e shell dumpsys activity activities > smoke/activities.txt
           adb -e logcat -d -b crash > smoke/crashes.txt
           adb -e exec-out screencap -p > smoke/home.png
+          # Capture the same viewport again after asynchronous artwork delivery.
+          sleep 5
+          adb -e exec-out screencap -p > smoke/home-settled.png
           grep -E '(topResumedActivity|mResumedActivity)' smoke/activities.txt | grep -F "$COMPONENT"
           ! grep -F "Process: $PACKAGE," smoke/crashes.txt
           if [[ "$LAUNCHER" == LAUNCHER ]]; then

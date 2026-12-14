@@ -6,4 +6,5 @@
     <string name="cinema_xtream_tab">Filmes e séries Xtream</string>
     <string name="cinema_tv_loading">A carregar o catálogo…</string>
     <string name="cinema_tv_empty">Sem títulos disponíveis. Abre Definições para verificar as fontes ou Atualizar para tentar novamente.</string>
+    <string name="cinema_more">Mais</string>
 </resources>

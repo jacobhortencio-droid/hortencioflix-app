@@ -16,6 +16,12 @@
             android:ellipsize="end" android:maxLines="1" android:text="@string/app_name"
             android:textColor="?attr/hfText" android:textSize="20sp" android:letterSpacing="-0.025" android:importantForAccessibility="no" />
     </LinearLayout>
+    <ImageButton android:id="@+id/cinema_explore"
+        android:layout_width="48dp" android:layout_height="48dp"
+        android:contentDescription="@string/tv_home_explore"
+        android:src="@drawable/ic_explore" android:padding="12dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:tint="?attr/hfText" />
     <TextView android:id="@+id/hero_profile" android:layout_width="48dp" android:layout_height="48dp"
         android:layout_marginStart="12dp" android:background="@drawable/cinema_profile_button"
         android:clickable="true" android:focusable="true" android:fontFamily="@font/hf_display"

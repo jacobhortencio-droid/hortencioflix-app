@@ -35,11 +35,15 @@ class HomeFragment : RowsSupportFragment() {
         val shelf: java.lang.ref.WeakReference<androidx.leanback.widget.ListRowPresenter.ViewHolder>
     )
     private var returnTo: FocusOrigin? = null
-    private val rowsAdapter = ArrayObjectAdapter(ClassPresenterSelector().apply {
-        addClassPresenter(ListRow::class.java, ListRowPresenter())
-        addClassPresenter(SpotlightRow::class.java, ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE, false))
-    })
-    private val continueAdapter = ArrayObjectAdapter(CardPresenter())
+    private val rowsAdapter by lazy {
+        val zoom = if (requireContext().allowsEditorialMotion()) FocusHighlight.ZOOM_FACTOR_SMALL
+                   else FocusHighlight.ZOOM_FACTOR_NONE
+        ArrayObjectAdapter(ClassPresenterSelector().apply {
+            addClassPresenter(ListRow::class.java, ListRowPresenter(zoom, false))
+            addClassPresenter(SpotlightRow::class.java, ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE, false))
+        })
+    }
+    private val continueAdapter = ArrayObjectAdapter(CardPresenter(compact = true))
     private val continueRow = ListRow(HeaderItem(1L, "Continuar a ver"), continueAdapter)
     private val spotlightAdapter = ArrayObjectAdapter(TvSpotlightPresenter())
     private val spotlightRow = SpotlightRow(spotlightAdapter)
@@ -68,6 +72,7 @@ class HomeFragment : RowsSupportFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val menu = requireActivity().findViewById<LinearLayout>(R.id.cinema_tv_menu)
+        androidx.core.view.ViewCompat.setAccessibilityPaneTitle(menu, getString(R.string.tv_home_navigation))
         menu.removeAllViews()
         val home = menu.cinemaTab(R.string.cinema_home_tab, R.drawable.ic_home, current = true) {
             if (rowsAdapter.size() > 0) {
@@ -79,10 +84,15 @@ class HomeFragment : RowsSupportFragment() {
         menu.cinemaTab(R.string.library_title, R.drawable.ic_library) { action("library") }
         menu.cinemaTab(R.string.tv_home_live, R.drawable.ic_live) { action("live") }
         menu.cinemaTab(R.string.tv_home_settings, R.drawable.ic_settings) { action("settings") }
-        menu.cinemaTab(R.string.tv_home_explore, R.drawable.ic_explore) { action("explore") }
-        if (!Prefs.isKids) menu.cinemaTab(R.string.cinema_xtream_tab, R.drawable.ic_movie) { action("xtreamVod") }
-        if (Prefs.torboxKey.isNotEmpty()) menu.cinemaTab(R.string.tv_home_torbox, R.drawable.ic_download) { action("torbox") }
-        menu.cinemaTab(R.string.tv_home_reload, R.drawable.ic_sync) { action("reload") }
+        menu.cinemaTab(R.string.cinema_more, R.drawable.ic_more) {
+            val options = mutableListOf(R.string.tv_home_explore to "explore")
+            if (!Prefs.isKids) options.add(R.string.cinema_xtream_tab to "xtreamVod")
+            if (Prefs.torboxKey.isNotEmpty()) options.add(R.string.tv_home_torbox to "torbox")
+            options.add(R.string.tv_home_reload to "reload")
+            requireActivity().glassChoice(getString(R.string.cinema_more), options.map { getString(it.first) }) {
+                action(options[it].second)
+            }
+        }
         if (savedInstanceState == null) home.requestFocus()
         updateMessage()
     }
@@ -190,13 +200,13 @@ class HomeFragment : RowsSupportFragment() {
         val all = (if (visibleLibrary.isNotEmpty()) listOf("A minha biblioteca" to visibleLibrary) else emptyList()) + visibleRows
         for ((t, items) in com.hortencioflix.tv.data.HomeLayout.apply(all)) {
             if (t == "A minha biblioteca" && items === visibleLibrary) {
-                val a = ArrayObjectAdapter(CardPresenter())
+                val a = ArrayObjectAdapter(CardPresenter(compact = true))
                 a.addAll(0, visibleLibrary)
                 rowsAdapter.add(ListRow(HeaderItem(2L, t), a))
                 continue
             }
             val sel = ClassPresenterSelector()
-            sel.addClassPresenter(MetaItem::class.java, CardPresenter())
+            sel.addClassPresenter(MetaItem::class.java, CardPresenter(compact = true))
             sel.addClassPresenter(ActionItem::class.java, ActionPresenter())
             val a = ArrayObjectAdapter(sel)
             a.addAll(0, items)
@@ -243,7 +253,7 @@ class HomeFragment : RowsSupportFragment() {
                 if (request != generation || key != currentSourceKey() || !isAdded) return@launch
                 val visibleEpisodes = Addons.filterVodRows(listOf("episodes" to eps)).flatMap { it.second }
                 if (visibleEpisodes.isNotEmpty()) {
-                    val a = ArrayObjectAdapter(CardPresenter())
+                    val a = ArrayObjectAdapter(CardPresenter(compact = true))
                     a.addAll(0, visibleEpisodes)
                     rowsAdapter.add(minOf(2, rowsAdapter.size()), ListRow(HeaderItem(3L, "Novos episódios"), a))
                 }

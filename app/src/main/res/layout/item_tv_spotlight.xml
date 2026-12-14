@@ -21,6 +21,10 @@
         android:background="@drawable/tv_spotlight_scrim"
         android:importantForAccessibility="no" />
 
+    <View android:layout_width="match_parent" android:layout_height="54dp"
+        android:layout_gravity="bottom" android:background="@drawable/cinema_horizon"
+        android:importantForAccessibility="no" />
+
     <LinearLayout
         android:id="@+id/spotlight_copy"
         android:layout_width="wrap_content"

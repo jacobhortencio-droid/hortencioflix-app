@@ -818,9 +818,18 @@ def check_cinema(phone, port):
     }):
         phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} -n {ACTIVITY_PREFIX}MainActivity")
         if phone.tv:
-            # The launcher may focus the search affordance above the action row.
-            # A visible title is not proof that its parent card has focus.
             phone.await_node("spotlight_title", title)
+            phone.await_node(None, "Início", focused=True, evidence="menu")
+            for label in ("Pesquisar", "Biblioteca", "TV ao vivo", "Definições", "Mais"):
+                phone.shell("input keyevent KEYCODE_DPAD_RIGHT")
+                phone.await_node(None, label, focused=True)
+            phone.shell("input keyevent KEYCODE_DPAD_CENTER")
+            phone.await_node(None, "Filmes e séries Xtream", evidence="menu-more")
+            phone.shell("input keyevent KEYCODE_BACK")
+            phone.await_node(None, "Mais", focused=True)
+            phone.shell("input keyevent " + " ".join(["KEYCODE_DPAD_LEFT"] * 5))
+            phone.await_node(None, "Início", focused=True)
+            # A visible title is not proof that its parent card has focus.
             for _ in range(2):
                 tree = ET.parse(phone.output / "last-window.xml")
                 if any(n.get("resource-id", "").endswith(":id/spotlight_card") and
@@ -832,6 +841,8 @@ def check_cinema(phone, port):
             phone.shell("input keyevent KEYCODE_DPAD_CENTER")
         else:
             phone.await_node("hero_title", title, evidence="home")
+            for label in ("Filmes", "Séries", "TV ao vivo"):
+                phone.await_node(None, label)
             phone.tap(phone.await_node("hero_details"))
         phone.await_node("title", title, evidence="details")
         play = phone.await_node("btn_play", "Procurar fontes", focused=phone.tv)

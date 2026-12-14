@@ -15,13 +15,14 @@ import com.hortencioflix.tv.R
 import com.hortencioflix.tv.data.ActionItem
 import com.hortencioflix.tv.data.MetaItem
 
-class CardPresenter : Presenter() {
+class CardPresenter(private val compact: Boolean = false) : Presenter() {
     override fun onCreateViewHolder(parent: ViewGroup): ViewHolder {
         val ctx = parent.context
         val card = ImageCardView(ctx)
         card.isFocusable = true
         card.foreground = ContextCompat.getDrawable(ctx, R.drawable.poster_focus)
-        card.setMainImageDimensions(ctx.dp(156), ctx.dp(234))
+        val width = if (compact) 124 else 156
+        card.setMainImageDimensions(ctx.dp(width), ctx.dp(width * 3 / 2))
         card.setInfoAreaBackgroundColor(ctx.themeColor(R.attr.hfPanel))
         return ViewHolder(card)
     }
@@ -98,7 +99,8 @@ class TvSpotlightPresenter : Presenter() {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_tv_spotlight, parent, false)
         val config = parent.resources.configuration
         val width = (config.screenWidthDp - 112).coerceAtLeast(320)
-        view.layoutParams.height = parent.context.dp((256 * config.fontScale.coerceIn(1f, 1.7f)).toInt())
+        val size = config.fontScale.coerceIn(1f, 2f)
+        view.layoutParams.height = parent.context.dp((252 * size).toInt())
         view.layoutParams.width = parent.context.dp(width)
         view.findViewById<View>(R.id.spotlight_copy).layoutParams.width = parent.context.dp(width * 53 / 100)
         return ViewHolder(view)
@@ -113,7 +115,8 @@ class TvSpotlightPresenter : Presenter() {
         view.findViewById<TextView>(R.id.spotlight_title).text = title.name
         view.findViewById<TextView>(R.id.spotlight_description).apply {
             text = title.description
-            visibility = if (title.description.isBlank()) View.GONE else View.VISIBLE
+            visibility = if (title.description.isBlank() || view.resources.configuration.fontScale > 1.3f)
+                View.GONE else View.VISIBLE
         }
         val art = view.findViewById<ImageView>(R.id.spotlight_art)
         val motion = view.context.allowsEditorialMotion()

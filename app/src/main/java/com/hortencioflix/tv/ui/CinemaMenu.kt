@@ -24,10 +24,11 @@ internal fun LinearLayout.cinemaTab(label: Int, icon: Int = 0, current: Boolean 
         setTextColor(ContextCompat.getColor(ctx, R.color.cinema_text))
         setBackgroundResource(R.drawable.cinema_tab)
         minHeight = ctx.dp(48)
-        setPadding(ctx.dp(14), ctx.dp(6), ctx.dp(14), ctx.dp(6))
+        val inset = ctx.dp(if (icon == 0) 13 else 8)
+        setPadding(inset, ctx.dp(6), inset, ctx.dp(6))
         if (icon != 0) {
             val glyph = ContextCompat.getDrawable(ctx, icon)?.mutate()
-            glyph?.setBounds(0, 0, ctx.dp(18), ctx.dp(18))
+            glyph?.setBounds(0, 0, ctx.dp(17), ctx.dp(17))
             glyph?.setTint(ContextCompat.getColor(ctx, R.color.cinema_amber))
             compoundDrawablePadding = ctx.dp(7)
             setCompoundDrawablesRelative(glyph, null, null, null)
@@ -35,8 +36,9 @@ internal fun LinearLayout.cinemaTab(label: Int, icon: Int = 0, current: Boolean 
         setOnClickListener { action() }
         setOnFocusChangeListener { v, focused ->
             v.animate().cancel()
-            val lift = if (focused && ctx.allowsEditorialMotion()) -ctx.dp(2).toFloat() else 0f
-            if (ctx.allowsEditorialMotion()) v.animate().translationY(lift).setDuration(150).start()
+            val motion = ctx.allowsEditorialMotion()
+            val lift = if (focused) -ctx.dp(2).toFloat() else 0f
+            if (motion) v.animate().translationY(lift).setDuration(150).start()
             else v.translationY = 0f
         }
     }
