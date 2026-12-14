@@ -18,7 +18,7 @@ object Prefs {
 
     /** Chaves que pertencem a cada perfil (o resto — contas, add-ons, listas — é partilhado). */
     private val PERSONAL = setOf("progress", "watched", "iptvFav", "recentCh", "recentSearch", "hiddenContinue", "libraryFilter", "librarySort",
-        "audioLang", "subLang", "trackMem", "newEp", "newEpAt", "notifiedEp", "lastChannel")
+        "audioLang", "subLang", "trackMem", "vodSourceMovie", "vodSourceSeries", "vodXtreamAccount", "newEp", "newEpAt", "notifiedEp", "lastChannel")
 
     fun init(ctx: Application) {
         app = ctx
@@ -349,7 +349,9 @@ object Prefs {
         set(v) = put("audioLang", v)
 
     fun str(key: String, def: String = ""): String {
-        val raw = spFor(key).getString(key, null) ?: return def
+        val raw = spFor(key).getString(key, null) ?: if (key == "vodSourceMovie" || key == "vodSourceSeries") {
+            sp.getString(key, null) ?: return def // Retain the former global policy until this profile explicitly chooses.
+        } else return def
         return if (key in SECRET) Secrets.decrypt(raw) else raw
     }
     @Synchronized fun put(key: String, value: String) {
@@ -359,6 +361,11 @@ object Prefs {
     @Synchronized fun remove(key: String) {
         spFor(key).edit().remove(key).apply()
         if (key == "watched") watchedCache = null
+    }
+
+    @Synchronized fun setVodSources(mode: String, account: String = "") {
+        psp.edit().putString("vodSourceMovie", mode).putString("vodSourceSeries", mode)
+            .putString("vodXtreamAccount", account).apply()
     }
 
     fun array(key: String): JSONArray = try { JSONArray(str(key, "[]")) } catch (e: Exception) { JSONArray() }

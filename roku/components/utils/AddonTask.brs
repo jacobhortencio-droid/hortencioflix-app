@@ -801,7 +801,17 @@ function loadSubtitles(addons as object, mtype as string, id as string, langs as
         end if
         if all.Count() >= 1000 then exit for
     end for
-    return { ok: true, subtitles: selectSubtitleCandidates(all, langs) }
+    picked = selectSubtitleCandidates(all, langs)
+    if picked.Count() > 0 then return { ok: true, subtitles: picked }
+    fallback = "https://opensubtitles-v3.strem.io"
+    for each b in bases
+        if b = fallback then return { ok: true, subtitles: picked }
+    end for
+    fallbackData = httpJsonMany([fallback + "/subtitles/" + mtype + "/" + pathId(id) + ".json"], 6000, 1)[0]
+    if type(fallbackData) = "roAssociativeArray" and type(fallbackData.subtitles) = "roArray"
+        picked = selectSubtitleCandidates(fallbackData.subtitles, langs)
+    end if
+    return { ok: true, subtitles: picked }
 end function
 
 function subtitleHttpUrl(value as dynamic) as boolean

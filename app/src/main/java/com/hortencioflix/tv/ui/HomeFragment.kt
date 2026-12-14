@@ -55,7 +55,7 @@ class HomeFragment : RowsSupportFragment() {
     private var generation = 0
 
     private fun currentSourceKey(): String = listOf(
-        Prefs.profileId, Prefs.isKids.toString(), Addons.vodSource("movie"), Addons.vodSource("series"),
+        Prefs.profileId, Prefs.isKids.toString(), Addons.vodSource("movie"), Addons.vodSource("series"), Prefs.str("vodXtreamAccount"),
         com.hortencioflix.tv.data.Iptv.lists().map {
             com.hortencioflix.tv.data.Xtream.fromListUrl(it.url)?.accountId
                 ?: java.security.MessageDigest.getInstance("SHA-256")
@@ -87,7 +87,7 @@ class HomeFragment : RowsSupportFragment() {
         menu.cinemaTab(R.string.cinema_more, R.drawable.ic_more) {
             val options = mutableListOf(R.string.tv_home_explore to "explore")
             if (!Prefs.isKids) options.add(R.string.cinema_xtream_tab to "xtreamVod")
-            if (Prefs.torboxKey.isNotEmpty()) options.add(R.string.tv_home_torbox to "torbox")
+            if (Addons.permitsMetadataCatalogues() && Prefs.torboxKey.isNotEmpty()) options.add(R.string.tv_home_torbox to "torbox")
             options.add(R.string.tv_home_reload to "reload")
             requireActivity().glassChoice(getString(R.string.cinema_more), options.map { getString(it.first) }) {
                 action(options[it].second)
@@ -243,7 +243,7 @@ class HomeFragment : RowsSupportFragment() {
                 if (request != generation || key != currentSourceKey()) return@launch
                 if (fresh.isNotEmpty()) withContext(Dispatchers.IO) { HomeData.saveRows(fresh) }
                 val rows = if (fresh.isEmpty()) withContext(Dispatchers.IO) { HomeData.loadRows() } else fresh
-                val lib = withContext(Dispatchers.IO) { Stremio.libraryItems() }
+                val lib = withContext(Dispatchers.IO) { if (Addons.permitsMetadataCatalogues()) Stremio.libraryItems() else emptyList() }
                 if (request != generation || key != currentSourceKey() || !isAdded) return@launch
                 showRows(rows, lib)
                 if (rows.isEmpty()) {

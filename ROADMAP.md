@@ -20,6 +20,8 @@ O próximo APK de teste acrescenta ao lote Xtream a seleção de episódio, a re
 
 O sideload Roku 0.22.10 recupera catálogos Xtream por categoria (HF-04-02c), aceita episódios não agrupados e mantém a posição ao voltar (HF-12-03c). Falta ensaio físico com comando e contas autorizadas.
 
+O lote de catálogo por fonte aplica uma escolha comum de filmes e séries a cada perfil e separa a origem das legendas (HF-04-01a, HF-06-02a). Validar alternância de fonte e remoção de conta antes de promover.
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as

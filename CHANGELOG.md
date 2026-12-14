@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · catálogo por fonte (Roku 0.22.11)
+
+- Android e Android TV: uma escolha configura filmes e séries de uma vez. O modo Xtream pode fixar uma conta por perfil; a Home e a Pesquisa não mostram cache de outras contas e títulos sem cartaz também são navegáveis.
+- Roku: fonte de catálogo no perfil, com Início, Pesquisa e categorias limitados à lista escolhida nos modos Xtream/M3U. TV ao vivo mantém a seleção independente. Híbrido continua disponível.
+- Legendas: se não houver resultado adequado nas fontes configuradas, tentar a integração OpenSubtitles sem alterar o fornecedor do vídeo. Não garante legenda quando faltam dados para identificar a edição.
+
 ## Roku 0.22.10 · sideload de desenvolvimento
 
 - Recuperar filmes e séries por categoria quando a conta devolve uma lista global vazia ou demasiado grande. Resultados parciais são identificados, sem cruzar contas nem tentar outra origem quando as credenciais são recusadas.

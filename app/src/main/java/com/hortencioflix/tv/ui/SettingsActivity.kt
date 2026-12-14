@@ -509,6 +509,40 @@ class SettingsActivity : BaseActivity() {
         else -> "Híbrido — Xtream, M3U e add-ons"
     }
 
+    private fun chooseUnifiedVodSource() {
+        if (Prefs.isKids) return
+        val modes = listOf("hybrid", "xtream", "m3u", "addons")
+        choiceDialog("Fonte para filmes e séries", modes.map(::vodSourceLabel)) { i ->
+            when (val mode = modes.getOrNull(i)) {
+                null -> return@choiceDialog
+                "xtream" -> {
+                    val options = com.hortencioflix.tv.data.Iptv.lists().mapNotNull { entry ->
+                        com.hortencioflix.tv.data.Xtream.fromListUrl(entry.url)?.let { entry.name to it.accountId }
+                    }.distinctBy { it.second }
+                    if (options.isEmpty()) { toast("Adiciona primeiro a tua conta Xtream em TV ao vivo."); return@choiceDialog }
+                    fun select(id: String) {
+                        val stillConfigured = com.hortencioflix.tv.data.Iptv.lists().any {
+                            com.hortencioflix.tv.data.Xtream.fromListUrl(it.url)?.accountId == id
+                        }
+                        if (!Prefs.isKids && stillConfigured) { Prefs.setVodSources("xtream", id); refresh() }
+                    }
+                    if (options.size == 1) select(options.single().second)
+                    else choiceDialog("Conta Xtream do catálogo", options.map { it.first }) { index ->
+                        options.getOrNull(index)?.let { select(it.second) }
+                    }
+                }
+                "m3u" -> {
+                    if (com.hortencioflix.tv.data.Iptv.lists().none { com.hortencioflix.tv.data.Xtream.fromListUrl(it.url) == null }) {
+                        toast("Adiciona primeiro uma lista M3U."); return@choiceDialog
+                    }
+                    Prefs.setVodSources(mode)
+                    refresh()
+                }
+                else -> { Prefs.setVodSources(mode); refresh() }
+            }
+        }
+    }
+
     private fun chooseVodSource(type: String) {
         if (Prefs.isKids) return
         val modes = listOf("hybrid", "xtream", "m3u", "addons")
@@ -684,6 +718,7 @@ class SettingsActivity : BaseActivity() {
 
         rows.add(header("Conteúdo"))
         if (!Prefs.isKids) {
+            rows.add(Row("Fonte do catálogo", "Escolher filmes e séries juntos; em Xtream, selecionar uma conta", tag = "vodCatalogScope"))
             rows.add(Row("Fonte dos filmes", vodSourceLabel(Addons.vodSource("movie")), tag = "vodSourceMovie"))
             rows.add(Row("Fonte das séries", vodSourceLabel(Addons.vodSource("series")), tag = "vodSourceSeries"))
         }
@@ -787,6 +822,7 @@ class SettingsActivity : BaseActivity() {
             "posterSize" -> choiceDialog("Tamanho dos posters", listOf("Pequeno", "Normal", "Grande").mapIndexed { i, n -> (if (i == Prefs.posterSize) "● " else "") + n }) { Prefs.posterSize = it; refresh() }
             "debrid" -> debridMenu()
             "xtreamVod" -> XtreamActivity.openConfigured(this)
+            "vodCatalogScope" -> chooseUnifiedVodSource()
             "vodSourceMovie" -> chooseVodSource("movie")
             "vodSourceSeries" -> chooseVodSource("series")
             "trakt" -> traktMenu()

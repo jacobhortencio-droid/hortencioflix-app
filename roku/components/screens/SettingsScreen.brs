@@ -127,6 +127,10 @@ sub render_x()
         nh = homeHidden().Count()
         hl = "escolher filas e ordem"
         if nh > 0 then hl = nh.ToStr() + " fila(s) escondida(s)"
+        if not isKidProfile()
+            items.Push("Fonte do catálogo: " + rokuVodModeLabel())
+            m.actions.Push("vodCatalogMode")
+        end if
         items.Push("Organizar o Início: " + hl)
         m.actions.Push("homeLayout")
         items.Push("Saltar introdução automaticamente: " + yesNo(cfgRead("autoSkip", "0")))
@@ -294,6 +298,10 @@ sub onSelected_x()
         cycle("introAnim", ["1", "0"], "1")
     else if action = "restoreState"
         cycle("restoreState", ["1", "0"], "1")
+    else if action = "vodCatalogMode"
+        cycle(pkey("vodCatalogMode"), ["hybrid", "xtream", "m3u", "addons"], "hybrid")
+        m.top.changed = true
+        render()
     else if action = "curatorOn"
         cycle("curatorOn", ["1", "0"], "1")
         render()

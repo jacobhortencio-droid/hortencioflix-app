@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Catalogo por fonte e legendas independentes
+
+Testes locais: contrato Kotlin para seleção de fonte e conta, tipo não elegível e perfil infantil; suíte Cinema Roku para classificação URL, filas por tipo, deduplicação, regra parental e ausência de URL de vídeo nas linhas expostas. CI de compilação e ensaio físico são evidências distintas.
+
+Matriz de aceitação mobile/TV/Roku: partir de um catálogo e histórico híbridos; escolher só Xtream e conta A; confirmar que Home, Pesquisa e retoma não trazem B ou add-ons, incluindo um cartaz sem arte. Alternar para B durante um carregamento e voltar; não restaurar dados de A. Remover B sem escolher substituta e confirmar que nenhum catálogo surge automaticamente. Em Roku escolher Filmes/Séries na coluna, usar pesquisa com e sem acentos e voltar à mesma lista. Abrir um título conhecido, pedir legendas externas sem conta TorBox e verificar o idioma/episódio; nenhum resultado de OpenSubtitles deve aparecer como filme ou fonte de vídeo. Repetir com M3U e com Híbrido. Validar fornecedor real e hardware separadamente.
+
 ## Xtream Roku 0.22.10 · aceitação
 
 O interpretador cobre duas contas com os mesmos números de filmes e séries, recuperação de catálogo vazio e demasiado grande, categorias limitadas, falha parcial, recusa após já obter filmes, separação de URL de reprodução e episódios planos/agrupados. BrighterScript valida os componentes. O interpretador não instancia comandos SceneGraph nem reproduz vídeo num Roku.

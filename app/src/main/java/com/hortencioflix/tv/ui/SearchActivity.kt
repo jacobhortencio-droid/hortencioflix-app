@@ -38,6 +38,7 @@ class SearchActivity : BaseActivity() {
     private var job: Job? = null
     private var results: List<MetaItem> = emptyList()
     private var popular: List<MetaItem> = emptyList()
+    private var sourceScope = ""
     private var filter = "all"
     private var lastQuery = ""
     private var loading = false
@@ -115,8 +116,10 @@ class SearchActivity : BaseActivity() {
             query.setSelection(text.length)
         }
 
+        sourceScope = Addons.vodScopeKey()
         lifecycleScope.launch {
-            popular = withContext(Dispatchers.IO) {
+            val scope = sourceScope
+            val suggestions = withContext(Dispatchers.IO) {
                 val rows = HomeData.loadRows().filter { r -> r.second.any { it.type == "movie" || it.type == "series" } }
                 val a = rows.getOrNull(0)?.second ?: emptyList()
                 val b = rows.getOrNull(1)?.second ?: emptyList()
@@ -124,13 +127,26 @@ class SearchActivity : BaseActivity() {
                 for (i in 0 until maxOf(a.size, b.size)) { a.getOrNull(i)?.let { mixed.add(it) }; b.getOrNull(i)?.let { mixed.add(it) } }
                 mixed.distinctBy { it.id }.take(30)
             }
-            if (lastQuery.isEmpty()) render()
+            if (scope == Addons.vodScopeKey()) {
+                popular = suggestions
+                if (lastQuery.isEmpty()) render()
+            }
         }
         render()
         MobileNav.attach(this, "search")
         // Na TV o cursor começa na caixa de pesquisa; no telemóvel o teclado só abre quando tocas nela
         // (antes tapava logo metade das sugestões).
         if (tv) query.requestFocus()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val scope = Addons.vodScopeKey()
+        if (sourceScope != scope) {
+            sourceScope = scope
+            popular = emptyList()
+            schedule(query.text.toString().trim())
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -171,6 +187,7 @@ class SearchActivity : BaseActivity() {
     }
 
     private suspend fun search(q: String) {
+        val scope = Addons.vodScopeKey()
         if (lastQuery != q) return
         loading = true
         failed = false
@@ -184,7 +201,7 @@ class SearchActivity : BaseActivity() {
         } catch (_: Exception) {
             null
         }
-        if (lastQuery != q) return
+        if (lastQuery != q || scope != Addons.vodScopeKey()) return
         results = items?.items.orEmpty()
         incomplete = items?.incomplete == true
         failed = items == null
@@ -207,10 +224,10 @@ class SearchActivity : BaseActivity() {
                 e.add(HeaderAction("Pesquisas recentes", "Limpar") { Prefs.clearRecentSearches(); render() })
                 e.add(ChipsRow(rec))
             }
-            val pop = popular.filter { pass(it) }
+            val pop = Addons.filterVodRows(listOf("suggestions" to popular)).flatMap { it.second }.filter { pass(it) }
             if (pop.isNotEmpty()) { e.add(getString(R.string.availability_search_popular)); e.addAll(pop) }
         } else {
-            val list = results.filter { pass(it) }
+            val list = Addons.filterVodRows(listOf("search" to results)).flatMap { it.second }.filter { pass(it) }
             when {
                 loading -> status.text = getString(R.string.search_loading, lastQuery)
                 list.isNotEmpty() -> {

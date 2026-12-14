@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Catálogo por fonte · Android e Roku 0.22.11
+
+Branch derivada de `5f1fa87`. Confirmar [matriz](VALIDATION.md#catalogo-por-fonte-e-legendas-independentes) e CI do novo SHA. No Android, **Definições → Conteúdo → Fonte do catálogo** seleciona ambos os tipos, com escolha de conta para Xtream. No Roku, **Definições → Fonte do catálogo** muda o modo; nos modos diretos, **Filmes e séries → Listas** seleciona a conta. Legendas externas não reativam os catálogos de add-ons. Não promover as versões públicas.
+
 ## Lote Xtream Roku 0.22.10
 
 Base `9eaf335`, sem alterações Android no novo delta. Ver HF-04-02c, HF-12-03c e a matriz de [validação Xtream Roku](VALIDATION.md). Preservam-se a versão pública e os gates de sincronização. Instalar apenas como sideload de teste.

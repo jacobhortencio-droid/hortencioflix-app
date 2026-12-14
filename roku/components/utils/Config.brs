@@ -704,6 +704,66 @@ function getIptvLists() as object
     return lists
 end function
 
+function rokuVodMode() as string
+    if isKidProfile() then return "hybrid"
+    mode = cfgRead(pkey("vodCatalogMode"), "hybrid")
+    if mode = "xtream" or mode = "m3u" or mode = "addons" then return mode
+    return "hybrid"
+end function
+
+function rokuDirectOnly() as boolean
+    mode = rokuVodMode()
+    return mode = "xtream" or mode = "m3u"
+end function
+
+function rokuVodModeLabel() as string
+    mode = rokuVodMode()
+    if mode = "xtream" then return "Só Xtream"
+    if mode = "m3u" then return "Só M3U"
+    if mode = "addons" then return "Só add-ons"
+    return "Híbrido"
+end function
+
+function rokuVodMatches(url as string, mode as string) as boolean
+    if url = "" then return false
+    low = LCase(url)
+    if Left(low, 7) <> "http://" and Left(low, 8) <> "https://" then return false
+    xtream = Instr(1, low, "/get.php?") > 0 and Instr(1, low, "username=") > 0 and Instr(1, low, "password=") > 0
+    return (mode = "xtream" and xtream) or (mode = "m3u" and not xtream)
+end function
+
+' Save an opaque selection separate from TV ao vivo. If a saved key disappears, require a fresh choice.
+function rokuVodKey(url as string) as string
+    if url = "" then return ""
+    try
+        bytes = CreateObject("roByteArray")
+        bytes.FromAsciiString("vod-selection:" + url)
+        digest = CreateObject("roEVPDigest")
+        digest.Setup("sha256")
+        result = LCase(strOr(digest.Process(bytes)))
+        if Len(result) = 64 then return result
+    catch e
+        ' A missing digest cannot become an implicit selection of a different account.
+    end try
+    return ""
+end function
+
+function rokuSelectedVodList() as dynamic
+    mode = rokuVodMode()
+    if not rokuDirectOnly() then return invalid
+    key = cfgRead(pkey("vodSourceSelection:" + mode), "")
+    available = []
+    for each source in getIptvLists()
+        url = strOr(source.u)
+        if rokuVodMatches(url, mode)
+            if key <> "" and key = rokuVodKey(url) then return source
+            available.Push(source)
+        end if
+    end for
+    if key = "" and available.Count() = 1 then return available[0]
+    return invalid
+end function
+
 sub setIptvLists(lists as object)
     cfgWrite("iptvLists", FormatJson(lists))
 end sub

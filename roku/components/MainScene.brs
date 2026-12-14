@@ -322,6 +322,12 @@ end sub
 sub onItemSelected_x(event as object)
     item = event.getData()
     if item = invalid or item.id = invalid then return
+    if rokuDirectOnly()
+        if event.getRoSGNode().isSameNode(m.home) and Len(strOr(item.id)) = 32
+            openRokuVodCatalogue(false, strOr(item.id))
+        end if
+        return
+    end if
     details = CreateObject("roSGNode", "DetailsScreen")
     details.observeField("playRequest", "onPlayRequest")
     details.observeField("pushJson", "onPushJson")
@@ -343,8 +349,25 @@ sub onMenuSelected_x(event as object)
     openMenuScreen(event.getData())
 end sub
 
+sub openRokuVodCatalogue(searchFirst as boolean, titleId as string)
+    s = CreateObject("roSGNode", "IptvScreen")
+    s.catalogOnly = true
+    s.startSearch = searchFirst
+    s.startTitle = titleId
+    s.observeField("playRequest", "onPlayRequest")
+    pushScreen(s)
+    s.start = true
+end sub
+
 sub openMenuScreen(name as dynamic)
     if name = invalid then return
+    if rokuDirectOnly()
+        if name = "search" or name = "library" or name = "explore"
+            openRokuVodCatalogue(name = "search", "")
+            return
+        end if
+        if name = "torbox" then return
+    end if
     if name = "explore"
         s = CreateObject("roSGNode", "ExploreScreen")
         s.observeField("itemSelected", "onItemSelected")
@@ -1212,7 +1235,7 @@ sub onNavTaskDone(event as object)
 end sub
 
 function restoreNav(st as dynamic) as boolean
-    if cfgRead("restoreState", "1") <> "1" or isKidProfile() then return false
+    if cfgRead("restoreState", "1") <> "1" or isKidProfile() or rokuDirectOnly() then return false
     if type(st) <> "roAssociativeArray" then return false
     if st.version <> 2 then return false
     age = nowEpoch() - Int(numOr(st.t, 0))

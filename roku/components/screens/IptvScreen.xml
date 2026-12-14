@@ -2,6 +2,9 @@
 <component name="IptvScreen" extends="Group">
     <interface>
         <field id="closing" type="boolean" onChange="onIptvClosing" />
+        <field id="catalogOnly" type="boolean" />
+        <field id="startSearch" type="boolean" />
+        <field id="startTitle" type="string" />
         <field id="start" type="boolean" onChange="onStart" />
         <field id="playRequest" type="assocarray" alwaysNotify="true" />
     </interface>

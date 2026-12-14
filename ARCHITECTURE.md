@@ -32,6 +32,10 @@ O retorno do leitor usa âncora opaca por título e valida consulta, tipo e cate
 
 O adaptador recupera a secção por categoria quando o catálogo agregado está vazio ou excede o limite de descodificação. As listas e URLs de reprodução pertencem à mesma conta que produziu o resultado. O agregador deduplica por tipo/ID dentro da conta e marca limites/falhas como parciais; uma recusa de autenticação interrompe a consulta. A interface mantém a página e o índice da série quando apresenta os episódios e deixa de observar tarefas de uma seleção abandonada.
 
+## Catálogo por fonte; legendas independentes
+
+O modo do catálogo é uma preferência do perfil. Android aplica a política antes de consultar fontes de vídeo e ao apresentar snapshots do Início e Pesquisa; filmes e séries podem ser configurados juntos ou separadamente. Uma conta Xtream fixada é validada pelo identificador da conta, inclusive na abertura do título. No Roku, a seleção de lista VOD é separada do Direto; o Início usa apenas amostras do catálogo atual, sem persistir URLs de reprodução. A Pesquisa dos modos diretos consulta o catálogo da mesma lista e aceita filtro de tipo. A resolução de legendas continua a usar os adaptadores de legendas, sem incluir os catálogos ou vídeos desses add-ons.
+
 ## Contrato de sincronização em desenvolvimento
 
 LAN: GET v2 obtém revisão no perfil principal; POST v2 confirma a mesma revisão e estado; respostas sem revisão correspondente não são aplicadas. Android mantém o snapshot de dados/preferências e uma geração de perfil até ao compare-and-commit local. Cloud: a resposta Android é aplicada apenas se o snapshot ainda coincide; na Roku só o Task atual e o estado original podem atualizar o perfil principal. A leitura v1 não autoriza escrita. O contrato ainda precisa de ensaio de concorrência entre dispositivos e não oferece atomicidade distribuída.

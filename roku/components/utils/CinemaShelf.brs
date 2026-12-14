@@ -37,3 +37,37 @@ function cinemaMenuAction(index as integer) as string
     if index < 0 or index >= names.Count() then return ""
     return names[index]
 end function
+
+
+function directHomeShelves(groups as object, locked as boolean) as object
+    out = []
+    seen = {}
+    byType = { movie: 0, series: 0 }
+    for each group in groups
+        label = strOr(group.title)
+        if type(group.channels) = "roArray" and (not locked or not isAdultText(label))
+            items = []
+            shelfKind = ""
+            for each entry in group.channels
+                id = strOr(entry.directKey)
+                title = strOr(entry.name)
+                kind = strOr(entry.mediaType)
+                if kind = "movie" or kind = "series"
+                    if byType[kind] < 5 and (shelfKind = "" or shelfKind = kind) and id <> "" and title <> "" and not seen.DoesExist(id)
+                        if not locked or not isAdultText(title)
+                            shelfKind = kind
+                            seen[id] = true
+                            items.Push({ id: id, type: kind, name: title, poster: strOr(entry.logo), info: label })
+                            if items.Count() >= 20 then exit for
+                        end if
+                    end if
+                end if
+            end for
+            if items.Count() > 0
+                byType[shelfKind] = byType[shelfKind] + 1
+                out.Push({ title: label, shelfKey: shelfKind + ":" + label, items: items })
+            end if
+        end if
+    end for
+    return out
+end function

@@ -43,26 +43,17 @@ object HomeData {
         val seen = HashSet<String>()
         val hidden = Prefs.array("hiddenContinue")
         val hid = (0 until hidden.length()).map { hidden.optString(it) }.toSet()
-        val remote = if (includeStremio) {
+        val remote = if (includeStremio && Addons.permitsMetadataCatalogues()) {
             Stremio.continueItems().map { if (it.info.isNotEmpty()) it else it.copy(info = epLabel(it.videoId)) }
         } else emptyList()
         val byId = remote.associateBy { it.id }
-        val local = localContinue().map { m ->
+        val local = Addons.filterVodRows(listOf("continue" to localContinue())).flatMap { it.second }.map { m ->
             if (m.name.isNotEmpty() && m.poster.isNotEmpty()) m
-            else byId[m.id]?.let { r -> m.copy(name = m.name.ifEmpty { r.name }, poster = m.poster.ifEmpty { r.poster }) }?.takeIf { it.name.isNotEmpty() } ?: repair(m)
+            else byId[m.id]?.let { r -> m.copy(name = m.name.ifEmpty { r.name }, poster = m.poster.ifEmpty { r.poster }) }
+                ?.takeIf { it.name.isNotEmpty() } ?: repair(m)
         }
-        val accounts = if (Prefs.isKids) emptySet() else Iptv.lists()
-            .mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
-        val m3uSources = M3uCatalog.currentSourceIds()
-        return (local + remote).filter {
-            val direct = it.id.startsWith("xtv:") || it.id.startsWith("xts:")
-            val parts = it.id.split(':')
-            val valid = !direct || (!Prefs.isKids && parts.getOrNull(1) in accounts)
-            val m3u = it.id.startsWith("m3u:")
-            val iptv = it.id.startsWith("iptv:")
-            valid && (!m3u || M3uCatalog.isCurrent(it.id, m3uSources)) &&
-                Addons.allowsVod(it.type, if (direct) "xtream" else if (m3u || iptv) "m3u" else "addons") && seen.add(it.id) && it.id !in hid
-        }.take(20)
+        return Addons.filterVodRows(listOf("continue" to (local + remote))).flatMap { it.second }
+            .filter { seen.add(it.id) && it.id !in hid }.take(20)
     }
 
     /**
@@ -102,6 +93,7 @@ object HomeData {
 
     /** Episódios saídos nos últimos 10 dias das séries da biblioteca / em curso (cache de 6 h). Bloqueante. */
     fun newEpisodes(): List<MetaItem> {
+        if (!Addons.allowsVod("series", "addons")) return emptyList()
         val now = System.currentTimeMillis()
         val cachedAt = Prefs.str("newEpAt", "0").toLongOrNull() ?: 0L
         if (now - cachedAt < 6 * 3600_000L) {
@@ -177,7 +169,7 @@ object HomeData {
 
     /** Sincroniza a conta Stremio se a última sincronização tiver mais de 30 min. */
     fun syncIfNeeded(force: Boolean) {
-        if (!Stremio.loggedIn) return
+        if (!Stremio.loggedIn || !Addons.permitsMetadataCatalogues()) return
         val last = Prefs.str("lastSync", "0").toLongOrNull() ?: 0L
         val now = System.currentTimeMillis()
         if (force || now - last > 30 * 60 * 1000L) {

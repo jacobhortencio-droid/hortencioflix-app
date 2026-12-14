@@ -204,6 +204,7 @@ object Addons {
 
     /** Catálogos de filmes/séries de todos os add-ons (para Explorar). */
     suspend fun browseCatalogs(type: String): List<CatalogRef> {
+        if (!allowsVod(type, "addons")) return emptyList()
         val bases = list()
         ensureManifests(bases)
         val out = ArrayList<CatalogRef>()
@@ -221,6 +222,7 @@ object Addons {
 
     /** Uma página de um catálogo (com género e/ou salto opcionais). */
     suspend fun catalogPage(ref: CatalogRef, genre: String?, skip: Int): List<MetaItem> = withContext(Dispatchers.IO) {
+        if (!allowsVod(ref.type, "addons")) return@withContext emptyList()
         val extras = ArrayList<String>()
         if (!genre.isNullOrEmpty()) extras.add("genre=${enc(genre)}")
         if (skip > 0) extras.add("skip=$skip")
@@ -249,9 +251,27 @@ object Addons {
     fun allowsVod(type: String, direct: Boolean): Boolean =
         allowsVod(type, if (direct) "xtream" else "addons")
 
+    fun permitsMetadataCatalogues(): Boolean = allowsVod("movie", "addons") || allowsVod("series", "addons")
+
+    fun vodScopeKey(): String = listOf(Prefs.profileId, vodSource("movie"), vodSource("series"),
+        Prefs.str("vodXtreamAccount")).joinToString("|")
+
+    fun hasActiveVodSource(): Boolean = Prefs.isKids ||
+        (permitsMetadataCatalogues() && list().isNotEmpty()) ||
+        ((allowsVod("movie", "xtream") || allowsVod("series", "xtream")) && xtreamSources().isNotEmpty()) ||
+        ((allowsVod("movie", "m3u") || allowsVod("series", "m3u")) &&
+            Iptv.lists().any { Xtream.fromListUrl(it.url) == null })
+
+
+    internal fun xtreamSources(): List<Pair<Iptv.Source, Xtream>> {
+        if (Prefs.isKids) return emptyList()
+        val selected = Prefs.str("vodXtreamAccount")
+        return Iptv.lists().mapNotNull { source -> Xtream.fromListUrl(source.url)?.let { source to it } }
+            .filter { VodPolicy.selectedAccountAllows(it.second.accountId, selected) }.distinctBy { it.second.accountId }
+    }
+
     fun filterVodRows(rows: List<Pair<String, List<MetaItem>>>): List<Pair<String, List<MetaItem>>> {
-        val accounts = if (Prefs.isKids) emptySet() else Iptv.lists()
-            .mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
+        val accounts = xtreamSources().map { it.second.accountId }.toSet()
         val m3uSources = M3uCatalog.currentSourceIds()
         return rows.mapNotNull { (title, items) ->
             val allowed = items.filter { item ->
@@ -273,22 +293,22 @@ object Addons {
         val useMovies = allowsVod("movie", "xtream")
         val useSeries = allowsVod("series", "xtream")
         if (!useMovies && !useSeries) return@withContext emptyList()
-        val accounts = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url) }.distinctBy { it.accountId }
+        val accounts = xtreamSources().map { it.second }
         val movies = ArrayList<MetaItem>()
         val series = ArrayList<MetaItem>()
         for (account in accounts) {
             coroutineContext.ensureActive()
             try {
-                if (useMovies && movies.size < 60) movies.addAll(account.catalogue(movie = true, checkpoint = { coroutineContext.ensureActive() }).items.asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
+                if (useMovies && movies.size < 60) movies.addAll(account.catalogue(movie = true, checkpoint = { coroutineContext.ensureActive() }).items.asSequence().take(20).toList())
             } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             coroutineContext.ensureActive()
             try {
-                if (useSeries && series.size < 60) series.addAll(account.catalogue(movie = false, checkpoint = { coroutineContext.ensureActive() }).items.asSequence().filter { it.poster.isNotBlank() }.take(20).toList())
+                if (useSeries && series.size < 60) series.addAll(account.catalogue(movie = false, checkpoint = { coroutineContext.ensureActive() }).items.asSequence().take(20).toList())
             } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             if ((!useMovies || movies.size >= 60) && (!useSeries || series.size >= 60)) break
         }
         if (Prefs.isKids || Prefs.profileId != profile) return@withContext emptyList()
-        val available = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
+        val available = xtreamSources().map { it.second.accountId }.toSet()
         val activeMovies = movies.filter { allowsVod("movie", "xtream") && it.id.split(':').getOrNull(1) in available }
         val activeSeries = series.filter { allowsVod("series", "xtream") && it.id.split(':').getOrNull(1) in available }
         listOf(XTREAM_MOVIES_ROW to activeMovies.distinctBy { it.id }.take(60),
@@ -319,7 +339,7 @@ object Addons {
                     .filter { it.second.isNotEmpty() }
             }
         }
-        val bases = list()
+        val bases = if (permitsMetadataCatalogues()) list() else emptyList()
         ensureManifests(bases)
         val main = ArrayList<Pair<String, String>>()
         val other = ArrayList<Pair<String, String>>()
@@ -409,7 +429,7 @@ object Addons {
         if (types.isEmpty()) return@withContext SearchLookup(emptyList(), false)
         val words = searchText(query).split(searchWhitespace).filter { it.isNotEmpty() }
         if (words.isEmpty()) return@withContext SearchLookup(emptyList(), false)
-        val accounts = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url) }.distinctBy { it.accountId }
+        val accounts = xtreamSources().map { it.second }
         val results = ArrayList<MetaItem>()
         var partial = accounts.isEmpty() && types.any { vodSource(it) == "xtream" }
         for (account in accounts) {
@@ -433,7 +453,7 @@ object Addons {
             }
         }
         if (Prefs.isKids || Prefs.profileId != profile) return@withContext SearchLookup(emptyList(), true)
-        val available = Iptv.lists().mapNotNull { Xtream.fromListUrl(it.url)?.accountId }.toSet()
+        val available = xtreamSources().map { it.second.accountId }.toSet()
         val active = results.filter { allowsVod(it.type, "xtream") && it.id.split(':').getOrNull(1) in available }
         SearchLookup(active.distinctBy { it.id }, partial || active.size != results.size)
     }
@@ -781,31 +801,41 @@ object Addons {
     }
 
     private suspend fun fetchSubtitles(type: String, id: String): List<SubtitleItem> = coroutineScope {
-        var bases = supporting("subtitles", type, id)
-        if (bases.isEmpty()) bases = listOf(OPENSUBS)
-        val all = bases.map { b -> async(Dispatchers.IO) { Http.getJson("$b/subtitles/$type/${pathId(id)}.json") } }.awaitAll()
-        val subs = ArrayList<Pair<String, String>>()
-        for (d in all) {
-            val arr = d?.optJSONArray("subtitles") ?: continue
-            for (i in 0 until arr.length()) {
-                val s = arr.optJSONObject(i) ?: continue
-                val u = s.optString("url")
-                val l = s.optString("lang")
-                if (u.isNotEmpty() && l.isNotEmpty()) subs.add(u to l)
-            }
-        }
+        val bases = supporting("subtitles", type, id).ifEmpty { listOf(OPENSUBS) }
+        val suffix = "/subtitles/$type/${pathId(id)}.json"
+        val responses = bases.distinct().take(8).map { b ->
+            async(Dispatchers.IO) { Http.getSmallMetadata(b + suffix) }
+        }.awaitAll()
         val wanted = (langCodes(Prefs.subLang) + listOf("eng")).distinct()
-        val out = ArrayList<SubtitleItem>()
-        for (w in wanted) {
-            var n = 0
-            for ((u, l) in subs) {
-                if (out.size < 8 && n < 3 && l.equals(w, true)) {
-                    n++
-                    out.add(SubtitleItem(u, l, "${langName(l)} $n"))
+        fun select(all: List<JSONObject?>): List<SubtitleItem> {
+            val subs = ArrayList<Pair<String, String>>()
+            for (d in all) {
+                val arr = d?.optJSONArray("subtitles") ?: continue
+                for (i in 0 until minOf(500, arr.length())) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    val url = item.optString("url")
+                    val lang = item.optString("lang")
+                    if (url.length <= 4096 && (url.startsWith("https://", true) || url.startsWith("http://", true)) &&
+                        lang.isNotBlank()) subs.add(url to lang)
                 }
             }
+            val out = ArrayList<SubtitleItem>()
+            val seen = HashSet<String>()
+            for (wantedLang in wanted) {
+                var n = 0
+                for ((u, l) in subs) {
+                    if (out.size < 8 && n < 3 && l.equals(wantedLang, true) && seen.add(u)) {
+                        n++
+                        out.add(SubtitleItem(u, l, "${langName(l)} $n"))
+                    }
+                }
+            }
+            return out
         }
-        out
+        val found = select(responses)
+        if (found.isNotEmpty() || bases.take(8).any { it.trimEnd('/') == OPENSUBS }) return@coroutineScope found
+        // External subtitles alone never loosen the selected catalogue or video provider policy.
+        select(listOf(withContext(Dispatchers.IO) { Http.getSmallMetadata(OPENSUBS + suffix) }))
     }
 
     private val fileSubCache = ConcurrentHashMap<String, List<SubtitleItem>>()

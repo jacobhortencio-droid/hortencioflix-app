@@ -36,5 +36,17 @@ sub main()
     if cinemaHeroRevealAllowed(selected, selected, false) then stop
     if cinemaHeroRevealAllowed("", selected, true) then stop
     if cinemaHeroRevealAllowed(selected, "", false) then stop
+    if not rokuVodMatches("https://provider.invalid/get.php?username=u&password=p", "xtream") then stop
+    if rokuVodMatches("https://provider.invalid/get.php?username=u&password=p", "m3u") then stop
+    if rokuVodMatches("https://provider.invalid/movies.m3u", "xtream") then stop
+    if not rokuVodMatches("https://provider.invalid/movies.m3u", "m3u") then stop
+    if rokuVodMatches("ftp://provider.invalid/movies.m3u", "m3u") then stop
+    vod = [{ title: "Seleção", channels: [{directKey:"a", name:"Filme 1", mediaType:"movie", url:"https://provider.invalid/private"}, {directKey:"x", name:"Adulto", mediaType:"movie"}] },
+           { title: "Séries", channels: [{directKey:"b", name:"Série", mediaType:"series"}] },
+           { title: "Filmes repetidos", channels: [{directKey:"a", name:"Mesmo filme", mediaType:"movie"}] }]
+    shelves = directHomeShelves(vod, true)
+    if shelves.Count() <> 2 or shelves[0].items.Count() <> 1 then stop
+    if shelves[0].items[0].id <> "a" or shelves[1].items[0].id <> "b" then stop
+    if shelves[0].items[0].url <> invalid then stop
     print "PASS_CINEMA_SHELF"
 end sub

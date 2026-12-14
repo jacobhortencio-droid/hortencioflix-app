@@ -355,7 +355,7 @@ class MobileHomeFragment : Fragment() {
     private var continueJob: Job? = null
 
     private fun currentSourceKey(): String = listOf(Prefs.profileId, Prefs.isKids.toString(),
-        Addons.vodSource("movie"), Addons.vodSource("series"),
+        Addons.vodSource("movie"), Addons.vodSource("series"), Prefs.str("vodXtreamAccount"),
         com.hortencioflix.tv.data.Iptv.lists().map { java.security.MessageDigest.getInstance("SHA-256")
             .digest(it.url.toByteArray(Charsets.UTF_8)).joinToString("") { b -> "%02x".format(b.toInt() and 255) } }.sorted().joinToString(","),
         Addons.list().sorted().joinToString(",")).joinToString("|")
@@ -540,7 +540,7 @@ class MobileHomeFragment : Fragment() {
                 val rows = Addons.homeRows()
                 if (request != generation || key != currentSourceKey()) return@launch
                 if (rows.isNotEmpty()) withContext(Dispatchers.IO) { HomeData.saveRows(rows, profile) }
-                val lists = withContext(Dispatchers.IO) { HomeData.continueItems() to Stremio.libraryItems() }
+                val lists = withContext(Dispatchers.IO) { HomeData.continueItems() to (if (Addons.permitsMetadataCatalogues()) Stremio.libraryItems() else emptyList()) }
                 if (request != generation || key != currentSourceKey()) return@launch
                 continueItems = lists.first
                 library = Addons.filterVodRows(listOf("library" to lists.second)).flatMap { it.second }
@@ -567,7 +567,7 @@ class MobileHomeFragment : Fragment() {
                             adapter.rebuild()
                         }
                     }
-                    if (com.hortencioflix.tv.data.Trakt.linked) launch {
+                    if (Addons.permitsMetadataCatalogues() && com.hortencioflix.tv.data.Trakt.linked) launch {
                         val r = withContext(Dispatchers.IO) {
                             try { com.hortencioflix.tv.data.Trakt.watchlist() to com.hortencioflix.tv.data.Trakt.recommendations() }
                             catch (e: CancellationException) { throw e }
@@ -592,7 +592,7 @@ class MobileHomeFragment : Fragment() {
         }
     }
 
-    private fun hasSources() = Prefs.isKids || Addons.list().isNotEmpty() || com.hortencioflix.tv.data.Iptv.lists().isNotEmpty()
+    private fun hasSources() = Addons.hasActiveVodSource()
 
     // Destaque, atalhos, estado do catálogo e filas.
     private data class HomeRow(
@@ -629,14 +629,14 @@ class MobileHomeFragment : Fragment() {
             val next = ArrayList<HomeRow>()
             if (hero.isNotEmpty()) next.add(heroRow())
             if (hero.isEmpty() || resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-                next.add(HomeRow("shortcuts", 2, torbox = Prefs.torboxKey.isNotEmpty()))
+                next.add(HomeRow("shortcuts", 2, torbox = Addons.permitsMetadataCatalogues() && Prefs.torboxKey.isNotEmpty()))
             }
             if (catalogueStatus != HomeCatalogueStatus.READY)
                 next.add(HomeRow("notice", 3, status = catalogueStatus))
             if (catalogueStatus == HomeCatalogueStatus.LOADING && catalogs.isEmpty())
                 next.add(HomeRow("placeholder", 4))
             val duplicates = HashMap<String, Int>()
-            for ((title, items) in com.hortencioflix.tv.data.HomeLayout.apply(s)) {
+            for ((title, items) in com.hortencioflix.tv.data.HomeLayout.apply(Addons.filterVodRows(s))) {
                 val occurrence = duplicates[title] ?: 0
                 duplicates[title] = occurrence + 1
                 next.add(HomeRow("section:$occurrence:$title", 1, title = title, items = items.toList()))
@@ -1155,10 +1155,10 @@ class LibraryFragment : Fragment() {
             failed = false
             render()
             try {
-                val result = withContext(Dispatchers.IO) { HomeData.continueItems() to Stremio.libraryItems() }
+                val result = withContext(Dispatchers.IO) { HomeData.continueItems() to (if (Addons.permitsMetadataCatalogues()) Stremio.libraryItems() else emptyList()) }
                 if (profile != Prefs.profileId) return@launch
                 cont = result.first
-                lib = result.second
+                lib = Addons.filterVodRows(listOf("library" to result.second)).flatMap { it.second }
                 contIds = cont.map { it.id }.toSet()
                 loaded = true
             } catch (error: CancellationException) {

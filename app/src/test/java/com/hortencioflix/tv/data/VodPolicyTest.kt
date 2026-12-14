@@ -26,4 +26,13 @@ class VodPolicyTest {
             assertTrue(VodPolicy.allows("movie", mode, "addons", true))
         }
     }
+    @Test fun directModeExcludesGenericMetadataAndOtherAccounts() {
+        assertFalse(VodPolicy.allows("other", "xtream", "addons", false))
+        assertFalse(VodPolicy.allows("anime", "m3u", "addons", false))
+        assertTrue(VodPolicy.allows("other", "hybrid", "addons", false))
+        assertTrue(VodPolicy.selectedAccountAllows("alpha", ""))
+        assertTrue(VodPolicy.selectedAccountAllows("alpha", "alpha"))
+        assertFalse(VodPolicy.selectedAccountAllows("beta", "alpha"))
+    }
+
 }

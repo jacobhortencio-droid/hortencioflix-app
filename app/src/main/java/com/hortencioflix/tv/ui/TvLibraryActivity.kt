@@ -15,6 +15,7 @@ import androidx.leanback.widget.OnItemViewClickedListener
 import androidx.leanback.widget.OnItemViewSelectedListener
 import androidx.lifecycle.lifecycleScope
 import com.hortencioflix.tv.R
+import com.hortencioflix.tv.data.Addons
 import com.hortencioflix.tv.data.HomeData
 import com.hortencioflix.tv.data.MetaItem
 import com.hortencioflix.tv.data.Prefs
@@ -95,7 +96,7 @@ class TvLibraryActivity : BaseActivity() {
                     val continuing = HomeData.continueItems(includeStremio = linkedProfile)
                     val alreadyWatching = continuing.mapTo(hashSetOf()) { it.id }
                     val saved = if (linkedProfile) {
-                        Stremio.libraryItems().filterNot { it.id in alreadyWatching }
+                        Addons.filterVodRows(listOf("library" to Stremio.libraryItems())).flatMap { it.second }.filterNot { it.id in alreadyWatching }
                     } else emptyList()
                     Shelves(profile, continuing, saved)
                 }

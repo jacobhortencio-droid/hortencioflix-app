@@ -30,6 +30,9 @@ sub init_x()
     m.heroLogo.observeField("loadStatus", "onHeroLogoLoaded")
     m.top.observeField("focusedChild", "onFocusedChild")
     m.focusTarget = m.menu
+    m.originalMenu = m.menu.buttons
+    m.scopeKey = homeSourceScope()
+    m.directStatus = ""
     m.catalogRows = invalid
     m.calRecent = []
     m.calUpcoming = []
@@ -40,7 +43,7 @@ sub init_x()
     m.heroVisualKey = ""
     ' arranque rápido: mostra os catálogos guardados da última vez enquanto atualiza
     cached = ReadAsciiFile("cachefs:/home_rows.json")
-    if cached <> ""
+    if cached <> "" and not rokuDirectOnly()
         rows = ParseJson(cached)
         if rows <> invalid and type(rows) = "roArray" and rows.Count() > 0
             m.catalogRows = rows
@@ -57,18 +60,79 @@ sub init()
     end try
 end sub
 
+function homeSourceScope() as string
+    source = rokuSelectedVodList()
+    key = ""
+    if source <> invalid then key = rokuVodKey(strOr(source.u))
+    return currentProfileId() + ":" + rokuVodMode() + ":" + key
+end function
+
 sub load_x()
     updateAccount()
+    newScope = homeSourceScope()
+    if m.scopeKey <> newScope
+        m.scopeKey = newScope
+        m.catalogRows = invalid
+        m.rows.content = invalid
+        m.calRecent = []
+        m.calUpcoming = []
+        m.traktRows = []
+        m.becauseRow = invalid
+        m.newRow = invalid
+        clearHero()
+    end if
+    if m.task <> invalid
+        m.task.unobserveField("result")
+        m.task.control = "stop"
+        m.task = invalid
+    end if
+    if m.directTask <> invalid
+        m.directTask.unobserveField("result")
+        m.directTask.control = "stop"
+        m.directTask = invalid
+    end if
+    if rokuDirectOnly()
+        m.menu.buttons = ["Início", "Pesquisar", "Filmes e séries", "TV ao vivo", "Definições"]
+        m.catalogRows = []
+        m.directStatus = "Escolhe uma fonte em «Filmes e séries». Não é mostrado conteúdo de outras fontes."
+        source = rokuSelectedVodList()
+        if source <> invalid
+            m.directStatus = "A carregar o catálogo de «" + strOr(source.n) + "»…"
+            m.directTask = startAddonTask({ kind: "directvod", url: strOr(source.u) }, "onDirectHome")
+        end if
+        render()
+        return
+    end if
+    m.menu.buttons = m.originalMenu
     if m.catalogRows = invalid
         m.skeleton.visible = true
         m.skeleton.active = cfgRead("reduceMotion", "0") <> "1"
     end if
-    if m.global.hasField("syncState") and m.global.syncState = "running"
-        return
-    end if
+    if m.global.hasField("syncState") and m.global.syncState = "running" then return
     m.task = startAddonTask({ kind: "home" }, "onHomeLoaded")
     loadExtras()
 end sub
+
+sub onDirectHome(event as object)
+    try
+        if m.directTask = invalid or not event.getRoSGNode().isSameNode(m.directTask) then return
+        m.directTask.unobserveField("result")
+        m.directTask = invalid
+        if not rokuDirectOnly() or m.scopeKey <> homeSourceScope() then return
+        result = event.getData()
+        if type(result) <> "roAssociativeArray" then return
+        m.catalogRows = []
+        m.directStatus = strOr(result.error)
+        if result.ok and type(result.groups) = "roArray"
+            m.catalogRows = directHomeShelves(result.groups, adultLocked())
+            if m.catalogRows.Count() = 0 then m.directStatus = "Não há títulos visíveis nesta fonte."
+        end if
+        render()
+    catch e
+        reportCrash("HomeScreen.onDirectHome", e)
+    end try
+end sub
+
 sub load()
     try
         load_x()
@@ -91,7 +155,11 @@ sub updateAccount()
         m.top.findNode("avatarLetter").text = UCase(Left(pn, 1))
     end if
     account = "Perfil: " + pn
-    if stremioLinked() then account = account + "   ·   Stremio ligado"
+    if rokuDirectOnly()
+        account = account + "   ·   " + rokuVodModeLabel()
+    else if stremioLinked()
+        account = account + "   ·   Stremio ligado"
+    end if
     m.account.text = account + "   ·   v" + appVersion()
 end sub
 
@@ -134,6 +202,7 @@ sub loadExtras()
 end sub
 
 sub onBecause_x(event as object)
+    if rokuDirectOnly() or m.scopeKey <> homeSourceScope() then return
     res = event.getData()
     if res = invalid or res.items = invalid or res.items.Count() = 0 then return
     items = []
@@ -152,6 +221,7 @@ sub onBecause(event as object)
 end sub
 
 sub onCalendar_x(event as object)
+    if rokuDirectOnly() or m.scopeKey <> homeSourceScope() then return
     res = event.getData()
     if res.recent <> invalid then m.calRecent = res.recent
     if res.upcoming <> invalid then m.calUpcoming = res.upcoming
@@ -166,6 +236,7 @@ sub onCalendar(event as object)
 end sub
 
 sub onTrakt_x(event as object)
+    if rokuDirectOnly() or m.scopeKey <> homeSourceScope() then return
     res = event.getData()
     if res.ok and res.rows <> invalid then m.traktRows = res.rows
     render()
@@ -179,6 +250,9 @@ sub onTrakt(event as object)
 end sub
 
 sub onHomeLoaded_x(event as object)
+    if rokuDirectOnly() or m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
+    m.task.unobserveField("result")
+    m.task = invalid
     res = event.getData()
     storeManifests(res)
     if res.rows <> invalid and res.rows.Count() > 0
@@ -201,24 +275,31 @@ end sub
 sub render_x()
     if m.catalogRows = invalid then return
     rows = []
-    cont = continueRowItems()
-    m.hasContinueRow = cont.Count() > 0
-    if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: cont })
-    if m.calRecent.Count() > 0 then rows.Push({ title: "Novos episódios das tuas séries", items: m.calRecent })
-    if m.newRow <> invalid then rows.Push(m.newRow)
-    if not isKidProfile()
-        lib = libraryRowItems()
-        if lib.Count() > 0 then rows.Push({ title: "A minha biblioteca (Stremio)", items: lib })
-        rows.Append(m.traktRows)
-        if m.becauseRow <> invalid then rows.Push(m.becauseRow)
-        rows.Append(listRows())
+    if m.scopeKey <> homeSourceScope()
+        load()
+        return
     end if
-    if m.calUpcoming.Count() > 0 then rows.Push({ title: "Em breve nas tuas séries", items: m.calUpcoming })
+    m.hasContinueRow = false
+    if not rokuDirectOnly()
+        cont = continueRowItems()
+        m.hasContinueRow = cont.Count() > 0
+        if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: cont })
+        if m.calRecent.Count() > 0 then rows.Push({ title: "Novos episódios das tuas séries", items: m.calRecent })
+        if m.newRow <> invalid then rows.Push(m.newRow)
+        if not isKidProfile()
+            lib = libraryRowItems()
+            if lib.Count() > 0 then rows.Push({ title: "A minha biblioteca (Stremio)", items: lib })
+            rows.Append(m.traktRows)
+            if m.becauseRow <> invalid then rows.Push(m.becauseRow)
+            rows.Append(listRows())
+        end if
+        if m.calUpcoming.Count() > 0 then rows.Push({ title: "Em breve nas tuas séries", items: m.calUpcoming })
+    end if
     for each r in m.catalogRows
         rows.Push({ title: ptRowTitle(strOr(r.title)), shelfKey: strOr(r.shelfKey), items: r.items })
     end for
     ' Início personalizado (Definições › Organizar o Início)
-    rows = applyHomeLayout(rows)
+    if not rokuDirectOnly() then rows = applyHomeLayout(rows)
     updateAccount()
     m.skeleton.visible = false
     m.skeleton.active = false
@@ -252,6 +333,7 @@ sub render_x()
     else
         m.status.visible = true
         m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou os add-ons em Definições."
+        if rokuDirectOnly() then m.status.text = m.directStatus
         m.rows.content = invalid
         clearHero()
         m.focusTarget = m.menu
@@ -618,6 +700,7 @@ end sub
 
 sub setHeroInfo(info as string, c as object)
     label = "Disponibilidade por confirmar"
+    if rokuDirectOnly() then label = rokuVodModeLabel()
     if info <> "" then label = label + "   ·   " + info
     if c.hasField("progress") and c.progress > 0.01 then label = label + "   ·   " + Int(c.progress * 100).ToStr() + "% visto"
     m.heroInfo.text = label
@@ -642,6 +725,7 @@ sub onHeroPt(event as object)
 end sub
 
 sub onNewRow(event as object)
+    if rokuDirectOnly() or m.scopeKey <> homeSourceScope() then return
     try
         res = event.getData()
         if res = invalid or res.items = invalid or res.items.Count() = 0 then return

@@ -132,6 +132,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,05.
 **Gate de aceitação:** Home e detalhe refletem fontes reais; títulos sem disponibilidade não são apresentados como reproduzíveis.
 
 - [ ] **HF-04-01** · `A-VALIDAR` · Unificar catálogos configurados IPTV, Xtream, Stremio e Debrid quando suportado.
+  - **HF-04-01a** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: fonte única no Início/Pesquisa Android, Android TV e Roku, com conta/lista fixada; catálogo, pesquisa e vídeo não herdam a origem das legendas. Falta teste de alternância de fonte, conta removida e validação física.
 - [ ] **HF-04-02** · `PARCIAL` · Importar filmes e séries Xtream existentes.
   - **HF-04-02a** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: recuperação Android por categoria quando «Todas» devolve vazio, com limites, deduplicação e estados parciais. Validar duas contas autorizadas num aparelho.
   - **HF-04-02b** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: preservar consulta e categoria por tipo na recriação, ligadas à conta e perfil; recusar resultados de fontes removidas na Home e pesquisa. Faltam rotação, comando e teste de reprodução/retorno.
@@ -185,6 +186,7 @@ Prioridade base: **P1**. Dependências de fase: 02,05.
 
 - [ ] **HF-06-01** · `A-VALIDAR` · Pesquisa automática por ID, nome e versão.
 - [ ] **HF-06-02** · `A-VALIDAR` · Legendas incorporadas e externas.
+  - **HF-06-02a** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: recurso à integração OpenSubtitles quando as fontes configuradas não devolvem legendas adequadas, sem alterar a política do catálogo ou da reprodução. Correspondência real sujeita ao título/episódio e versão.
 - [ ] **HF-06-03** · `A-VALIDAR` · SRT, WebVTT e formatos adicionais por plataforma.
 - [ ] **HF-06-04** · `A-VALIDAR` · Normalizar encoding, idioma e variante.
 - [ ] **HF-06-05** · `PARCIAL` · Atraso, tamanho, cor, fundo e posição.

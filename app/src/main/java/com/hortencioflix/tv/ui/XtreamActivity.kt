@@ -50,9 +50,7 @@ class XtreamActivity : BaseActivity() {
             if (Prefs.isKids || !com.hortencioflix.tv.data.Addons.allowsVod(meta.type, "xtream")) return true
             val parts = meta.id.split(':')
             val scoped = (parts[0] == "xtv" && parts.size == 4) || (parts[0] == "xts" && parts.size == 3)
-            val source = if (scoped) com.hortencioflix.tv.data.Iptv.lists().firstOrNull {
-                Xtream.fromListUrl(it.url)?.accountId == parts[1]
-            } else null
+            val source = if (scoped) Addons.xtreamSources().firstOrNull { it.second.accountId == parts[1] }?.first else null
             if (source == null) {
                 android.widget.Toast.makeText(ctx, "Conta Xtream não identificada. Abre o catálogo da conta original.", android.widget.Toast.LENGTH_LONG).show()
                 return true
@@ -65,9 +63,7 @@ class XtreamActivity : BaseActivity() {
         /** Shared entry point for TV, mobile and settings; never fall back to a different provider. */
         fun openConfigured(ctx: Context, type: String = "movie") {
             if (Prefs.isKids) return
-            val accounts = com.hortencioflix.tv.data.Iptv.lists()
-                .filter { Xtream.fromListUrl(it.url) != null }
-                .distinctBy { Xtream.fromListUrl(it.url)?.accountId }
+            val accounts = Addons.xtreamSources().map { it.first }
             when (accounts.size) {
                 0 -> android.widget.Toast.makeText(ctx, "Adiciona uma conta Xtream em TV ao vivo.", android.widget.Toast.LENGTH_LONG).show()
                 1 -> open(ctx, accounts[0].url, accounts[0].name, type)
@@ -76,9 +72,7 @@ class XtreamActivity : BaseActivity() {
                     .setItems(accounts.map { it.name }.toTypedArray()) { _, i ->
                         accounts.getOrNull(i)?.let { selected ->
                             val identity = Xtream.fromListUrl(selected.url)?.accountId
-                            val current = com.hortencioflix.tv.data.Iptv.lists().firstOrNull {
-                                identity != null && Xtream.fromListUrl(it.url)?.accountId == identity
-                            }
+                            val current = Addons.xtreamSources().firstOrNull { it.second.accountId == identity }?.first
                             if (!Prefs.isKids && current != null) open(ctx, current.url, current.name, type)
                             else android.widget.Toast.makeText(ctx, "A conta já não está disponível.", android.widget.Toast.LENGTH_SHORT).show()
                         }
@@ -94,7 +88,7 @@ class XtreamActivity : BaseActivity() {
     private var playbackJob: Job? = null
     private fun currentAccount(mediaType: String): Xtream? {
         if (isFinishing || isDestroyed || Prefs.profileId != initialProfile || !Addons.allowsVod(mediaType, "xtream")) return null
-        return Iptv.lists().asSequence().mapNotNull { Xtream.fromListUrl(it.url) }.firstOrNull { it.accountId == xt.accountId }
+        return Addons.xtreamSources().asSequence().map { it.second }.firstOrNull { it.accountId == xt.accountId }
     }
     private fun unavailable() = toast("Conta ou fonte Xtream indisponível neste perfil.")
     private var type = "movie"
@@ -140,7 +134,7 @@ class XtreamActivity : BaseActivity() {
         val x = Xtream.fromListUrl(intent.getStringExtra("url") ?: "")
         if (x == null) { toast("Esta lista não é uma conta Xtream."); finish(); return }
         initialProfile = Prefs.profileId
-        xt = Iptv.lists().asSequence().mapNotNull { Xtream.fromListUrl(it.url) }.firstOrNull { it.accountId == x.accountId }
+        xt = Addons.xtreamSources().asSequence().map { it.second }.firstOrNull { it.accountId == x.accountId }
             ?: run { unavailable(); finish(); return }
         findViewById<TextView>(R.id.cat_title).text = intent.getStringExtra("name") ?: "Xtream"
         findViewById<View>(R.id.back).setOnClickListener { finish() }
@@ -511,7 +505,7 @@ class XtreamActivity : BaseActivity() {
         Session.vod(m, ep.id, listOf(stream), 0, found?.takeIf { it.type == "series" }?.subs ?: emptyList(), all, Prefs.resumeFor(ep.id, ""))
         Session.directStream = { id ->
             if (Prefs.profileId != profile || !Addons.allowsVod("series", "xtream")) null
-            else Iptv.lists().asSequence().mapNotNull { Xtream.fromListUrl(it.url) }.firstOrNull { it.accountId == identity }?.streamFor(id)
+            else Addons.xtreamSources().asSequence().map { it.second }.firstOrNull { it.accountId == identity }?.streamFor(id)
         }
         returningCard = anchorFor(m, grid.findViewHolderForAdapterPosition(filtered.indexOfFirst { it.id == m.id })?.itemView?.top ?: 0)
         PlayerActivity.start(this@XtreamActivity)
