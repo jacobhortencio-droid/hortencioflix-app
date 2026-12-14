@@ -1,5 +1,15 @@
 # Validação da recuperação em 12/12/2026
 
+## Lote Pesquisa Roku · 14/12/2026
+
+**Código e validação automatizada:** BrighterScript e 13 suites no interpretador local. As duas suites novas verificam os estados visuais da consulta, filtro sobre o snapshot, normalização e limites, e executam o `loadSearch` real com transporte simulado: fonte vazia mas válida, fonte inoperante, consulta parcial, manifesto sem suporte e catálogo com parâmetro adicional. O ZIP de desenvolvimento 0.22.9 é criado com o empacotador do repositório e validado com `unzip -t`. Não é validação física nem de fornecedores reais.
+
+**Roku físico:**
+1. Pesquisa → escrever → direita para a barra → escolher Séries → baixo para os cartazes → Detalhes → Voltar. Confirmar mesmo resultado e filtro. Sair da Pesquisa e reabrir no mesmo perfil; confirmar o filtro. Noutro perfil, confirmar independência.
+2. Consultar dois add-ons de teste autorizados; interromper um durante a pesquisa. Confirmar que os resultados do outro ficam disponíveis e assinalados como parciais. Depois reativar e escolher Repetir. Comparar com pesquisa sem resultados e configuração sem add-ons pesquisáveis.
+3. Introduzir duas pesquisas em sequência quando a primeira estiver lenta; só a última deve aparecer. Fechar enquanto carrega e voltar a abrir; a resposta antiga não deve aterrar no novo ecrã.
+4. Abrir Filmografia com e sem integração que confirma elenco. Confirmar que a fallback por nome não se apresenta como filmografia confirmada. Verificar configuração com movimento reduzido, navegação de comando e layout HD/FHD.
+
 ## Movimento do destaque na Home Roku · HF-10-09
 
 O interpretador cobre título inicial, mudança de título, mesmo título, tipos distintos com o mesmo ID, destaque vazio e redução de movimento. Não mede frames nem executa SceneGraph.

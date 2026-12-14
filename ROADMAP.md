@@ -12,6 +12,8 @@ A reposição de foco em catálogos homónimos Roku está coberta por regressõe
 
 Na Home Roku, o movimento do destaque acompanha a mudança de título, não as atualizações passivas. Confirmar em aparelho com movimento normal e reduzido (HF-10-09).
 
+O sideload Roku 0.22.9 inclui o lote Pesquisa → Resultados → Detalhes → Voltar (HF-04-03b, HF-11-05a/b e HF-12-03a). O teste físico e a integração de fontes IPTV/Xtream na pesquisa mantêm-se separados.
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as

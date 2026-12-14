@@ -212,20 +212,6 @@ function catalogNeedsExtra(cat as object) as boolean
     return false
 end function
 
-function catalogSupportsSearch(cat as object) as boolean
-    if cat.extra <> invalid and type(cat.extra) = "roArray"
-        for each e in cat.extra
-            if isStr(e.name) and e.name = "search" then return true
-        end for
-    end if
-    if cat.extraSupported <> invalid and type(cat.extraSupported) = "roArray"
-        for each e in cat.extraSupported
-            if isStr(e) and e = "search" then return true
-        end for
-    end if
-    return false
-end function
-
 function typeLabel(t as string) as string
     if t = "movie" then return "Filmes"
     if t = "series" then return "Séries"
@@ -240,7 +226,7 @@ function metasToItems(data as dynamic, limit as integer) as object
     if data = invalid or data.metas = invalid or type(data.metas) <> "roArray" then return items
     for each mt in data.metas
         if items.Count() >= limit then exit for
-        if isStr(mt.id) and isStr(mt.type)
+        if type(mt) = "roAssociativeArray" and isStr(mt.id) and isStr(mt.type)
             info = ""
             if mt.releaseInfo <> invalid then info = mt.releaseInfo.ToStr()
             if mt.imdbRating <> invalid
@@ -323,16 +309,34 @@ function loadMeta(addons as object, mtype as string, id as string) as object
 end function
 
 function loadSearch(addons as object, query as string) as object
-    ensureManifests(addons)
+    query = catalogueSearchText(query)
+    if Len(query) < 2 then return { ok: true, rows: [] }
+    selectedAddons = []
+    for each addon in addons
+        if selectedAddons.Count() >= 12 then exit for
+        selectedAddons.Push(addon)
+    end for
+    ensureManifests(selectedAddons)
     jobs = []
-    missingManifest = false
+    limited = selectedAddons.Count() < addons.Count()
+    uncertain = limited
     q = urlEscape(query)
-    for each base in addons
+    for each base in selectedAddons
+        if jobs.Count() >= 30
+            limited = true
+            uncertain = true
+            exit for
+        end if
         man = getManifest(base)
-        if man = invalid then missingManifest = true
-        if man <> invalid and man.catalogs <> invalid and type(man.catalogs) = "roArray"
+        if type(man) <> "roAssociativeArray" then uncertain = true
+        if type(man) = "roAssociativeArray" and type(man.catalogs) = "roArray"
             for each cat in man.catalogs
-                if isStr(cat.type) and isStr(cat.id) and catalogSupportsSearch(cat)
+                if catalogueAllowsSearch(cat)
+                    if jobs.Count() >= 30
+                        limited = true
+                        uncertain = true
+                        exit for
+                    end if
                     title = typeLabel(cat.type)
                     if isStr(man.name) then title = title + " · " + man.name
                     jobs.Push({ title: title, url: base + "/catalog/" + cat.type + "/" + pathId(cat.id) + "/search=" + q + ".json" })
@@ -355,8 +359,9 @@ function loadSearch(addons as object, query as string) as object
             if items.Count() > 0 then rows.Push({ title: jobs[i].title, items: items })
         end if
     end for
-    incomplete = missingManifest or answered < jobs.Count()
-    return { ok: rows.Count() > 0 or not incomplete, incomplete: incomplete, rows: rows }
+    scope = catalogueSearchScope(addons.Count(), jobs.Count(), answered, uncertain)
+    incomplete = scope = "partial"
+    return { ok: rows.Count() > 0 or not incomplete, incomplete: incomplete, scope: scope, limited: limited, rows: rows }
 end function
 
 ' ---------- Fontes (streams) ----------

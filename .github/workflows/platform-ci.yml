@@ -262,6 +262,10 @@ jobs:
           grep -Fx 'PASS_BACKUP_WEB' backup-web-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/CinemaShelf.brs tests/CinemaShelfTest.brs | tee cinema-shelf.txt
           grep -q PASS_CINEMA_SHELF cinema-shelf.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/SearchPolicy.brs tests/CatalogueSearchTest.brs | tee catalogue-search.txt
+          grep -Fx 'PASS_CATALOGUE_SEARCH' catalogue-search.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/SearchPolicy.brs components/utils/AddonTask.brs tests/CatalogueSearchTransportTest.brs | tee catalogue-search-transport.txt
+          grep -Fx 'PASS_CATALOGUE_SEARCH_TRANSPORT' catalogue-search-transport.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/widgets/IntroScreen.brs tests/IntroLifecycleTest.brs | tee intro-lifecycle-results.txt
           grep -Fx 'PASS_INTRO_LIFECYCLE' intro-lifecycle-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Http.brs components/utils/AddonTask.brs tests/SourceProbeTest.brs | tee source-probe-results.txt

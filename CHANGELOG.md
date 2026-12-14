@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.9 · sideload de desenvolvimento
+
+- Pesquisa: filtros Todos, Filmes e Séries; a escolha é guardada por perfil. Repetir a consulta sem voltar a escrever, com estados distintos para falta de add-ons, indisponibilidade, resultado vazio e resposta parcial.
+- Comando: navegação entre teclado, filtros e cartazes; a abertura de Detalhes conserva os resultados e o filtro no ecrã anterior. Filmografia sem confirmação é apresentada como pesquisa pelo nome.
+- Consultas antigas deixam de preencher o ecrã; pesquisas usam apenas catálogos de filmes e séries que declaram suporte a pesquisa sem parâmetros obrigatórios adicionais.
+
 ## Em desenvolvimento — movimento na Home Roku
 
 - O destaque não volta a deslizar por causa de uma atualização de progresso ou catálogo no mesmo título. A mudança explícita de título continua animada, salvo com movimento reduzido. Uma imagem que termine de carregar com a Home oculta não inicia uma animação.

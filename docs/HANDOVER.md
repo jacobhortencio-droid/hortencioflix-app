@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Lote de pesquisa Roku 0.22.9
+
+A partir de `e70791f` (Platform CI 49332760988 aprovado). Ver [matriz de aceitação da Pesquisa](VALIDATION.md#lote-pesquisa-roku--14122026) e os subitens HF-04-03b, HF-11-05a/b e HF-12-03a. Os limites e estados da consulta são testáveis offline; o novo mapa do comando, a persistência e o regresso ao cartaz continuam sujeitos a ensaio em Roku real. Android e publicação não fazem parte do lote. Prossiga para integração com fontes diretas e para o ensaio de dois Xtream; a pesquisa deste lote é de add-ons.
+
 ## Lote Cinema — destaque Roku
 
 Base `830d6d2`. O proprietário confirmou o percurso anterior de regresso ao cartaz. Este lote distingue atualização passiva do destaque de mudança de título para efeitos de movimento. Validar em aparelho segundo o [cenário de animação](VALIDATION.md#movimento-do-destaque-na-home-roku--hf-10-09). Não foi alterada a distribuição nem o Android.

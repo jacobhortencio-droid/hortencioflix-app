@@ -6,11 +6,13 @@
         <field id="restoreQuery" type="string" />
         <field id="lastQuery" type="string" />
         <field id="itemSelected" type="assocarray" alwaysNotify="true" />
+        <field id="closing" type="boolean" onChange="onClosing" />
         <field id="closeRequest" type="boolean" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/SearchPolicy.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/SearchScreen.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0B1019FF" />
@@ -18,7 +20,7 @@
             <Rectangle translation="[96,154]" width="516" height="856" color="0x131D2BFF" />
             <Rectangle id="inputRail" translation="[96,154]" width="4" height="856" color="0xFFC16BFF" />
             <Label id="keyHint" translation="[112,175]" width="465" font="font:SmallSystemFont" color="0xB8C5D3FF"
-                text="Tecla * para pesquisar por voz" />
+                text="Catálogos de add-ons · * teclado" />
             <MiniKeyboard id="kbd" translation="[112,225]" />
             <Label id="histTitle" text="Pesquisas recentes" translation="[112,710]" width="465"
                 font="font:SmallBoldSystemFont" color="0xF5F2EDFF" visible="false" />
@@ -35,14 +37,21 @@
                 color="0xF5F2EDFF" text="Resultados" />
             <Label id="resultCount" translation="[930,22]" width="210" height="42" horizAlign="right"
                 font="font:SmallSystemFont" color="0xB8C5D3FF" />
-            <Label id="focusTitle" translation="[0,72]" width="1134" height="44" font="font:SmallSystemFont" color="0xFFC16BFF" />
-            <SkeletonRows id="skeleton" translation="[0,146]" visible="false" active="false" rows="1" columns="6" itemWidth="170" itemHeight="255" />
-            <RowList id="rows" translation="[0,122]" itemComponentName="PosterItem"
+            <ButtonGroup id="tools" translation="[0,76]" layoutDirection="horiz" itemSpacings="[12]"
+                buttons='["Todos", "Filmes", "Séries", "Repetir"]' minWidth="168" maxWidth="168" buttonHeight="52"
+                iconUri="" focusedIconUri="" textFont="font:SmallestSystemFont" focusedTextFont="font:SmallestSystemFont"
+                textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
+                focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+            <Label id="filterCaption" translation="[745,80]" width="390" height="44" horizAlign="right"
+                font="font:SmallestSystemFont" color="0xFFC16BFF" text="A mostrar: Todos" />
+            <Label id="focusTitle" translation="[0,136]" width="1134" height="44" font="font:SmallSystemFont" color="0xFFC16BFF" />
+            <SkeletonRows id="skeleton" translation="[0,211]" visible="false" active="false" rows="1" columns="6" itemWidth="170" itemHeight="255" />
+            <RowList id="rows" translation="[0,184]" itemComponentName="PosterItem"
                 numRows="2" itemSize="[1152,334]" rowItemSize="[[170,255]]" rowItemSpacing="[[18,0]]"
                 itemSpacing="[0,16]" showRowLabel="[true]" rowLabelOffset="[[0,12]]"
                 rowLabelColor="0xDCE5EDFF" rowFocusAnimationStyle="floatingFocus"
                 vertFocusAnimationStyle="floatingFocus" drawFocusFeedback="false" />
-            <Label id="status" translation="[0,224]" width="1120" wrap="true" maxLines="2"
+            <Label id="status" translation="[0,224]" width="1120" wrap="true" maxLines="3"
                 font="font:MediumSystemFont" color="0xB8C5D3FF" text="Escreve pelo menos duas letras." />
         </Group>
         <Animation id="rowsFade" duration="0.22" easeFunction="outQuad">
