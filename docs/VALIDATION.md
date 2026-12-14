@@ -4,6 +4,8 @@
 
 Testes locais: contrato Kotlin para seleção de fonte e conta, tipo não elegível e perfil infantil; suíte Cinema Roku para classificação URL, filas por tipo, deduplicação, regra parental e ausência de URL de vídeo nas linhas expostas. CI de compilação e ensaio físico são evidências distintas.
 
+O smoke mobile também muda «Só Xtream» pela interface, seleciona A e depois B, e exige que Início e pesquisa por «Filme» apresentem apenas o título da conta escolhida. A fixture continua a validar reprodução, regresso e rotação antes da troca. Este ensaio não prova ausência de resultados em todos os fornecedores; a remoção de conta durante um pedido e a experiência Roku real continuam na matriz manual.
+
 Matriz de aceitação mobile/TV/Roku: partir de um catálogo e histórico híbridos; escolher só Xtream e conta A; confirmar que Home, Pesquisa e retoma não trazem B ou add-ons, incluindo um cartaz sem arte. Alternar para B durante um carregamento e voltar; não restaurar dados de A. Remover B sem escolher substituta e confirmar que nenhum catálogo surge automaticamente. Em Roku escolher Filmes/Séries na coluna, usar pesquisa com e sem acentos e voltar à mesma lista. Abrir um título conhecido, pedir legendas externas sem conta TorBox e verificar o idioma/episódio; nenhum resultado de OpenSubtitles deve aparecer como filme ou fonte de vídeo. Repetir com M3U e com Híbrido. Validar fornecedor real e hardware separadamente.
 
 ## Xtream Roku 0.22.10 · aceitação

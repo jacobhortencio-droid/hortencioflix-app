@@ -1009,7 +1009,33 @@ def check_xtream_round_trip(phone, video):
                     time.sleep(2)
                 phone.shell("input keyevent KEYCODE_BACK")
                 phone.await_node("settings_title", "Conteúdo")
-    print("Xtream round trip: two accounts, four decoded video frames and filter restoration", flush=True)
+
+            # Use the actual new Settings controls rather than seeding the pinned account.
+            for label, excluded in (("Alpha", "Beta"), ("Beta", "Alpha")):
+                phone.tap(phone.scroll_to("set_title", "Fonte do catálogo", "list"))
+                phone.tap(phone.await_node(None, "Só Xtream — reprodução direta, sem Debrid"))
+                phone.tap(phone.await_node(None, f"Conta {label}"))
+                phone.tap(phone.await_node("nav_home"))
+                phone.await_node("hero_title", f"Filme {label} Teste", evidence=f"Scope-{label}-home")
+                home_tree = ET.parse(phone.output / "last-window.xml")
+                if any(f"Filme {excluded} Teste" == node.get("text") for node in home_tree.iter("node")):
+                    raise RuntimeError(f"Home retained the other Xtream account while {label} was selected.")
+                phone.tap(phone.await_node("nav_search"))
+                query = phone.await_node("query")
+                phone.tap(query)
+                if query.get("text") == "Filme":
+                    phone.shell("input keyevent KEYCODE_MOVE_END; input keyevent KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL")
+                phone.shell("input text Filme; input keyevent KEYCODE_ENTER")
+                phone.await_node("status", "1 título para «Filme»", contains=True)
+                phone.await_node("poster_title", f"Filme {label} Teste", evidence=f"Scope-{label}-search")
+                result_tree = ET.parse(phone.output / "last-window.xml")
+                if any(f"Filme {excluded} Teste" == node.get("text") for node in result_tree.iter("node")):
+                    raise RuntimeError(f"Search retained the other Xtream account while {label} was selected.")
+                if label == "Alpha":
+                    phone.tap(phone.await_node("nav_settings"))
+                    phone.tap(phone.scroll_to("cat_title", "Conteúdo", "list"))
+                    phone.await_node("settings_title", "Conteúdo")
+    print("Xtream round trip: two accounts, four decoded video frames, filters and strict Home/Search switching", flush=True)
 
 
 def main():
