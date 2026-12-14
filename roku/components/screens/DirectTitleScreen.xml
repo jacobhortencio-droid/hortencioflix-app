@@ -14,21 +14,19 @@
     <script type="text/brightscript" uri="pkg:/components/utils/DirectTitle.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/DirectTitleScreen.brs" />
     <children>
-        <Poster uri="pkg:/images/session_base.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
-        <Group clippingRect="[447,0,1473,1040]">
-            <Poster id="sessionBackdrop" translation="[447,0]" width="1473" height="1010" loadWidth="1178" loadHeight="808"
-                loadDisplayMode="scaleToZoom" opacity="0" />
-            <Poster id="poster" translation="[1224,181]" width="502" height="692" loadWidth="502" loadHeight="692"
-                loadDisplayMode="scaleToFit" opacity="0" />
-        </Group>
-        <Poster uri="pkg:/images/session_veil.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+        <Rectangle width="1920" height="1080" color="0x111011FF" />
+        <Rectangle translation="[1038,167]" width="760" height="756" color="0x1F1A18FF" />
+        <Poster id="sessionBackdrop" translation="[1046,335]" width="744" height="419" loadWidth="744" loadHeight="419"
+            loadDisplayMode="scaleToZoom" opacity="0" />
+        <Poster id="poster" translation="[1204,200]" width="426" height="685" loadWidth="426" loadHeight="685"
+            loadDisplayMode="scaleToFit" opacity="0" />
         <Poster uri="pkg:/images/wordmark.png" translation="[98,64]" width="209" height="46" loadDisplayMode="scaleToFit" />
-        <Label translation="[1340,64]" width="482" height="46" horizAlign="right" vertAlign="center" text="SESSÃO DA NOITE"
+        <Label translation="[1340,64]" width="482" height="46" horizAlign="right" vertAlign="center" text="FICHA DO TÍTULO"
             font="font:SmallestBoldSystemFont" color="0xE8C8A7FF" />
         <Rectangle translation="[98,132]" width="1724" height="2" color="0xF2CFAC32" />
         <Group id="titleEditorial">
             <Label id="badge" translation="[100,177]" width="1090" height="42" font="font:SmallBoldSystemFont" color="0xEDBE91FF" />
-            <Label id="title" translation="[98,230]" width="1136" height="172" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="title" translation="[98,230]" width="912" height="172" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
             <Label id="description" translation="[100,421]" width="940" height="124" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xE7E9E1FF" />
             <Label id="status" translation="[100,554]" width="1060" height="49" wrap="true" maxLines="1" font="font:SmallSystemFont" color="0xEDBE91FF" />
         </Group>
@@ -36,9 +34,9 @@
             textFont="font:SmallBoldSystemFont" focusedTextFont="font:SmallBoldSystemFont" iconUri="" focusedIconUri=""
             textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF" focusBitmapUri="pkg:/images/home_menu_focus.9.png"
             focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" visible="false" />
-        <MarkupList id="episodes" translation="[100,617]" itemComponentName="ChannelItem" itemSize="[1070,57]"
+        <MarkupList id="episodes" translation="[100,617]" itemComponentName="TitleEpisodeItem" itemSize="[920,55]" drawFocusFeedback="false"
             itemSpacing="[0,7]" numRows="5" vertFocusAnimationStyle="floatingFocus" visible="false"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+            />
         <Label id="footer" translation="[100,970]" width="1090" height="42" text="Voltar · Início" font="font:SmallestSystemFont" color="0xC0CDC4FF" />
         <Animation id="titleArrival" duration="0.24" easeFunction="outQuad">
             <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,14], [0,0]]" fieldToInterp="titleEditorial.translation" />

@@ -47,7 +47,7 @@ sub onSelection()
         end if
         m.watcher.control = "start"
         title = m.pick.item
-        sessionSetTitle(m.title, cleanText(title.name))
+        sessionSetTitle(m.title, sessionDisplayTitle(cleanText(title.name)))
         m.badge.text = cinemaVodBadge(title.mediaType, strOr(title.year))
         m.description.text = cleanText(strOr(title.plot))
         showSessionTitleArt(title)
@@ -215,8 +215,9 @@ sub renderTitleEpisodes(page as integer, index as integer)
     for i = first to last
         item = m.episodes[i]
         row = root.createChild("ContentNode")
-        row.title = cleanText(item.name)
-        row.HDPosterUrl = strOr(item.logo)
+        label = sessionEpisodeLabel(cleanText(item.name), strOr(item.marker), cleanText(m.pick.item.name))
+        row.title = label.title
+        row.shortDescriptionLine1 = label.badge
     end for
     m.episodeList.content = root
     m.episodeList.visible = true

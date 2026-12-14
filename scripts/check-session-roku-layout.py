@@ -22,11 +22,17 @@ hx, hy = xy(node(home, "heroAction"))
 rx, ry = xy(node(home, "rows"))
 assert box(home, "heroTitle")[3] < box(home, "heroInfo")[1]
 assert box(home, "heroDesc")[3] < hy and hy+63 < ry
-assert rx+4*376+3*21 <= 1824 and ry+268 <= 1026
+assert rx+7*202+6*24 <= 1824 and ry+348 <= 1026
+card = node("SessionCard.xml", "image")
+assert int(card.get("height")) / int(card.get("width")) >= 1.45
+assert "session_veil" not in (screens / home).read_text()
+assert "session_base" not in (screens / home).read_text()
+assert node(title, "episodes").get("itemComponentName") == "TitleEpisodeItem"
+assert box(title, "title")[2] < box(title, "sessionBackdrop")[0]
 assert box(title, "title")[3] < box(title, "description")[1]
 assert box(title, "description")[3] < box(title, "status")[1]
 assert box(title, "status")[3] < xy(node(title, "episodes"))[1]
-assert xy(node(title, "episodes"))[1] + 5*57 + 4*7 < box(title, "footer")[1]
+assert xy(node(title, "episodes"))[1] + 5*55 + 4*7 < box(title, "footer")[1]
 for file in (home, title, "DetailsScreen.xml", "SessionCard.xml"):
     for el in E.parse(screens / file).getroot().iter():
         uri = el.get("uri", "")

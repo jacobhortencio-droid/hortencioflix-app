@@ -69,8 +69,8 @@ function cinemaRailEntryAllowed(key as string, fromRows as boolean, column as in
 end function
 
 function cinemaHeroStage(poster as boolean) as object
-    if poster then return { xy: [1214,117], width: 448, height: 571, mode: "scaleToFit" }
-    return { xy: [447,0], width: 1473, height: 900, mode: "scaleToZoom" }
+    if poster then return { xy: [1236,159], width: 313, height: 462, mode: "scaleToFit" }
+    return { xy: [980,156], width: 827, height: 465, mode: "scaleToZoom" }
 end function
 
 function cinemaDirectState(sourcePresent as boolean, loading as boolean, hasRows as boolean, partial as boolean) as string

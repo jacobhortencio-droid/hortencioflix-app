@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="TitleEpisodeItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="bindEpisode" />
+        <field id="focusPercent" type="float" onChange="focusEpisode" />
+        <field id="itemHasFocus" type="boolean" onChange="focusEpisode" />
+        <field id="listHasFocus" type="boolean" onChange="focusEpisode" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/widgets/TitleEpisodeItem.brs" />
+    <children>
+        <Rectangle id="surface" width="920" height="55" color="0x241F1DFF" />
+        <Rectangle id="marker" translation="[0,0]" width="4" height="55" color="0xD9A877FF" visible="false" />
+        <Label id="number" translation="[18,0]" width="136" height="55" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xEFD4B7FF" />
+        <Label id="name" translation="[163,0]" width="705" height="55" vertAlign="center" font="font:SmallSystemFont" color="0xFAF1E9FF" />
+        <Label id="play" translation="[871,0]" width="36" height="55" vertAlign="center" text="›" font="font:SmallSystemFont" color="0xFAF1E9FF" visible="false" />
+    </children>
+</component>

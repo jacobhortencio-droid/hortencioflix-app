@@ -553,3 +553,17 @@ A divisão mantém os 41 casos das opções originais (incluindo ações alterna
 A Home e as duas fichas nativas usam a mesma composição a partir do protótipo: fundo petróleo, contraste por máscara, tipografia editorial e cartaz em 16:9 com nome e progresso. A lista tem dimensões nativas; com arte vertical o cartaz mantém o enquadramento sem distorção. A ficha usa primeiro a imagem panorâmica que o próprio fornecedor já enviou. Na sua ausência ou falha, usa o cartaz do mesmo título; não faz pesquisa de metadados por nome nem muda a fonte. Títulos longos e escritas fora do subconjunto tipográfico preservam a fonte de sistema. Nenhum título/arte fictícia do protótipo entrou no pacote.
 
 Aceitação automatizada: BrighterScript, geometria XML e 17 suítes BrightScript, incluindo escolha de arte e tipografia, despacho direto e limites de autorização já cobertos. Teste físico pendente: em 720p/1080p, experimentar duas contas com IDs coincidentes, entrar por cartaz / Ver ficha / Ver filme, voltar do leitor, confirmar o cartaz e categoria, testar série com retorno ao episódio e mudança de fonte, desligar/reduzir movimento e provocar capa lenta, ausente ou incompleta. Não certifica leitores, desempenho físico nem plataformas Android neste lote.
+
+## Início Roku 0.22.24 · composição com cartazes
+
+O 0.22.23 não passou na revisão visual das quatro fotos da TV: cartazes apertados em cartões largos, arte ausente no destaque, nomes técnicos e episódios truncados. Não usar o mockup ou CI como prova visual. Referências escolhidas: [FilmRise](https://filmrise.com/), imagens trazidas pelo utilizador; [Hero Grid](https://developer.roku.com/dev/docs/samples), escolha de formatos por fila; [Moonfin Roku](https://github.com/Moonfin-Client/Roku), estados de foco, progresso e ficha; [Episódios Roku](https://developer.roku.com/dev/docs/episodes-screen), seleção e regresso do vídeo. Implementação própria, sem código, marcas ou imagens externas incorporadas.
+
+| Cenário TV | Aceitação física |
+|---|---|
+| Lista Xtream com cartaz, sem panorama | Mesmo título, cartaz inteiro no destaque; a primeira fila mostra capas verticais; sem caixa azul vazia |
+| Panorama válido, lento, falhado, ou sem nenhuma arte | A imagem não cobre título ou botão; em falha tenta o cartaz do mesmo título; nunca herda a identidade anterior |
+| Conta com grupos VOD/SRS e idioma | Cabeçalho legível; fonte original, pesquisa, filtro e seleção permanecem inalterados |
+| Série com nomes repetidos e episódio sem título | Crachá inequívoco T1E6/T1E10; rótulo «Episódio 10» na ausência de nome; OK toca o episódio certo; Voltar repõe o foco |
+| Sem movimento, conta/perfil diferente e leitor | Navegação continua instantânea sem animação quando pedida; conteúdo antigo não reaparece; abrir o mesmo ficheiro de vídeo autorizado |
+
+Testes locais simulam texto, seleção, entrega de arte e geometria do pacote, não a composição física da Roku.

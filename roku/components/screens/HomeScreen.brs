@@ -277,8 +277,6 @@ sub updateAccount()
     account = Left(pn, 18)
     if rokuDirectOnly()
         account = account + " · " + rokuVodModeLabel()
-        selected = rokuSelectedVodList()
-        if selected <> invalid then account = account + " · " + Left(strOr(selected.n), 22)
     else if stremioLinked()
         account = account + " · Stremio"
     end if
@@ -418,7 +416,9 @@ sub render_x()
         if m.calUpcoming.Count() > 0 then rows.Push({ title: "Em breve nas tuas séries", items: m.calUpcoming })
     end if
     for each r in m.catalogRows
-        rows.Push({ title: ptRowTitle(strOr(r.title)), shelfKey: strOr(r.shelfKey), items: r.items })
+        label = ptRowTitle(strOr(r.title))
+        if rokuDirectOnly() then label = sessionShelfLabel(label, strOr(r.shelfKey))
+        rows.Push({ title: label, shelfKey: strOr(r.shelfKey), items: r.items })
     end for
     ' Início personalizado (Definições › Organizar o Início)
     if not rokuDirectOnly()
@@ -609,15 +609,19 @@ sub updateHero_x()
     key = visualKey + ":" + strOr(c.videoId)
     if key = m.heroKey then return
     m.heroKey = key
-    m.heroKicker.text = "SESSÃO DA NOITE"
-    if shelf <> invalid and strOr(shelf.title) <> "" then m.heroKicker.text = "SESSÃO DA NOITE  /  " + Left(UCase(cleanText(shelf.title)), 38)
+    m.heroKicker.text = "EM DESTAQUE"
+    if c.metaType = "movie" then m.heroKicker.text = "FILME EM DESTAQUE"
+    if c.metaType = "series" then m.heroKicker.text = "SÉRIE EM DESTAQUE"
     m.heroPoster = strOr(c.HDPosterUrl)
-    bg = strOr(c.bg)
-    if bg = "" then bg = metahubBg(id)
-    if bg = "" then bg = c.HDPosterUrl
+    art = sessionTitleArt(c.bg, m.heroPoster)
+    if not rokuDirectOnly() and art.wide = "" then art = sessionTitleArt(metahubBg(id), m.heroPoster)
+    bg = art.wide
+    if bg = "" then bg = art.portrait
     logo = strOr(c.logo)
-    if logo = "" then logo = metahubLogo(id)
-    sessionSetTitle(m.heroTitle, cleanText(c.title))
+    if not rokuDirectOnly() and logo = "" then logo = metahubLogo(id)
+    titleText = cleanText(c.title)
+    if rokuDirectOnly() then titleText = sessionDisplayTitle(titleText)
+    sessionSetTitle(m.heroTitle, titleText)
     m.heroTitle.visible = true
     m.heroLogo.visible = false
     if logo <> "" and m.heroLogo.uri = logo and m.heroLogo.loadStatus = "ready"
@@ -638,8 +642,8 @@ sub updateHero_x()
     description = cleanText(c.desc)
     m.heroDesc.text = description
     m.heroDesc.visible = description <> ""
-    m.heroAction.translation = [226,498]
-    if m.heroDesc.visible then m.heroAction.translation = [226,587]
+    m.heroAction.translation = [276,492]
+    if m.heroDesc.visible then m.heroAction.translation = [276,542]
     ' sinopse em português, quando há chave TMDB ou Trakt
     if ptTranslationsOn() and Left(id, 2) = "tt" and (t = "movie" or t = "series")
         pt = ptCacheGet(id)
@@ -661,7 +665,7 @@ sub updateHero_x()
             m.heroMetaTask = startAddonTask({ kind: "meta", type: t, id: id.Split(":")[0] }, "onHeroMeta")
         end if
     end if
-    requestProjection(visualKey, bg, m.heroPoster)
+    requestProjection(visualKey, bg, art.portrait)
 end sub
 sub updateHero()
     try
@@ -957,7 +961,7 @@ sub applyHeroMeta(hit as object, c as object)
     if ptTranslationsOn() then pt = ptCacheGet(strOr(c.metaId))
     if pt <> invalid and strOr(pt.desc) <> "" then m.heroDesc.text = cleanText(pt.desc) else m.heroDesc.text = cleanText(hit.desc)
     m.heroDesc.visible = m.heroDesc.text <> ""
-    if m.heroDesc.visible then m.heroAction.translation = [226,587]
+    if m.heroDesc.visible then m.heroAction.translation = [276,542]
     info = hit.info
     if info = "" then return
     setHeroInfo(info, c)
@@ -965,7 +969,10 @@ end sub
 
 sub setHeroInfo(info as string, c as object)
     label = "Fontes nos detalhes"
-    if rokuDirectOnly() then label = rokuVodModeLabel()
+    if rokuDirectOnly()
+        label = "Da tua lista"
+        info = sessionTitleLanguage(strOr(c.title))
+    end if
     if info <> "" then label = label + "   ·   " + info
     if c.hasField("progress") and c.progress > 0.01 then label = label + "   ·   " + Int(c.progress * 100).ToStr() + "% visto"
     m.heroInfo.text = label
@@ -983,7 +990,7 @@ sub onHeroPt(event as object)
             if c <> invalid and strOr(c.metaId) = id and strOr(res.desc) <> ""
                 m.heroDesc.text = cleanText(res.desc)
                 m.heroDesc.visible = true
-                m.heroAction.translation = [226,587]
+                m.heroAction.translation = [276,542]
             end if
         else
             ptCacheSet(id, { name: "", desc: "" })

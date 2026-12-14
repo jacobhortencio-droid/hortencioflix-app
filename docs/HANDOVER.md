@@ -342,3 +342,7 @@ Retoma em `security/jacob-roku-settings-studio`: 0.22.22 agrupa opções mantend
 
 ## Sessão da Noite · Roku 0.22.23
 Branch `security/jacob-roku-sessao-noite` retoma o Estúdio de Definições (árvore `8768003`). O protótipo HTML e a arte fictícia não são dependências do pacote. O ZIP inclui a fonte editorial própria derivada de Liberation Serif, com licença OFL, e máscaras geradas por `tools/brand/render_roku_session.py`. As duas fichas nativas partilham a linguagem da Home. O passo seguinte é integrar o guia em cima do vídeo mantendo um único stream, sem promover Stable. Ver matriz física em VALIDATION.md.
+
+## Roku 0.22.24 · Substituição do Início da Sessão da Noite
+
+A TV do proprietário rejeitou a versão anterior visualmente. O novo Início tem cartazes verticais e destaque desenhado para um catálogo com poucas imagens panorâmicas. A ficha Xtream ganha lista própria de episódios; detalhe de add-ons, leitor, Android e Stable não fazem parte deste lote. Critérios em [validação](VALIDATION.md#início-roku-02224--composição-com-cartazes).

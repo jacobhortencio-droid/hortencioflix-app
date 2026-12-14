@@ -7,7 +7,6 @@ sub init()
     m.progress = m.top.findNode("progress")
     m.image.observeField("loadStatus", "onSessionCardArt")
     m.pending = ""
-    m.retryPoster = ""
     m.reduced = true
 end sub
 
@@ -17,7 +16,6 @@ sub onSessionCard()
     m.progress.width = 0
     m.name.text = ""
     m.kind.text = ""
-    m.retryPoster = ""
     m.pending = ""
     if item = invalid
         m.image.opacity = 0
@@ -25,50 +23,28 @@ sub onSessionCard()
         return
     end if
     m.name.text = item.title
+    if Left(item.metaId, 2) <> "tt" then m.name.text = sessionDisplayTitle(item.title)
     if item.metaType = "movie" then m.kind.text = "FILME"
     if item.metaType = "series" then m.kind.text = "SÉRIE"
     if item.progress > 0.01
         p = item.progress
         if p > 1 then p = 1
-        m.progress.width = Int(345*p)
+        m.progress.width = Int(202*p)
     end if
-    art = sessionTitleArt(item.bg, item.HDPosterUrl)
-    if art.wide <> ""
-        m.retryPoster = art.portrait
-        sessionCardArt(art.wide, false)
-    else
-        sessionCardArt(art.portrait, true)
+    m.pending = sessionProviderArt(item.HDPosterUrl)
+    m.image.opacity = 0
+    if m.pending <> "" and m.image.uri = m.pending and m.image.loadStatus = "ready"
+        m.image.opacity = 1
+    else if m.pending <> m.image.uri
+        m.image.uri = m.pending
     end if
     onSessionCardFocus()
 end sub
 
-sub sessionCardArt(uri as string, portrait as boolean)
-    m.pending = uri
-    m.image.opacity = 0
-    m.image.translation = [0,0]
-    m.image.width = 376
-    m.image.loadDisplayMode = "scaleToZoom"
-    if portrait
-        m.image.translation = [157,0]
-        m.image.width = 219
-        m.image.loadDisplayMode = "scaleToFit"
-    end if
-    if uri <> "" and m.image.uri = uri and m.image.loadStatus = "ready"
-        m.image.opacity = 1
-    else if uri <> m.image.uri
-        m.image.uri = uri
-    end if
-end sub
-
 sub onSessionCardArt()
     if m.pending = "" or m.image.uri <> m.pending then return
-    if m.image.loadStatus = "ready"
-        m.image.opacity = 1
-    else if m.image.loadStatus = "failed" and m.retryPoster <> "" and m.retryPoster <> m.pending
-        uri = m.retryPoster
-        m.retryPoster = ""
-        sessionCardArt(uri, true)
-    end if
+    m.image.opacity = 0
+    if m.image.loadStatus = "ready" then m.image.opacity = 1
 end sub
 
 sub onSessionCardFocus()

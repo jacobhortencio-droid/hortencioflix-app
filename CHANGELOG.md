@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.24 (candidato de teste)
+
+- Substituição do Início azul: destaque com texto e arte em áreas próprias, filas 2:3 e rótulos de catálogo mais claros. Quando só há cartaz, não é escondido atrás do degradê. A lista mantém os identificadores e filtros originais.
+- Ficha Xtream: fundo neutro, arte afastada da sinopse e episódios com número próprio e título legível. O comando conserva o episódio/capa da mesma fonte.
+- Ensaios de código e empacotamento; falta executar em televisor. Sem alterações Android, menu de áudio/legendas ou publicação.
+
 ## Roku 0.22.23 (candidato de teste)
 
 - Sessão da Noite no Início e nas fichas; capas panorâmicas quando disponíveis, alternativa vertical, dois atalhos explícitos para filme e navegação sem trocar de fonte.

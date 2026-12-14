@@ -57,3 +57,54 @@ function sessionTitleArt(wide as dynamic, poster as dynamic) as object
     if main <> "" and main <> portrait then return { wide: main, portrait: portrait }
     return { wide: "", portrait: portrait }
 end function
+
+' Only strip a deliberately recognised provider prefix. IDs, search and parental checks keep the original.
+function sessionTitleLanguage(raw as string) as string
+    if Len(raw) < 6 or Mid(raw, 3, 3) <> " - " then return ""
+    tags = { en: "Inglês", es: "Espanhol", pt: "Português", fr: "Francês", de: "Alemão", it: "Italiano", ko: "Coreano", ja: "Japonês", ar: "Árabe", ru: "Russo", tr: "Turco", zh: "Chinês" }
+    code = LCase(Left(raw, 2))
+    if tags.DoesExist(code) then return tags[code]
+    return ""
+end function
+
+function sessionDisplayTitle(raw as string) as string
+    title = raw.Trim()
+    if sessionTitleLanguage(title) <> "" then title = Mid(title, 6).Trim()
+    return title
+end function
+
+function sessionShelfLabel(raw as string, key as string) as string
+    if key = "" then return raw
+    kind = key.Split(":")[0]
+    if kind <> "movie" and kind <> "series" then return raw
+    section = "Filmes"
+    if kind = "series" then section = "Séries"
+    title = CreateObject("roRegex", "^\s*(filmes|s[ée]ries)\s*·\s*", "i").Replace(raw, "")
+    title = CreateObject("roRegex", "^\s*(VOD|SRS)\s*[-:|]\s*", "i").Replace(title, "")
+    title = CreateObject("roRegex", "\s*\[[A-Za-z]{2,3}\]\s*$", "").Replace(title, "").Trim()
+    lower = LCase(title)
+    replacements = { "new added": "Adicionados recentemente", "recently added": "Adicionados recentemente", "spain": "Espanha", "portugal": "Portugal", "brazil": "Brasil", "france": "França" }
+    if replacements.DoesExist(lower) then title = replacements[lower]
+    if title = "" or LCase(title) = LCase(section) then return section
+    if Len(title) > 62 then title = Left(title, 59).Trim() + "…"
+    return section + " · " + title
+end function
+
+function sessionEpisodeLabel(raw as string, marker as string, showName as string) as object
+    name = raw.Trim()
+    badge = marker.Trim()
+    if not CreateObject("roRegex", "^T[0-9]{1,3}E[0-9]{1,4}$", "i").IsMatch(badge) then return { badge: "", title: name }
+    if LCase(Left(name, Len(badge) + 3)) = LCase(badge + " · ") then name = Mid(name, Len(badge) + 4)
+    name = sessionDisplayTitle(name)
+    show = sessionDisplayTitle(showName)
+    name = CreateObject("roRegex", "\s*[-–—·]?\s*[ST][0-9]{1,3}[ ._-]*E[0-9]{1,4}(\s*[-–—·:]\s*|\s+|$)", "i").Replace(name, " ").Trim()
+    if show <> "" and LCase(Left(name, Len(show))) = LCase(show)
+        tail = Mid(name, Len(show) + 1)
+        if tail = "" or Left(tail, 1) = " " or Left(tail, 1) = ":" or Left(tail, 1) = "-"
+            name = CreateObject("roRegex", "^[\s:·–—-]+", "").Replace(tail, "").Trim()
+        end if
+    end if
+    ep = CreateObject("roRegex", "E([0-9]+)$", "i").Match(badge)
+    if name = "" then name = "Episódio " + Int(Val(ep[1])).ToStr()
+    return { badge: UCase(badge), title: name }
+end function

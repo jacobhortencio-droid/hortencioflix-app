@@ -11,17 +11,14 @@
     <script type="text/brightscript" uri="pkg:/components/utils/SessionEditorial.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/SessionCard.brs" />
     <children>
-        <Group id="tile" scaleRotateCenter="[188,105]">
-            <Rectangle id="stroke" translation="[-3,-3]" width="382" height="217" color="0xEDBE91FF" opacity="0" />
-            <Rectangle width="376" height="211" color="0x1A2B2BFF" />
-            <Group clippingRect="[0,0,376,211]">
-                <Poster id="image" width="376" height="211" loadWidth="376" loadHeight="211" opacity="0" />
-                <Poster uri="pkg:/images/session_card_shade.png" translation="[0,78]" width="376" height="133" loadDisplayMode="scaleToFill" />
-                <Rectangle translation="[14,12]" width="100" height="29" color="0x0E1918F2" />
-                <Label id="type" translation="[20,12]" width="91" height="29" vertAlign="center" font="font:SmallerBoldSystemFont" color="0xF5D4ADFF" />
-                <Label id="name" translation="[14,139]" width="345" height="65" wrap="true" maxLines="2" vertAlign="bottom" font="font:SmallBoldSystemFont" color="0xF6F3EBFF" />
-                <Rectangle id="progress" translation="[14,204]" width="0" height="3" color="0xEDBE91FF" />
-            </Group>
+        <Group id="tile" scaleRotateCenter="[101,150]">
+            <Rectangle id="stroke" translation="[-4,-4]" width="210" height="308" color="0xFAE4C9FF" opacity="0" />
+            <Rectangle width="202" height="300" color="0x302824FF" />
+            <Rectangle translation="[20,34]" width="36" height="3" color="0xD9A877FF" />
+            <Label id="type" translation="[20,62]" width="162" height="31" vertAlign="center" font="font:SmallerBoldSystemFont" color="0xEFD4B7FF" />
+            <Label id="name" translation="[20,103]" width="162" height="137" wrap="true" maxLines="4" font="font:SmallestBoldSystemFont" color="0xFAF1E9FF" />
+            <Poster id="image" width="202" height="300" loadWidth="202" loadHeight="300" loadDisplayMode="scaleToZoom" opacity="0" />
+            <Rectangle id="progress" translation="[0,295]" width="0" height="5" color="0xEFC394FF" />
         </Group>
     </children>
 </component>
