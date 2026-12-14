@@ -39,6 +39,7 @@ class SearchActivity : BaseActivity() {
     private var results: List<MetaItem> = emptyList()
     private var popular: List<MetaItem> = emptyList()
     private var sourceScope = ""
+    private var stopCatalogueWatch: (() -> Unit)? = null
     private var filter = "all"
     private var lastQuery = ""
     private var loading = false
@@ -141,6 +142,18 @@ class SearchActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = Prefs.observeCatalogueChanges(::refreshCatalogueScope)
+        refreshCatalogueScope()
+    }
+
+    override fun onPause() {
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = null
+        super.onPause()
+    }
+
+    private fun refreshCatalogueScope() {
         val scope = Addons.vodScopeKey()
         if (sourceScope != scope) {
             sourceScope = scope
@@ -164,6 +177,11 @@ class SearchActivity : BaseActivity() {
     }
 
     private fun open(m: MetaItem) {
+        if (sourceScope != Addons.vodScopeKey() ||
+            Addons.filterVodRows(listOf("selected" to listOf(m))).isEmpty()) {
+            refreshCatalogueScope()
+            return
+        }
         if (lastQuery.length >= 2) Prefs.addRecentSearch(lastQuery)
         DetailsActivity.open(this, m)
     }
@@ -174,21 +192,21 @@ class SearchActivity : BaseActivity() {
         results = emptyList()
         failed = false
         incomplete = false
-        loading = q.length >= 2
+        loading = q.length >= 2 && !Addons.selectedXtreamMissing()
         render()
         if (loading) job = lifecycleScope.launch { delay(600); search(q) }
     }
 
     private fun submit(q: String) {
-        if (q.length < 2) return
+        if (q.length < 2 || Addons.selectedXtreamMissing()) return
         Prefs.addRecentSearch(q)
         job?.cancel()
         job = lifecycleScope.launch { search(q) }
     }
 
     private suspend fun search(q: String) {
-        val scope = Addons.vodScopeKey()
-        if (lastQuery != q) return
+        val ticket = Prefs.catalogueRevision.capture(Addons.vodScopeKey())
+        if (lastQuery != q || Addons.selectedXtreamMissing()) return
         loading = true
         failed = false
         incomplete = false
@@ -201,7 +219,10 @@ class SearchActivity : BaseActivity() {
         } catch (_: Exception) {
             null
         }
-        if (lastQuery != q || scope != Addons.vodScopeKey()) return
+        if (lastQuery != q || !Prefs.catalogueRevision.accepts(ticket, Addons.vodScopeKey())) {
+            refreshCatalogueScope()
+            return
+        }
         results = items?.items.orEmpty()
         incomplete = items?.incomplete == true
         failed = items == null
@@ -214,6 +235,13 @@ class SearchActivity : BaseActivity() {
         for ((k, v) in chips) v.isSelected = k == filter
         emptyPanel.isVisible = false
         progress.isVisible = loading
+        if (Addons.selectedXtreamMissing()) {
+            adapter.entries = emptyList()
+            showEmpty(getString(R.string.catalogue_source_removed), R.string.catalogue_choose_source, R.string.tv_home_settings) {
+                startActivity(android.content.Intent(this, SettingsActivity::class.java))
+            }
+            return
+        }
         val e = ArrayList<Any>()
         fun pass(m: MetaItem) = filter == "all" || m.type == filter
         status.isVisible = lastQuery.isNotEmpty()

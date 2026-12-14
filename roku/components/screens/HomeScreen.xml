@@ -12,6 +12,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/CinemaShelf.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
     <children>
+        <Timer id="homeScopeWatch" duration="2.0" repeat="true" />
         <!-- Cinema stage: real artwork extends beneath one continuous editorial gradient. -->
         <Rectangle width="1920" height="1080" color="0x0B1019FF" />
         <Rectangle translation="[0,0]" width="1920" height="660" color="0x131D2BFF" />

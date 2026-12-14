@@ -3,6 +3,8 @@
 sub init_x()
     m.menu = m.top.findNode("menu")
     m.rows = m.top.findNode("rows")
+    m.homeScopeWatch = m.top.findNode("homeScopeWatch")
+    m.homeScopeWatch.observeField("fire", "onHomeScopeWatch")
     m.status = m.top.findNode("status")
     m.account = m.top.findNode("account")
     m.skeleton = m.top.findNode("skeleton")
@@ -92,6 +94,7 @@ sub load_x()
         m.directTask = invalid
     end if
     if rokuDirectOnly()
+        m.homeScopeWatch.control = "start"
         m.menu.buttons = ["Início", "Pesquisar", "Filmes e séries", "TV ao vivo", "Definições"]
         m.catalogRows = []
         m.directStatus = "Escolhe uma fonte em «Filmes e séries». Não é mostrado conteúdo de outras fontes."
@@ -103,6 +106,7 @@ sub load_x()
         render()
         return
     end if
+    m.homeScopeWatch.control = "stop"
     m.menu.buttons = m.originalMenu
     if m.catalogRows = invalid
         m.skeleton.visible = true
@@ -113,12 +117,23 @@ sub load_x()
     loadExtras()
 end sub
 
+sub onHomeScopeWatch()
+    try
+        if screenIsActive() and m.scopeKey <> homeSourceScope() then load()
+    catch e
+        reportCrash("HomeScreen.onHomeScopeWatch", e)
+    end try
+end sub
+
 sub onDirectHome(event as object)
     try
         if m.directTask = invalid or not event.getRoSGNode().isSameNode(m.directTask) then return
         m.directTask.unobserveField("result")
         m.directTask = invalid
-        if not rokuDirectOnly() or m.scopeKey <> homeSourceScope() then return
+        if not rokuDirectOnly() or m.scopeKey <> homeSourceScope()
+            if m.top.visible then load()
+            return
+        end if
         result = event.getData()
         if type(result) <> "roAssociativeArray" then return
         m.catalogRows = []
@@ -275,12 +290,12 @@ sub onHomeLoaded(event as object)
 end sub
 
 sub render_x()
-    if m.catalogRows = invalid then return
-    rows = []
     if m.scopeKey <> homeSourceScope()
         load()
         return
     end if
+    if m.catalogRows = invalid then return
+    rows = []
     m.hasContinueRow = false
     if not rokuDirectOnly()
         cont = continueRowItems()

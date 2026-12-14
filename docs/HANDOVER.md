@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Invalidação do catálogo · Roku 0.22.13
+
+Base `25855c0`. Ver [validação](VALIDATION.md): os contratos passam offline; o cenário novo de remoção com pedido aberto só pode ser marcado como executado quando o job mobile do SHA exato terminar. Não republicar Stable nem interromper reprodução já iniciada por uma mudança de catálogo.
+
 ## Correções do catálogo e das legendas · Roku 0.22.12
 
 Base `b1d10e0`: [CI emulador da troca de conta](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49351939538) passou em todos os jobs, incluindo Início e Pesquisa por conta no emulador mobile. Lote seguinte: regressões de legenda e categorias mistas, identidade da conta Roku, e indicação da fonte selecionada. Ver [registo](VALIDATION.md) e não promover as distribuições públicas sem validação do lote novo.

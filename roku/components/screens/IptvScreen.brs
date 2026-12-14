@@ -27,6 +27,8 @@ sub init_x()
     m.groupsList.observeField("itemSelected", "onGroupSelected")
     m.channelsList.observeField("itemSelected", "onChannelSelected")
     m.channelsList.observeField("itemFocused", "onChannelFocused")
+    m.catalogueWatch = m.top.findNode("catalogueWatch")
+    m.catalogueWatch.observeField("fire", "onCatalogueWatch")
     m.epgTimer = m.top.findNode("epgTimer")
     m.epgTimer.observeField("fire", "updateEpg")
     m.epgLabel = m.top.findNode("epg")
@@ -83,6 +85,7 @@ sub onStart_x()
     if m.top.catalogOnly
         m.waitingTv = false
         m.vodMode = true
+        m.catalogueWatch.control = "start"
         rebuildSources()
         selected = rokuSelectedVodList()
         idx = -1
@@ -196,10 +199,7 @@ sub showEmpty()
 end sub
 
 sub selectSource(i as integer)
-    if m.task <> invalid
-        m.task.unobserveField("result")
-        m.task.control = "stop"
-    end if
+    cancelCatalogueTask()
     if m.groupTask <> invalid then m.groupTask.unobserveField("result")
     cancelDirectEpisodeLookup()
     m.episodeParent = []
@@ -263,7 +263,10 @@ sub onLoaded_x(event as object)
     m.task.unobserveField("result")
     m.task = invalid
     res = event.getData()
-    if m.vodMode and (isKidProfile() or m.vodProfile <> currentProfileId() or not directSourceCurrent()) then return
+    if m.vodMode and not directSourceCurrent()
+        invalidateDirectView()
+        return
+    end if
     if res.ok and not m.vodMode
         if not m.global.hasField("iptvLast") then m.global.addField("iptvLast", "assocarray", false)
         m.global.iptvLast = { url: m.loadingUrl, result: res }
@@ -900,6 +903,10 @@ function vodTitlesInScope(query as string) as object
 end function
 
 sub runSearch(q as string)
+    if m.vodMode and not directSourceCurrent()
+        invalidateDirectView()
+        return
+    end if
     ql = LCase(q)
     found = []
     if m.top.catalogOnly
@@ -940,11 +947,11 @@ sub playChannelAt(idx as integer)
     if idx < 0 or idx >= m.view.Count() then return
     ch = m.view[idx]
     if m.vodMode
-        if isKidProfile() or m.vodProfile <> currentProfileId() or (adultLocked() and isAdultText(strOr(ch.name))) then return
         if not directSourceCurrent()
-            showMessage("Fonte indisponível", "A lista foi removida. Reabre a fonte.")
+            invalidateDirectView()
             return
         end if
+        if adultLocked() and isAdultText(strOr(ch.name)) then return
         if ch.directEpisodes <> invalid and type(ch.directEpisodes) = "roArray"
             m.episodeParent = m.rawView
             m.episodeParentPage = m.vodPage
@@ -1501,6 +1508,10 @@ end sub
 
 function onKeyEvent_x(key as string, press as boolean) as boolean
     if not press then return false
+    if m.vodMode and m.cur >= 0 and not directSourceCurrent()
+        invalidateDirectView()
+        if key <> "back" then return true
+    end if
     if m.gridOn = true then return gridKey(key)
     if m.vodMode and m.channelsList.hasFocus()
         if key = "fastforward" or key = "rewind"
@@ -1845,22 +1856,65 @@ end sub
 function directSourceCurrent() as boolean
     if m.cur < 0 or m.cur >= m.sources.Count() then return false
     url = strOr(m.sources[m.cur].u)
-    if url = "" then return false
-    for each source in getIptvLists()
-        if strOr(source.u) = url then return true
-    end for
-    return false
+    liveUrl = ""
+    if m.top.catalogOnly
+        selected = rokuSelectedVodList()
+        if selected <> invalid then liveUrl = strOr(selected.u)
+    else
+        for each source in getIptvLists()
+            if strOr(source.u) = url then liveUrl = url
+        end for
+    end if
+    return rokuDirectRequestCurrent(m.vodProfile, currentProfileId(), url, liveUrl, isKidProfile())
 end function
+
+sub onCatalogueWatch()
+    try
+        if screenIsActive() and m.vodMode and m.cur >= 0 and not directSourceCurrent() then invalidateDirectView()
+    catch e
+        reportCrash("IptvScreen.onCatalogueWatch", e)
+    end try
+end sub
+
+sub cancelCatalogueTask()
+    if m.task <> invalid
+        m.task.unobserveField("result")
+        m.task.control = "stop"
+        m.task = invalid
+    end if
+end sub
+
+sub invalidateDirectView()
+    cancelCatalogueTask()
+    cancelDirectEpisodeLookup()
+    m.cur = -1
+    m.loadingUrl = ""
+    m.directSourceKey = ""
+    m.curGroupKey = ""
+    m.groups = []
+    m.view = []
+    m.rawView = []
+    m.vodFiltered = []
+    m.episodeParent = []
+    m.episodeTitle = ""
+    m.episodeGroupKey = ""
+    m.top.startTitle = ""
+    m.channelsList.content = invalid
+    m.summary.text = ""
+    m.header.text = "Catálogo · Fonte indisponível"
+    rebuildSources()
+    closeMenu()
+    renderGroups(0)
+    m.status.text = "A fonte mudou ou foi removida. Abre «Listas» para escolher novamente."
+    focusOn(m.groupsList)
+end sub
 
 sub onIptvClosing()
     try
         if not m.top.closing then return
+        m.catalogueWatch.control = "stop"
         cancelDirectEpisodeLookup()
-        if m.task <> invalid
-            m.task.unobserveField("result")
-            m.task.control = "stop"
-            m.task = invalid
-        end if
+        cancelCatalogueTask()
         resetGuide()
     catch e
         reportCrash("IptvScreen.onIptvClosing", e)
@@ -1883,7 +1937,11 @@ sub onDirectEpisodes(event as object)
         if not node.isSameNode(m.episodeTask) then return
         node.unobserveField("result")
         m.episodeTask = invalid
-        if not m.vodMode or isKidProfile() or m.vodProfile <> currentProfileId() or not directSourceCurrent() then return
+        if not m.vodMode then return
+        if not directSourceCurrent()
+            invalidateDirectView()
+            return
+        end if
         pending = m.episodePending
         m.episodePending = invalid
         if pending = invalid then return

@@ -52,10 +52,11 @@ class HomeFragment : RowsSupportFragment() {
     private var loadJob: Job? = null
     private var continueJob: Job? = null
     private var sourceKey = ""
+    private var stopCatalogueWatch: (() -> Unit)? = null
     private var generation = 0
 
     private fun currentSourceKey(): String = listOf(
-        Prefs.profileId, Prefs.isKids.toString(), Addons.vodSource("movie"), Addons.vodSource("series"), Prefs.str("vodXtreamAccount"),
+        Addons.vodScopeKey(), Prefs.isKids.toString(),
         com.hortencioflix.tv.data.Iptv.lists().map {
             com.hortencioflix.tv.data.Xtream.fromListUrl(it.url)?.accountId
                 ?: java.security.MessageDigest.getInstance("SHA-256")
@@ -118,6 +119,10 @@ class HomeFragment : RowsSupportFragment() {
 
     override fun onResume() {
         super.onResume()
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = Prefs.observeCatalogueChanges {
+            if (isResumed && sourceKey != currentSourceKey()) { returnTo = null; load(false) }
+        }
         requireActivity().findViewById<TextView>(R.id.cinema_tv_profile).apply {
             val name = Prefs.currentProfile().name
             text = name.trim().take(1).uppercase().ifEmpty { "P" }
@@ -128,6 +133,12 @@ class HomeFragment : RowsSupportFragment() {
             returnTo = null
             load(false)
         } else if (loaded) refreshContinue()
+    }
+
+    override fun onPause() {
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = null
+        super.onPause()
     }
 
     private fun action(key: String) {
@@ -236,6 +247,7 @@ class HomeFragment : RowsSupportFragment() {
             try {
                 if (!loaded && !forceSync) {
                     val cached = withContext(Dispatchers.IO) { HomeData.loadRows() }
+                    if (request != generation || key != currentSourceKey() || !isAdded) return@launch
                     if (cached.isNotEmpty()) showRows(cached, emptyList())
                 }
                 withContext(Dispatchers.IO) { HomeData.syncIfNeeded(forceSync) }
@@ -247,7 +259,8 @@ class HomeFragment : RowsSupportFragment() {
                 if (request != generation || key != currentSourceKey() || !isAdded) return@launch
                 showRows(rows, lib)
                 if (rows.isEmpty()) {
-                    requireContext().toast("Sem catálogos. Verifica a ligação à Internet ou os add-ons nas Definições.")
+                    requireContext().toast(if (Addons.selectedXtreamMissing()) getString(R.string.catalogue_source_removed)
+                        else "Sem catálogos. Verifica a ligação à Internet ou os add-ons nas Definições.")
                 }
                 loaded = true
                 refreshContinue()

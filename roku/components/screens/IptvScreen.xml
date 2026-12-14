@@ -16,6 +16,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/LiveGuide.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/IptvScreen.brs" />
     <children>
+        <Timer id="catalogueWatch" duration="2.0" repeat="true" />
         <Rectangle width="1920" height="1080" color="0x0B1019FF" />
         <Rectangle translation="[96,57]" width="56" height="4" color="0xFFC16BFF" />
         <Label id="header" text="TV ao vivo" translation="[96,70]" width="1728" height="60" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />

@@ -1,8 +1,10 @@
 """Exercise the exact local HTTP fixture used by the emulator scenario, without an emulator."""
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -48,3 +50,22 @@ class XtreamSmokeFixtureTest(unittest.TestCase):
                         self.assertEqual(response.status, 206)
                         self.assertEqual(response.read(), b"fixture")
                 self.assertEqual(reads, [("alpha", "movie"), ("beta", "series")])
+
+
+    def test_delayed_xstream_request_is_really_held_until_released(self):
+        delay = {key: threading.Event() for key in ("armed", "started", "release")}
+        delay["armed"].set()
+        with SMOKE.serve_fixture(None, xtream_delay=delay) as port, ThreadPoolExecutor(max_workers=1) as executor:
+            endpoint = f"http://127.0.0.1:{port}/alpha/player_api.php?username=fixture&password=sample&action=get_vod_streams"
+
+            def retrieve():
+                with urlopen(endpoint, timeout=4) as response:
+                    return json.load(response)
+
+            pending = executor.submit(retrieve)
+            try:
+                self.assertTrue(delay["started"].wait(timeout=2))
+                self.assertFalse(pending.done())
+            finally:
+                delay["release"].set()
+            self.assertEqual(pending.result(timeout=3), [])

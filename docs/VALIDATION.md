@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Remoção de conta durante pedido de catálogo
+
+Kotlin local: resposta atrasada de A não substitui B; A → B → A exige um novo pedido; mudança de âmbito já invalida resposta antes de receber notificação da preferência. Roku BrightScript verifica coincidência de perfil e fonte, troca, remoção e restrição infantil. Estes são testes de contrato, não medições de UI.
+
+O servidor local de teste segura a resposta da conta A e comprova que só a liberta após o sinal da fixture. O smoke mobile estende a execução com remoção real em **TV ao vivo → Listas → Remover uma lista**, depois volta à Pesquisa e exige mensagem de fonte indisponível sem títulos de A ou B. Antes de concluir HF-04-01a/HF-12-03, verificar job do SHA exato, Android TV por D-pad e Roku físico com troca de perfil e pedido de episódios pendente.
+
 ## Regresso da auditoria · legendas, M3U e identificação de conta
 
 Base `b1d10e0`: [Platform CI 49351939538](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49351939538) aprovado 5/5. O teste da interface trocou duas contas por Definições e verificou que Início/Pesquisa apresentavam só a conta atual. Os dados eram sintéticos.

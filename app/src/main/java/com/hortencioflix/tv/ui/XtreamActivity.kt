@@ -85,6 +85,8 @@ class XtreamActivity : BaseActivity() {
 
     private lateinit var xt: Xtream
     private var initialProfile = ""
+    private var observedScope = ""
+    private var stopCatalogueWatch: (() -> Unit)? = null
     private var playbackJob: Job? = null
     private fun currentAccount(mediaType: String): Xtream? {
         if (isFinishing || isDestroyed || Prefs.profileId != initialProfile || !Addons.allowsVod(mediaType, "xtream")) return null
@@ -248,6 +250,7 @@ class XtreamActivity : BaseActivity() {
                     categoryByType[type].orEmpty(), savedInstanceState.getInt("catalogAnchorOffset"))
             }
         }
+        observedScope = Addons.vodScopeKey()
         loadCatalog(refreshCategories = true)
         if (requested != null) onItem(requested)
     }
@@ -273,15 +276,46 @@ class XtreamActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::xt.isInitialized && currentAccount(type) == null && !isFinishing) {
-            unavailable()
-            finish()
-            return
-        }
+        if (!::xt.isInitialized || isFinishing) return
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = Prefs.observeCatalogueChanges { refreshSourceState() }
+        if (refreshSourceState()) return
         val card = returningCard ?: return
         returningCard = null
         if (filtered.isEmpty()) restoreCard = card
         else findAnchor(card)?.let { index -> showAnchor(index, card) }
+    }
+
+    override fun onPause() {
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = null
+        super.onPause()
+    }
+
+    /** Clear stale rows before leaving, including when sync removes a source without reopening Settings. */
+    private fun refreshSourceState(): Boolean {
+        if (isFinishing || isDestroyed) return true
+        if (currentAccount(type) == null) {
+            generation++
+            job?.cancel()
+            searchJob?.cancel()
+            playbackJob?.cancel()
+            catalog = emptyList()
+            filtered = emptyList()
+            adapter.entries = emptyList()
+            unavailable()
+            finish()
+            return true
+        }
+        val scope = Addons.vodScopeKey()
+        if (scope != observedScope) {
+            observedScope = scope
+            restoreCard = returningCard ?: restoreCard
+            returningCard = null
+            loadCatalog(refreshCategories = true)
+            return true
+        }
+        return false
     }
 
     private fun anchorFor(item: MetaItem, offset: Int = 0) =
@@ -325,6 +359,7 @@ class XtreamActivity : BaseActivity() {
         job?.cancel()
         searchJob?.cancel()
         val request = ++generation
+        val ticket = Prefs.catalogueRevision.capture(Addons.vodScopeKey())
         loadingCatalog = true
         catalogFailed = false
         catalogIncomplete = false
@@ -348,7 +383,10 @@ class XtreamActivity : BaseActivity() {
                         null
                     }
                     if (request != generation) return@launch
-                    if (currentAccount(type) == null) { unavailable(); finish(); return@launch }
+                    if (!Prefs.catalogueRevision.accepts(ticket, Addons.vodScopeKey()) || currentAccount(type) == null) {
+                        refreshSourceState()
+                        return@launch
+                    }
                     categoriesKnown = loaded != null
                     if (loaded != null) {
                         cats = listOf(Xtream.Category("", "Todas")) + loaded
@@ -364,13 +402,20 @@ class XtreamActivity : BaseActivity() {
                     account.catalogue(movies, category, force, known, checkpoint = { coroutineContext.ensureActive() })
                 }
                 if (request != generation) return@launch
-                if (currentAccount(type) == null) { unavailable(); finish(); return@launch }
+                if (!Prefs.catalogueRevision.accepts(ticket, Addons.vodScopeKey()) || currentAccount(type) == null) {
+                    refreshSourceState()
+                    return@launch
+                }
                 catalogIncomplete = result.incomplete || (!categoriesKnown && category == null)
                 catalog = result.items
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 if (request != generation) return@launch
+                if (!Prefs.catalogueRevision.accepts(ticket, Addons.vodScopeKey()) || currentAccount(type) == null) {
+                    refreshSourceState()
+                    return@launch
+                }
                 catalogFailed = true
                 empty.text = "Não foi possível carregar o catálogo. Verifica a ligação ou a conta e toca em Atualizar."
                 empty.visibility = View.VISIBLE
@@ -390,6 +435,7 @@ class XtreamActivity : BaseActivity() {
         searchJob?.cancel()
         if (loadingCatalog || catalogFailed) return
         val request = generation
+        val scope = Addons.vodScopeKey()
         val query = normalize(search.text.toString())
         val snapshot = catalog
         searchJob = lifecycleScope.launch {
@@ -405,6 +451,7 @@ class XtreamActivity : BaseActivity() {
                 }
             }
             if (request != generation) return@launch
+            if (scope != Addons.vodScopeKey()) { refreshSourceState(); return@launch }
             filtered = matches
             shown = 0
             adapter.entries = emptyList()
@@ -437,7 +484,8 @@ class XtreamActivity : BaseActivity() {
     }
 
     private fun onItem(m: MetaItem) {
-        if (playbackJob?.isActive == true) return
+        if (playbackJob?.isActive == true || refreshSourceState()) return
+        val scope = Addons.vodScopeKey()
         val account = currentAccount(m.type) ?: run { unavailable(); return }
         if (m.id.startsWith("xtv:") && m.type == "movie") {
             if (account.streamFor(m.id) == null) return
@@ -445,6 +493,7 @@ class XtreamActivity : BaseActivity() {
             playbackJob = lifecycleScope.launch {
                 val found = withContext(Dispatchers.IO) { try { if (Prefs.subLang == "off") null else kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "movie") } } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
                 if (!loadingCatalog) progress.visibility = View.GONE
+                if (scope != Addons.vodScopeKey()) { refreshSourceState(); return@launch }
                 val s = currentAccount("movie")?.streamFor(m.id) ?: run { unavailable(); return@launch }
                 Session.vod(m, m.id, listOf(s), 0, found?.takeIf { it.type == "movie" }?.subs ?: emptyList(), emptyList(), Prefs.resumeFor(m.id, m.id))
                 if (found != null && found.subs.isEmpty()) toast("Não encontrei legendas para «${found.title}».")
@@ -460,6 +509,7 @@ class XtreamActivity : BaseActivity() {
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { toast("Não foi possível carregar os episódios."); return@launch }
                 finally { if (!loadingCatalog) progress.visibility = View.GONE }
+            if (scope != Addons.vodScopeKey()) { refreshSourceState(); return@launch }
             if (currentAccount("series") == null) { unavailable(); return@launch }
             if (eps.isEmpty()) { toast("Esta série não tem episódios."); return@launch }
             val resume = eps.firstOrNull { it.id == m.videoId }
@@ -487,6 +537,8 @@ class XtreamActivity : BaseActivity() {
     }
 
     private suspend fun launchEpisode(m: MetaItem, all: List<Episode>, ep: Episode) {
+        if (refreshSourceState()) return
+        val scope = Addons.vodScopeKey()
         if (currentAccount("series")?.streamFor(ep.id) == null) { unavailable(); return }
         progress.visibility = View.VISIBLE
         val found = try {
@@ -498,6 +550,7 @@ class XtreamActivity : BaseActivity() {
         } finally {
             if (!loadingCatalog) progress.visibility = View.GONE
         }
+        if (scope != Addons.vodScopeKey()) { refreshSourceState(); return }
         val account = currentAccount("series") ?: run { unavailable(); return }
         val stream = account.streamFor(ep.id) ?: return
         val profile = initialProfile

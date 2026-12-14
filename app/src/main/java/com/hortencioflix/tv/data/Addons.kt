@@ -254,7 +254,11 @@ object Addons {
     fun permitsMetadataCatalogues(): Boolean = allowsVod("movie", "addons") || allowsVod("series", "addons")
 
     fun vodScopeKey(): String = listOf(Prefs.profileId, vodSource("movie"), vodSource("series"),
-        Prefs.str("vodXtreamAccount")).joinToString("|")
+        Prefs.str("vodXtreamAccount"), Prefs.catalogueRevision.current.toString()).joinToString("|")
+
+    fun selectedXtreamMissing(): Boolean =
+        !Prefs.isKids && vodSource("movie") == "xtream" && vodSource("series") == "xtream" &&
+            Prefs.str("vodXtreamAccount").isNotEmpty() && xtreamSources().isEmpty()
 
     fun hasActiveVodSource(): Boolean = Prefs.isKids ||
         (permitsMetadataCatalogues() && list().isNotEmpty()) ||

@@ -6,13 +6,40 @@ import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.CopyOnWriteArraySet
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Definições guardadas no aparelho. */
 object Prefs {
     private lateinit var sp: SharedPreferences
-    private lateinit var psp: SharedPreferences
+    @Volatile private lateinit var psp: SharedPreferences
+    internal val catalogueRevision = CatalogueRevision()
+    private val catalogueObservers = CopyOnWriteArraySet<() -> Unit>()
+    private val catalogueHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val catalogueKeys = setOf("profile", "profiles", "iptvLists", "vodSourceMovie", "vodSourceSeries",
+        "vodXtreamAccount", "addons", "disabledAddons")
+    private val catalogueDispatch = Runnable { catalogueObservers.forEach { it() } }
+    private val catalogueListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key in catalogueKeys) {
+            catalogueRevision.invalidate()
+            catalogueHandler.removeCallbacks(catalogueDispatch)
+            catalogueHandler.post(catalogueDispatch)
+        }
+    }
+
+    fun observeCatalogueChanges(observer: () -> Unit): () -> Unit {
+        catalogueObservers.add(observer)
+        return { catalogueObservers.remove(observer) }
+    }
+
+    private fun bindProfilePreferences(id: String) {
+        if (::psp.isInitialized && psp !== sp) psp.unregisterOnSharedPreferenceChangeListener(catalogueListener)
+        psp = profileSp(id)
+        if (psp !== sp) psp.registerOnSharedPreferenceChangeListener(catalogueListener)
+    }
     lateinit var app: Application
         private set
 
@@ -23,7 +50,8 @@ object Prefs {
     fun init(ctx: Application) {
         app = ctx
         sp = ctx.getSharedPreferences("hortencioflix", Context.MODE_PRIVATE)
-        psp = profileSp(profileId)
+        sp.registerOnSharedPreferenceChangeListener(catalogueListener)
+        bindProfilePreferences(profileId)
         // Cifra chaves e tokens que ainda estejam em texto simples (migração única).
         for (k in SECRET) {
             val raw = sp.getString(k, "") ?: ""
@@ -83,7 +111,7 @@ object Prefs {
     @Synchronized fun switchProfile(id: String) {
         if (profileId != id) profileEpoch++
         sp.edit().putString("profile", id).apply()
-        psp = profileSp(id)
+        bindProfilePreferences(id)
         watchedCache = null
     }
 
@@ -298,7 +326,7 @@ object Prefs {
         if (!global.commit()) throw java.io.IOException("Falhou a gravação das definições.")
         if (stremioChanged) Stremio.discardLibrary()
         profileEpoch++
-        psp = profileSp(selected)
+        bindProfilePreferences(selected)
         watchedCache = null
         return count + if (snapshot.prefs.containsKey("profile")) 1 else 0
     }

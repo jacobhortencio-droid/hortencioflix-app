@@ -38,6 +38,10 @@ O modo do catálogo é uma preferência do perfil. Android aplica a política an
 
 A política de legendas distingue o alvo do utilizador das alternativas disponíveis. A consulta de reserva é feita uma vez quando o alvo não foi encontrado. As respostas são combinadas e ordenadas por variante, sem tocar na fonte de vídeo. No Roku, o ID da conta selecionada deriva de esquema, origem, caminho e utilizador; a impressão da ligação distingue configurações duplicadas da mesma conta. Um resultado ambíguo ou uma conta removida requer escolha explícita.
 
+## Invalidação da fonte de catálogo
+
+Android incrementa uma revisão em alterações de conta, perfil ou política, guarda a revisão e o âmbito no pedido e volta a validá-los antes de aplicar a resposta; a interface visível recarrega ou limpa resultados. Trocar A → B → A não ressuscita a primeira consulta. Roku compara perfil e URL da ligação ativa sem divulgar a ligação, confirmando a pertença à seleção e à lista instalada. A verificação periódica do ecrã visível é local, sem repetir pedidos de rede. A reprodução que já começou não é interrompida automaticamente por esta mudança.
+
 ## Contrato de sincronização em desenvolvimento
 
 LAN: GET v2 obtém revisão no perfil principal; POST v2 confirma a mesma revisão e estado; respostas sem revisão correspondente não são aplicadas. Android mantém o snapshot de dados/preferências e uma geração de perfil até ao compare-and-commit local. Cloud: a resposta Android é aplicada apenas se o snapshot ainda coincide; na Roku só o Task atual e o estado original podem atualizar o perfil principal. A leitura v1 não autoriza escrita. O contrato ainda precisa de ensaio de concorrência entre dispositivos e não oferece atomicidade distribuída.

@@ -351,11 +351,11 @@ class MobileHomeFragment : Fragment() {
     private data class ShelfAnchor(val id: String, val type: String, val index: Int, val offset: Int)
     private val shelfAnchors = mutableMapOf<String, ShelfAnchor>()
     private var sourceKey = ""
+    private var stopCatalogueWatch: (() -> Unit)? = null
     private var generation = 0
     private var continueJob: Job? = null
 
-    private fun currentSourceKey(): String = listOf(Prefs.profileId, Prefs.isKids.toString(),
-        Addons.vodSource("movie"), Addons.vodSource("series"), Prefs.str("vodXtreamAccount"),
+    private fun currentSourceKey(): String = listOf(Addons.vodScopeKey(), Prefs.isKids.toString(),
         com.hortencioflix.tv.data.Iptv.lists().map { java.security.MessageDigest.getInstance("SHA-256")
             .digest(it.url.toByteArray(Charsets.UTF_8)).joinToString("") { b -> "%02x".format(b.toInt() and 255) } }.sorted().joinToString(","),
         Addons.list().sorted().joinToString(",")).joinToString("|")
@@ -450,6 +450,10 @@ class MobileHomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = Prefs.observeCatalogueChanges {
+            if (isResumed && view != null && sourceKey != currentSourceKey()) load(false)
+        }
         view?.let(::bindMasthead)
         val enabled = Prefs.str("heroAutoRotate", "0") == "1"
         if (enabled != autoRotationEnabled) {
@@ -465,6 +469,8 @@ class MobileHomeFragment : Fragment() {
     }
 
     override fun onPause() {
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = null
         super.onPause()
         handler.removeCallbacks(rotate)
         heroHolder?.stopMotion()

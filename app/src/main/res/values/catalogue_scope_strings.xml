@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catalogue_source_removed">A conta Xtream selecionada já não está disponível</string>
+    <string name="catalogue_choose_source">Escolhe outra conta em Definições. Não mostramos títulos de outra fonte automaticamente.</string>
+</resources>

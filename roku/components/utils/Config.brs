@@ -852,6 +852,10 @@ function rokuSelectedVodList() as dynamic
     return invalid
 end function
 
+function rokuDirectRequestCurrent(startProfile as string, activeProfile as string, startUrl as string, currentUrl as string, kids as boolean) as boolean
+    return not kids and startProfile = activeProfile and startUrl <> "" and startUrl = currentUrl
+end function
+
 sub setIptvLists(lists as object)
     cfgWrite("iptvLists", FormatJson(lists))
 end sub

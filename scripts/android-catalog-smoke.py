@@ -113,6 +113,13 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     categories.append({"category_id": "32", "category_name": "Indisponível"})
                 self.send_json(categories)
             elif action in {"get_vod_streams", "get_series"}:
+                delay = self.server.xtream_delay
+                if (delay is not None and delay["armed"].is_set()
+                        and namespace == "alpha" and action == "get_vod_streams" and not category):
+                    delay["started"].set()
+                    if not delay["release"].wait(timeout=60):
+                        self.send_json({}, 503)
+                        return True
                 if namespace == "alpha" and category == "32":
                     time.sleep(0.3)
                     self.send_json({}, 503)
@@ -271,17 +278,20 @@ class FixtureHandler(BaseHTTPRequestHandler):
 
 
 @contextlib.contextmanager
-def serve_fixture(video, *, cinema=False, xtream_reads=None):
+def serve_fixture(video, *, cinema=False, xtream_reads=None, xtream_delay=None):
     with ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler) as server:
         server.video = video
         server.cinema = cinema
         server.xtream_lock = threading.Lock()
         server.xtream_reads = [] if xtream_reads is None else xtream_reads
+        server.xtream_delay = xtream_delay
         listener = threading.Thread(target=server.serve_forever, daemon=True)
         listener.start()
         try:
             yield server.server_port
         finally:
+            if xtream_delay is not None:
+                xtream_delay["release"].set()
             server.shutdown()
             listener.join()
 
@@ -927,7 +937,8 @@ def check_cinema(phone, port):
 
 def check_xtream_round_trip(phone, video):
     reads = []
-    with serve_fixture(video, xtream_reads=reads) as port, phone.confirmed_fullscreen():
+    delay = {key: threading.Event() for key in ("armed", "started", "release")}
+    with serve_fixture(video, xtream_reads=reads, xtream_delay=delay) as port, phone.confirmed_fullscreen():
         lists = [
             {"n": f"Conta {account.title()}", "u": f"http://{HOST}:{port}/{account}/get.php?username=fixture&password=sample"}
             for account in ("alpha", "beta")
@@ -1035,7 +1046,43 @@ def check_xtream_round_trip(phone, video):
                     phone.tap(phone.await_node("nav_settings"))
                     phone.tap(phone.scroll_to("cat_title", "Conteúdo", "list"))
                     phone.await_node("settings_title", "Conteúdo")
-    print("Xtream round trip: two accounts, four decoded video frames, filters and strict Home/Search switching", flush=True)
+
+            # Suspend a real lookup to A, remove A through the normal app UI, then allow
+            # the old response to finish. B is still configured but is not selected.
+            phone.tap(phone.await_node("nav_settings"))
+            phone.tap(phone.scroll_to("cat_title", "Conteúdo", "list"))
+            phone.tap(phone.scroll_to("set_title", "Fonte do catálogo", "list"))
+            phone.tap(phone.await_node(None, "Só Xtream — reprodução direta, sem Debrid"))
+            phone.tap(phone.await_node(None, "Conta Alpha"))
+            phone.tap(phone.await_node("nav_home"))
+            phone.await_node("hero_title", "Filme Alpha Teste")
+            phone.tap(phone.await_node("nav_search"))
+            query = phone.await_node("query")
+            phone.tap(query)
+            if query.get("text") == "Filme":
+                phone.shell("input keyevent KEYCODE_MOVE_END; input keyevent KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL")
+            delay["armed"].set()
+            phone.shell("input text Filme; input keyevent KEYCODE_ENTER")
+            if not delay["started"].wait(timeout=20):
+                raise RuntimeError("Did not observe the suspended catalogue request for Alpha.")
+            try:
+                phone.tap(phone.await_node("nav_live"))
+                phone.tap(phone.await_node("btn_lists", "Listas"))
+                phone.tap(phone.await_node(None, "Remover uma lista", contains=True))
+                phone.tap(phone.await_node(None, "Conta Alpha"))
+                phone.await_node("btn_lists", "Listas")
+            finally:
+                delay["release"].set()
+            phone.tap(phone.await_node("nav_search"))
+            query = phone.await_node("query")
+            if query.get("text") != "Filme":
+                phone.tap(query)
+                phone.shell("input text Filme; input keyevent KEYCODE_ENTER")
+            phone.await_node(None, "A conta Xtream selecionada já não está disponível", evidence="Scope-removed-while-loading")
+            tree = ET.parse(phone.output / "last-window.xml")
+            if any(node.get("text", "") in {"Filme Alpha Teste", "Filme Beta Teste"} for node in tree.iter("node")):
+                raise RuntimeError("Removed account or unrelated account supplied a visible search result.")
+    print("Xtream round trip: account playback, strict switching and removal during a suspended request", flush=True)
 
 
 def main():

@@ -64,5 +64,10 @@ sub main()
     if not rokuVodKeyMatch("old", "opaque", "old") then stop
     if not rokuVodKeyMatch("opaque", "opaque", "other") then stop
     if rokuVodKeyMatch("removed", "other", "else") then stop
+    if not rokuDirectRequestCurrent("main", "main", "sourceA", "sourceA", false) then stop
+    if rokuDirectRequestCurrent("main", "main", "sourceA", "sourceB", false) then stop
+    if rokuDirectRequestCurrent("main", "main", "sourceA", "", false) then stop
+    if rokuDirectRequestCurrent("main", "secondary", "sourceA", "sourceA", false) then stop
+    if rokuDirectRequestCurrent("main", "main", "sourceA", "sourceA", true) then stop
     print "PASS_CINEMA_SHELF"
 end sub

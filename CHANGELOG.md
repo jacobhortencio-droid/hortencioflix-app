@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · invalidação do catálogo (Roku 0.22.13)
+
+- Android e Android TV: Início, Pesquisa e catálogo Xtream descartam respostas da seleção anterior, inclusive A → B → A, e esvaziam os resultados se a conta fixada for removida.
+- Roku: Início e listas VOD verificam periodicamente a fonte visível. A conta removida/trocada limpa resultados, cancela pedidos e mantém a escolha com o utilizador. Um episódio pendente não pode reaparecer de outra conta.
+- O cenário em emulador mobile estende o teste de duas contas: retém a consulta à conta A, remove A no menu real e verifica que a resposta antiga não repõe A nem revela B.
+
 ## Desenvolvimento · correções auditadas (Roku 0.22.12)
 
 - Android, Android TV e Roku: o fornecedor de reserva para legendas é consultado se faltar o idioma ou a variante preferida, mesmo que exista uma alternativa em inglês. Se o fornecedor de reserva falhar, preservam-se as faixas existentes. Android expõe PT-PT e PT-BR em Definições.

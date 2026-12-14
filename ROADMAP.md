@@ -24,6 +24,8 @@ O lote de catálogo por fonte aplica uma escolha comum de filmes e séries a cad
 
 O lote 0.22.12 resolve as regressões identificadas pelo lote de fonte única: prioridade de legendas, categorias mistas Roku e identidade da conta (HF-06-02b, HF-04-01b, HF-05-14a). Manter em aberto o ensaio com uma lista real e comando.
 
+HF-04-01c invalida resultados de contas trocadas ou removidas. O emulador novo retém uma consulta real da fixture até depois de remover a conta; Roku físico ainda precisa de reproduzir a troca e confirmar foco e ausência de resultados antigos.
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as
