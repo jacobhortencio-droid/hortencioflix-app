@@ -11,6 +11,7 @@ sub init_x()
     m.directSourceKey = ""
     m.vodProfile = currentProfileId()
     m.episodeParent = []
+    m.episodeParentIndex = 0
     m.vodPage = 0
     m.vodFiltered = []
     hdr = m.top.findNode("header")
@@ -174,10 +175,14 @@ sub showEmpty()
 end sub
 
 sub selectSource(i as integer)
-    if m.task <> invalid then m.task.unobserveField("result")
+    if m.task <> invalid
+        m.task.unobserveField("result")
+        m.task.control = "stop"
+    end if
     if m.groupTask <> invalid then m.groupTask.unobserveField("result")
-    if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
-    m.episodeTask = invalid
+    cancelDirectEpisodeLookup()
+    m.episodeParent = []
+    m.episodeParentIndex = 0
     m.episodeTitle = ""
     m.episodeGroupKey = ""
     m.episodePending = invalid
@@ -229,6 +234,8 @@ end sub
 
 sub onLoaded_x(event as object)
     if m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
+    m.task.unobserveField("result")
+    m.task = invalid
     res = event.getData()
     if m.vodMode and (isKidProfile() or m.vodProfile <> currentProfileId() or not directSourceCurrent()) then return
     if res.ok and not m.vodMode
@@ -362,8 +369,7 @@ sub showGroupAt(idx as integer)
     key = e.k
     if e.k = "g" then key = "g" + e.i.ToStr()
     if key = m.curGroupKey then return
-    if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
-    m.episodeTask = invalid
+    cancelDirectEpisodeLookup()
     m.episodeTitle = ""
     m.episodeGroupKey = ""
     m.episodePending = invalid
@@ -793,8 +799,7 @@ sub runSearch(q as string)
             end for
         end if
     end for
-    if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
-    m.episodeTask = invalid
+    cancelDirectEpisodeLookup()
     m.episodeTitle = ""
     m.episodeGroupKey = ""
     m.episodePending = invalid
@@ -802,10 +807,13 @@ sub runSearch(q as string)
     showChannels(found)
     if found.Count() = 0
         m.status.text = "Nenhum canal com «" + q + "» nesta fonte."
+        if m.vodMode then m.status.text = "Nenhum título com «" + q + "» nesta fonte."
         if m.cur >= 0 and m.sources[m.cur].kind = "addon" then m.status.text = m.status.text + Chr(10) + "(Nos add-ons, só procura nas categorias já abertas.)"
     else
         m.status.text = ""
-        m.summary.text = found.Count().ToStr() + " canais encontrados para «" + q + "»"
+        unit = " canais encontrados"
+        if m.vodMode then unit = " títulos encontrados"
+        m.summary.text = found.Count().ToStr() + unit + " para «" + q + "»"
         focusOn(m.channelsList)
     end if
 end sub
@@ -826,6 +834,7 @@ sub playChannelAt(idx as integer)
         if ch.directEpisodes <> invalid and type(ch.directEpisodes) = "roArray"
             m.episodeParent = m.rawView
             m.episodeParentPage = m.vodPage
+            m.episodeParentIndex = idx
             m.episodeTitle = strOr(ch.name)
             m.episodeGroupKey = strOr(ch.directKey)
             showChannels(ch.directEpisodes)
@@ -834,18 +843,15 @@ sub playChannelAt(idx as integer)
         else if ch.seriesId <> invalid
             m.episodeParent = m.rawView
             m.episodeParentPage = m.vodPage
-            if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
+            m.episodeParentIndex = idx
+            cancelDirectEpisodeLookup()
             m.episodeTitle = ""
             m.episodeGroupKey = ""
             m.episodePending = { title: strOr(ch.name), key: strOr(ch.directKey) }
             m.status.text = "A carregar episódios…"
             m.episodeTask = startAddonTask({ kind: "directepisodes", url: m.sources[m.cur].u, seriesId: ch.seriesId }, "onDirectEpisodes")
         else if strOr(ch.url) <> ""
-            if m.episodeTask <> invalid
-                m.episodeTask.unobserveField("result")
-                m.episodeTask = invalid
-                m.episodePending = invalid
-            end if
+            cancelDirectEpisodeLookup()
             query = strOr(ch.name)
             if m.episodeTitle <> "" then query = m.episodeTitle + " " + strOr(ch.marker)
             eps = []
@@ -1380,10 +1386,12 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         if key = "back" and (m.episodeTitle <> "" or m.episodeTask <> invalid)
             m.episodeTitle = ""
             m.episodeGroupKey = ""
-            m.episodePending = invalid
-            if m.episodeTask <> invalid then m.episodeTask.unobserveField("result")
-            m.episodeTask = invalid
+            cancelDirectEpisodeLookup()
+            m.status.text = ""
             showChannels(m.episodeParent, m.episodeParentPage)
+            if m.episodeParentIndex >= 0 and m.episodeParentIndex < m.view.Count()
+                m.channelsList.jumpToItem = m.episodeParentIndex
+            end if
             return true
         end if
     end if
@@ -1718,6 +1726,30 @@ function directSourceCurrent() as boolean
     return false
 end function
 
+sub onIptvClosing()
+    try
+        if not m.top.closing then return
+        cancelDirectEpisodeLookup()
+        if m.task <> invalid
+            m.task.unobserveField("result")
+            m.task.control = "stop"
+            m.task = invalid
+        end if
+        resetGuide()
+    catch e
+        reportCrash("IptvScreen.onIptvClosing", e)
+    end try
+end sub
+
+sub cancelDirectEpisodeLookup()
+    if m.episodeTask <> invalid
+        m.episodeTask.unobserveField("result")
+        m.episodeTask.control = "stop"
+        m.episodeTask = invalid
+    end if
+    m.episodePending = invalid
+end sub
+
 sub onDirectEpisodes(event as object)
     try
         if m.episodeTask = invalid then return
@@ -1733,6 +1765,7 @@ sub onDirectEpisodes(event as object)
         if type(result) <> "roAssociativeArray" then return
         if result.ok and type(result.channels) = "roArray"
             m.status.text = ""
+            if result.partial = true then m.status.text = "Lista parcial de episódios desta conta."
             m.episodeTitle = pending.title
             m.episodeGroupKey = pending.key
             showChannels(result.channels)
@@ -1741,7 +1774,8 @@ sub onDirectEpisodes(event as object)
         else
             m.episodeTitle = ""
             m.episodeGroupKey = ""
-            m.status.text = "Não foi possível carregar os episódios."
+            m.status.text = strOr(result.error)
+            if m.status.text = "" then m.status.text = "Não foi possível carregar os episódios."
         end if
     catch e
         reportCrash("IptvScreen.onDirectEpisodes", e)

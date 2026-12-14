@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Lote Xtream Roku 0.22.10
+
+Base `9eaf335`, sem alterações Android no novo delta. Ver HF-04-02c, HF-12-03c e a matriz de [validação Xtream Roku](VALIDATION.md). Preservam-se a versão pública e os gates de sincronização. Instalar apenas como sideload de teste.
+
 ## Retoma: percurso Android Xtream
 
 O lote deriva de `a0bf988`, integra seleção de episódio e regresso ao cartaz e acrescenta o cenário de duas contas ao Platform CI. Conferir os resultados exatos do novo SHA antes de associar um APK aos testes. O APK do run anterior não contém este lote. Não promover para Stable nem substituir o ZIP Roku por esta alteração exclusivamente Android.

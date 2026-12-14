@@ -28,6 +28,10 @@ A resolução começa no endpoint da secção (filmes ou séries), com filtro ex
 
 O retorno do leitor usa âncora opaca por título e valida consulta, tipo e categoria antes de restaurar posição; após recriação, também valida a conta e o perfil. Episódios são resolvidos dentro da conta de origem, independentemente do formato agrupado ou plano usado pelo fornecedor. O arranque serializa pedidos de episódio, e uma mudança de pesquisa ou catálogo cancela a ação de reprodução pendente.
 
+## Roku · filmes e séries Xtream
+
+O adaptador recupera a secção por categoria quando o catálogo agregado está vazio ou excede o limite de descodificação. As listas e URLs de reprodução pertencem à mesma conta que produziu o resultado. O agregador deduplica por tipo/ID dentro da conta e marca limites/falhas como parciais; uma recusa de autenticação interrompe a consulta. A interface mantém a página e o índice da série quando apresenta os episódios e deixa de observar tarefas de uma seleção abandonada.
+
 ## Contrato de sincronização em desenvolvimento
 
 LAN: GET v2 obtém revisão no perfil principal; POST v2 confirma a mesma revisão e estado; respostas sem revisão correspondente não são aplicadas. Android mantém o snapshot de dados/preferências e uma geração de perfil até ao compare-and-commit local. Cloud: a resposta Android é aplicada apenas se o snapshot ainda coincide; na Roku só o Task atual e o estado original podem atualizar o perfil principal. A leitura v1 não autoriza escrita. O contrato ainda precisa de ensaio de concorrência entre dispositivos e não oferece atomicidade distribuída.

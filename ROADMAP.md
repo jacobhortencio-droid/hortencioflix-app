@@ -18,6 +18,8 @@ No Android, HF-04-02a/b evita perder filmes ou séries só porque o endpoint glo
 
 O próximo APK de teste acrescenta ao lote Xtream a seleção de episódio, a reposição do cartaz e um cenário de emulador com duas contas (HF-04-09a e HF-12-03b). Não encerrar os IDs principais sem concluir o ensaio físico e as variantes de fornecedor.
 
+O sideload Roku 0.22.10 recupera catálogos Xtream por categoria (HF-04-02c), aceita episódios não agrupados e mantém a posição ao voltar (HF-12-03c). Falta ensaio físico com comando e contas autorizadas.
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as

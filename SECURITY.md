@@ -14,6 +14,8 @@ A recuperação do catálogo agregado vazio fica limitada a quatro categorias, s
 
 A consulta de episódios usa até 8 MiB e 12 segundos e rejeita mais de cinco mil episódios válidos. A consulta inicial de metadados para legendas fica limitada a 512 KiB e quatro segundos, sem repetição. A âncora de catálogo guarda identidade de média e posição, nunca o URL de reprodução.
 
+A recuperação Xtream Roku limita amostras a quatro categorias e seis mil títulos por tipo, com um pedido de 6,5 segundos por categoria. Valida o tamanho da resposta em memória antes de descodificar JSON; o transporte Roku existente pode ainda alocar a resposta completa antes desse limite. Uma recusa HTTP 401/403 não desencadeia novas consultas nem publica resultados parciais dessa conta.
+
 ## Sincronização em desenvolvimento (HF-08-04/05)
 
 A sincronização LAN escreve apenas com protocolo v2 e revisão válida na Roku; a leitura v1 permanece para diagnóstico, mas a escrita antiga é recusada. A sincronização cloud Android usa uma captura do perfil principal e um compare-and-commit; na Roku a callback confirma o Task, o perfil e o estado capturado. O Android usa uma geração de perfil para rejeitar uma resposta após sair e voltar ao Principal. Estes controlos não tornam o transporte LAN HTTP cifrado, não constituem uma transação distribuída e não resolvem tombstones, autorização por dispositivo ou a consistência do servidor. A aplicação antiga não deve perder dados, mas a sincronização bidirecional exige atualização coordenada. Não publicar antes dos ensaios.

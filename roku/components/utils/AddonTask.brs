@@ -2488,17 +2488,22 @@ function directExtension(value as dynamic) as string
     return ext
 end function
 
-function directGet(account as object, url as string, action as string) as object
+function directGet(account as object, url as string, action as string, timeout = 12000 as integer, attempts = 2 as integer) as object
+    tried = 0
     for each ua in iptvUaList(url)
-        reply = httpGetUA(account.api + "&action=" + action, ua, 30000)
+        if tried >= attempts then exit for
+        tried = tried + 1
+        reply = httpGetUA(account.api + "&action=" + action, ua, timeout)
         if reply.ok
-            if Len(reply.body) > 12000000 then return { ok: false, error: "Catálogo demasiado grande para esta Roku." }
+            if Len(reply.body) > 12000000 then return { ok: false, oversized: true, error: "Catálogo demasiado grande para esta Roku." }
             data = ParseJson(reply.body)
             if data <> invalid
                 iptvUaRemember(url, ua)
                 return { ok: true, data: data }
             end if
-        else if reply.code = 401 or reply.code = 403 or reply.code = 404
+        else if reply.code = 401 or reply.code = 403
+            return { ok: false, forbidden: true, error: "Conta Xtream recusada pelo servidor." }
+        else if reply.code = 404
             return { ok: false, error: iptvHttpErr(reply.code) }
         end if
     end for
@@ -2508,77 +2513,124 @@ end function
 function loadDirectXtream(url as string) as object
     acc = directAccount(url)
     if acc = invalid then return { ok: false, error: "Conta Xtream inválida." }
+    return loadDirectXtreamAccount(acc, url)
+end function
+
+function loadDirectXtreamAccount(acc as object, url as string, fetch = invalid as dynamic) as object
     out = []
     total = 0
     partial = false
     for each mt in ["movie", "series"]
-        categoryAction = "get_vod_categories"
-        streamAction = "get_vod_streams"
-        prefix = "Filmes"
-        if mt = "series"
-            categoryAction = "get_series_categories"
-            streamAction = "get_series"
-            prefix = "Séries"
-        end if
-        cats = {}
-        rc = directGet(acc, url, categoryAction)
-        if rc.ok and type(rc.data) = "roArray"
-            for each c in rc.data
-                if type(c) = "roAssociativeArray"
-                    cid = directNumericId(c.category_id)
-                    if cid <> "" then cats[cid] = sOr(c.category_name)
-                end if
-            end for
-        end if
-        result = directGet(acc, url, streamAction)
-        if result.ok and type(result.data) = "roArray"
-            groups = {}
-            order = []
-            seen = {}
-            count = 0
-            for each item in result.data
-                if count >= 6000
-                    partial = true
-                    exit for
-                end if
-                if type(item) = "roAssociativeArray"
-                    id = directNumericId(item.stream_id)
-                    ext = directExtension(item.container_extension)
-                    logo = sOr(item.stream_icon)
-                    if mt = "series"
-                        id = directNumericId(item.series_id)
-                        logo = sOr(item.cover)
+        result = loadDirectXtreamType(acc, url, mt, fetch)
+        if result.forbidden = true then return { ok: false, error: result.error }
+        partial = partial or result.partial
+        total = total + result.count
+        out.Append(result.groups)
+    end for
+    if total = 0 and partial then return { ok: false, partial: true, error: "Consulta Xtream incompleta. Usa «Recarregar» para tentar novamente." }
+    return { ok: total > 0, groups: out, total: total, partial: partial, error: "Sem filmes ou séries disponíveis nesta conta." }
+end function
+
+function loadDirectXtreamType(acc as object, url as string, mt as string, fetch = invalid as dynamic) as object
+    if fetch = invalid then fetch = directGet
+    categoryAction = "get_vod_categories"
+    streamAction = "get_vod_streams"
+    prefix = "Filmes"
+    if mt = "series"
+        categoryAction = "get_series_categories"
+        streamAction = "get_series"
+        prefix = "Séries"
+    end if
+    state = { count: 0, partial: false, byGroup: {}, order: [], seen: {}, groups: [] }
+    rc = fetch(acc, url, categoryAction, 8000, 1)
+    if rc.forbidden = true then return rc
+    cats = {}
+    ids = []
+    categoryValid = rc.ok and type(rc.data) = "roArray"
+    if categoryValid
+        for each entry in rc.data
+            if type(entry) = "roAssociativeArray"
+                cid = directNumericId(entry.category_id)
+                if cid <> "" and not cats.DoesExist(cid)
+                    if ids.Count() >= 1000
+                        state.partial = true
+                        exit for
                     end if
-                    title = sOr(item.name)
-                    if id <> "" and title <> "" and not seen.DoesExist(id) and (mt = "series" or ext <> "")
-                        seen[id] = true
-                        cid = directNumericId(item.category_id)
-                        group = prefix
-                        if cats.DoesExist(cid) and cats[cid] <> "" then group = prefix + " · " + cats[cid]
-                        if not groups.DoesExist(group)
-                            groups[group] = []
-                            order.Push(group)
-                        end if
-                        ch = { name: Left(title, 512), logo: logo, mediaType: mt, url: "", num: 0 }
-                        if mt = "series"
-                            ch.seriesId = id
-                        else
-                            ch.url = acc.srv + "/movie/" + acc.u + "/" + acc.p + "/" + id + "." + ext
-                        end if
-                        groups[group].Push(ch)
-                        total = total + 1
-                        count = count + 1
-                    end if
+                    cats[cid] = Left(sOr(entry.category_name), 160)
+                    ids.Push(cid)
                 end if
-            end for
-            for each group in order
-                out.Push({ title: group, channels: groups[group] })
-            end for
-        else
-            partial = true
+            end if
+        end for
+    end if
+    result = fetch(acc, url, streamAction, 12000, 2)
+    if result.forbidden = true then return result
+    aggregateValid = result.ok and type(result.data) = "roArray"
+    if aggregateValid and result.data.Count() > 0
+        appendDirectXtreamItems(state, result.data, acc, mt, prefix, cats, "")
+    else if (aggregateValid or result.oversized = true) and ids.Count() > 0
+        if ids.Count() > 4 then state.partial = true
+        for i = 0 to ids.Count() - 1
+            if i >= 4 or state.count >= 6000 then exit for
+            id = ids[i]
+            page = fetch(acc, url, streamAction + "&category_id=" + id, 6500, 1)
+            if page.forbidden = true then return page
+            if page.ok and type(page.data) = "roArray"
+                appendDirectXtreamItems(state, page.data, acc, mt, prefix, cats, id)
+            else
+                state.partial = true
+            end if
+        end for
+        if state.count >= 6000 then state.partial = true
+    else if not aggregateValid or not categoryValid
+        state.partial = true
+    end if
+    for each group in state.order
+        state.groups.Push({ title: group, channels: state.byGroup[group] })
+    end for
+    return state
+end function
+
+sub appendDirectXtreamItems(state as object, entries as object, acc as object, mt as string, prefix as string, cats as object, category as string)
+    for each item in entries
+        if state.count >= 6000
+            state.partial = true
+            return
+        end if
+        if type(item) = "roAssociativeArray"
+            id = directNumericId(item.stream_id)
+            logo = sOr(item.stream_icon)
+            if mt = "series"
+                id = directNumericId(item.series_id)
+                logo = sOr(item.cover)
+            end if
+            ext = directMediaExtension(item.container_extension)
+            title = Left(sOr(item.name).Trim(), 512)
+            if id <> "" and title <> "" and not state.seen.DoesExist(id) and (mt = "series" or ext <> "")
+                cid = directNumericId(item.category_id)
+                if cid = "" then cid = category
+                group = prefix
+                if cats.DoesExist(cid) and cats[cid] <> "" then group = prefix + " · " + cats[cid]
+                if not state.byGroup.DoesExist(group)
+                    state.byGroup[group] = []
+                    state.order.Push(group)
+                end if
+                ch = { name: title, logo: Left(logo, 2048), mediaType: mt, url: "", num: 0 }
+                if mt = "series"
+                    ch.seriesId = id
+                else
+                    ch.url = acc.srv + "/movie/" + acc.u + "/" + acc.p + "/" + id + "." + ext
+                end if
+                state.seen[id] = true
+                state.byGroup[group].Push(ch)
+                state.count = state.count + 1
+            end if
         end if
     end for
-    return { ok: total > 0, groups: out, total: total, partial: partial, error: "Sem filmes ou séries disponíveis. Confirma a conta Xtream." }
+end sub
+
+function directMediaExtension(value as dynamic) as string
+    if axStr(value) = "" then return "mp4"
+    return directExtension(value)
 end function
 
 function loadDirectEpisodes(url as string, seriesId as dynamic) as object
@@ -2587,33 +2639,45 @@ function loadDirectEpisodes(url as string, seriesId as dynamic) as object
     if acc = invalid or id = "" then return { ok: false, error: "Série indisponível." }
     res = directGet(acc, url, "get_series_info&series_id=" + id)
     if not res.ok or type(res.data) <> "roAssociativeArray" then return { ok: false, error: "Não foi possível carregar os episódios." }
-    seasons = res.data.episodes
-    if type(seasons) <> "roAssociativeArray" then return { ok: false, error: "Sem episódios." }
+    return directXtreamEpisodes(acc, res.data.episodes)
+end function
+
+function directXtreamEpisodes(acc as object, episodes as dynamic) as object
     out = []
     seen = {}
-    for each key in seasons
-        entries = seasons[key]
-        season = directNumericId(key)
-        if type(entries) = "roArray" and season <> "" and Len(season) <= 3
-            for each e in entries
-                if out.Count() >= 3000 then exit for
-                if type(e) = "roAssociativeArray"
-                    eid = directNumericId(e.id)
-                    ext = directExtension(e.container_extension)
-                    ep = directNumericId(e.episode_num)
-                    if eid <> "" and ext <> "" and ep <> "" and Len(ep) <= 4 and Val(ep) > 0 and not seen.DoesExist(eid)
-                        seen[eid] = true
-                        label = "T" + season + "E" + ep
-                        out.Push({ name: label + " · " + Left(sOr(e.title), 512), marker: label, order: Int(Val(season)) * 10000 + Int(Val(ep)), mediaType: "series", num: 0, logo: "", url: acc.srv + "/series/" + acc.u + "/" + acc.p + "/" + eid + "." + ext })
-                    end if
-                end if
-            end for
-        end if
-        if out.Count() >= 3000 then exit for
-    end for
+    if type(episodes) = "roAssociativeArray"
+        for each key in episodes
+            list = episodes[key]
+            if type(list) = "roArray" then appendDirectXtreamEpisodes(out, seen, acc, list, directNumericId(key))
+            if out.Count() >= 3000 then exit for
+        end for
+    else if type(episodes) = "roArray"
+        appendDirectXtreamEpisodes(out, seen, acc, episodes, "1")
+    else
+        return { ok: false, error: "Resposta de episódios não reconhecida." }
+    end if
     out.SortBy("order")
-    return { ok: out.Count() > 0, channels: out, partial: out.Count() >= 3000, error: "Sem episódios disponíveis." }
+    return { ok: out.Count() > 0, channels: out, partial: out.Count() >= 3000, error: "Sem episódios disponíveis nesta conta." }
 end function
+
+sub appendDirectXtreamEpisodes(out as object, seen as object, acc as object, entries as object, defaultSeason as string)
+    for each e in entries
+        if out.Count() >= 3000 then return
+        if type(e) = "roAssociativeArray"
+            eid = directNumericId(e.id)
+            ext = directMediaExtension(e.container_extension)
+            ep = directNumericId(e.episode_num)
+            if ep = "" then ep = directNumericId(e.episode)
+            season = defaultSeason
+            if e.season <> invalid then season = directNumericId(e.season)
+            if eid <> "" and ext <> "" and season <> "" and Len(season) <= 3 and ep <> "" and Len(ep) <= 4 and Val(ep) > 0 and not seen.DoesExist(eid)
+                seen[eid] = true
+                label = "T" + season + "E" + ep
+                out.Push({ name: label + " · " + Left(sOr(e.title), 512), marker: label, order: Int(Val(season)) * 10000 + Int(Val(ep)), mediaType: "series", num: 0, logo: "", url: acc.srv + "/series/" + acc.u + "/" + acc.p + "/" + eid + "." + ext })
+            end if
+        end if
+    end for
+end sub
 
 
 ' Parse episode markers without guessing an episode number from a movie title.

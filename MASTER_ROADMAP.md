@@ -135,6 +135,7 @@ Prioridade base: **P1**. Dependências de fase: 00,01,05.
 - [ ] **HF-04-02** · `PARCIAL` · Importar filmes e séries Xtream existentes.
   - **HF-04-02a** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: recuperação Android por categoria quando «Todas» devolve vazio, com limites, deduplicação e estados parciais. Validar duas contas autorizadas num aparelho.
   - **HF-04-02b** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: preservar consulta e categoria por tipo na recriação, ligadas à conta e perfil; recusar resultados de fontes removidas na Home e pesquisa. Faltam rotação, comando e teste de reprodução/retorno.
+  - **HF-04-02c** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: Roku recupera filmes e séries de uma conta por categoria e sinaliza resultados parciais; regressão offline com duas contas aprovada. Falta leitura em aparelho e fornecedor autorizado.
 - [ ] **HF-04-03** · `PARCIAL` · Eliminar catálogo padrão enganador; distinguir descoberta de disponibilidade.
   - **HF-04-03a** · P1 · `CONCLUÍDO` · Corrigir o destaque mobile de catálogos exclusivamente de metadados. A captura do APK de `e1388b3` mostrava «Ver» antes de verificar fontes. A ação passou a abrir os detalhes em `06fdd07`. Depende da distinção entre metadados e fontes de reprodução em HF-04-01. O emulador confirmou catálogo de metadados, erro de fornecedor e reprodução de um ficheiro H.264. [Evidência](docs/VALIDATION.md)
   - **HF-04-03b** · `CONCLUÍDO` no âmbito do contrato Roku offline: distinguir falta de add-ons, falta de suporte, resposta parcial e resposta vazia válida. Evidência nas duas suites de pesquisa; a validação com fornecedores reais permanece no gate da fase.
@@ -304,6 +305,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
   - Home Roku: restaurar pelo identificador do catálogo em vez do nome visível e não escolher entre correspondências ambíguas no cache antigo. Os casos de lógica estão em `CinemaShelfTest.brs`; validar SceneGraph e comando em aparelho antes de concluir.
   - **HF-12-03a** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: Pesquisa Roku conserva resultado e foco ao voltar dos Detalhes; guarda o filtro por perfil ao reabrir. Falta a matriz com comando real.
   - **HF-12-03b** · `IMPLEMENTADO-NÃO-VALIDADO` integralmente: Android Xtream repõe cartaz e filtros no regresso e na recriação, condicionado à conta e ao perfil; cenário mobile acrescentado ao CI, comando e hardware por verificar.
+  - **HF-12-03c** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: ao voltar de episódios Roku, recuperar página e índice da série; cancelar consulta quando a seleção é abandonada.
 - [ ] **HF-12-04** · `PARCIAL` · Carrosséis e menu lateral.
 - [ ] **HF-12-05** · `PARCIAL` · Detalhe, temporadas e leitor para comando.
 - [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.

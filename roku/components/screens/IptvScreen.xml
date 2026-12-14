@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="IptvScreen" extends="Group">
     <interface>
+        <field id="closing" type="boolean" onChange="onIptvClosing" />
         <field id="start" type="boolean" onChange="onStart" />
         <field id="playRequest" type="assocarray" alwaysNotify="true" />
     </interface>

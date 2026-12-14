@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Xtream Roku 0.22.10 · aceitação
+
+O interpretador cobre duas contas com os mesmos números de filmes e séries, recuperação de catálogo vazio e demasiado grande, categorias limitadas, falha parcial, recusa após já obter filmes, separação de URL de reprodução e episódios planos/agrupados. BrighterScript valida os componentes. O interpretador não instancia comandos SceneGraph nem reproduz vídeo num Roku.
+
+Ensaio físico: em TV ao vivo, escolher Listas → conta Xtream → Filmes e séries. Selecionar duas contas autorizadas e verificar os títulos e a origem da reprodução. Abrir uma série numa segunda página, premir Voltar e confirmar a série em foco. Repetir saindo antes de a consulta de episódios terminar; não deve reabrir. Confirmar erro de credenciais distinto de consulta incompleta. Não publicar a partir destes testes.
+
 ## Percurso Android Xtream: duas contas, reprodução e regresso
 
 Base `a0bf988`, com APK debug e ZIP Roku gerados no [Platform CI 49344459588](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49344459588). O lote seguinte acrescenta 16 verificações Kotlin locais de conta, recuperação e ordenação, e uma verificação HTTP Python da nova fixture.

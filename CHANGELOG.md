@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.10 · sideload de desenvolvimento
+
+- Recuperar filmes e séries por categoria quando a conta devolve uma lista global vazia ou demasiado grande. Resultados parciais são identificados, sem cruzar contas nem tentar outra origem quando as credenciais são recusadas.
+- Processar episódios em listas planas ou agrupadas. Voltar dos episódios repõe a série na página original. Ao mudar de fonte ou sair antes de carregar, o pedido abandonado não pode reabrir a lista.
+
 ## Desenvolvimento · percurso de reprodução Xtream
 
 - Android: restaurar o cartaz, a pesquisa e a categoria ao voltar do leitor ou recriar o catálogo; pedidos de reprodução pendentes são cancelados quando se muda de filtro.
