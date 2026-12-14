@@ -316,7 +316,7 @@ class SearchActivity : BaseActivity() {
         emptyPanel.isVisible = false
         progress.isVisible = loading
         if (Addons.selectedXtreamMissing()) {
-            if (adapter.entries != e) adapter.entries = emptyList()
+            if (adapter.entries.isNotEmpty()) adapter.entries = emptyList()
             showEmpty(getString(R.string.catalogue_source_removed), R.string.catalogue_choose_source, R.string.catalogue_change_scope) {
                 SettingsActivity.openCatalogue(this)
             }
@@ -355,7 +355,7 @@ class SearchActivity : BaseActivity() {
             }
             e.addAll(list)
         }
-        adapter.entries = e
+        if (adapter.entries != e) adapter.entries = e
     }
 
     private fun showEmpty(title: String, body: Int, action: Int, onAction: () -> Unit) {

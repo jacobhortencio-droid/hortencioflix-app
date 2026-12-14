@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Catálogo Cinema · Roku 0.22.18
+
+Base `330fdb2`. A fotografia da 0.22.16 confirma 7.378 títulos recuperados (parcial) e uma apresentação de VOD que ainda reutilizava a lista de canais. Este lote troca a superfície sem substituir a leitura, vídeo, legendas ou seleção da conta. Inclui correção de compilação da Pesquisa Android; não entregar APK novo antes do CI. [Ensaio](VALIDATION.md#catálogo-cinema-das-listas-roku).
+
 ## Home Cinema · Roku 0.22.17
 
 Base `dd5eb62`. A referência do proprietário é FilmRise: menu lateral que se abre, fundo integrado com o texto e o catálogo, contraste e hierarquia vistos a partir do sofá. A implementação é própria; nenhum fotograma, logótipo ou cartaz da referência está no pacote. A prévia gráfica não é uma captura nativa. Testar [matriz](VALIDATION.md#home-cinema-roku--rail-e-palco-editorial) antes de declarar fidelidade em hardware.

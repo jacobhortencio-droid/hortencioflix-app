@@ -42,6 +42,8 @@ sub main()
     restored = loadDirectXtreamAccount(wrapped, wrapped.srv + "/get.php", invalid, batchFixture, fallbackFixture)
     if not restored.ok or not restored.partial or restored.total <> 2 then stop
     if restored.groups[0].channels[0].name <> "Filme encontrado" or restored.groups[1].channels[0].name <> "Série encontrada" then stop
+    if restored.groups[0].channels[0].year <> "2026" or restored.groups[0].channels[0].plot <> "Sinopse fornecida" then stop
+    if restored.groups[1].channels[0].year <> invalid or restored.groups[1].channels[0].plot <> invalid then stop
     if m.waves.Count() <> 4 or m.waves[0].actions.Count() <> 2 or m.waves[1].actions.Count() <> 2 then stop
     if m.waves[0].timeout <> 6000 or m.waves[1].timeout <> 8000 or m.waves[2].timeout <> 11000 then stop
     if m.waves[2].actions.Count() <> 9 or m.playlistReads <> 0 then stop
@@ -122,8 +124,8 @@ function batchFixture(account as object, listUrl as string, actions as object, t
                 reply = { ok: true, data: categories }
             else if Instr(1, action, "&category_id=") > 0
                 reply = { ok: true, data: [] }
-                if action = "get_vod_streams&category_id=7" then reply.data = [{ stream_id: 77, name: "Filme encontrado" }]
-                if action = "get_series&category_id=8" then reply.data = [{ series_id: 88, name: "Série encontrada" }]
+                if action = "get_vod_streams&category_id=7" then reply.data = [{ stream_id: 77, name: "Filme encontrado", year: 2026, plot: "Sinopse fornecida" }]
+                if action = "get_series&category_id=8" then reply.data = [{ series_id: 88, name: "Série encontrada", year: "fake" }]
                 if action = "get_series&category_id=9" then reply = { ok: false }
             end if
         end if

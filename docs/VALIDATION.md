@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Catálogo Cinema das listas Roku
+
+- Na mesma fonte, abrir **Catálogo → Todos os filmes**, navegar pelas páginas, usar «Ir para página» nas opções e abrir um título; a capa e os detalhes devem corresponder ao cartaz focado. Comandos: OK abre ficha; Play no cartaz serve de atalho; Voltar fecha ficha no mesmo cartaz.
+- Entrar num título direto da Home e confirmar que abre a ficha exata (não apenas uma categoria), incluindo título em página posterior. Em série, entrar nos episódios, reproduzir um episódio autorizado, regressar ao mesmo episódio, depois voltar à mesma página/cartaz da série. Testar 720p/1080p, capas ausentes, fonte a mudar e movimento reduzido.
+- Os contratos offline validam limites de paginação, metadados da lista, tipo/ação da ficha e invalidam um cartaz se mudar a revisão, a página ou a chave. Não verificam o desenho nem a navegação em hardware. As versões em que a Pesquisa Android não compilou foram 2f2cb4c e seu descendente dd5eb62; o novo SHA deve provar compilação e emuladores.
+
 ## Home Cinema Roku · rail e palco editorial
 
 - Regenerar e comparar 10 recursos; o contrato BrightScript cobre larguras do menu, limites da navegação horizontal e geometria/tipo da arte de destaque. A composição visual ilustrativa é uma referência de layout, não captura de Roku.

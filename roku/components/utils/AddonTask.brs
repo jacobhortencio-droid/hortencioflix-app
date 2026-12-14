@@ -2745,6 +2745,11 @@ sub appendDirectXtreamItems(state as object, entries as object, acc as object, m
                     state.order.Push(group)
                 end if
                 ch = { name: title, logo: Left(logo, 2048), mediaType: mt, url: "", num: 0 }
+                details = Left(sOr(item.plot).Trim(), 360)
+                if details <> "" then ch.plot = details
+                year = axStr(item.year)
+                if year = "" then year = Left(sOr(item.releaseDate), 4)
+                if Len(year) = 4 and digitRx.IsMatch(year) then ch.year = year
                 if mt = "series"
                     ch.seriesId = id
                 else

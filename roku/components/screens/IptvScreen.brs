@@ -52,6 +52,7 @@ sub init_x()
     m.offline = {}
     resetGuide()
     m.focusTarget = m.groupsList
+    initVodCinema()
 end sub
 sub init()
     try
@@ -87,6 +88,7 @@ end sub
 
 sub onStart_x()
     if m.top.catalogOnly
+        activateVodCinema()
         m.waitingTv = false
         m.vodMode = true
         m.catalogueWatch.control = "start"
@@ -213,6 +215,7 @@ sub selectSource(i as integer)
     m.episodePending = invalid
     m.directSourceKey = ""
     m.vodProfile = currentProfileId()
+    if m.top.catalogOnly then resetVodCinema()
     m.task = invalid
     m.groupTask = invalid
     resetGuide()
@@ -244,6 +247,7 @@ sub selectSource(i as integer)
     if not m.vodMode then m.top.findNode("hint").text = "OK em «Listas» para mudar de fonte · * opções · Cima/Baixo muda de canal"
     m.header.text = "TV ao vivo · " + src.n
     if m.vodMode then m.header.text = "Filmes e séries · " + src.n
+    if m.top.catalogOnly then m.header.text = "Catálogo · Filmes e séries"
     if src.kind = "addon"
         for each g in src.groups
             m.groups.Push({ title: g.title, url: g.url, channels: invalid })
@@ -340,10 +344,12 @@ sub onParsed(res as object)
                         showGroupAt(i)
                         for n = 0 to m.vodFiltered.Count() - 1
                             if strOr(m.vodFiltered[n].directKey) = target
-                                page = Int(n / 150)
+                                size = cinemaVodPageSize(m.top.catalogOnly, false)
+                                page = Int(n / size)
                                 if page <> m.vodPage then showChannels(m.rawView, page)
-                                m.channelsList.jumpToItem = n - page * 150
-                                focusOn(m.channelsList)
+                                position = n - page * size
+                                jumpVodResult(position)
+                                openCinemaDetail(position)
                                 return
                             end if
                         end for
@@ -376,12 +382,14 @@ sub updateSummary()
         if m.vodPartial = true then txt = txt + " (parcial)"
     end if
     m.summary.text = txt + "   ·   fonte " + (m.cur + 1).ToStr() + " de " + m.sources.Count().ToStr()
+    if m.top.catalogOnly then m.summary.text = Left(strOr(src.n), 50) + "   ·   " + txt
 end sub
 
 ' ---------- Coluna de categorias ----------
 
 sub renderGroups(focusIdx as integer)
     labels = ["» Listas e add-ons de TV"]
+    if m.top.catalogOnly then labels = ["Listas e conta"]
     m.groupMap = [{ k: "lists" }]
     label = "Pesquisar canal…"
     if m.vodMode then label = "Pesquisar título…"
@@ -536,11 +544,12 @@ sub showChannels(list as object, page = 0 as integer)
     if m.vodMode
         updateVodHeading()
         m.vodFiltered = view
+        size = cinemaVodPageSize(m.top.catalogOnly, m.episodeTitle <> "")
         m.vodPage = page
         if m.vodPage < 0 then m.vodPage = 0
-        if m.vodPage * 150 >= view.Count() then m.vodPage = 0
-        first = m.vodPage * 150
-        last = first + 149
+        if m.vodPage * size >= view.Count() then m.vodPage = 0
+        first = m.vodPage * size
+        last = first + size - 1
         if last >= view.Count() then last = view.Count() - 1
         view = []
         if first <= last
@@ -548,9 +557,12 @@ sub showChannels(list as object, page = 0 as integer)
                 view.Push(m.vodFiltered[i])
             end for
         end if
-        pages = Int((total + 149) / 150)
+        pages = Int((total + size - 1) / size)
         if pages = 0 then pages = 1
-        m.top.findNode("hint").text = "Página " + (m.vodPage + 1).ToStr() + "/" + pages.ToStr() + " · " + total.ToStr() + " títulos · << / >> páginas · * listas"
+        footer = "Página " + (m.vodPage + 1).ToStr() + "/" + pages.ToStr() + "   ·   " + total.ToStr()
+        if m.episodeTitle <> "" then footer = footer + " episódios" else footer = footer + " títulos"
+        if pages > 1 then footer = footer + "   ·   << / >> páginas"
+        if m.top.catalogOnly then m.top.findNode("hint").text = footer + "   ·   * opções" else m.top.findNode("hint").text = footer + "   ·   * listas"
     else if total > view.Count()
         m.status.text = "A mostrar " + view.Count().ToStr() + " de " + total.ToStr() + " canais — usa «Pesquisar canal…» para os outros."
     end if
@@ -562,8 +574,10 @@ sub showChannels(list as object, page = 0 as integer)
     root = CreateObject("roSGNode", "ContentNode")
     history = []
     if m.vodMode then history = directHistoryRows()
+    instant = cfgRead("reduceMotion", "0") = "1"
     for each ch in view
         c = root.createChild("ContentNode")
+        if m.top.catalogOnly then c.addFields({ vodInstant: instant })
         t = cleanText(ch.name)
         if ch.num <> invalid and ch.num > 0 then t = ch.num.ToStr() + "   " + t
         c.title = t
@@ -590,7 +604,11 @@ sub showChannels(list as object, page = 0 as integer)
         if favSet.DoesExist(strOr(ch.url)) then c.shortDescriptionLine2 = "fav"
         if m.offline.DoesExist(strOr(ch.url)) then c.shortDescriptionLine1 = "off"
     end for
-    m.channelsList.content = root
+    if m.top.catalogOnly
+        showCinemaResults(root)
+    else
+        m.channelsList.content = root
+    end if
     m.epgLabel.text = ""
     if not m.vodMode then loadXmlGuideForView()
 end sub
@@ -875,7 +893,7 @@ sub onGroupSelected_x()
     else
         if e.k = "vodHistory" then m.curGroupKey = ""
         showGroupAt(idx)
-        if m.view.Count() > 0 then focusOn(m.channelsList)
+        if m.view.Count() > 0 then focusOn(vodResultFocus())
     end if
 end sub
 sub onGroupSelected()
@@ -980,7 +998,7 @@ sub runSearch(q as string)
         if m.vodMode then unit = " títulos encontrados"
         m.summary.text = found.Count().ToStr() + unit + " para «" + q + "»"
         if m.vodMode and m.vodPartial then m.summary.text = m.summary.text + " · catálogo parcial"
-        focusOn(m.channelsList)
+        focusOn(vodResultFocus())
     end if
 end sub
 
@@ -991,6 +1009,7 @@ end sub
 sub playChannelAt(idx as integer)
     if idx < 0 or idx >= m.view.Count() then return
     ch = m.view[idx]
+    if m.top.catalogOnly and m.episodeTitle = "" then m.cinemaEpisodeArt = strOr(ch.logo)
     if m.vodMode
         if not directSourceCurrent()
             invalidateDirectView()
@@ -1014,7 +1033,11 @@ sub playChannelAt(idx as integer)
             m.episodeTitle = ""
             m.episodeGroupKey = ""
             m.episodePending = { title: strOr(ch.name), key: strOr(ch.directKey) }
-            m.status.text = "A carregar episódios…"
+            if m.top.catalogOnly
+                m.cinemaDesc.text = "A carregar episódios desta série…"
+            else
+                m.status.text = "A carregar episódios…"
+            end if
             m.episodeTask = startAddonTask({ kind: "directepisodes", url: m.sources[m.cur].u, seriesId: ch.seriesId }, "onDirectEpisodes")
         else if strOr(ch.url) <> ""
             cancelDirectEpisodeLookup()
@@ -1118,6 +1141,10 @@ sub openListsMenu()
     end for
     if m.top.catalogOnly
         if m.cur >= 0
+            if m.vodFiltered.Count() > cinemaVodPageSize(true, m.episodeTitle <> "")
+                items.Push("Ir para página…")
+                m.menuActions.Push("vodPage")
+            end if
             items.Push("Recarregar catálogo")
             m.menuActions.Push("reload")
         end if
@@ -1125,7 +1152,7 @@ sub openListsMenu()
             items.Push("Adiciona uma lista compatível em TV ao vivo")
             m.menuActions.Push("none")
         end if
-        openMenu(m.menu, "lists", "Fonte do catálogo", items, 0)
+        openMenu(m.menu, "lists", "Opções do catálogo", items, 0)
         return
     end if
     if m.waitingTv
@@ -1486,6 +1513,13 @@ sub onMenuSelected_x()
         else if action = "remove"
             closeMenu()
             removeCurrent()
+        else if action = "vodPage"
+            closeMenu()
+            if not m.top.catalogOnly or not directSourceCurrent() then return
+            size = cinemaVodPageSize(true, m.episodeTitle <> "")
+            pages = Int((m.vodFiltered.Count() + size - 1) / size)
+            m.cinemaPageAnchor = { generation: m.sourceGeneration, section: m.curGroupKey, episode: m.episodeGroupKey }
+            askText("Ir para página", "De 1 a " + pages.ToStr(), (m.vodPage + 1).ToStr(), "vodPage")
         else if action = "reload"
             closeMenu()
             if m.vodMode then rokuVodForgetCache()
@@ -1538,6 +1572,18 @@ sub onAskDone_x()
     t = m.askTarget
     if t = "goto"
         gotoNumber(Int(Val(text)))
+    else if t = "vodPage"
+        anchor = m.cinemaPageAnchor
+        if anchor = invalid or not directSourceCurrent() then return
+        if anchor.generation <> m.sourceGeneration or anchor.section <> m.curGroupKey or anchor.episode <> m.episodeGroupKey then return
+        size = cinemaVodPageSize(true, m.episodeTitle <> "")
+        page = cinemaVodPageIndex(text, m.vodFiltered.Count(), size)
+        if page < 0
+            showMessage("Página inválida", "Escolhe uma página disponível nesta lista.")
+            return
+        end if
+        showChannels(m.rawView, page)
+        focusOn(vodResultFocus())
     else if t = "vodSearch"
         if m.searchDialogGeneration = m.sourceGeneration and directSourceCurrent()
             m.vodSearchFilter = m.pendingSearchFilter
@@ -1587,22 +1633,38 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         if key <> "back" then return true
     end if
     if m.gridOn = true then return gridKey(key)
-    if m.vodMode and m.channelsList.hasFocus()
+    if m.top.catalogOnly and m.cinemaDetail.visible
+        if key = "back" or key = "left"
+            closeCinemaDetail(true)
+        else if key = "play"
+            onCinemaDetailAction()
+        else if key = "OK"
+            return false
+        end if
+        return true
+    end if
+    results = vodResultFocus()
+    if m.vodMode and results.isInFocusChain()
         if key = "fastforward" or key = "rewind"
             page = m.vodPage + 1
             if key = "rewind" then page = m.vodPage - 1
-            if page >= 0 and page * 150 < m.vodFiltered.Count() then showChannels(m.rawView, page)
+            size = cinemaVodPageSize(m.top.catalogOnly, m.episodeTitle <> "")
+            if page >= 0 and page * size < m.vodFiltered.Count()
+                showChannels(m.rawView, page)
+                focusOn(vodResultFocus())
+            end if
             return true
         end if
-        if key = "back" and (m.episodeTitle <> "" or m.episodeTask <> invalid)
+        if (key = "back" or (key = "left" and m.top.catalogOnly)) and (m.episodeTitle <> "" or m.episodeTask <> invalid)
             m.episodeTitle = ""
             m.episodeGroupKey = ""
             cancelDirectEpisodeLookup()
             m.status.text = ""
             showChannels(m.episodeParent, m.episodeParentPage)
             if m.episodeParentIndex >= 0 and m.episodeParentIndex < m.view.Count()
-                m.channelsList.jumpToItem = m.episodeParentIndex
+                jumpVodResult(m.episodeParentIndex)
             end if
+            focusOn(vodResultFocus())
             return true
         end if
     end if
@@ -1615,21 +1677,17 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         return true
     end if
     if key = "right" and m.groupsList.hasFocus() and m.view.Count() > 0
-        focusOn(m.channelsList)
+        focusOn(vodResultFocus())
         return true
-    else if key = "left" and m.channelsList.hasFocus()
+    else if key = "left" and results.isInFocusChain()
+        if vodCinemaGridMode() and results.itemFocused >= 0 and results.itemFocused mod 6 <> 0 then return false
         focusOn(m.groupsList)
         return true
-    else if key = "back" and m.channelsList.hasFocus()
-        if m.vodMode and m.episodeTitle <> ""
-            m.episodeTitle = ""
-            m.curGroupKey = ""
-            showGroupAt(m.groupsList.itemFocused)
-        end if
+    else if key = "back" and results.isInFocusChain()
         focusOn(m.groupsList)
         return true
-    else if key = "play" and m.channelsList.hasFocus()
-        playChannelAt(m.channelsList.itemFocused)
+    else if key = "play" and results.isInFocusChain()
+        playChannelAt(results.itemFocused)
         return true
     end if
     return false
@@ -1977,6 +2035,7 @@ sub invalidateDirectView()
     m.episodeTitle = ""
     m.episodeGroupKey = ""
     m.top.startTitle = ""
+    if m.top.catalogOnly then resetVodCinema()
     m.channelsList.content = invalid
     m.summary.text = ""
     m.header.text = "Catálogo · Fonte indisponível"
@@ -2036,8 +2095,14 @@ sub onDirectEpisodes(event as object)
         else
             m.episodeTitle = ""
             m.episodeGroupKey = ""
-            m.status.text = strOr(result.error)
-            if m.status.text = "" then m.status.text = "Não foi possível carregar os episódios."
+            message = strOr(result.error)
+            if message = "" then message = "Não foi possível carregar os episódios."
+            if m.top.catalogOnly and m.vodGrid.visible
+                m.cinemaDesc.text = message + " Tenta novamente pelo cartaz."
+                m.status.text = ""
+            else
+                m.status.text = message
+            end if
         end if
     catch e
         reportCrash("IptvScreen.onDirectEpisodes", e)
@@ -2077,9 +2142,10 @@ sub focusDirectEpisode()
         if strOr(m.vodFiltered[i].directKey) = record.v
             target = i
             if record.done and i + 1 < m.vodFiltered.Count() then target = i + 1
-            page = Int(target / 150)
+            size = cinemaVodPageSize(m.top.catalogOnly, true)
+            page = Int(target / size)
             if page <> m.vodPage then showChannels(m.rawView, page)
-            m.channelsList.jumpToItem = target - page * 150
+            jumpVodResult(target - page * size)
             return
         end if
     end for

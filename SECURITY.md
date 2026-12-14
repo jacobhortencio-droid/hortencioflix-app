@@ -139,3 +139,8 @@ não escreve os URLs ou credenciais do catálogo em disco.
 O redesenho da Home Roku não introduz fornecedores, telemetria ou permissões.
 O menu limita-se às rotas existentes e a pintura do destaque não muda a
 seleção de origem nem a política de reprodução.
+
+A ficha do catálogo não armazena credenciais nem pesquisa metadados fora da
+lista. Antes de abrir ou executar a ação da ficha é verificada a fonte atual;
+a identidade e a revisão do título são conferidas sem usar a posição como
+única referência. Os bloqueios do perfil e da origem continuam a aplicar-se.

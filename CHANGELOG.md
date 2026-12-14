@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · Catálogo Cinema (Roku 0.22.18)
+
+- Filmes e séries de listas diretas deixam de usar a lista visual de canais. Grelha de cartazes com salto para uma página, área editorial que acompanha o foco e ficha do título com a ação de ver filme/episódios.
+- A Home abre a ficha do mesmo título no catálogo; voltar dos episódios restaura a página e o cartaz. O guia de TV ao vivo permanece separado.
+- Android: corrigida uma referência inválida no estado de conta removida da Pesquisa que bloqueava a compilação dos lotes anteriores.
+
 ## Desenvolvimento · Home Cinema (Roku 0.22.17)
 
 - Novo menu lateral por comando: recolhe enquanto navegas pelos cartazes e expande com rótulos e foco visível. A fila conserva o cartaz ao passar pelo menu.

@@ -53,6 +53,19 @@ sub main()
     if wide.width <= wide.height or wide.mode <> "scaleToZoom" then stop
     if portrait.width >= portrait.height or portrait.mode <> "scaleToFit" then stop
     if directEntries[2].icon <> "vod" or cinemaMenuEntries(false)[2].icon <> "library" then stop
+    if cinemaVodPageSize(true, false) <> 36 or cinemaVodPageSize(true, true) <> 150 then stop
+    if cinemaVodPageSize(false, false) <> 150 then stop
+    if cinemaVodPageIndex("205", 7378, 36) <> 204 or cinemaVodPageIndex("206", 7378, 36) <> -1 then stop
+    if cinemaVodPageIndex("0", 7378, 36) <> -1 or cinemaVodPageIndex("1e2", 7378, 36) <> -1 then stop
+    if cinemaVodPageIndex("1", 0, 36) <> -1 then stop
+    if cinemaVodBadge("series", "2026") <> "SÉRIE   ·   2026   ·   DA TUA LISTA" then stop
+    if cinemaVodBadge("movie", "test") <> "FILME   ·   DA TUA LISTA" then stop
+    if cinemaVodPrimaryAction("series", true) <> "Ver episódios" or cinemaVodPrimaryAction("movie", true) <> "Retomar filme" then stop
+    if cinemaVodPrimaryAction("movie", false) <> "Ver filme" then stop
+    anchor = { key: "confirmed", page: 11, generation: 5 }
+    if not cinemaVodAnchorValid(anchor, 5, 11, "confirmed") then stop
+    if cinemaVodAnchorValid(anchor, 6, 11, "confirmed") or cinemaVodAnchorValid(anchor, 5, 12, "confirmed") then stop
+    if cinemaVodAnchorValid(anchor, 5, 11, "other") or cinemaVodAnchorValid(anchor, 5, 11, "") then stop
     selected = cinemaHeroVisualKey("series", "42")
     if selected = cinemaHeroVisualKey("movie", "42") then stop
     if cinemaHeroVisualKey("series", "") <> "" then stop

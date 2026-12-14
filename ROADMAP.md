@@ -130,3 +130,7 @@ Cinema: 30/30 recursos gerados correspondem ao Git; logotipo, ícones e abertura
 - **HF-12-02a**: ensaio da Home Cinema em Roku real com menu recolhido, expandido,
   D-pad e vários tipos de arte. Próxima superfície visual: TV ao vivo e guia
   integrados com janela do canal.
+
+- **HF-04-02e / HF-11-05 / HF-12-03:** ensaiar Catálogo Cinema na Roku, de
+  cartaz a ficha, episódio e regresso; validar fonte alterada e títulos sem arte.
+  Depois avançar o guia da TV ao vivo sem alterar a experiência do catálogo.

@@ -6,6 +6,7 @@
         <field id="startSearch" type="boolean" />
         <field id="startTitle" type="string" />
         <field id="start" type="boolean" onChange="onStart" />
+        <field id="refresh" type="boolean" alwaysNotify="true" onChange="onVodReturn" />
         <field id="playRequest" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
@@ -15,32 +16,68 @@
     <script type="text/brightscript" uri="pkg:/components/utils/ProgrammeArchive.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/LiveGuide.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/SearchPolicy.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/CinemaShelf.brs" />
+    <script type="text/brightscript" uri="pkg:/components/screens/VodCinema.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/IptvScreen.brs" />
     <children>
         <Timer id="catalogueWatch" duration="2.0" repeat="true" />
-        <Rectangle width="1920" height="1080" color="0x0B1019FF" />
-        <Rectangle translation="[96,57]" width="56" height="4" color="0xFFC16BFF" />
+        <Rectangle id="liveBackdrop" width="1920" height="1080" color="0x0B1019FF" />
+        <Group id="cinemaStage" visible="false">
+            <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+            <Poster uri="pkg:/images/wordmark.png" translation="[96,69]" width="174" height="44" loadDisplayMode="scaleToFit" />
+            <Rectangle translation="[96,163]" width="364" height="809" color="0x1E1324F7" />
+            <Rectangle translation="[459,163]" width="2" height="809" color="0xF6A7BE38" />
+            <Rectangle translation="[512,152]" width="1300" height="2" color="0xF6A7BE38" />
+            <Rectangle translation="[512,399]" width="1300" height="2" color="0xF6A7BE38" />
+            <Rectangle id="cinemaArtFrame" translation="[1597,163]" width="174" height="224" color="0x5C3955FF" visible="false" />
+            <Poster id="cinemaArt" translation="[1601,167]" width="166" height="216" loadWidth="166" loadHeight="216" loadDisplayMode="scaleToZoom" visible="false" />
+            <Label id="cinemaTitle" translation="[512,218]" width="1033" height="63" vertAlign="center" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="cinemaMeta" translation="[514,291]" width="1024" height="38" font="font:SmallestSystemFont" color="0xF4C6C4FF" />
+            <Label id="cinemaDesc" translation="[514,332]" width="1018" height="61" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF0E2E9FF" />
+        </Group>
+        <Rectangle id="liveMarker" translation="[96,57]" width="56" height="4" color="0xFFC16BFF" />
         <Label id="header" text="TV ao vivo" translation="[96,70]" width="1728" height="60" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
         <Label id="summary" translation="[96,132]" width="1728" height="34" font="font:SmallSystemFont" color="0xB8C5D3FF" />
-        <Rectangle translation="[96,182]" width="518" height="720" color="0x131D2BFF" />
-        <Rectangle translation="[96,182]" width="518" height="3" color="0xFFC16BFF" />
-        <Label text="CATEGORIAS" translation="[118,197]" width="474" height="36" font="font:SmallBoldSystemFont" color="0xB8C5D3FF" />
+        <Rectangle id="liveLeftPanel" translation="[96,182]" width="518" height="720" color="0x131D2BFF" />
+        <Rectangle id="liveCategoryRule" translation="[96,182]" width="518" height="3" color="0xFFC16BFF" />
+        <Label id="categoryHeading" text="CATEGORIAS" translation="[118,197]" width="474" height="36" font="font:SmallBoldSystemFont" color="0xB8C5D3FF" />
         <LabelList id="groups" translation="[112,240]" itemSize="[486,54]" numRows="12"
             vertFocusAnimationStyle="floatingFocus" color="0xF5F2EDFF" focusedColor="0x0B1019FF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
-        <Rectangle translation="[638,182]" width="1186" height="720" color="0x131D2BFF" />
+        <Rectangle id="liveRightPanel" translation="[638,182]" width="1186" height="720" color="0x131D2BFF" />
         <Label id="viewHeading" text="CANAIS" translation="[658,197]" width="1146" height="36" font="font:SmallBoldSystemFont" color="0xB8C5D3FF" />
         <MarkupList id="channels" translation="[650,240]" itemComponentName="ChannelItem" itemSize="[1162,68]"
             itemSpacing="[0,4]" numRows="9" vertFocusAnimationStyle="floatingFocus"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+        <MarkupGrid id="vodGrid" translation="[510,421]" itemComponentName="VodCinemaPoster"
+            itemSize="[190,266]" itemSpacing="[22,16]" numColumns="6" numRows="2"
+            drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
         <Label id="status" translation="[674,400]" width="1114" height="320" wrap="true" maxLines="6" font="font:MediumSystemFont" color="0xDCE5EDFF" />
-        <Rectangle translation="[638,916]" width="1186" height="66" color="0x1D2A3AFF" />
-        <Rectangle translation="[638,916]" width="4" height="66" color="0xFFC16BFF" />
+        <Rectangle id="liveEpgBackground" translation="[638,916]" width="1186" height="66" color="0x1D2A3AFF" />
+        <Rectangle id="liveEpgRule" translation="[638,916]" width="4" height="66" color="0xFFC16BFF" />
         <Label id="epg" translation="[658,924]" width="1146" height="50" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
         <Label id="hint" translation="[96,990]" width="1728" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF"
             text="OK em «Listas» para mudar de fonte · * opções · Cima/Baixo muda de canal" />
         <Timer id="epgTimer" duration="0.7" repeat="false" />
+        <Group id="cinemaDetail" visible="false">
+            <Rectangle width="1920" height="1080" color="0x0C0712D8" />
+            <Rectangle translation="[225,158]" width="1470" height="767" color="0x241629FF" />
+            <Rectangle translation="[225,158]" width="1470" height="3" color="0xFFC486FF" />
+            <Rectangle translation="[1270,215]" width="325" height="488" color="0x422743FF" />
+            <Poster uri="pkg:/images/intro_logo.png" translation="[1360,359]" width="144" height="144" opacity="0.32" />
+            <Poster id="cinemaDetailArt" translation="[1270,215]" width="325" height="488" loadWidth="325" loadHeight="488" loadDisplayMode="scaleToZoom" visible="false" />
+            <Label text="DETALHES DA LISTA" translation="[296,227]" width="852" height="42" font="font:SmallBoldSystemFont" color="0xFFC486FF" />
+            <Label id="cinemaDetailTitle" translation="[296,288]" width="873" height="146" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="cinemaDetailMeta" translation="[299,463]" width="867" height="45" font="font:SmallBoldSystemFont" color="0xF4C6C4FF" />
+            <Label id="cinemaDetailDesc" translation="[299,530]" width="862" height="150" wrap="true" maxLines="4" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Label id="cinemaDetailProgress" translation="[299,694]" width="862" height="38" font="font:SmallestSystemFont" color="0xFFC486FF" />
+            <ButtonGroup id="cinemaDetailButton" translation="[299,758]" buttonHeight="64" minWidth="380" maxWidth="380"
+                iconUri="" focusedIconUri="" textFont="font:SmallBoldSystemFont" focusedTextFont="font:SmallBoldSystemFont"
+                textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF" focusBitmapUri="pkg:/images/home_menu_focus.9.png"
+                focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+            <Label text="Voltar · Catálogo" translation="[299,849]" width="852" height="41" font="font:SmallestSystemFont" color="0xDBC6D0FF" />
+        </Group>
         <MenuPanel id="menu" />
     </children>
 </component>

@@ -120,3 +120,32 @@ function directHomeShelves(groups as object, locked as boolean) as object
     end for
     return out
 end function
+
+function cinemaVodPageSize(catalogOnly as boolean, episodes as boolean) as integer
+    if catalogOnly and not episodes then return 36
+    return 150
+end function
+
+function cinemaVodBadge(kind as dynamic, year as string) as string
+    title = "FILME"
+    if kind = "series" then title = "SÉRIE"
+    if Len(year) = 4 and CreateObject("roRegex", "^[0-9]{4}$", "").IsMatch(year) then title = title + "   ·   " + year
+    return title + "   ·   DA TUA LISTA"
+end function
+
+function cinemaVodPrimaryAction(kind as dynamic, resume as boolean) as string
+    if kind = "series" then return "Ver episódios"
+    if resume then return "Retomar filme"
+    return "Ver filme"
+end function
+
+function cinemaVodAnchorValid(anchor as object, generation as integer, page as integer, key as string) as boolean
+    return key <> "" and anchor.generation = generation and anchor.page = page and anchor.key = key
+end function
+
+function cinemaVodPageIndex(value as string, count as integer, size as integer) as integer
+    if not CreateObject("roRegex", "^[0-9]{1,4}$", "").IsMatch(value) or size <= 0 then return -1
+    index = Int(Val(value)) - 1
+    if index < 0 or index * size >= count then return -1
+    return index
+end function

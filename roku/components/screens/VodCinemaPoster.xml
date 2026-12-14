@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="VodCinemaPoster" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="bind" />
+        <field id="focusPercent" type="float" onChange="paint" />
+        <field id="itemHasFocus" type="boolean" onChange="paint" />
+        <field id="gridHasFocus" type="boolean" onChange="paint" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/screens/VodCinemaPoster.brs" />
+    <children>
+        <Rectangle id="stroke" translation="[0,0]" width="190" height="266" color="0xFFC486FF" opacity="0" />
+        <Rectangle translation="[4,4]" width="182" height="258" color="0x351F37FF" />
+        <Poster uri="pkg:/images/intro_logo.png" translation="[47,68]" width="96" height="96" opacity="0.26" />
+        <Poster id="art" translation="[4,4]" width="182" height="211" loadWidth="182" loadHeight="211" loadDisplayMode="scaleToZoom" />
+        <Rectangle translation="[4,215]" width="182" height="47" color="0x231525FF" />
+        <Label id="name" translation="[13,215]" width="165" height="47" vertAlign="center" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+    </children>
+</component>

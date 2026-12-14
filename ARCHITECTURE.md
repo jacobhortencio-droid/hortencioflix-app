@@ -165,3 +165,8 @@ A Home Roku usa MarkupList para o menu lateral e RowList para cartazes; o foco
 e a posição do cartaz são independentes da expansão do menu. Recursos locais do
 palco são renderizados com `tools/brand/render_roku_cinema.py`; arte de títulos
 continua a pertencer ao catálogo selecionado.
+
+O catálogo direto apresenta a mesma vista filtrada do controlador IPTV com
+uma grelha paginada de filmes/séries no Roku. A ficha mantém só a chave, página
+e revisão da seleção; episódios e reprodução continuam nos fluxos existentes.
+A arte, o ano e a sinopse, quando disponíveis, vêm da própria lista.
