@@ -12,6 +12,10 @@
   assinatura do APK, estrutura do ZIP e SHA-256. O workflow de distribuição
   continua separado.
 
+## Identidade das filas da Home Roku (HF-12-03)
+
+O Task de catálogos associa à fila uma chave opaca derivada do endpoint. A Home mantém essa chave no cache e no ContentNode, separada do rótulo traduzido. A reposição procura a fila pela chave e o cartaz pelo par tipo/ID. Em cache antigo, ou sem chave, só aceita uma correspondência inequívoca por rótulo e cartaz. As preferências de ordem e visibilidade continuam por rótulo; a mudança não as migra.
+
 ## Contrato de sincronização em desenvolvimento
 
 LAN: GET v2 obtém revisão no perfil principal; POST v2 confirma a mesma revisão e estado; respostas sem revisão correspondente não são aplicadas. Android mantém o snapshot de dados/preferências e uma geração de perfil até ao compare-and-commit local. Cloud: a resposta Android é aplicada apenas se o snapshot ainda coincide; na Roku só o Task atual e o estado original podem atualizar o perfil principal. A leitura v1 não autoriza escrita. O contrato ainda precisa de ensaio de concorrência entre dispositivos e não oferece atomicidade distribuída.

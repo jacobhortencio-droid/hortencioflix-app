@@ -300,7 +300,11 @@ function loadHome(addons as object) as object
     rows = []
     for i = 0 to jobs.Count() - 1
         items = metasToItems(data[i], 40)
-        if items.Count() > 0 then rows.Push({ title: jobs[i].title, items: items })
+        if items.Count() > 0
+            ' Never put the raw URL in home_rows.json: add-on URLs can contain credentials.
+            shelfKey = directTaskKey("home-catalog:" + jobs[i].url)
+            rows.Push({ title: jobs[i].title, shelfKey: shelfKey, items: items })
+        end if
     end for
     return { ok: rows.Count() > 0, rows: rows }
 end function

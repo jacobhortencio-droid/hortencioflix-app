@@ -1,18 +1,26 @@
-' Restore within the original shelf, even when playback inserts a new row.
-function cinemaShelfPosition(rows as object, label as string, kind as string, mediaId as string) as dynamic
+' Restore the same shelf and media after a content refresh. Older cached shelves have only a title.
+function cinemaShelfPosition(rows as object, label as string, kind as string, mediaId as string, shelfKey = "" as string) as dynamic
     if mediaId = "" then return invalid
     rowIndex = 0
+    position = invalid
     for each shelf in rows
-        if shelf.title = label and shelf.items <> invalid
+        sameShelf = shelf.title = label
+        if shelfKey <> "" then sameShelf = shelf.shelfKey = shelfKey
+        if sameShelf and shelf.items <> invalid
             column = 0
             for each entry in shelf.items
-                if entry.id = mediaId and entry.type = kind then return [rowIndex, column]
+                if entry.id = mediaId and entry.type = kind
+                    ' A legacy title can identify more than one shelf. Do not jump to the wrong one.
+                    if position <> invalid then return invalid
+                    position = [rowIndex, column]
+                    exit for
+                end if
                 column = column + 1
             end for
         end if
         rowIndex = rowIndex + 1
     end for
-    return invalid
+    return position
 end function
 
 function cinemaMenuAction(index as integer) as string

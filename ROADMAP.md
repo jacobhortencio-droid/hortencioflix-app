@@ -8,6 +8,8 @@ A lista histórica abaixo mantém a referência original. O estado atual de cada
 
 Consultar os IDs HF-10-02 a HF-10-12, HF-11-15 e HF-12-02/03/05 no [Master Roadmap](MASTER_ROADMAP.md). Próxima validação em aparelho com várias filas, texto ampliado, interrupção da abertura e retorno ao mesmo cartaz após guardar progresso.
 
+A reposição de foco em catálogos homónimos Roku está coberta por regressões BrightScript (HF-12-03). O percurso real com comando mantém-se pendente.
+
 ## Reprodução
 - [ ] **Descarregar conteúdos para ver sem Internet** (filmes e episódios): botão «Descarregar» na página do título e na
       lista de fontes; ecrã «Transferências» com progresso, pausa e apagar; reprodução do ficheiro guardado com as

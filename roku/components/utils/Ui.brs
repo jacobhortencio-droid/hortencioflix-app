@@ -5,6 +5,7 @@ function buildRowContent(rows as object) as object
     for each r in rows
         row = root.createChild("ContentNode")
         row.title = r.title
+        if strOr(r.shelfKey) <> "" then row.addFields({ shelfKey: r.shelfKey })
         for each it in r.items
             c = row.createChild("ContentNode")
             c.title = strOr(it.name)

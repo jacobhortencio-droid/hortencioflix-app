@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Próxima validação do lote Cinema — Home Roku
+
+A partir de `30bf4b7`, o foco é restaurado pela identidade da fila e do cartaz, inclusive quando a Home insere «Continuar a ver». No [ensaio de foco](VALIDATION.md#regresso-ao-cartaz-na-home-roku--hf-12-03), testar com dois catálogos autorizados homónimos, usando o ZIP sideload. Não inferir comportamento em aparelho a partir do interpretador. Não há alterações Android nem nova Stable.
+
 ## Cinema · 14/12/2026
 
 Código b3a523e na branch security/hortencioflix-recovery. [Platform CI 49255135569](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49255135569) aprovado em todos os jobs. Os [resultados por plataforma](VALIDATION.md) incluem hashes, limites da validação e certificado debug. Próximo ensaio em Android, Android TV e Roku reais com rotação, listas longas, cartazes repetidos, retorno após inserir progresso, interrupção da abertura e movimento reduzido. Guardar capturas por aparelho e medir tempos de frame antes de encerrar os IDs. Nenhuma Stable nova.

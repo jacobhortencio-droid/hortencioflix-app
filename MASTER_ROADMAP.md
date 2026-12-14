@@ -294,6 +294,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
 - [ ] **HF-12-01** · `PARCIAL` · Layout próprio de TV, overscan e 4K assets.
 - [ ] **HF-12-02** · `PARCIAL` · D-pad completo, foco e animações de foco.
 - [ ] **HF-12-03** · `PARCIAL` · Memorizar posição e filtros ao regressar.
+  - Home Roku: restaurar pelo identificador do catálogo em vez do nome visível e não escolher entre correspondências ambíguas no cache antigo. Os casos de lógica estão em `CinemaShelfTest.brs`; validar SceneGraph e comando em aparelho antes de concluir.
 - [ ] **HF-12-04** · `PARCIAL` · Carrosséis e menu lateral.
 - [ ] **HF-12-05** · `PARCIAL` · Detalhe, temporadas e leitor para comando.
 - [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.

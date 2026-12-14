@@ -214,7 +214,7 @@ sub render_x()
     end if
     if m.calUpcoming.Count() > 0 then rows.Push({ title: "Em breve nas tuas séries", items: m.calUpcoming })
     for each r in m.catalogRows
-        rows.Push({ title: ptRowTitle(strOr(r.title)), items: r.items })
+        rows.Push({ title: ptRowTitle(strOr(r.title)), shelfKey: strOr(r.shelfKey), items: r.items })
     end for
     ' Início personalizado (Definições › Organizar o Início)
     rows = applyHomeLayout(rows)
@@ -230,8 +230,10 @@ sub render_x()
         target = invalid
         if prior <> invalid
             rowIndex = m.rows.rowItemFocused[0]
-            oldTitle = m.rows.content.getChild(rowIndex).title
-            target = cinemaShelfPosition(rows, oldTitle, prior.metaType, prior.metaId)
+            oldShelf = m.rows.content.getChild(rowIndex)
+            shelfKey = ""
+            if oldShelf.hasField("shelfKey") then shelfKey = oldShelf.shelfKey
+            target = cinemaShelfPosition(rows, oldShelf.title, prior.metaType, prior.metaId, shelfKey)
         end if
         m.rows.content = buildRowContent(rows)
         if target <> invalid then m.rows.jumpToRowItem = target

@@ -1,5 +1,9 @@
 # Changelog — registo histórico parcial para fusão
 
+## Em desenvolvimento — foco na Home Roku
+
+- Restaurar o cartaz na fila certa após atualizar a Home, mesmo quando dois catálogos têm o mesmo nome ou «Continuar a ver» muda a ordem das filas. Android e versões públicas não mudam.
+
 ## Em desenvolvimento — guia de TV ao vivo
 
 - Android: guia Xtream curto com até três pedidos simultâneos, fila limitada, cache de 512 entradas, resposta até 256 KiB e timeout; conserva a programação seguinte e atualiza o leitor em canais ao vivo.

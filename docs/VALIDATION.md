@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Regresso ao cartaz na Home Roku · HF-12-03
+
+O teste BrightScript cobre filas homónimas com o mesmo cartaz, fila removida, mudança de nome, entradas com mesmo ID e tipos distintos e fallback inequívoco do cache anterior. A validação BrighterScript inspeciona os componentes SceneGraph, mas não executa um comando num Roku.
+
+Ensaio físico pendente: com duas fontes autorizadas de teste e o mesmo filme nas duas filas, selecionar o segundo catálogo, abrir Detalhes e voltar; confirmar a mesma fila e o mesmo cartaz. Repetir após reprodução que faça aparecer «Continuar a ver» e após um recarregamento que remova a fila; verificar que não é escolhida a fila homónima indiscriminadamente. Registar modelo e versão do Roku OS. Não instalar por cima de outro sideload necessário sem conservar o respetivo ZIP.
+
 ## Integridade de sincronização — 13/12/2026
 
 Commit `de018c8`: os quatro jobs do [Platform CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740905) passaram, incluindo Android mobile/TV e validação Roku. O [runtime Android–Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740794) e o [sideload](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49165740795) também passaram. São ensaios automatizados e fixtures, não prova de execução em Roku física. A escrita LAN v1 deixou de ser aceite no novo código; requer atualização coordenada.
