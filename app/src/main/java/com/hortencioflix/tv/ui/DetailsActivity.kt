@@ -258,6 +258,10 @@ class DetailsActivity : BaseActivity() {
         val withTrailer = Trailer.autoEnabled() && allowsEditorialMotion()
         val stage = findViewById<View>(R.id.details_stage)
         if (isLandscape()) {
+            if (isTv && Prefs.themeMode != "light") {
+                scrim.setBackgroundResource(R.drawable.cinema_details_scrim)
+                info.setTextColor(ContextCompat.getColor(this, R.color.cinema_amber))
+            }
             findViewById<View>(R.id.details_mark).layoutParams = FrameLayout.LayoutParams(dp(144), dp(144)).apply {
                 gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.END
                 marginEnd = (dm.widthPixels * 0.19f).toInt()
@@ -316,13 +320,25 @@ class DetailsActivity : BaseActivity() {
             ?: if (meta.id.startsWith("tt")) "https://images.metahub.space/background/medium/${meta.id}/img" else null
         if (activeArtwork == art && art != null) return
         activeArtwork = art
+        if (isLandscape()) {
+            // Keep a portrait cover complete and clear of the synopsis.
+            val cover = art != null && art == poster
+            bg.layoutParams = (bg.layoutParams as FrameLayout.LayoutParams).apply {
+                width = if (cover) (resources.displayMetrics.widthPixels * 0.40f).toInt()
+                        else ViewGroup.LayoutParams.MATCH_PARENT
+                gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            }
+            bg.scaleType = if (cover) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+        }
         val duration = if (allowsEditorialMotion()) 220 else 0
         val previous = bg.drawable
         bg.load(art) {
             placeholder(previous)
             error(previous)
             crossfade(duration)
-            listener(onError = { _, _ ->
+            listener(onSuccess = { _, _ ->
+                findViewById<View>(R.id.details_mark).visibility = View.INVISIBLE
+            }, onError = { _, _ ->
                 if (poster != null && poster != art && activeArtwork == art) {
                     bg.post { if (!isDestroyed && activeArtwork == art) showBackground(poster) }
                 }

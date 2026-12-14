@@ -818,9 +818,17 @@ def check_cinema(phone, port):
     }):
         phone.shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.{launcher} -n {ACTIVITY_PREFIX}MainActivity")
         if phone.tv:
+            # The launcher may focus the search affordance above the action row.
+            # A visible title is not proof that its parent card has focus.
             phone.await_node("spotlight_title", title)
-            phone.shell("input keyevent KEYCODE_DPAD_DOWN")
-            phone.await_node("spotlight_title", title, evidence="home")
+            for _ in range(2):
+                tree = ET.parse(phone.output / "last-window.xml")
+                if any(n.get("resource-id", "").endswith(":id/spotlight_card") and
+                       n.get("focused") == "true" for n in tree.iter("node")):
+                    break
+                phone.shell("input keyevent KEYCODE_DPAD_DOWN")
+                phone.await_node("spotlight_title", title)
+            phone.await_node("spotlight_card", focused=True, evidence="home")
             phone.shell("input keyevent KEYCODE_DPAD_CENTER")
         else:
             phone.await_node("hero_title", title, evidence="home")
@@ -849,6 +857,7 @@ def check_cinema(phone, port):
         phone.shell("input keyevent KEYCODE_BACK")
         phone.await_node("spotlight_title" if phone.tv else "hero_title", title, evidence="home-return")
         if phone.tv:
+            phone.await_node("spotlight_card", focused=True, evidence="focus-return")
             # Prove the focused item by reopening it without directional input.
             phone.shell("input keyevent KEYCODE_DPAD_CENTER")
             phone.await_node("title", title, evidence="reopened")
