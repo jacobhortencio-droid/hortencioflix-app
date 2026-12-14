@@ -362,7 +362,7 @@ end sub
 sub openMenuScreen(name as dynamic)
     if name = invalid then return
     if rokuDirectOnly()
-        if name = "search" or name = "library" or name = "explore"
+        if name = "search" or name = "vod" or name = "library" or name = "explore"
             openRokuVodCatalogue(name = "search", "")
             return
         end if

@@ -122,3 +122,7 @@ Preferências de redução de movimento e abertura Android são locais, sem novo
 ## Validação Cinema · 14/12/2026
 
 O ensaio usa um emulador descartável identificado por ADB, substitui temporariamente as preferências e repõe o conteúdo original ao sair. O servidor de teste escuta em loopback e fornece vídeo sintético e arte local. Os ficheiros de comparação incluem apenas capturas selecionadas, sem dumps de preferências. A alteração de manifesto Android associa o ícone redondo. O lote mantém permissões, configuração de assinatura e canais de publicação anteriores.
+
+A indicação do âmbito do catálogo não mostra nem transmite o URL da lista.
+O atalho de alteração abre as Definições já protegidas pelo PIN, quando este
+está ativo; o perfil infantil não recebe o atalho nem o nome da conta.

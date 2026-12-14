@@ -24,11 +24,25 @@
             android:gravity="center" android:textSize="17sp" android:textStyle="bold"
             android:clickable="true" android:focusable="true" android:textColor="@color/cinema_night" />
     </LinearLayout>
-    <TextView android:id="@+id/cinema_tv_message" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:paddingStart="48dp" android:paddingEnd="48dp"
-        android:paddingTop="12dp" android:paddingBottom="12dp"
-        android:gravity="center" android:textColor="?attr/hfText" android:textSize="16sp"
-        android:accessibilityLiveRegion="polite" android:visibility="gone" />
+    <include layout="@layout/catalogue_scope_strip"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginStart="48dp" android:layout_marginEnd="48dp"
+        android:layout_marginTop="6dp" />
+    <LinearLayout android:id="@+id/cinema_tv_catalogue_notice"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginStart="48dp" android:layout_marginEnd="48dp" android:layout_marginTop="12dp"
+        android:background="@drawable/home_notice_panel" android:padding="16dp"
+        android:orientation="vertical" android:visibility="gone">
+        <TextView android:id="@+id/cinema_tv_message" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="?attr/hfText"
+            android:fontFamily="@font/hf_display" android:textSize="18sp"
+            android:accessibilityLiveRegion="polite" />
+        <Button android:id="@+id/cinema_tv_catalogue_retry"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:minHeight="48dp"
+            android:background="@drawable/home_notice_action" android:paddingStart="16dp" android:paddingEnd="16dp"
+            android:textAllCaps="false" android:text="@string/home_retry" android:textColor="?attr/hfText" />
+    </LinearLayout>
     <FrameLayout android:id="@+id/main_container" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1" />
 </LinearLayout>

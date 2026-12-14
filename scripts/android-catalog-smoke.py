@@ -1027,7 +1027,8 @@ def check_xtream_round_trip(phone, video):
                 phone.tap(phone.await_node(None, "Só Xtream — reprodução direta, sem Debrid"))
                 phone.tap(phone.await_node(None, f"Conta {label}"))
                 phone.tap(phone.await_node("nav_home"))
-                phone.await_node("hero_title", f"Filme {label} Teste", evidence=f"Scope-{label}-home")
+                phone.await_node("hero_title", f"Filme {label} Teste")
+                phone.await_node("catalogue_scope_name", f"Xtream · Conta {label}", evidence=f"Scope-{label}-home")
                 home_tree = ET.parse(phone.output / "last-window.xml")
                 if any(f"Filme {excluded} Teste" == node.get("text") for node in home_tree.iter("node")):
                     raise RuntimeError(f"Home retained the other Xtream account while {label} was selected.")
@@ -1038,14 +1039,15 @@ def check_xtream_round_trip(phone, video):
                     phone.shell("input keyevent KEYCODE_MOVE_END; input keyevent KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL")
                 phone.shell("input text Filme; input keyevent KEYCODE_ENTER")
                 phone.await_node("status", "1 título para «Filme»", contains=True)
-                phone.await_node("poster_title", f"Filme {label} Teste", evidence=f"Scope-{label}-search")
+                phone.await_node("poster_title", f"Filme {label} Teste")
+                phone.await_node("catalogue_scope_name", f"Xtream · Conta {label}", evidence=f"Scope-{label}-search")
                 result_tree = ET.parse(phone.output / "last-window.xml")
                 if any(f"Filme {excluded} Teste" == node.get("text") for node in result_tree.iter("node")):
                     raise RuntimeError(f"Search retained the other Xtream account while {label} was selected.")
                 if label == "Alpha":
-                    phone.tap(phone.await_node("nav_settings"))
-                    phone.tap(phone.scroll_to("cat_title", "Conteúdo", "list"))
+                    phone.tap(phone.await_node("catalogue_scope_change", "Alterar"))
                     phone.await_node("settings_title", "Conteúdo")
+                    phone.await_node("set_title", "Fonte do catálogo", evidence="Scope-change-shortcut")
 
             # Suspend a real lookup to A, remove A through the normal app UI, then allow
             # the old response to finish. B is still configured but is not selected.
@@ -1082,7 +1084,30 @@ def check_xtream_round_trip(phone, video):
             tree = ET.parse(phone.output / "last-window.xml")
             if any(node.get("text", "") in {"Filme Alpha Teste", "Filme Beta Teste"} for node in tree.iter("node")):
                 raise RuntimeError("Removed account or unrelated account supplied a visible search result.")
+            phone.tap(phone.await_node("nav_home"))
+            phone.await_node("home_notice_title", "A conta Xtream selecionada já não está disponível")
+            phone.await_node("catalogue_scope_name", "Xtream · Conta indisponível", evidence="Scope-removed-home")
     print("Xtream round trip: account playback, strict switching and removal during a suspended request", flush=True)
+
+
+def check_tv_catalogue_scope(phone):
+    if not phone.tv:
+        raise RuntimeError("This source-surface scenario requires an Android TV emulator.")
+    with phone.temporary_preferences({
+        "iptvLists": "[]", "vodSourceMovie": "xtream", "vodSourceSeries": "xtream",
+        "vodXtreamAccount": "removed-fixture", "addons": "[]", "stremioAddons": "[]",
+        "askedNotif": "1", "restoreSession": "0", "reduceMotion": "1", "introAnim": "0",
+    }):
+        phone.shell(
+            f"am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER"
+            f" -n {ACTIVITY_PREFIX}MainActivity"
+        )
+        phone.await_node("cinema_tv_message", "Escolhe outra conta em Definições.", prefix=True)
+        phone.await_node("catalogue_scope_name", "Xtream · Conta indisponível", evidence="tv-source-removed")
+        phone.tap(phone.await_node("catalogue_scope_change", "Alterar"))
+        phone.await_node("settings_title", "Conteúdo")
+        phone.await_node("set_title", "Fonte do catálogo", evidence="tv-source-settings")
+    print("Android TV: removed account, catalogue notice and settings shortcut verified.", flush=True)
 
 
 def main():
@@ -1094,10 +1119,11 @@ def main():
     mode.add_argument("--archive-only", action="store_true")
     mode.add_argument("--search-only", action="store_true")
     mode.add_argument("--library-tv", action="store_true")
+    mode.add_argument("--catalogue-scope-tv", action="store_true")
     mode.add_argument("--cinema", action="store_true")
     mode.add_argument("--xtream", action="store_true")
     args = parser.parse_args()
-    no_video = args.guide_only or args.search_only or args.library_tv
+    no_video = args.guide_only or args.search_only or args.library_tv or args.catalogue_scope_tv
     for tool in (("adb",) if no_video else ("adb", "ffmpeg")):
         if shutil.which(tool) is None:
             parser.error(f"{tool} is required")
@@ -1112,6 +1138,9 @@ def main():
         return
     if args.library_tv:
         check_tv_library(phone)
+        return
+    if args.catalogue_scope_tv:
+        check_tv_catalogue_scope(phone)
         return
     with tempfile.TemporaryDirectory(prefix="hf-android-catalog-") as temp:
         video = Path(temp) / "test.mp4"

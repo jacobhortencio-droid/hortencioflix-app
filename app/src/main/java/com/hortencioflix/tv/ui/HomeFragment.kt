@@ -21,6 +21,7 @@ import com.hortencioflix.tv.data.HomeData
 import com.hortencioflix.tv.data.MetaItem
 import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.Stremio
+import androidx.core.view.isVisible
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -65,9 +66,21 @@ class HomeFragment : RowsSupportFragment() {
     ).joinToString("|")
 
     private fun updateMessage() {
-        val message = activity?.findViewById<TextView>(R.id.cinema_tv_message) ?: return
-        message.visibility = if (rowsAdapter.size() == 0) View.VISIBLE else View.GONE
-        message.setText(if (loading) R.string.cinema_tv_loading else R.string.cinema_tv_empty)
+        val host = activity ?: return
+        val panel = host.findViewById<View>(R.id.cinema_tv_catalogue_notice) ?: return
+        val message = host.findViewById<TextView>(R.id.cinema_tv_message)
+        val retry = host.findViewById<View>(R.id.cinema_tv_catalogue_retry)
+        host.window.decorView.bindCatalogueScope()
+        val removed = Addons.selectedXtreamMissing()
+        panel.isVisible = removed || rowsAdapter.size() == 0
+        if (!panel.isVisible) return
+        retry.isVisible = !loading && !removed
+        message.setText(when {
+            removed -> R.string.catalogue_choose_source
+            loading -> R.string.cinema_tv_loading
+            !Addons.permitsMetadataCatalogues() -> R.string.catalogue_direct_empty
+            else -> R.string.cinema_tv_empty
+        })
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -86,7 +99,8 @@ class HomeFragment : RowsSupportFragment() {
         menu.cinemaTab(R.string.tv_home_live, R.drawable.ic_live) { action("live") }
         menu.cinemaTab(R.string.tv_home_settings, R.drawable.ic_settings) { action("settings") }
         menu.cinemaTab(R.string.cinema_more, R.drawable.ic_more) {
-            val options = mutableListOf(R.string.tv_home_explore to "explore")
+            val options = mutableListOf<Pair<Int, String>>()
+            if (Addons.permitsMetadataCatalogues()) options.add(R.string.tv_home_explore to "explore")
             if (!Prefs.isKids) options.add(R.string.cinema_xtream_tab to "xtreamVod")
             if (Addons.permitsMetadataCatalogues() && Prefs.torboxKey.isNotEmpty()) options.add(R.string.tv_home_torbox to "torbox")
             options.add(R.string.tv_home_reload to "reload")
@@ -97,6 +111,11 @@ class HomeFragment : RowsSupportFragment() {
         // A mouse or touchpad can leave a TV in touch mode across activity launches.
         home.isFocusableInTouchMode = true
         if (savedInstanceState == null) home.requestFocus()
+        requireActivity().findViewById<View>(R.id.cinema_tv_catalogue_retry).setOnClickListener {
+            // The button hides during loading; return focus to a stable navigation target first.
+            home.requestFocus()
+            load(true)
+        }
         updateMessage()
     }
 
@@ -240,6 +259,7 @@ class HomeFragment : RowsSupportFragment() {
             rowsAdapter.clear()
         }
         sourceKey = key
+        val profile = Prefs.profileId
         val request = ++generation
         loading = true
         updateMessage()
@@ -253,15 +273,11 @@ class HomeFragment : RowsSupportFragment() {
                 withContext(Dispatchers.IO) { HomeData.syncIfNeeded(forceSync) }
                 val fresh = Addons.homeRows()
                 if (request != generation || key != currentSourceKey()) return@launch
-                if (fresh.isNotEmpty()) withContext(Dispatchers.IO) { HomeData.saveRows(fresh) }
+                if (fresh.isNotEmpty()) withContext(Dispatchers.IO) { HomeData.saveRows(fresh, profile) }
                 val rows = if (fresh.isEmpty()) withContext(Dispatchers.IO) { HomeData.loadRows() } else fresh
                 val lib = withContext(Dispatchers.IO) { if (Addons.permitsMetadataCatalogues()) Stremio.libraryItems() else emptyList() }
                 if (request != generation || key != currentSourceKey() || !isAdded) return@launch
                 showRows(rows, lib)
-                if (rows.isEmpty()) {
-                    requireContext().toast(if (Addons.selectedXtreamMissing()) getString(R.string.catalogue_source_removed)
-                        else "Sem catálogos. Verifica a ligação à Internet ou os add-ons nas Definições.")
-                }
                 loaded = true
                 refreshContinue()
                 val eps = withContext(Dispatchers.IO) { try { HomeData.newEpisodes() } catch (e: Exception) { emptyList() } }

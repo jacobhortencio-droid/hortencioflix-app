@@ -60,6 +60,24 @@
         <Label id="status" translation="[104,685]" width="1460" height="116" wrap="true" maxLines="3" font="font:MediumSystemFont"
             color="0xDCE5EDFF" visible="false" />
 
+        <Group id="directNotice" visible="false">
+            <Rectangle translation="[104,675]" width="1080" height="245" color="0x131D2BFF" />
+            <Rectangle translation="[104,675]" width="4" height="245" color="0xFFC16BFF" />
+            <Label translation="[135,696]" width="950" height="29" text="FONTE DO CATÁLOGO" font="font:SmallBoldSystemFont" color="0xFFC16BFF" />
+            <Label id="directNoticeHeading" translation="[135,732]" width="975" height="40" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="directNoticeBody" translation="[135,783]" width="990" height="62" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xDCE5EDFF" />
+            <ButtonGroup id="directNoticeAction" translation="[135,849]" buttonHeight="52" minWidth="290" maxWidth="290"
+                iconUri="" focusedIconUri="" textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
+                textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
+                focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+        </Group>
+        <Group id="directPartial" visible="false">
+            <Rectangle translation="[1312,591]" width="504" height="44" color="0x131D2BFF" />
+            <Rectangle translation="[1312,591]" width="4" height="44" color="0xFFC16BFF" />
+            <Label translation="[1330,591]" width="465" height="44" vertAlign="center"
+                text="Catálogo parcial · Faltam categorias" font="font:SmallestSystemFont" color="0xFFC16BFF" />
+        </Group>
+
         <Timer id="heroTimer" duration="0.22" repeat="false" />
         <Animation id="copyReveal" duration="0.2" easeFunction="outQuad">
             <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,10], [0,0]]" fieldToInterp="heroCopy.translation" />

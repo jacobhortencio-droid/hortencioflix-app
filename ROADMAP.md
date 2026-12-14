@@ -113,3 +113,8 @@ Cinema: completar a migração dos PNG gerados para Android/TV/Roku; manter a re
 
 
 Cinema: 30/30 recursos gerados correspondem ao Git; logotipo, ícones e abertura passam a implementado-não-validado, com hardware em aberto. Movimento reduzido local Android e transições Roku; corrigido erro YAML do job de marca. Continuar QA visual, acessibilidade e temas, sem marcar release.
+
+- **HF-04-01d / HF-11-13 / HF-12-03:** validar a indicação da fonte em Início e
+  Pesquisa, recuperação após remoção e entrada no catálogo direto Roku sem
+  selecionar o serviço errado. Fechar a validação visual apenas com capturas e
+  ensaio de comando; não promover a versão pública.

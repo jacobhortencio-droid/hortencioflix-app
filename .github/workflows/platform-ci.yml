@@ -221,6 +221,8 @@ jobs:
           python3 scripts/android-catalog-smoke.py --cinema --serial "$(adb -e get-serialno)" --output smoke/cinema
           if [[ "$LAUNCHER" == LAUNCHER ]]; then
             python3 scripts/android-catalog-smoke.py --xtream --serial "$(adb -e get-serialno)" --output smoke/xtream
+          else
+            python3 scripts/android-catalog-smoke.py --catalogue-scope-tv --serial "$(adb -e get-serialno)" --output smoke/catalogue-scope-tv
           fi
       - name: Store emulator results
         if: always()

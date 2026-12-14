@@ -142,3 +142,11 @@ A política pura CinemaMotionPolicy concentra os gates da animação editorial (
 A Home mobile conserva por chave de fila a identidade do primeiro cartaz visível e o deslocamento em píxeis. Limpa as posições quando muda a origem. A posição vertical continua a cargo do RecyclerView exterior e do DiffUtil. Na TV o Leanback repõe fila e título após a consulta de progresso. A Roku resolve a coluna dentro da fila original por nome, tipo e ID antes de substituir o ContentNode. Títulos repetidos em filas homónimas e recriação do processo ainda exigem testes.
 
 Voltar em vídeo a pedido passa pelo encerramento normal e guarda progresso. Os controlos visíveis podem consumir a primeira tecla. O direto conserva o mini-leitor. A ação de minimizar permanece no menu Roku e a saída por Início continua a respeitar a opção PiP Android.
+
+### Âmbito visível do catálogo
+
+A faixa Android usa a mesma política e conta de Início/Pesquisa, apenas com o nome
+apresentável da conta. O atalho abre a secção Conteúdo das Definições, preservando
+a autenticação e o perfil. No Roku, cada item do menu associa rótulo e destino no
+mesmo modelo; o catálogo direto mantém estados próprios de fonte ausente,
+carregamento, resposta vazia e recuperação parcial.

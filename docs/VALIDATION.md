@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Experiência da fonte do catálogo
+
+- Android: verificar a faixa em Início e Pesquisa para Alpha e Beta, o atalho direto para Conteúdo e aviso quando a conta escolhida desaparece. O smoke mobile captura estes estados. A verificação Android TV captura a Home com conta removida e a secção Conteúdo.
+- Roku: o contrato Cinema comprova rótulos, destinos e estados. Em hardware, a partir do menu, descer até «Escolher fonte», abrir uma lista, voltar ao mesmo ecrã, e repetir com erro e recuperação parcial. Verificar 720p/1080p, texto longo, foco e regresso pelo comando. Nada destes testes locais prova layout em hardware.
+- Rever as capturas do SHA exato em retrato, Android TV e Roku; ter em conta o tamanho elevado da fonte e a legibilidade de mensagens. Não promover a Stable nem alterar assinaturas.
+
 ## Remoção de conta durante pedido de catálogo
 
 Kotlin local: resposta atrasada de A não substitui B; A → B → A exige um novo pedido; mudança de âmbito já invalida resposta antes de receber notificação da preferência. Roku BrightScript verifica coincidência de perfil e fonte, troca, remoção e restrição infantil. Estes são testes de contrato, não medições de UI.

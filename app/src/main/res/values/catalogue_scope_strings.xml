@@ -2,4 +2,15 @@
 <resources>
     <string name="catalogue_source_removed">A conta Xtream selecionada já não está disponível</string>
     <string name="catalogue_choose_source">Escolhe outra conta em Definições. Não mostramos títulos de outra fonte automaticamente.</string>
+    <string name="catalogue_scope_kicker">FONTE DO CATÁLOGO</string>
+    <string name="catalogue_change_scope">Alterar</string>
+    <string name="catalogue_change_scope_description">Alterar fonte do catálogo</string>
+    <string name="catalogue_mode_xtream">Xtream</string>
+    <string name="catalogue_mode_m3u">Listas M3U</string>
+    <string name="catalogue_mode_addons">Add-ons</string>
+    <string name="catalogue_mode_hybrid">Híbrido</string>
+    <string name="catalogue_named_xtream">Xtream · %1$s</string>
+    <string name="catalogue_xtream_removed_label">Xtream · Conta indisponível</string>
+    <string name="catalogue_modes_by_type">Filmes: %1$s · Séries: %2$s</string>
+    <string name="catalogue_direct_empty">Esta fonte não devolveu filmes ou séries. Podes tentar novamente ou alterar a fonte.</string>
 </resources>

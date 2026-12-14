@@ -20,4 +20,8 @@ class HomeCatalogueStatusTest {
     @Test fun configuredSourcesOfferRetryWhenNoCatalogueIsAvailable() {
         assertEquals(HomeCatalogueStatus.UNAVAILABLE, HomeCatalogueStatus.afterLoad(false, false, true))
     }
+    @Test fun removedSourceWinsOverStaleRowsAndEmptyStates() {
+        assertEquals(HomeCatalogueStatus.REMOVED, HomeCatalogueStatus.afterLoad(true, true, false, removed = true))
+        assertEquals(HomeCatalogueStatus.REMOVED, HomeCatalogueStatus.afterLoad(false, false, false, removed = true))
+    }
 }

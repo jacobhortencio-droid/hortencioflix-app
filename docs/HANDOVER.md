@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Experiência do catálogo · Roku 0.22.14
+
+Base `5b67c99`. O novo lote torna visível o âmbito no Android, isola os atalhos da Home direta e dá ao Roku um painel Cinema dedicado. Acompanhar evidência do SHA exato e aceitar o desenho só após ver as capturas/ensaios descritos em [validação](VALIDATION.md). Não promover os artefactos de teste.
+
 ## Invalidação do catálogo · Roku 0.22.13
 
 Base `25855c0`. Ver [validação](VALIDATION.md): os contratos passam offline; o cenário novo de remoção com pedido aberto só pode ser marcado como executado quando o job mobile do SHA exato terminar. Não republicar Stable nem interromper reprodução já iniciada por uma mudança de catálogo.

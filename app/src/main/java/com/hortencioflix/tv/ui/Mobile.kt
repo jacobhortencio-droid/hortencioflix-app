@@ -290,19 +290,6 @@ private fun Fragment.openMeta(m: MetaItem, play: Boolean = false) {
 
 // ---------------- Início (telemóvel) ----------------
 
-internal enum class HomeCatalogueStatus {
-    LOADING, READY, SAVED, NO_SOURCES, UNAVAILABLE;
-
-    companion object {
-        fun afterLoad(hasFresh: Boolean, hasSaved: Boolean, hasSources: Boolean) = when {
-            hasFresh -> READY
-            hasSaved -> SAVED
-            !hasSources -> NO_SOURCES
-            else -> UNAVAILABLE
-        }
-    }
-}
-
 internal fun Context.allowsEditorialMotion(): Boolean {
     val accessibility = getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
     val power = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
@@ -397,6 +384,7 @@ class MobileHomeFragment : Fragment() {
     }
 
     private fun bindMasthead(root: View) {
+        root.bindCatalogueScope()
         val brand = root.findViewById<TextView>(R.id.hero_brand)
         val label = getString(R.string.app_name)
         val word = android.text.SpannableString(label)
@@ -409,7 +397,7 @@ class MobileHomeFragment : Fragment() {
         }
         brand.text = word
         root.findViewById<View>(R.id.cinema_explore).apply {
-            visibility = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+            visibility = if (!Addons.permitsMetadataCatalogues() || resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
                 View.GONE else View.VISIBLE
             setOnClickListener {
                 if (Prefs.torboxKey.isEmpty()) CatalogActivity.explore(context)
@@ -526,7 +514,8 @@ class MobileHomeFragment : Fragment() {
         }
         val scope = viewLifecycleOwner.lifecycleScope
         val activeRefresh = refresh
-        catalogueStatus = HomeCatalogueStatus.LOADING
+        catalogueStatus = if (Addons.selectedXtreamMissing()) HomeCatalogueStatus.REMOVED else HomeCatalogueStatus.LOADING
+        view?.let(::bindMasthead)
         adapter.rebuild()
         loadJob = scope.launch {
             try {
@@ -556,7 +545,7 @@ class MobileHomeFragment : Fragment() {
                     restoredHeroId = null
                     restoredHeroType = null
                 }
-                catalogueStatus = HomeCatalogueStatus.afterLoad(rows.isNotEmpty(), catalogs.isNotEmpty(), hasSources())
+                catalogueStatus = HomeCatalogueStatus.afterLoad(rows.isNotEmpty(), catalogs.isNotEmpty(), hasSources(), Addons.selectedXtreamMissing())
                 adapter.rebuild()
                 loaded = true
                 scheduleRotation()
@@ -590,7 +579,7 @@ class MobileHomeFragment : Fragment() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                catalogueStatus = HomeCatalogueStatus.afterLoad(false, catalogs.isNotEmpty(), hasSources())
+                catalogueStatus = HomeCatalogueStatus.afterLoad(false, catalogs.isNotEmpty(), hasSources(), Addons.selectedXtreamMissing())
                 adapter.rebuild()
             } finally {
                 if (request == generation) activeRefresh.isRefreshing = false
@@ -634,7 +623,8 @@ class MobileHomeFragment : Fragment() {
             s.addAll(catalogs)
             val next = ArrayList<HomeRow>()
             if (hero.isNotEmpty()) next.add(heroRow())
-            if (hero.isEmpty() || resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            if (Addons.permitsMetadataCatalogues() &&
+                (hero.isEmpty() || resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)) {
                 next.add(HomeRow("shortcuts", 2, torbox = Addons.permitsMetadataCatalogues() && Prefs.torboxKey.isNotEmpty()))
             }
             if (catalogueStatus != HomeCatalogueStatus.READY)
@@ -758,7 +748,10 @@ class MobileHomeFragment : Fragment() {
                 HomeCatalogueStatus.LOADING -> Triple(R.string.home_loading_title, R.string.home_loading_text, 0)
                 HomeCatalogueStatus.SAVED -> Triple(R.string.home_cached_title, R.string.home_cached_text, R.string.home_retry)
                 HomeCatalogueStatus.NO_SOURCES -> Triple(R.string.home_no_sources_title, R.string.home_no_sources_text, R.string.home_manage_sources)
-                HomeCatalogueStatus.UNAVAILABLE -> Triple(R.string.home_unavailable_title, R.string.home_unavailable_text, R.string.home_retry)
+                HomeCatalogueStatus.UNAVAILABLE -> Triple(R.string.home_unavailable_title,
+                    if (Addons.permitsMetadataCatalogues()) R.string.home_unavailable_text else R.string.catalogue_direct_empty,
+                    R.string.home_retry)
+                HomeCatalogueStatus.REMOVED -> Triple(R.string.catalogue_source_removed, R.string.catalogue_choose_source, R.string.catalogue_change_scope)
                 HomeCatalogueStatus.READY -> return
             }
             title.setText(heading)
@@ -766,7 +759,9 @@ class MobileHomeFragment : Fragment() {
             action.visibility = if (label == 0) View.GONE else View.VISIBLE
             if (label != 0) action.setText(label)
             action.setOnClickListener {
-                if (status == HomeCatalogueStatus.NO_SOURCES) {
+                if (status == HomeCatalogueStatus.REMOVED) {
+                    SettingsActivity.openCatalogue(itemView.context)
+                } else if (status == HomeCatalogueStatus.NO_SOURCES) {
                     activity?.let { MobileNav.go(it, "settings") }
                 } else load(true)
             }

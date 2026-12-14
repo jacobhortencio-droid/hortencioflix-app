@@ -35,6 +35,18 @@ import com.hortencioflix.tv.data.RokuSync
 import com.hortencioflix.tv.data.readBounded
 
 class SettingsActivity : BaseActivity() {
+    companion object {
+        private const val EXTRA_CATALOGUE = "settings.openCatalogue"
+
+        internal fun openCatalogue(context: android.content.Context) {
+            if (Prefs.isKids) return
+            val intent = android.content.Intent(context, SettingsActivity::class.java).putExtra(EXTRA_CATALOGUE, true)
+            if (!context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) intent.addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            context.startActivity(intent)
+        }
+    }
+
+
     private lateinit var adapter: SettingsAdapter
     private lateinit var listView: RecyclerView
     /** Categoria aberta ("" = página principal das Definições). */
@@ -130,7 +142,8 @@ class SettingsActivity : BaseActivity() {
         }
         val list = findViewById<RecyclerView>(R.id.list)
         listView = list
-        section = savedInstanceState?.getString("section") ?: ""
+        section = savedInstanceState?.getString("section") ?:
+            if (intent.getBooleanExtra(EXTRA_CATALOGUE, false) && !Prefs.isKids) "Conteúdo" else ""
         adapter = SettingsAdapter(onHero = { heroAction(it) }, onCat = { openSection(it) }, onItem = { handle(it) })
         // ao deitado/TV as categorias ficam em duas colunas; as opções ocupam a largura toda
         val wide = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -171,7 +184,13 @@ class SettingsActivity : BaseActivity() {
     override fun onNewIntent(intent: android.content.Intent?) {
         super.onNewIntent(intent)
         if (Prefs.pin.isNotEmpty()) askPin()
-        if (section.isNotEmpty()) openSection("")
+        val requested = if (intent?.getBooleanExtra(EXTRA_CATALOGUE, false) == true && !Prefs.isKids)
+            "Conteúdo" else ""
+        if (section != requested) {
+            findViewById<android.widget.EditText>(R.id.settings_search).setText("")
+            filterQ = ""
+            openSection(requested)
+        }
     }
 
     private fun openSection(key: String) {

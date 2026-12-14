@@ -6,6 +6,12 @@ sub init_x()
     m.homeScopeWatch = m.top.findNode("homeScopeWatch")
     m.homeScopeWatch.observeField("fire", "onHomeScopeWatch")
     m.status = m.top.findNode("status")
+    m.directNotice = m.top.findNode("directNotice")
+    m.directNoticeHeading = m.top.findNode("directNoticeHeading")
+    m.directNoticeBody = m.top.findNode("directNoticeBody")
+    m.directNoticeAction = m.top.findNode("directNoticeAction")
+    m.directNoticeAction.observeField("buttonSelected", "onDirectNoticeAction")
+    m.directPartial = m.top.findNode("directPartial")
     m.account = m.top.findNode("account")
     m.skeleton = m.top.findNode("skeleton")
     m.heroBg = m.top.findNode("heroBg")
@@ -32,7 +38,8 @@ sub init_x()
     m.heroLogo.observeField("loadStatus", "onHeroLogoLoaded")
     m.top.observeField("focusedChild", "onFocusedChild")
     m.focusTarget = m.menu
-    m.originalMenu = m.menu.buttons
+    m.menuIsDirect = invalid
+    m.directState = ""
     m.scopeKey = homeSourceScope()
     m.directStatus = ""
     m.catalogRows = invalid
@@ -93,21 +100,32 @@ sub load_x()
         m.directTask.control = "stop"
         m.directTask = invalid
     end if
-    if rokuDirectOnly()
+    direct = rokuDirectOnly()
+    if m.menuIsDirect = invalid or m.menuIsDirect <> direct
+        labels = []
+        for each entry in cinemaMenuEntries(direct)
+            labels.Push(entry.label)
+        end for
+        m.menuIsDirect = direct
+        m.menu.buttons = labels
+    end if
+    if direct
         m.homeScopeWatch.control = "start"
-        m.menu.buttons = ["Início", "Pesquisar", "Filmes e séries", "TV ao vivo", "Definições"]
         m.catalogRows = []
-        m.directStatus = "Escolhe uma fonte em «Filmes e séries». Não é mostrado conteúdo de outras fontes."
+        m.directStatus = ""
         source = rokuSelectedVodList()
+        m.directState = cinemaDirectState(source <> invalid, true, false, false)
         if source <> invalid
-            m.directStatus = "A carregar o catálogo de «" + strOr(source.n) + "»…"
+            m.directStatus = "A preparar «" + Left(strOr(source.n), 75) + "»."
             m.directTask = startAddonTask({ kind: "directvod", url: strOr(source.u) }, "onDirectHome")
         end if
         render()
         return
     end if
     m.homeScopeWatch.control = "stop"
-    m.menu.buttons = m.originalMenu
+    m.directState = ""
+    m.directNotice.visible = false
+    m.directPartial.visible = false
     if m.catalogRows = invalid
         m.skeleton.visible = true
         m.skeleton.active = cfgRead("reduceMotion", "0") <> "1"
@@ -135,13 +153,19 @@ sub onDirectHome(event as object)
             return
         end if
         result = event.getData()
-        if type(result) <> "roAssociativeArray" then return
+        if type(result) <> "roAssociativeArray"
+            m.directState = "empty"
+            m.directStatus = "Não foi possível carregar o catálogo desta fonte."
+            render()
+            return
+        end if
         m.catalogRows = []
         m.directStatus = strOr(result.error)
         if result.ok and type(result.groups) = "roArray"
             m.catalogRows = directHomeShelves(result.groups, adultLocked())
             if m.catalogRows.Count() = 0 then m.directStatus = "Não há títulos visíveis nesta fonte."
         end if
+        m.directState = cinemaDirectState(true, false, m.catalogRows.Count() > 0, result.partial = true)
         render()
     catch e
         reportCrash("HomeScreen.onDirectHome", e)
@@ -320,6 +344,8 @@ sub render_x()
     updateAccount()
     m.skeleton.visible = false
     m.skeleton.active = false
+    m.directNotice.visible = rokuDirectOnly() and rows.Count() = 0
+    m.directPartial.visible = rokuDirectOnly() and m.directState = "partial"
     keepMenu = m.menu.isInFocusChain()
     keepAction = m.heroAction.isInFocusChain()
     m.heroTimer.control = "stop"
@@ -348,15 +374,43 @@ sub render_x()
         m.heroKey = ""
         m.heroTimer.control = "start"
     else
-        m.status.visible = true
+        m.status.visible = not rokuDirectOnly()
         m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou os add-ons em Definições."
-        if rokuDirectOnly() then m.status.text = m.directStatus
         m.rows.content = invalid
         clearHero()
-        m.focusTarget = m.menu
-        if m.top.isInFocusChain() then m.menu.setFocus(true)
+        if rokuDirectOnly() then renderDirectNotice()
+        if not m.directNotice.visible or not m.directNoticeAction.visible or not m.directNoticeAction.isInFocusChain()
+            m.focusTarget = m.menu
+            if m.top.isInFocusChain() then m.menu.setFocus(true)
+        end if
     end if
 end sub
+sub renderDirectNotice()
+    m.directNoticeAction.visible = m.directState <> "loading"
+    if m.directState = "source"
+        m.directNoticeHeading.text = "Escolhe uma fonte"
+        m.directNoticeBody.text = "Seleciona a conta ou lista de filmes e séries. Não misturamos outros catálogos."
+        m.directNoticeAction.buttons = ["Escolher fonte"]
+    else if m.directState = "loading"
+        m.directNoticeHeading.text = "A carregar o catálogo"
+        m.directNoticeBody.text = m.directStatus
+    else
+        m.directNoticeHeading.text = "Sem títulos para mostrar"
+        m.directNoticeBody.text = m.directStatus
+        if m.directStatus = "" then m.directNoticeBody.text = "Tenta novamente ou altera a fonte em «Filmes e séries»."
+        m.directNoticeAction.buttons = ["Tentar novamente"]
+    end if
+end sub
+
+sub onDirectNoticeAction()
+    if not m.directNotice.visible or not m.directNoticeAction.visible then return
+    if m.directState = "source"
+        m.top.menuSelected = "vod"
+    else if m.directState = "empty"
+        load()
+    end if
+end sub
+
 sub render()
     try
         render_x()
@@ -570,7 +624,7 @@ sub onFocusedChild()
 end sub
 
 sub onMenu_x()
-    action = cinemaMenuAction(m.menu.buttonSelected)
+    action = cinemaMenuAction(m.menu.buttonSelected, rokuDirectOnly())
     if action = "home"
         if m.rows.content <> invalid and m.rows.content.getChildCount() > 0
             m.rows.jumpToRowItem = [0,0]
@@ -625,7 +679,15 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
             return true
         end if
     end if
-    if key = "up" and m.rows.isInFocusChain()
+    if key = "up" and m.directNoticeAction.isInFocusChain()
+        m.focusTarget = m.menu
+        m.menu.setFocus(true)
+        return true
+    else if key = "down" and m.menu.isInFocusChain() and m.directNotice.visible and m.directNoticeAction.visible
+        m.focusTarget = m.directNoticeAction
+        m.directNoticeAction.setFocus(true)
+        return true
+    else if key = "up" and m.rows.isInFocusChain()
         m.heroTimer.control = "stop"
         updateHero()
         m.focusTarget = m.menu

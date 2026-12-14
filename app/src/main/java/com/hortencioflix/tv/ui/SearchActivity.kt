@@ -232,13 +232,14 @@ class SearchActivity : BaseActivity() {
     }
 
     private fun render() {
+        window.decorView.bindCatalogueScope()
         for ((k, v) in chips) v.isSelected = k == filter
         emptyPanel.isVisible = false
         progress.isVisible = loading
         if (Addons.selectedXtreamMissing()) {
             adapter.entries = emptyList()
-            showEmpty(getString(R.string.catalogue_source_removed), R.string.catalogue_choose_source, R.string.tv_home_settings) {
-                startActivity(android.content.Intent(this, SettingsActivity::class.java))
+            showEmpty(getString(R.string.catalogue_source_removed), R.string.catalogue_choose_source, R.string.catalogue_change_scope) {
+                SettingsActivity.openCatalogue(this)
             }
             return
         }

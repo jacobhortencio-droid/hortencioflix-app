@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento · experiência por fonte (Roku 0.22.14)
+
+- Android e Android TV: a fonte selecionada fica visível no Início e na Pesquisa. «Alterar» abre Conteúdo; uma conta removida tem mensagem e ação próprias. O Início direto não mostra o atalho genérico de Explorar.
+- Roku: no modo direto, Filmes e séries, TV ao vivo e Definições têm as suas rotas explícitas. Novo painel com escolha de fonte, tentativa de novo carregamento e aviso parcial sem esconder os títulos disponíveis.
+
 ## Desenvolvimento · invalidação do catálogo (Roku 0.22.13)
 
 - Android e Android TV: Início, Pesquisa e catálogo Xtream descartam respostas da seleção anterior, inclusive A → B → A, e esvaziam os resultados se a conta fixada for removida.

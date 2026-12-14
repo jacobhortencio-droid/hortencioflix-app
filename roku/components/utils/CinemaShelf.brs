@@ -32,12 +32,38 @@ function cinemaHeroRevealAllowed(previousKey as string, nextKey as string, reduc
     return nextKey <> "" and previousKey <> nextKey and not reduceMotion
 end function
 
-function cinemaMenuAction(index as integer) as string
-    names = ["home", "search", "library", "iptv", "settings", "explore", "torbox"]
-    if index < 0 or index >= names.Count() then return ""
-    return names[index]
+function cinemaMenuEntries(direct as boolean) as object
+    if direct then return [
+        { label: "Início", action: "home" }
+        { label: "Pesquisar", action: "search" }
+        { label: "Filmes e séries", action: "vod" }
+        { label: "TV ao vivo", action: "iptv" }
+        { label: "Definições", action: "settings" }
+    ]
+    return [
+        { label: "Início", action: "home" }
+        { label: "Pesquisar", action: "search" }
+        { label: "Biblioteca", action: "library" }
+        { label: "TV ao vivo", action: "iptv" }
+        { label: "Definições", action: "settings" }
+        { label: "Explorar", action: "explore" }
+        { label: "TorBox", action: "torbox" }
+    ]
 end function
 
+function cinemaMenuAction(index as integer, direct = false as boolean) as string
+    entries = cinemaMenuEntries(direct)
+    if index < 0 or index >= entries.Count() then return ""
+    return entries[index].action
+end function
+
+function cinemaDirectState(sourcePresent as boolean, loading as boolean, hasRows as boolean, partial as boolean) as string
+    if not sourcePresent then return "source"
+    if loading then return "loading"
+    if hasRows and partial then return "partial"
+    if hasRows then return "ready"
+    return "empty"
+end function
 
 function directHomeShelves(groups as object, locked as boolean) as object
     out = []
