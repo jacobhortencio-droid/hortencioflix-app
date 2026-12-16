@@ -93,6 +93,52 @@
         </Animation>
         <Timer id="cgTimer" duration="5" repeat="false" />
 
+        <!-- Janela de canais: o vídeo continua por trás; só sete linhas são materializadas. -->
+        <Group id="browsePanel" translation="[96,56]" visible="false">
+            <Rectangle width="740" height="968" color="0x101720F8" />
+            <Rectangle width="740" height="4" color="0xF2C16BFF" />
+            <Label text="GUIA EM DIRETO" translation="[24,25]" width="692" height="50" font="font:MediumBoldSystemFont" color="0xF2C16BFF" />
+            <Label id="browsePosition" translation="[24,83]" width="692" height="38" font="font:SmallSystemFont" color="0xB8C5D3FF" />
+            <Group id="browseRow0" translation="[24,146]" visible="false">
+                <Rectangle id="browsePlate0" width="692" height="93" color="0x19232EFF" />
+                <Label id="browseName0" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme0" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            </Group>
+            <Group id="browseRow1" translation="[24,249]" visible="false">
+                <Rectangle id="browsePlate1" width="692" height="93" color="0x19232EFF" />
+                <Label id="browseName1" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme1" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            </Group>
+            <Group id="browseRow2" translation="[24,352]" visible="false">
+                <Rectangle id="browsePlate2" width="692" height="93" color="0x19232EFF" />
+                <Label id="browseName2" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme2" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            </Group>
+            <Group id="browseRow3" translation="[24,455]" visible="false">
+                <Rectangle id="browsePlate3" width="692" height="93" color="0x19232EFF" />
+                <Label id="browseName3" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme3" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            </Group>
+            <Group id="browseRow4" translation="[24,558]" visible="false">
+                <Rectangle id="browsePlate4" width="692" height="93" color="0x19232EFF" />
+                <Label id="browseName4" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme4" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            </Group>
+            <Group id="browseRow5" translation="[24,661]" visible="false">
+                <Rectangle id="browsePlate5" width="692" height="93" color="0x19232EFF" />
+                <Label id="browseName5" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme5" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            </Group>
+            <Group id="browseRow6" translation="[24,764]" visible="false">
+                <Rectangle id="browsePlate6" width="692" height="93" color="0x19232EFF" />
+                <Label id="browseName6" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme6" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            </Group>
+            <Label id="browseNext" translation="[24,869]" width="692" height="40" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Label text="OK: ver  ·  ←/→: página  ·  Voltar: fechar" translation="[24,917]" width="692" height="40" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+        </Group>
+        <Timer id="browseTimer" duration="30" repeat="true" />
+
         <Timer id="osdTimer" duration="5" repeat="false" />
         <Timer id="countTimer" duration="1" repeat="true" />
         <Timer id="sleepTimer" duration="1800" repeat="false" />

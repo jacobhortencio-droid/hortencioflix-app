@@ -23,6 +23,15 @@ sub Main()
     guideExpect(overlap.current.t = "Current" and overlap.following.t = "Next", "unordered overlapping schedule")
     kept = liveGuideSlice(unordered, 75)
     guideExpect(kept.Count() = 3 and kept[0].t = "Current", "sorted bounded slice")
+    guideExpect(liveGuideBrowseIndex(0, 0, 1) = -1, "empty channel list")
+    guideExpect(liveGuideBrowseIndex(1, 0, 7) = 0, "single channel")
+    guideExpect(liveGuideBrowseIndex(10000, 0, -7) = 0, "first page clamp")
+    guideExpect(liveGuideBrowseIndex(10000, 9998, 7) = 9999, "last page clamp")
+    guideExpect(liveGuideBrowseIndex(20, 6, 7) = 13, "page navigation")
+    guideExpect(liveGuideBrowseIndex(20, -1, 0) = 0, "invalid initial selection")
+    guideExpect(liveGuideWindowStart(3, 2, 7) = 0, "short list")
+    guideExpect(liveGuideWindowStart(10000, 5000, 7) = 4997, "bounded centered window")
+    guideExpect(liveGuideWindowStart(10000, 9999, 7) = 9993, "bounded last window")
     print "PASS_LIVE_GUIDE"
 end sub
 

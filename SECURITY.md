@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Guia lateral Roku
+
+O guia reutiliza a lista de canais do contexto ativo do leitor, não apresenta URLs nem credenciais e não consulta fornecedores novos. A seleção provisória é descartada ao fechar ou trocar media. A janela é limitada a sete linhas; não modifica mecanismos de autorização, fonte, autenticação ou armazenamento.
+
 ## Cache da Home Roku
 
 A chave de fila é um identificador de apresentação derivado por digest; não é uma credencial, nem um controlo de acesso. Não se acrescenta ao cache o endpoint do catálogo, que pode conter parâmetros privados.

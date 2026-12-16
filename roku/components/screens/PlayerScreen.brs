@@ -44,6 +44,21 @@ sub init_x()
     m.cgNext = m.top.findNode("cgNext")
     m.cgTimer = m.top.findNode("cgTimer")
     m.cgTimer.observeField("fire", "hideChGuide")
+    m.browsePanel = m.top.findNode("browsePanel")
+    m.browseRows = []
+    for row = 0 to 6
+        m.browseRows.Push({
+            group: m.top.findNode("browseRow" + row.ToStr())
+            plate: m.top.findNode("browsePlate" + row.ToStr())
+            name: m.top.findNode("browseName" + row.ToStr())
+            programme: m.top.findNode("browseProgramme" + row.ToStr())
+        })
+    end for
+    m.browsePosition = m.top.findNode("browsePosition")
+    m.browseNext = m.top.findNode("browseNext")
+    m.browseTimer = m.top.findNode("browseTimer")
+    m.browseTimer.observeField("fire", "refreshBrowseGuide")
+    m.browseIndex = -1
     m.postTimer = m.top.findNode("postTimer")
     m.postTimer.observeField("fire", "onPostTick")
     m.postBtns.observeField("buttonSelected", "onPostButton")
@@ -126,7 +141,9 @@ end sub
 
 sub onFocusedChild_x()
     if m.top.hasFocus() and not isMini()
-        if m.menu.visible
+        if m.browsePanel.visible
+            m.browsePanel.setFocus(true)
+        else if m.menu.visible
             m.menu.setFocus(true)
         else if m.nextCard.visible
             m.nextBtns.setFocus(true)
@@ -146,7 +163,7 @@ sub onFocusedChild()
 end sub
 
 sub focusVideo()
-    if not isMini() then m.video.setFocus(true)
+    if not isMini() and not m.browsePanel.visible then m.video.setFocus(true)
 end sub
 
 function isMini() as boolean
@@ -171,10 +188,10 @@ end function
 
 sub showOsd(title as string)
     updateMiniLabel()
-    if isMini() then return
+    if isMini() or m.browsePanel.visible then return
     m.osdTitle.text = title
     if isLive()
-        m.osdHint.text = "Cima/Baixo: mudar de canal   ·   * opções (áudio, legendas, temporizador)   ·   Voltar: minimizar"
+        m.osdHint.text = "OK: guia de canais   ·   Cima/Baixo: mudar de canal   ·   * opções   ·   Voltar: minimizar"
     else
         m.osdHint.text = "* ou Baixo para opções e mini-leitor   ·   Voltar para sair do vídeo"
     end if
@@ -203,6 +220,8 @@ end sub
 ' ---------- Arranque ----------
 
 sub onMedia_x()
+    closeBrowseGuide(false)
+    hideChGuide()
     cancelNetWait()
     ' guarda o progresso do que estava a tocar antes de mudar
     if m.started and not isLive()
@@ -503,7 +522,7 @@ sub startPlayback(curPos as integer, tracks as object)
         m.guardOn = true
     end if
     m.video.control = "play"
-    if not m.menu.visible and not isMini() then m.video.setFocus(true)
+    if not m.menu.visible and not isMini() and not m.browsePanel.visible then m.video.setFocus(true)
     ' vigia: se a fonte não começar a tempo, não ficar a carregar para sempre
     m.startDog.duration = 45
     if isLive() then m.startDog.duration = 25
@@ -1132,6 +1151,8 @@ end sub
 
 sub onClosing_x()
     if m.top.closing
+        closeBrowseGuide(false)
+        hideChGuide()
         resetManualSubtitles()
         m.subTask = invalid
         m.subWaitTimer.control = "stop"
@@ -1481,6 +1502,8 @@ end sub
 
 sub onMode_x()
     if isMini()
+        closeBrowseGuide(false)
+        hideChGuide()
         m.bg.visible = false
         m.osd.visible = false
         m.menu.visible = false
@@ -1540,6 +1563,8 @@ sub onCommand_x()
     else if cmd = "save"
         if m.started and not isLive() then saveLocal(false)
     else if cmd = "suspend"
+        closeBrowseGuide(false)
+        hideChGuide()
         ' a app vai para segundo plano (Retoma Instantânea): guardar o ponto exato
         m.suspendPos = Int(m.video.position)
         if m.suspendPos < 1 then m.suspendPos = Int(numOr(m.lastPos, 0))
@@ -1709,6 +1734,7 @@ end function
 
 ' Mini-guia: canal atual em grande, com o anterior e o seguinte (▲ ▼ para mudar, OK para mostrar)
 sub showChGuide()
+    if isMini() or m.browsePanel.visible or m.menu.visible then return
     chs = m.md.channels
     if chs = invalid or type(chs) <> "roArray" or chs.Count() = 0 then return
     n = chs.Count()
@@ -1738,7 +1764,10 @@ sub showChGuide()
         time = Right("0" + begins.GetHours().ToStr(), 2) + ":" + Right("0" + begins.GetMinutes().ToStr(), 2)
         m.cgFollowing.text = time + "   ·   A seguir: " + cleanText(guide.following.t)
     end if
-    if not m.chGuide.visible and cfgRead("reduceMotion", "0") <> "1" then m.cgReveal.control = "start"
+    if not m.chGuide.visible
+        m.chGuide.opacity = 1.0
+        if cfgRead("reduceMotion", "0") <> "1" then m.cgReveal.control = "start"
+    end if
     m.chGuide.visible = true
     m.cgTimer.control = "stop"
     m.cgTimer.control = "start"
@@ -1751,8 +1780,123 @@ function epgShort(ch as object, now as longinteger) as string
 end function
 
 sub hideChGuide()
+    m.cgTimer.control = "stop"
+    m.cgReveal.control = "stop"
+    m.chGuide.opacity = 1.0
     m.chGuide.visible = false
 end sub
+
+' O guia é uma janela de sete linhas do catálogo já entregue ao leitor.
+' A navegação não altera media nem cria pedidos; só OK num canal diferente faz zap.
+sub openBrowseGuide()
+    if not isLive() or isMini() or m.menu.visible then return
+    chs = m.md.channels
+    if type(chs) <> "roArray" then return
+    if chs.Count() = 0 then return
+    m.browseIndex = liveGuideBrowseIndex(chs.Count(), Int(numOr(m.md.chIndex, 0)), 0)
+    hideChGuide()
+    m.osd.visible = false
+    m.osdTimer.control = "stop"
+    m.browsePanel.visible = true
+    refreshBrowseGuide()
+    if not m.browsePanel.visible then return
+    m.browsePanel.setFocus(true)
+    m.browseTimer.control = "start"
+end sub
+
+sub closeBrowseGuide(restoreFocus as boolean)
+    m.browseTimer.control = "stop"
+    wasVisible = m.browsePanel.visible
+    m.browsePanel.visible = false
+    m.browseIndex = -1
+    if wasVisible and restoreFocus then focusVideo()
+end sub
+
+sub refreshBrowseGuide()
+    if not m.browsePanel.visible then return
+    chs = m.md.channels
+    if type(chs) <> "roArray" or not isLive() or isMini()
+        closeBrowseGuide(true)
+        return
+    end if
+    n = chs.Count()
+    if n = 0 or m.browseIndex < 0 or m.browseIndex >= n
+        closeBrowseGuide(true)
+        return
+    end if
+    first = liveGuideWindowStart(n, m.browseIndex, m.browseRows.Count())
+    current = Int(numOr(m.md.chIndex, 0))
+    now = nowEpoch()
+    for row = 0 to m.browseRows.Count() - 1
+        nodes = m.browseRows[row]
+        i = first + row
+        nodes.group.visible = i < n
+        if i < n
+            ch = chs[i]
+            selected = i = m.browseIndex
+            nodes.plate.color = "0x19232EFF"
+            nodes.name.color = "0xF5F2EDFF"
+            nodes.programme.color = "0xB8C5D3FF"
+            if selected
+                nodes.plate.color = "0xF2C16BFF"
+                nodes.name.color = "0x111820FF"
+                nodes.programme.color = "0x283644FF"
+            end if
+            prefix = ""
+            if i = current then prefix = "EM DIRETO  ·  "
+            nodes.name.text = prefix + (i + 1).ToStr() + ". " + cleanText(strOr(ch.name))
+            guide = liveGuideAt(ch.guide, now)
+            nodes.programme.text = "Sem programação confirmada"
+            if guide.current <> invalid then nodes.programme.text = cleanText(strOr(guide.current.t))
+        end if
+    end for
+    m.browsePosition.text = (m.browseIndex + 1).ToStr() + " / " + n.ToStr() + " canais"
+    following = liveGuideAt(chs[m.browseIndex].guide, now).following
+    m.browseNext.text = "A seguir: sem informação"
+    if following <> invalid
+        begins = CreateObject("roDateTime")
+        begins.FromSeconds(following.s)
+        begins.ToLocalTime()
+        time = Right("0" + begins.GetHours().ToStr(), 2) + ":" + Right("0" + begins.GetMinutes().ToStr(), 2)
+        m.browseNext.text = time + " · " + cleanText(strOr(following.t))
+    end if
+end sub
+
+function browseGuideKey(key as string) as boolean
+    if key = "back"
+        closeBrowseGuide(true)
+        return true
+    else if key = "options"
+        closeBrowseGuide(true)
+        openMainMenu()
+        return true
+    else if key = "OK"
+        target = m.browseIndex
+        current = Int(numOr(m.md.chIndex, 0))
+        chs = m.md.channels
+        closeBrowseGuide(true)
+        if type(chs) = "roArray"
+            if target >= 0 and target < chs.Count() and target <> current then zap(target - current)
+        end if
+        return true
+    end if
+    delta = 0
+    if key = "up" then delta = -1
+    if key = "down" then delta = 1
+    if key = "left" then delta = -m.browseRows.Count()
+    if key = "right" then delta = m.browseRows.Count()
+    if delta <> 0
+        chs = m.md.channels
+        if type(chs) = "roArray"
+            m.browseIndex = liveGuideBrowseIndex(chs.Count(), m.browseIndex, delta)
+            refreshBrowseGuide()
+        else
+            closeBrowseGuide(true)
+        end if
+        return true
+    end if
+    return false
+end function
 
 ' ---------- Sincronizar legendas ----------
 
@@ -1977,6 +2121,8 @@ function currentAudioLabel() as string
 end function
 
 sub openMainMenu()
+    closeBrowseGuide(false)
+    hideChGuide()
     m.menuActions = []
     items = []
     items.Push("Legendas: " + currentSubtitleLabel())
@@ -2223,9 +2369,14 @@ end sub
 function onKeyEvent_x(key as string, press as boolean) as boolean
     if not press then return false
     if isMini() then return false
-    if key = "OK" and isLive() and not m.menu.visible and not m.chGuide.visible
-        showChGuide()
-        return true
+    if m.browsePanel.visible then return browseGuideKey(key)
+    if key = "OK" and isLive() and not m.menu.visible
+        if type(m.md.channels) = "roArray"
+            if m.md.channels.Count() > 0
+                openBrowseGuide()
+                return true
+            end if
+        end if
     end if
     if key = "back" and m.chGuide.visible
         hideChGuide()

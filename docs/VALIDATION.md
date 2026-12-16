@@ -1,5 +1,12 @@
 # Validação da recuperação em 12/12/2026
 
+## Guia lateral em direto — Roku 0.22.25
+
+- Contratos LiveGuideTest: lista vazia, canal único, início/fim, página de sete, janela central em 10 mil canais. A execução do novo SHA no CI está pendente.
+- Em hardware: em emissão IPTV autorizada, abrir OK, percorrer 30 canais sem alterar vídeo/áudio, avançar páginas, observar marcador do canal atual, selecionar um canal diferente e confirmar uma única mudança. Voltar sem confirmação deve manter o canal anterior; OK no mesmo canal não deve reiniciar.
+- Confirmar EPG atual/seguinte, ausência e expiração de dados, nome longo, 720p/1080p, comando físico, transição para miniguia, opções e zapping direto. Minimizar, suspender e fechar devem remover a sobreposição e parar o seu temporizador. O guia não carrega programação nova de rede; não se afirma que a cobertura EPG é completa.
+- Comparar capturas do aparelho; a prova de compilação/interpretação não certifica o foco, a camada do vídeo, a legibilidade nem a fluidez física.
+
 ## Sala HJ · movimento na Roku
 
 - Contratos locais: arte atrasada, URI diferente e mudança de perfil/fonte não podem confirmar uma transição obsoleta; estados com movimento reduzido e Home escondida não animam. Validar alvos, durações e recursos do pacote. O ZIP não contém o GIF demonstrativo.

@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Guia lateral do leitor Roku
+
+PlayerScreen mantém uma seleção de navegação independente de `media.chIndex`. A janela limitada a sete linhas usa o array de canais e as amostras EPG já disponíveis, com funções de índice/janela em LiveGuide.brs. Não efetua pedidos adicionais nem cria vídeos de pré-visualização; a confirmação usa o zapping existente. O temporizador é parado ao mudar media, minimizar, suspender ou fechar.
+
 ## Contratos confirmados na branch de trabalho
 
 - O Curador aceita `/sync` por Bearer. O preflight de sincronização anuncia

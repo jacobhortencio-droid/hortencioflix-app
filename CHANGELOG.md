@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.25 (candidato de teste)
+
+- Guia lateral sobre o vídeo em direto: OK abre, Cima/Baixo percorrem canais sem interromper a emissão, Esquerda/Direita avançam por sete posições; OK confirma a mudança e Voltar fecha sem mudar de canal.
+- Sete linhas reutilizadas, posição no catálogo, canal em direto, programa atual e próximo do canal selecionado. Atualização local a cada 30 segundos, sem novas consultas de rede.
+- Sem alteração de Android, credenciais, assinaturas ou distribuição pública. CI e ensaio físico pendentes.
+
 ## Roku 0.22.24 (candidato de teste)
 
 - Substituição do Início azul: destaque com texto e arte em áreas próprias, filas 2:3 e rótulos de catálogo mais claros. Quando só há cartaz, não é escondido atrás do degradê. A lista mantém os identificadores e filtros originais.

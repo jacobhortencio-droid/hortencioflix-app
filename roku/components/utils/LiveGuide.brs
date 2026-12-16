@@ -47,3 +47,23 @@ function liveGuideAt(programmes as dynamic, now as longinteger) as object
     end if
     return out
 end function
+
+' Clamp navigation without wrapping or allocating the entire channel list.
+function liveGuideBrowseIndex(count as integer, selected as integer, delta as integer) as integer
+    if count < 1 then return -1
+    if selected < 0 then selected = 0
+    if selected >= count then selected = count - 1
+    target = selected + delta
+    if target < 0 then return 0
+    if target >= count then return count - 1
+    return target
+end function
+
+function liveGuideWindowStart(count as integer, selected as integer, rows as integer) as integer
+    if count <= rows or rows < 1 then return 0
+    selected = liveGuideBrowseIndex(count, selected, 0)
+    first = selected - Int(rows / 2)
+    if first < 0 then return 0
+    if first > count - rows then return count - rows
+    return first
+end function

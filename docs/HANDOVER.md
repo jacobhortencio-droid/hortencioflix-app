@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Guia lateral em direto · Roku 0.22.25
+
+Base `6ee307a` (Platform CI 49390967009 aprovado), branch `security/jacob-roku-live-guide`. O candidato acrescenta seleção e EPG sem mudar a emissão até OK; validar o novo SHA, não reutilizar o ZIP 0.22.24 como evidência. [Matriz](VALIDATION.md#guia-lateral-em-direto--roku-02225). Sem promoção pública.
+
 ## Sala HJ · movimento (Roku 0.22.21)
 
 Base `e856ca2`. A direção usa a arte disponível do título, luz âmbar e movimento curto no foco. Implementação nativa usando [Roku SceneGraph](https://developer.roku.com/dev/docs/animation-nodes) e princípios de [design tvOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-tvos); não incorpora código ou arte de outras plataformas. Ver [validação](VALIDATION.md#sala-hj--movimento-na-roku). O GIF é um protótipo visual, não uma captura nativa.
