@@ -283,6 +283,8 @@ jobs:
           grep -Fx 'PASS_XTREAM_VOD_ACCOUNTS' xtream-vod-accounts.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/LiveGuide.brs tests/LiveGuideTest.brs | tee live-guide-results.txt
           grep -Fx 'PASS_LIVE_GUIDE' live-guide-results.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/PlayerPresentation.brs tests/PlayerPresentationTest.brs | tee player-presentation-results.txt
+          grep -Fx 'PASS_PLAYER_PRESENTATION' player-presentation-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/screens/SettingsSections.brs tests/SettingsStudioTest.brs | tee settings-studio.txt
           grep -q "PASS settings studio" settings-studio.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/SessionEditorial.brs tests/SessionEditorialTest.brs | tee session-editorial.txt

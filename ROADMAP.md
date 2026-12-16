@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## 16/12/2026 · OSD Cinema Roku
+
+HF-12-06b/HF-10-09: apresentar dados confirmados pelo vídeo ou EPG, não pelo tamanho da lista nem pelo título anterior. Testar movimento reduzido, foco e sobreposição com controlos nativos. [Matriz](docs/VALIDATION.md#osd-cinema-e-guia--roku-02226).
+
 ## 16/12/2026 · Guia sobre o leitor Roku
 
 HF-03-08/HF-03-09/HF-12-06a: guia lateral navegável com sete linhas sobre a emissão existente; o canal só muda com confirmação. Ver critérios e limites em [VALIDATION.md](docs/VALIDATION.md#guia-lateral-em-direto--roku-02225). Não é um TimeGrid XMLTV integral.

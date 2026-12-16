@@ -16,6 +16,13 @@ sub init_x()
     m.osd = m.top.findNode("osd")
     m.osdTitle = m.top.findNode("osdTitle")
     m.osdHint = m.top.findNode("osdHint")
+    m.osdMode = m.top.findNode("osdMode")
+    m.osdState = m.top.findNode("osdState")
+    m.osdContext = m.top.findNode("osdContext")
+    m.osdTiming = m.top.findNode("osdTiming")
+    m.osdTrack = m.top.findNode("osdTrack")
+    m.osdProgress = m.top.findNode("osdProgress")
+    m.osdReveal = m.top.findNode("osdReveal")
     m.osdTimer = m.top.findNode("osdTimer")
     m.menu = m.top.findNode("menu")
     m.bg = m.top.findNode("bg")
@@ -56,6 +63,9 @@ sub init_x()
     end for
     m.browsePosition = m.top.findNode("browsePosition")
     m.browseNext = m.top.findNode("browseNext")
+    m.browseNow = m.top.findNode("browseNow")
+    m.browseTrack = m.top.findNode("browseTrack")
+    m.browseProgress = m.top.findNode("browseProgress")
     m.browseTimer = m.top.findNode("browseTimer")
     m.browseTimer.observeField("fire", "refreshBrowseGuide")
     m.browseIndex = -1
@@ -188,19 +198,61 @@ end function
 
 sub showOsd(title as string)
     updateMiniLabel()
-    if isMini() or m.browsePanel.visible then return
+    if isMini() or m.browsePanel.visible or m.menu.visible or m.postPlay.visible then return
     m.osdTitle.text = title
     if isLive()
-        m.osdHint.text = "OK: guia de canais   ·   Cima/Baixo: mudar de canal   ·   * opções   ·   Voltar: minimizar"
+        m.osdHint.text = "OK: guia   ·   Cima/Baixo: mudar canal   ·   * opções   ·   Voltar: minimizar"
     else
-        m.osdHint.text = "* ou Baixo para opções e mini-leitor   ·   Voltar para sair do vídeo"
+        m.osdHint.text = "Baixo ou *: opções   ·   Play/Pausa: reprodução   ·   Voltar: sair"
     end if
-    m.osd.visible = true
+    if not m.osd.visible
+        m.osd.opacity = 1.0
+        m.osd.visible = true
+        if cfgRead("reduceMotion", "0") <> "1" then m.osdReveal.control = "start"
+    end if
+    refreshOsd()
     m.osdTimer.control = "stop"
     m.osdTimer.control = "start"
 end sub
 
+sub refreshOsd()
+    if not m.osd.visible then return
+    m.osdMode.text = playerPresentationMode(strOr(m.md.kind), strOr(m.md.metaType))
+    m.osdState.text = playerPresentationState(strOr(m.video.state), m.started)
+    m.osdContext.text = ""
+    m.osdTiming.text = ""
+    m.osdTrack.visible = false
+    m.osdProgress.width = 0
+    if isLive()
+        m.osdContext.text = "Programação não confirmada"
+        chs = m.md.channels
+        if type(chs) <> "roArray" then return
+        idx = Int(numOr(m.md.chIndex, 0))
+        if idx < 0 or idx >= chs.Count() then return
+        guide = liveGuideAt(chs[idx].guide, nowEpoch())
+        if guide.current <> invalid
+            m.osdContext.text = cleanText(strOr(guide.current.t))
+            m.osdTiming.text = liveGuideClock(guide.current.s) + " – " + liveGuideClock(guide.current.e)
+            m.osdProgress.width = Int(1664 * guide.progress)
+            m.osdTrack.visible = true
+        end if
+        return
+    end if
+    p = playerPresentationProgress(m.video.position, m.video.duration, m.started)
+    if p.known
+        m.osdContext.text = "Posição de reprodução"
+        m.osdTiming.text = formatTime(p.elapsed) + " / " + formatTime(p.total)
+        m.osdProgress.width = Int(1664 * p.fraction)
+        m.osdTrack.visible = true
+    else
+        m.osdContext.text = "Duração ainda não confirmada"
+    end if
+end sub
+
 sub hideOsd_x()
+    m.osdTimer.control = "stop"
+    m.osdReveal.control = "stop"
+    m.osd.opacity = 1.0
     m.osd.visible = false
 end sub
 sub hideOsd()
@@ -222,6 +274,7 @@ end sub
 sub onMedia_x()
     closeBrowseGuide(false)
     hideChGuide()
+    hideOsd()
     cancelNetWait()
     ' guarda o progresso do que estava a tocar antes de mudar
     if m.started and not isLive()
@@ -274,9 +327,7 @@ sub onMedia_x()
         m.top.finished = true
         return
     end if
-    ttl = strOr(m.md.title)
-    if strOr(m.md.epgNow) <> "" then ttl = ttl + "   ·   " + strOr(m.md.epgNow)
-    showOsd(ttl)
+    showOsd(strOr(m.md.title))
     ' canal de um add-on Stremio: obter primeiro o link da emissão
     sref = parseStremioUrl(strOr(m.md.url))
     if sref <> invalid
@@ -553,6 +604,7 @@ sub onState_x()
     ' app suspensa (botão Início): o sistema tira o descodificador — não é um erro da fonte
     if boolOr(m.suspended) then return
     updateMiniLabel()
+    refreshOsd()
     if st = "playing" and not m.started and isPlaceholder()
         sourceNotReady()
         return
@@ -591,6 +643,7 @@ sub onState_x()
             m.scored = false
         end if
         m.started = true
+        refreshOsd()
         m.autoTries = 0
         applySavedDelay()
         if boolOr(m.pauseAfterResume)
@@ -731,6 +784,7 @@ sub onAudioTracks()
 end sub
 
 sub onPosition_x()
+    if m.osd.visible then refreshOsd()
     if isLive() or not m.started then return
     curPos = m.video.position
     m.lastPos = curPos
@@ -834,7 +888,7 @@ end sub
 sub showPostPlay()
     hideNextCard()
     hideSkip()
-    m.osd.visible = false
+    hideOsd()
     top = m.recs[0]
     m.postHero.uri = strOr(top.bg)
     m.postTitle.text = strOr(top.name)
@@ -1153,6 +1207,7 @@ sub onClosing_x()
     if m.top.closing
         closeBrowseGuide(false)
         hideChGuide()
+        hideOsd()
         resetManualSubtitles()
         m.subTask = invalid
         m.subWaitTimer.control = "stop"
@@ -1505,7 +1560,7 @@ sub onMode_x()
         closeBrowseGuide(false)
         hideChGuide()
         m.bg.visible = false
-        m.osd.visible = false
+        hideOsd()
         m.menu.visible = false
         m.skipGroup.visible = false
         m.nextCard.visible = false
@@ -1565,6 +1620,7 @@ sub onCommand_x()
     else if cmd = "suspend"
         closeBrowseGuide(false)
         hideChGuide()
+        hideOsd()
         ' a app vai para segundo plano (Retoma Instantânea): guardar o ponto exato
         m.suspendPos = Int(m.video.position)
         if m.suspendPos < 1 then m.suspendPos = Int(numOr(m.lastPos, 0))
@@ -1758,11 +1814,7 @@ sub showChGuide()
         m.cgProgress.width = Int(956 * guide.progress)
     end if
     if guide.following <> invalid
-        begins = CreateObject("roDateTime")
-        begins.FromSeconds(guide.following.s)
-        begins.ToLocalTime()
-        time = Right("0" + begins.GetHours().ToStr(), 2) + ":" + Right("0" + begins.GetMinutes().ToStr(), 2)
-        m.cgFollowing.text = time + "   ·   A seguir: " + cleanText(guide.following.t)
+        m.cgFollowing.text = liveGuideClock(guide.following.s) + "   ·   A seguir: " + cleanText(guide.following.t)
     end if
     if not m.chGuide.visible
         m.chGuide.opacity = 1.0
@@ -1795,8 +1847,7 @@ sub openBrowseGuide()
     if chs.Count() = 0 then return
     m.browseIndex = liveGuideBrowseIndex(chs.Count(), Int(numOr(m.md.chIndex, 0)), 0)
     hideChGuide()
-    m.osd.visible = false
-    m.osdTimer.control = "stop"
+    hideOsd()
     m.browsePanel.visible = true
     refreshBrowseGuide()
     if not m.browsePanel.visible then return
@@ -1851,14 +1902,18 @@ sub refreshBrowseGuide()
         end if
     end for
     m.browsePosition.text = (m.browseIndex + 1).ToStr() + " / " + n.ToStr() + " canais"
-    following = liveGuideAt(chs[m.browseIndex].guide, now).following
+    selectedGuide = liveGuideAt(chs[m.browseIndex].guide, now)
+    m.browseNow.text = "Agora: sem programação confirmada"
+    m.browseTrack.visible = false
+    m.browseProgress.width = 0
+    if selectedGuide.current <> invalid
+        m.browseNow.text = "Agora · " + liveGuideClock(selectedGuide.current.s) + " – " + liveGuideClock(selectedGuide.current.e)
+        m.browseProgress.width = Int(692 * selectedGuide.progress)
+        m.browseTrack.visible = true
+    end if
     m.browseNext.text = "A seguir: sem informação"
-    if following <> invalid
-        begins = CreateObject("roDateTime")
-        begins.FromSeconds(following.s)
-        begins.ToLocalTime()
-        time = Right("0" + begins.GetHours().ToStr(), 2) + ":" + Right("0" + begins.GetMinutes().ToStr(), 2)
-        m.browseNext.text = time + " · " + cleanText(strOr(following.t))
+    if selectedGuide.following <> invalid
+        m.browseNext.text = liveGuideClock(selectedGuide.following.s) + " · " + cleanText(strOr(selectedGuide.following.t))
     end if
 end sub
 
@@ -1895,7 +1950,8 @@ function browseGuideKey(key as string) as boolean
         end if
         return true
     end if
-    return false
+    ' Do not let transport keys escape to the underlying video while browsing.
+    return key = "play" or key = "fastforward" or key = "rewind"
 end function
 
 ' ---------- Sincronizar legendas ----------
@@ -2123,6 +2179,7 @@ end function
 sub openMainMenu()
     closeBrowseGuide(false)
     hideChGuide()
+    hideOsd()
     m.menuActions = []
     items = []
     items.Push("Legendas: " + currentSubtitleLabel())
@@ -2153,7 +2210,7 @@ sub openMainMenu()
             m.menuActions.Push("quality")
         end if
     else if m.md.channels <> invalid and m.md.channels.Count() > 1
-        items.Push("Lista de canais")
+        items.Push("Guia de canais em direto")
         m.menuActions.Push("chList")
         items.Push("Procurar canal…")
         m.menuActions.Push("chSearch")
@@ -2272,7 +2329,7 @@ sub onMenuSelected_x()
             else if action = "stop"
                 m.top.finished = true
             else if action = "chList"
-                openChannelList("")
+                openBrowseGuide()
             else if action = "chSearch"
                 askChannel()
             else if action = "chNext"

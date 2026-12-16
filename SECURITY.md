@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## OSD e guia de reprodução Roku
+
+A informação visual usa o estado do vídeo e o EPG do catálogo ativo; nenhuma URL, credencial ou cabeçalho passa para os novos campos. Não persiste novos dados nem consulta fornecedores. O progresso é limitado ao intervalo válido e não se mostra antes do arranque confirmado. Não se altera autorização ou tratamento de DRM.
+
 ## Guia lateral Roku
 
 O guia reutiliza a lista de canais do contexto ativo do leitor, não apresenta URLs nem credenciais e não consulta fornecedores novos. A seleção provisória é descartada ao fechar ou trocar media. A janela é limitada a sete linhas; não modifica mecanismos de autorização, fonte, autenticação ou armazenamento.

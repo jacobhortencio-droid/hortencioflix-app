@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## OSD Cinema e guia · Roku 0.22.26
+
+Base `58677f0`: [job Roku aprovado e ZIP 0.22.25](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49910773653/artifacts/17051546081); CI integral da base ainda em execução na consulta. O próximo candidato integra os contratos de apresentação no CI e melhora o painel temporal. [Matriz](VALIDATION.md#osd-cinema-e-guia--roku-02226). Não promover Stable nem reutilizar o ZIP anterior.
+
 ## Guia lateral em direto · Roku 0.22.25
 
 Base `6ee307a` (Platform CI 49390967009 aprovado), branch `security/jacob-roku-live-guide`. O candidato acrescenta seleção e EPG sem mudar a emissão até OK; validar o novo SHA, não reutilizar o ZIP 0.22.24 como evidência. [Matriz](VALIDATION.md#guia-lateral-em-direto--roku-02225). Sem promoção pública.

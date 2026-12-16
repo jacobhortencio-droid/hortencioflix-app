@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.26 (candidato de teste)
+
+- OSD Cinema com tipo de conteúdo, estado do vídeo, duração e progresso real de VOD, ou horário/progresso EPG no canal atual. Não apresenta duração antiga antes de começar.
+- Guia de canais com horário atual e barra de progresso do programa selecionado; acesso também pelas opções, sem materializar toda a lista. Teclas de transporte bloqueadas durante a exploração.
+- Dissolução breve do OSD respeita movimento reduzido. Sobreposições e temporizadores são limpos na mudança de media, opções, minimização, suspensão e fecho.
+- Conserva o transporte nativo e não altera Android, publicação, assinatura ou origem do conteúdo. CI e validação física pendentes.
+
 ## Roku 0.22.25 (candidato de teste)
 
 - Guia lateral sobre o vídeo em direto: OK abre, Cima/Baixo percorrem canais sem interromper a emissão, Esquerda/Direita avançam por sete posições; OK confirma a mudança e Voltar fecha sem mudar de canal.

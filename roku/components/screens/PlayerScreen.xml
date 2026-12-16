@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/PlaybackFallback.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/LiveGuide.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/PlayerPresentation.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/PlayerScreen.brs" />
     <children>
@@ -26,13 +27,24 @@
                 font="font:SmallestSystemFont" color="0xE6E7EAFF" />
         </Group>
         <Video id="video" width="1920" height="1080" enableUI="true" />
-        <Group id="osd" visible="false">
-            <Rectangle translation="[96,56]" width="1728" height="158" color="0x131D2BF4" />
-            <Rectangle translation="[96,56]" width="1728" height="2" color="0x30465DFF" />
-            <Rectangle translation="[96,56]" width="5" height="158" color="0xFFC16BFF" />
-            <Label id="osdTitle" translation="[128,78]" width="1664" height="58" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
-            <Label id="osdHint" translation="[128,144]" width="1664" height="46" font="font:SmallSystemFont" color="0xDCE5EDFF" />
+        <!-- OSD de informação; os controlos nativos de transporte continuam disponíveis. -->
+        <Group id="osd" translation="[96,56]" visible="false">
+            <Rectangle width="1728" height="240" color="0x101720F5" />
+            <Rectangle width="1728" height="3" color="0xF2C16BFF" />
+            <Label id="osdMode" translation="[32,20]" width="1200" height="38" font="font:SmallBoldSystemFont" color="0xF2C16BFF" />
+            <Label id="osdState" translation="[1266,20]" width="430" height="38" horizAlign="right" font="font:SmallSystemFont" color="0xB8C5D3FF" />
+            <Label id="osdTitle" translation="[32,64]" width="1664" height="60" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="osdContext" translation="[32,128]" width="1164" height="38" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Label id="osdTiming" translation="[1212,128]" width="484" height="38" horizAlign="right" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Group id="osdTrack" translation="[32,175]" visible="false">
+                <Rectangle width="1664" height="5" color="0x43566AFF" />
+                <Rectangle id="osdProgress" height="5" width="0" color="0xF2C16BFF" />
+            </Group>
+            <Label id="osdHint" translation="[32,190]" width="1664" height="40" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
         </Group>
+        <Animation id="osdReveal" duration="0.18" easeFunction="outQuad">
+            <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="osd.opacity" />
+        </Animation>
         <Rectangle id="statusPlate" translation="[96,928]" width="1728" height="84" color="0x0B1019ED" />
         <Label id="status" translation="[112,940]" width="1696" height="60" vertAlign="center" horizAlign="center" font="font:SmallSystemFont"
             color="0xE6E7EAFF" text="A preparar o vídeo…" />
@@ -99,42 +111,48 @@
             <Rectangle width="740" height="4" color="0xF2C16BFF" />
             <Label text="GUIA EM DIRETO" translation="[24,25]" width="692" height="50" font="font:MediumBoldSystemFont" color="0xF2C16BFF" />
             <Label id="browsePosition" translation="[24,83]" width="692" height="38" font="font:SmallSystemFont" color="0xB8C5D3FF" />
-            <Group id="browseRow0" translation="[24,146]" visible="false">
-                <Rectangle id="browsePlate0" width="692" height="93" color="0x19232EFF" />
-                <Label id="browseName0" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme0" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Group id="browseRow0" translation="[24,130]" visible="false">
+                <Rectangle id="browsePlate0" width="692" height="84" color="0x19232EFF" />
+                <Label id="browseName0" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme0" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             </Group>
-            <Group id="browseRow1" translation="[24,249]" visible="false">
-                <Rectangle id="browsePlate1" width="692" height="93" color="0x19232EFF" />
-                <Label id="browseName1" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme1" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Group id="browseRow1" translation="[24,221]" visible="false">
+                <Rectangle id="browsePlate1" width="692" height="84" color="0x19232EFF" />
+                <Label id="browseName1" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme1" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             </Group>
-            <Group id="browseRow2" translation="[24,352]" visible="false">
-                <Rectangle id="browsePlate2" width="692" height="93" color="0x19232EFF" />
-                <Label id="browseName2" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme2" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Group id="browseRow2" translation="[24,312]" visible="false">
+                <Rectangle id="browsePlate2" width="692" height="84" color="0x19232EFF" />
+                <Label id="browseName2" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme2" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             </Group>
-            <Group id="browseRow3" translation="[24,455]" visible="false">
-                <Rectangle id="browsePlate3" width="692" height="93" color="0x19232EFF" />
-                <Label id="browseName3" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme3" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Group id="browseRow3" translation="[24,403]" visible="false">
+                <Rectangle id="browsePlate3" width="692" height="84" color="0x19232EFF" />
+                <Label id="browseName3" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme3" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             </Group>
-            <Group id="browseRow4" translation="[24,558]" visible="false">
-                <Rectangle id="browsePlate4" width="692" height="93" color="0x19232EFF" />
-                <Label id="browseName4" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme4" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Group id="browseRow4" translation="[24,494]" visible="false">
+                <Rectangle id="browsePlate4" width="692" height="84" color="0x19232EFF" />
+                <Label id="browseName4" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme4" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             </Group>
-            <Group id="browseRow5" translation="[24,661]" visible="false">
-                <Rectangle id="browsePlate5" width="692" height="93" color="0x19232EFF" />
-                <Label id="browseName5" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme5" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Group id="browseRow5" translation="[24,585]" visible="false">
+                <Rectangle id="browsePlate5" width="692" height="84" color="0x19232EFF" />
+                <Label id="browseName5" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme5" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             </Group>
-            <Group id="browseRow6" translation="[24,764]" visible="false">
-                <Rectangle id="browsePlate6" width="692" height="93" color="0x19232EFF" />
-                <Label id="browseName6" translation="[18,9]" width="656" height="40" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme6" translation="[18,48]" width="656" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Group id="browseRow6" translation="[24,676]" visible="false">
+                <Rectangle id="browsePlate6" width="692" height="84" color="0x19232EFF" />
+                <Label id="browseName6" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+                <Label id="browseProgramme6" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             </Group>
-            <Label id="browseNext" translation="[24,869]" width="692" height="40" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Rectangle translation="[24,775]" width="692" height="1" color="0x43566AFF" />
+            <Label id="browseNow" translation="[24,785]" width="692" height="37" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Group id="browseTrack" translation="[24,828]" visible="false">
+                <Rectangle width="692" height="5" color="0x43566AFF" />
+                <Rectangle id="browseProgress" width="0" height="5" color="0xF2C16BFF" />
+            </Group>
+            <Label id="browseNext" translation="[24,847]" width="692" height="46" font="font:SmallSystemFont" color="0xF5F2EDFF" />
             <Label text="OK: ver  ·  ←/→: página  ·  Voltar: fechar" translation="[24,917]" width="692" height="40" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
         </Group>
         <Timer id="browseTimer" duration="30" repeat="true" />

@@ -1,5 +1,12 @@
 # Validação da recuperação em 12/12/2026
 
+## OSD Cinema e guia — Roku 0.22.26
+
+- Base 58677f0: job Roku concluído com sucesso, ZIP 0.22.25 disponível; ainda sem ensaio de hardware. Novo contrato PlayerPresentationTest cobre tipo, estado, início não confirmado, pausa, buffering, erro, duração ausente, posição negativa e excedente. O CI do novo SHA deve confirmar execução.
+- Em hardware com filme/série/gravação, confirmar duração/posição real, troca de título sem progresso anterior, pausa, avanço e retoma; verificar que o OSD não altera o transporte nativo.
+- Em canal ao vivo com e sem EPG, confirmar intervalo atual, barra e atualização após mudança de programa. O guia lateral deve mostrar o intervalo do canal selecionado sem trocar a emissão, permitir abrir pelas opções, e não deixar Play/FastForward/Rewind escapar durante a seleção.
+- Verificar sobreposições, contraste, texto longo, movimento reduzido, 720p/1080p, retorno do guia e minimização/suspensão/fecho. Sem novos pedidos EPG. Não considerar o teste interpretado como prova de imagem ou foco físico.
+
 ## Guia lateral em direto — Roku 0.22.25
 
 - Contratos LiveGuideTest: lista vazia, canal único, início/fim, página de sete, janela central em 10 mil canais. A execução do novo SHA no CI está pendente.

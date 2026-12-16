@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Apresentação do leitor Roku
+
+PlayerPresentation.brs calcula rótulos e progresso VOD a partir do estado e das propriedades do Video; LiveGuide.brs fornece os intervalos locais da programação. OSD e guia usam nós reutilizados e não adicionam pedidos, descodificadores ou ações de reprodução. O estado/progresso é atualizado apenas enquanto o OSD está visível. O Video mantém os controlos nativos.
+
 ## Guia lateral do leitor Roku
 
 PlayerScreen mantém uma seleção de navegação independente de `media.chIndex`. A janela limitada a sete linhas usa o array de canais e as amostras EPG já disponíveis, com funções de índice/janela em LiveGuide.brs. Não efetua pedidos adicionais nem cria vídeos de pré-visualização; a confirmação usa o zapping existente. O temporizador é parado ao mudar media, minimizar, suspender ou fechar.

@@ -67,3 +67,11 @@ function liveGuideWindowStart(count as integer, selected as integer, rows as int
     if first > count - rows then return count - rows
     return first
 end function
+
+' Convert a validated epoch from the schedule into the device's local time.
+function liveGuideClock(epoch as longinteger) as string
+    begins = CreateObject("roDateTime")
+    begins.FromSeconds(epoch)
+    begins.ToLocalTime()
+    return Right("0" + begins.GetHours().ToStr(), 2) + ":" + Right("0" + begins.GetMinutes().ToStr(), 2)
+end function
