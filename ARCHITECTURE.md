@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Destinos Cinema Android
+
+HomeDestinationPolicy usa VodPolicy para resolver fontes elegíveis sem fallback silencioso; o menu híbrido reconfirma o âmbito antes de abrir o catálogo. CatalogActivity invalida pedidos por geração e âmbito e usa paginação append-only. Home TV evita reconstruir um snapshot idêntico.
+
 ## Pesquisa do guia Roku
 
 O leitor mantém uma janela de sete nós; só uma pesquisa explícita cria a lista de índices dos resultados, nunca um nó por canal. GuideSearch usa SearchPolicy para normalização e mapeia a seleção para o índice de origem antes de zap. O MenuPanel mantém o contrato de seleção existente.

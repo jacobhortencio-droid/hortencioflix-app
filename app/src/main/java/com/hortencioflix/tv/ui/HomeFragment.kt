@@ -55,6 +55,8 @@ class HomeFragment : RowsSupportFragment() {
     private var sourceKey = ""
     private var stopCatalogueWatch: (() -> Unit)? = null
     private var generation = 0
+    private var renderedRows: List<Pair<String, List<MetaItem>>>? = null
+    private var renderedLibrary: List<MetaItem>? = null
 
     private fun currentSourceKey(): String = listOf(
         Addons.vodScopeKey(), Prefs.isKids.toString(),
@@ -94,6 +96,8 @@ class HomeFragment : RowsSupportFragment() {
                 view.requestFocus()
             } else load(true)
         }
+        menu.cinemaTab(R.string.cinema_movies_tab) { requireActivity().openCinemaDestination("movie") }
+        menu.cinemaTab(R.string.cinema_series_tab) { requireActivity().openCinemaDestination("series") }
         menu.cinemaTab(R.string.tv_home_search, R.drawable.ic_search) { action("search") }
         menu.cinemaTab(R.string.library_title, R.drawable.ic_library) { action("library") }
         menu.cinemaTab(R.string.tv_home_live, R.drawable.ic_live) { action("live") }
@@ -217,10 +221,20 @@ class HomeFragment : RowsSupportFragment() {
     private fun showRows(rows: List<Pair<String, List<MetaItem>>>, lib: List<MetaItem>) {
         val visibleRows = Addons.filterVodRows(rows)
         val visibleLibrary = Addons.filterVodRows(listOf("library" to lib)).flatMap { it.second }
+        if (visibleRows == renderedRows && visibleLibrary == renderedLibrary) {
+            updateMessage()
+            refreshContinue()
+            return
+        }
+        val previousSpotlight = if (spotlightAdapter.size() > 0) spotlightAdapter.get(0) as? MetaItem else null
+        renderedRows = visibleRows
+        renderedLibrary = visibleLibrary
         rowsAdapter.clear()
         val candidates = visibleRows.asSequence().flatMap { it.second.asSequence() }
             .filter { it.type == "movie" || it.type == "series" }
-        val spotlight = candidates.firstOrNull { it.background.isNotBlank() }
+        val spotlight = previousSpotlight?.let { previous ->
+            candidates.firstOrNull { it.id == previous.id && it.type == previous.type }
+        } ?: candidates.firstOrNull { it.background.isNotBlank() }
             ?: candidates.firstOrNull { it.poster.isNotBlank() } ?: candidates.firstOrNull()
         spotlightAdapter.clear()
         if (spotlight != null) {
@@ -256,7 +270,11 @@ class HomeFragment : RowsSupportFragment() {
             loadJob?.cancel()
             continueJob?.cancel()
             loaded = false
+            renderedRows = null
+            renderedLibrary = null
             rowsAdapter.clear()
+            spotlightAdapter.clear()
+            continueAdapter.clear()
         }
         sourceKey = key
         val profile = Prefs.profileId

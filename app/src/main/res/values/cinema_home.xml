@@ -7,4 +7,8 @@
     <string name="cinema_tv_loading">A carregar o catálogo…</string>
     <string name="cinema_tv_empty">Sem títulos disponíveis. Abre Definições para verificar as fontes ou Atualizar para tentar novamente.</string>
     <string name="cinema_more">Mais</string>
+    <string name="cinema_source_unavailable">A fonte de catálogo selecionada não está disponível. Verifica as fontes em Definições.</string>
+    <string name="cinema_source_xtream">Conta Xtream</string>
+    <string name="cinema_source_m3u">Listas M3U</string>
+    <string name="cinema_source_addons">Catálogos de add-ons</string>
 </resources>

@@ -325,6 +325,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
   - **HF-12-03c** · `IMPLEMENTADO-NÃO-VALIDADO` em aparelho: ao voltar de episódios Roku, recuperar página e índice da série; cancelar consulta quando a seleção é abandonada.
   - **HF-12-03d** · `PARCIAL` · Âncora Android composta por origem, consulta, filtro e identidade do cartaz; testa o contrato e planeia aceitação da posição e foco em catálogos longos.
 - [ ] **HF-12-04** · `PARCIAL` · Carrosséis e menu lateral.
+  - **HF-12-04a** · `IMPLEMENTADO-NÃO-VALIDADO` · Destinos Filmes/Séries Android TV/mobile respeitam fonte e perfil; Home TV não reconstrói filas idênticas e mantém destaque disponível. Catálogo invalida pedidos anteriores. [Matriz](docs/VALIDATION.md#destinos-cinema-e-catálogos-android).
 - [ ] **HF-12-05** · `PARCIAL` · Detalhe, temporadas e leitor para comando.
   - **HF-12-05a** · `PARCIAL` · Roku: cartaz da Home abre a ficha independente do título; Ver/Play usa o filme já carregado. Série consulta só os seus episódios. Não desvia para a grelha nem volta a ler a lista inteira. Contratos e teste físico registados na matriz. [Validação](docs/VALIDATION.md#da-home-diretamente-ao-título-roku)
 - [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.

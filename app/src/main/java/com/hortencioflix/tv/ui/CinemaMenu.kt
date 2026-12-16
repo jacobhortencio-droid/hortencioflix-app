@@ -1,5 +1,6 @@
 package com.hortencioflix.tv.ui
 
+import android.app.Activity
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -7,6 +8,10 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.hortencioflix.tv.R
+import com.hortencioflix.tv.data.Addons
+import com.hortencioflix.tv.data.Iptv
+import com.hortencioflix.tv.data.Prefs
+import com.hortencioflix.tv.data.Xtream
 
 /** Text remains independently focusable, including when a larger font requires scrolling. */
 internal fun LinearLayout.cinemaTab(label: Int, icon: Int = 0, current: Boolean = false,
@@ -44,4 +49,41 @@ internal fun LinearLayout.cinemaTab(label: Int, icon: Int = 0, current: Boolean 
     }
     addView(tab, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ctx.dp(4) })
     return tab
+}
+
+/** Shared mobile and TV destination; no provider fallback after a source disappears. */
+internal fun Activity.openCinemaDestination(type: String) {
+    fun choices(): List<String> {
+        val available = mutableSetOf<String>()
+        if (Prefs.isKids || Addons.list().isNotEmpty()) available.add("addons")
+        if (Addons.xtreamSources().isNotEmpty()) available.add("xtream")
+        if (!Prefs.isKids && Iptv.lists().any { Xtream.fromListUrl(it.url) == null }) available.add("m3u")
+        return HomeDestinationPolicy.providers(type, Addons.vodSource(type), Prefs.isKids, available)
+    }
+
+    val scope = Addons.vodScopeKey()
+    val options = choices()
+    fun unavailable() = android.widget.Toast.makeText(this,
+        R.string.cinema_source_unavailable, android.widget.Toast.LENGTH_LONG).show()
+    fun open(provider: String) {
+        if (isFinishing || isDestroyed || scope != Addons.vodScopeKey() || provider !in choices()) {
+            unavailable()
+            return
+        }
+        when (provider) {
+            "addons" -> CatalogActivity.explore(this, type)
+            "xtream" -> XtreamActivity.openConfigured(this, type)
+            "m3u" -> CatalogActivity.openM3u(this, type)
+        }
+    }
+    when (options.size) {
+        0 -> unavailable()
+        1 -> open(options[0])
+        else -> glassChoice(getString(if (type == "series") R.string.cinema_series_tab else R.string.cinema_movies_tab),
+            options.map { getString(when (it) {
+                "xtream" -> R.string.cinema_source_xtream
+                "m3u" -> R.string.cinema_source_m3u
+                else -> R.string.cinema_source_addons
+            }) }) { index -> options.getOrNull(index)?.let(::open) }
+    }
 }

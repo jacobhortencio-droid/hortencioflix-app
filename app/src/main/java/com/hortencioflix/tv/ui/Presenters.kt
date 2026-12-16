@@ -33,7 +33,7 @@ class CardPresenter(private val compact: Boolean = false) : Presenter() {
         card.titleText = m.name
         card.contentText = when {
             m.progress > 0f && m.info.isNotEmpty() -> m.info
-            m.progress > 0f -> "${(m.progress * 100).toInt()}% visto"
+            m.progress.isFinite() && m.progress > 0f -> "${(m.progress.coerceIn(0f, 1f) * 100).toInt()}% visto"
             m.videoId.isNotEmpty() && m.videoId != m.id -> "Continuar"
             else -> if (m.type == "series") "Série" else if (m.type == "movie") "Filme" else m.type
         }
@@ -122,6 +122,7 @@ class TvSpotlightPresenter : Presenter() {
         val motion = view.context.allowsEditorialMotion()
         val cover = title.background.isBlank() && title.poster.isNotBlank()
         art.scaleType = if (cover) ImageView.ScaleType.FIT_END else ImageView.ScaleType.CENTER_CROP
+        art.setTag(R.id.spotlight_art, title)
         art.animate().cancel()
         art.scaleX = 1f
         art.scaleY = 1f
@@ -131,16 +132,21 @@ class TvSpotlightPresenter : Presenter() {
             error(R.drawable.banner)
             crossfade(if (motion) 200 else 0)
             if (motion && !cover) listener(onSuccess = { _, _ ->
-                art.scaleX = 1.035f
-                art.scaleY = 1.035f
-                art.animate().scaleX(1f).scaleY(1f).setDuration(480).start()
+                if (art.getTag(R.id.spotlight_art) == title && art.isAttachedToWindow && art.context.allowsEditorialMotion()) {
+                    art.scaleX = 1.035f
+                    art.scaleY = 1.035f
+                    art.animate().scaleX(1f).scaleY(1f).setDuration(480).start()
+                }
             })
         }
     }
 
     override fun onUnbindViewHolder(viewHolder: ViewHolder) {
         viewHolder.view.findViewById<ImageView>(R.id.spotlight_art).apply {
+            setTag(R.id.spotlight_art, null)
             animate().cancel()
+            scaleX = 1f
+            scaleY = 1f
             dispose()
             setImageDrawable(null)
         }

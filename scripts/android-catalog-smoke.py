@@ -895,14 +895,14 @@ def check_cinema(phone, port):
             # The earlier guide scenario uses touch. Exercise the transition back to D-pad.
             phone.shell("input keyevent KEYCODE_DPAD_LEFT")
             phone.await_node(None, "Início", focused=True, evidence="menu")
-            for label in ("Pesquisar", "Biblioteca", "TV ao vivo", "Definições", "Mais"):
+            for label in ("Filmes", "Séries", "Pesquisar", "Biblioteca", "TV ao vivo", "Definições", "Mais"):
                 phone.shell("input keyevent KEYCODE_DPAD_RIGHT")
                 phone.await_node(None, label, focused=True)
             phone.shell("input keyevent KEYCODE_DPAD_CENTER")
             phone.await_node(None, "Filmes e séries Xtream", evidence="menu-more")
             phone.shell("input keyevent KEYCODE_BACK")
             phone.await_node(None, "Mais", focused=True)
-            phone.shell("input keyevent " + " ".join(["KEYCODE_DPAD_LEFT"] * 5))
+            phone.shell("input keyevent " + " ".join(["KEYCODE_DPAD_LEFT"] * 7))
             phone.await_node(None, "Início", focused=True)
             # A visible title is not proof that its parent card has focus.
             for _ in range(2):

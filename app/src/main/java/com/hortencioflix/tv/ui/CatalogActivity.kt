@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -45,6 +44,10 @@ class CatalogActivity : BaseActivity() {
     private var loading = false
     private var ended = false
     private var job: Job? = null
+    private var catalogueJob: Job? = null
+    private var requestGeneration = 0
+    private var initialScope = ""
+    private var stopCatalogueWatch: (() -> Unit)? = null
     private lateinit var adapter: MetaGridAdapter
     private lateinit var progress: View
     private lateinit var empty: TextView
@@ -56,6 +59,7 @@ class CatalogActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        initialScope = Addons.vodScopeKey()
         setContentView(R.layout.activity_catalog)
         titleView = findViewById(R.id.cat_title)
         progress = findViewById(R.id.progress)
@@ -67,7 +71,7 @@ class CatalogActivity : BaseActivity() {
         val avail = dm.widthPixels - dp(24)
         val span = maxOf(3, avail / dp(((if (dm.widthPixels > dm.heightPixels) 140 else 120) * Prefs.posterScale()).toInt()))
         cellWidth = avail / span
-        adapter = MetaGridAdapter({ cellWidth }, { DetailsActivity.open(this, it) })
+        adapter = MetaGridAdapter({ cellWidth }, { if (activeCatalogue()) DetailsActivity.open(this, it) })
         val lm = GridLayoutManager(this, span)
         lm.spanSizeLookup = adapter.spanLookup(span)
         grid.layoutManager = lm
@@ -78,7 +82,13 @@ class CatalogActivity : BaseActivity() {
             }
         })
 
-        typesAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, r -> type = r.tag as String; loadCatalogs() })
+        typesAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, r ->
+            val next = r.tag as String
+            if (next != type && activeCatalogue() && Addons.allowsVod(next, "addons")) {
+                type = next
+                loadCatalogs()
+            }
+        })
         catAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, r -> ref = r.tag as Addons.CatalogRef; genre = null; refreshChips(); reset() })
         genreAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, r -> genre = r.tag as String?; refreshChips(); reset() })
         for ((id, a) in listOf(R.id.types to typesAdapter, R.id.catalogs to catAdapter, R.id.genres to genreAdapter)) {
@@ -101,11 +111,14 @@ class CatalogActivity : BaseActivity() {
             reset()
         } else if (ex != null) {
             explore = true
-            type = ex
+            type = if (ex == "series") "series" else "movie"
+            if (!Addons.allowsVod(type, "addons")) { finish(); return }
             titleView.text = "Explorar"
             findViewById<View>(R.id.types).visibility = View.VISIBLE
             loadCatalogs()
         } else if (r != null) {
+            if (!Addons.allowsVod(r.type, "addons")) { finish(); return }
+            type = r.type
             ref = r
             genre = r.fixedGenre
             titleView.text = intent.getStringExtra("title") ?: r.name
@@ -114,11 +127,69 @@ class CatalogActivity : BaseActivity() {
         } else finish()
     }
 
+    private fun activeCatalogue(): Boolean =
+        !isFinishing && !isDestroyed && initialScope == Addons.vodScopeKey()
+
+    private fun invalidateCatalogue() {
+        requestGeneration++
+        catalogueJob?.cancel()
+        job?.cancel()
+        directItems = null
+        items.clear()
+        adapter.entries = emptyList()
+        finish()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!activeCatalogue()) {
+            if (!isFinishing) invalidateCatalogue()
+            return
+        }
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = Prefs.observeCatalogueChanges {
+            if (!activeCatalogue() && !isFinishing) invalidateCatalogue()
+        }
+    }
+
+    override fun onPause() {
+        stopCatalogueWatch?.invoke()
+        stopCatalogueWatch = null
+        super.onPause()
+    }
+
     private fun loadCatalogs() {
-        lifecycleScope.launch {
-            catalogs = Addons.browseCatalogs(type)
+        if (!activeCatalogue()) return
+        catalogueJob?.cancel()
+        job?.cancel()
+        val request = ++requestGeneration
+        val requestedType = type
+        ref = null
+        genre = null
+        catalogs = emptyList()
+        items.clear()
+        adapter.entries = emptyList()
+        skip = 0
+        ended = false
+        loading = true
+        empty.visibility = View.GONE
+        progress.visibility = View.VISIBLE
+        refreshChips()
+        catalogueJob = lifecycleScope.launch {
+            val result = try { Addons.browseCatalogs(requestedType) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) {
+                if (request == requestGeneration && activeCatalogue()) {
+                    progress.visibility = View.GONE
+                    loading = false
+                    empty.text = "Não foi possível carregar os catálogos."
+                    empty.visibility = View.VISIBLE
+                }
+                return@launch
+            }
+            if (request != requestGeneration || !activeCatalogue() || requestedType != type) return@launch
+            catalogs = result
             ref = catalogs.firstOrNull()
-            genre = null
             refreshChips()
             reset()
         }
@@ -126,7 +197,9 @@ class CatalogActivity : BaseActivity() {
 
     private fun refreshChips() {
         if (explore) {
-            typesAdapter.update(listOf("movie" to "Filmes", "series" to "Séries").map { (k, v) -> Row((if (k == type) "● " else "") + v, tag = k) })
+            typesAdapter.update(listOf("movie" to "Filmes", "series" to "Séries")
+                .filter { Addons.allowsVod(it.first, "addons") }
+                .map { (k, v) -> Row((if (k == type) "● " else "") + v, tag = k) })
             val showCats = catalogs.size > 1
             findViewById<View>(R.id.catalogs).visibility = if (showCats) View.VISIBLE else View.GONE
             catAdapter.update(catalogs.map { c ->
@@ -141,52 +214,78 @@ class CatalogActivity : BaseActivity() {
     }
 
     private fun reset() {
+        requestGeneration++
         job?.cancel()
         items.clear()
         skip = 0
         ended = false
         loading = false
+        progress.visibility = View.GONE
+        empty.visibility = View.GONE
         adapter.entries = emptyList()
         loadMore()
     }
 
     private fun loadMore() {
+        if (!activeCatalogue() || loading || ended) return
         if (m3u) { loadM3uPage(); return }
-        val r = ref ?: run { empty.text = "Não há catálogos deste tipo nos teus add-ons."; empty.visibility = View.VISIBLE; return }
-        if (loading || ended) return
+        val r = ref ?: run {
+            empty.text = "Não há catálogos deste tipo nos teus add-ons."
+            empty.visibility = View.VISIBLE
+            return
+        }
+        if (!Addons.allowsVod(r.type, "addons")) return
+        val request = requestGeneration
+        val requestedGenre = genre ?: r.fixedGenre
+        val offset = skip
         loading = true
         empty.visibility = View.GONE
         if (items.isEmpty()) progress.visibility = View.VISIBLE
         job = lifecycleScope.launch {
-            val page = try { Addons.catalogPage(r, genre ?: r.fixedGenre, skip) }
-            catch (e: CancellationException) { throw e }
-            catch (_: Exception) { emptyList() }
-            progress.visibility = View.GONE
-            val fresh = page.filter { m -> items.none { it.id == m.id } }
-            if (fresh.isEmpty() || !r.supportsSkip) ended = true
-            skip += page.size
-            items.addAll(fresh)
-            val first = skip == page.size
-            adapter.entries = ArrayList<Any>(items)
-            if (first) findViewById<RecyclerView>(R.id.grid).animateIn()
-            if (items.isEmpty()) { empty.text = "Sem resultados."; empty.visibility = View.VISIBLE }
-            loading = false
+            try {
+                val page = Addons.catalogPage(r, requestedGenre, offset)
+                if (request != requestGeneration || !activeCatalogue() || ref != r) return@launch
+                val seen = items.mapTo(HashSet()) { it.type to it.id }
+                val fresh = Addons.filterVodRows(listOf("catalogue" to page.filter { it.type == r.type }))
+                    .flatMap { it.second }.filter { seen.add(it.type to it.id) }
+                if (fresh.isEmpty() || !r.supportsSkip) ended = true
+                skip += page.size
+                val first = items.isEmpty()
+                items.addAll(fresh)
+                adapter.appendEntries(fresh)
+                if (first && fresh.isNotEmpty()) findViewById<RecyclerView>(R.id.grid).animateIn()
+                if (items.isEmpty()) { empty.text = "Sem resultados."; empty.visibility = View.VISIBLE }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (request == requestGeneration && activeCatalogue()) {
+                    empty.text = "Não foi possível carregar o catálogo."
+                    empty.visibility = View.VISIBLE
+                }
+            } finally {
+                if (request == requestGeneration && activeCatalogue()) {
+                    progress.visibility = View.GONE
+                    loading = false
+                }
+            }
         }
     }
 
     private fun loadM3uPage() {
-        if (loading || ended || !Addons.allowsVod(type, "m3u")) return
+        if (!activeCatalogue() || loading || ended || !Addons.allowsVod(type, "m3u")) return
+        val request = requestGeneration
         loading = true
         empty.visibility = View.GONE
         if (items.isEmpty()) progress.visibility = View.VISIBLE
         job = lifecycleScope.launch {
             try {
                 val all = directItems ?: M3uCatalog.load().let { result ->
+                    if (request != requestGeneration || !activeCatalogue()) return@launch
                     directPartial = result.incomplete
                     Addons.filterVodRows(listOf("m3u" to result.items.filter { it.type == type }))
                         .flatMap { it.second }.also { directItems = it }
                 }
-                if (!Addons.allowsVod(type, "m3u") || isFinishing) return@launch
+                if (request != requestGeneration || !activeCatalogue() || !Addons.allowsVod(type, "m3u")) return@launch
                 val end = minOf(skip + 60, all.size)
                 val page = all.subList(skip, end)
                 items.addAll(page)
@@ -202,11 +301,15 @@ class CatalogActivity : BaseActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                empty.text = "Não foi possível carregar o catálogo M3U."
-                empty.visibility = View.VISIBLE
+                if (request == requestGeneration && activeCatalogue()) {
+                    empty.text = "Não foi possível carregar o catálogo M3U."
+                    empty.visibility = View.VISIBLE
+                }
             } finally {
-                progress.visibility = View.GONE
-                loading = false
+                if (request == requestGeneration && activeCatalogue()) {
+                    progress.visibility = View.GONE
+                    loading = false
+                }
             }
         }
     }

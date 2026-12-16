@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento Android · destinos Cinema (candidato de teste)
+
+- Android mobile e TV: destinos Filmes/Séries partilhados, roteamento por fonte selecionada (add-ons, Xtream ou M3U), escolha explícita quando há várias fontes híbridas. Tabs mobile independentes do destaque; em paisagem acesso pelo menu superior.
+- Catálogo Android: rejeita resultados de consultas antigas, cancela ao alterar o âmbito, mantém cartazes durante paginação e oculta tipos não autorizados; Home TV evita reconstrução idêntica e conserva a identidade do destaque. Protege a animação contra callbacks de arte reciclada.
+- Novos testes e emuladores pendentes; versão/assinatura Android e distribuições públicas inalteradas.
+
 ## Roku 0.22.27 (candidato de teste)
 
 - Pesquisa de canais por nome, palavras, acentos e número dentro do guia de sete linhas; confirmação conserva o índice original; pesquisa sem resultados não muda a emissão. Diálogo invalidado quando muda media ou estado do leitor.

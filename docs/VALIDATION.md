@@ -1,5 +1,12 @@
 # Validação da recuperação em 12/12/2026
 
+## Destinos Cinema e catálogos Android
+
+- HomeDestinationPolicyTest: fontes exclusivas, híbridas, indisponíveis e perfil infantil. CI deve executar as novas asserções e smoke D-pad atualizado.
+- Android mobile: com fontes exclusivas Xtream/M3U/add-ons, abrir Filmes e Séries pelo Início (incluindo sem destaque); verificar a origem, tipo e conta. Em híbrido escolher uma fonte, mudar a configuração antes de confirmar e verificar rejeição. Repetir em paisagem pelo menu superior, fonte indisponível e perfil infantil. Alterar rapidamente tipo/catálogo/género com resposta atrasada; não misturar páginas e preservar posição durante paginação.
+- Android TV: percorrer os oito destinos por D-pad, regressar ao destaque e verificar foco/captação da arte; alternar toque/comando e movimento reduzido. A verificação de snapshot idêntico não prova a restauração de foco de todas as filas quando os dados mudam.
+- Inspecionar capturas e desempenho no aparelho; validar artefactos do SHA exato, sem promoção pública.
+
 ## Pesquisa do guia e menu Cinema — Roku 0.22.27
 
 - Base b117860: job Roku aprovado, ZIP 0.22.26 confirmado; não equivale a ensaio físico. Nova suíte GuideSearchTest cobre acentos, palavras, número, seleção e mapeamento; CI novo pendente.

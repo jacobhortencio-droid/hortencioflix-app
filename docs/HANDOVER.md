@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Destinos Cinema e catálogos Android
+
+Base `77f0bad` (Roku 0.22.27). A revisão seguinte inclui mudanças Android mobile/TV e mantém o número de versão e assinatura existentes. [Matriz](VALIDATION.md#destinos-cinema-e-catálogos-android). Aguardar novo CI; não entregar APK antigo como candidato novo.
+
 ## Pesquisa do guia e menu Cinema · Roku 0.22.27
 
 Base `b117860`: [ZIP 0.22.26 validado no job Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49911380080/artifacts/17052360504); Android ainda em execução à consulta. A revisão seguinte inclui pesquisa do guia e menu Roku. [Matriz](VALIDATION.md#pesquisa-do-guia-e-menu-cinema--roku-02227). Aguardar novo CI.

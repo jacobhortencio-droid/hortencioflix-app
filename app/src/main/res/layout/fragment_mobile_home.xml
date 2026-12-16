@@ -8,6 +8,17 @@
         android:layout_marginStart="16dp" android:layout_marginEnd="16dp"
         android:layout_marginTop="6dp" />
 
+    <HorizontalScrollView
+        android:id="@+id/cinema_mobile_tabs"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:scrollbars="none" android:focusable="false"
+        android:background="@color/cinema_night" android:paddingStart="12dp"
+        android:paddingEnd="12dp" android:clipToPadding="false">
+        <LinearLayout android:id="@+id/cinema_mobile_menu"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" />
+    </HorizontalScrollView>
+
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/refresh"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">

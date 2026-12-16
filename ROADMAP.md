@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## 16/12/2026 · Destinos Cinema Android
+
+HF-12-04a/HF-11-05: destinos por tipo Android e proteção de consultas e foco. Validar as combinações de fonte, perfis, dimensões e D-pad em [VALIDATION.md](docs/VALIDATION.md#destinos-cinema-e-catálogos-android).
+
 ## 16/12/2026 · Pesquisa do guia e menu Cinema
 
 HF-12-06c/HF-10-06: pesquisa no guia Roku e painel comum de opções. Validar seleção, regressão dos menus e 720p/1080p em [VALIDATION.md](docs/VALIDATION.md#pesquisa-do-guia-e-menu-cinema--roku-02227).

@@ -367,6 +367,7 @@ class MobileHomeFragment : Fragment() {
         if (savedInstanceState != null) heroControlledByUser = savedInstanceState.getBoolean("hero.manual")
         refresh = view.findViewById(R.id.refresh)
         bindMasthead(view)
+        bindHomeNavigation(view)
         val ctx = requireContext()
         refresh.setProgressBackgroundColorSchemeColor(ctx.themeColor(R.attr.hfPanel))
         refresh.setColorSchemeColors(ctx.themeColor(R.attr.hfAccent), ContextCompat.getColor(ctx, R.color.gold))
@@ -383,6 +384,18 @@ class MobileHomeFragment : Fragment() {
         load(false)
     }
 
+    private fun bindHomeNavigation(root: View) {
+        val tabs = root.findViewById<View>(R.id.cinema_mobile_tabs)
+        tabs.visibility = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+            View.GONE else View.VISIBLE
+        val menu = root.findViewById<android.widget.LinearLayout>(R.id.cinema_mobile_menu)
+        menu.removeAllViews()
+        menu.cinemaTab(R.string.cinema_home_tab, current = true) { rowsView?.scrollToPosition(0) }
+        menu.cinemaTab(R.string.cinema_movies_tab) { requireActivity().openCinemaDestination("movie") }
+        menu.cinemaTab(R.string.cinema_series_tab) { requireActivity().openCinemaDestination("series") }
+        menu.cinemaTab(R.string.tv_home_live) { startActivity(Intent(requireContext(), IptvActivity::class.java)) }
+    }
+
     private fun bindMasthead(root: View) {
         root.bindCatalogueScope()
         val brand = root.findViewById<TextView>(R.id.hero_brand)
@@ -397,15 +410,27 @@ class MobileHomeFragment : Fragment() {
         }
         brand.text = word
         root.findViewById<View>(R.id.cinema_explore).apply {
-            visibility = if (!Addons.permitsMetadataCatalogues() || resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
-                View.GONE else View.VISIBLE
+            val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            visibility = if (landscape || Addons.permitsMetadataCatalogues()) View.VISIBLE else View.GONE
+            contentDescription = getString(if (landscape) R.string.cinema_more else R.string.tv_home_explore)
             setOnClickListener {
-                if (Prefs.torboxKey.isEmpty()) CatalogActivity.explore(context)
-                else requireActivity().glassChoice(getString(R.string.cinema_more),
-                    listOf(getString(R.string.tv_home_explore), getString(R.string.tv_home_torbox))) { index ->
-                    if (index == 0) CatalogActivity.explore(context)
-                    else startActivity(Intent(context, TorboxActivity::class.java))
+                val host = requireActivity()
+                val options = mutableListOf<Pair<Int, () -> Unit>>()
+                if (landscape) {
+                    options.add(R.string.cinema_movies_tab to { host.openCinemaDestination("movie") })
+                    options.add(R.string.cinema_series_tab to { host.openCinemaDestination("series") })
+                    options.add(R.string.tv_home_live to { startActivity(Intent(host, IptvActivity::class.java)) })
+                } else if (Addons.permitsMetadataCatalogues()) {
+                    options.add(R.string.tv_home_explore to {
+                        CatalogActivity.explore(host, if (Addons.allowsVod("movie", "addons")) "movie" else "series")
+                    })
                 }
+                if (Addons.permitsMetadataCatalogues() && Prefs.torboxKey.isNotEmpty()) {
+                    options.add(R.string.tv_home_torbox to { startActivity(Intent(host, TorboxActivity::class.java)) })
+                }
+                if (options.size == 1) options[0].second()
+                else if (options.isNotEmpty()) host.glassChoice(getString(R.string.cinema_more),
+                    options.map { getString(it.first) }) { index -> options.getOrNull(index)?.second?.invoke() }
             }
         }
         val avatar = root.findViewById<TextView>(R.id.hero_profile)
@@ -690,14 +715,16 @@ class MobileHomeFragment : Fragment() {
                 else -> if (row.type == 2) {
                     val rv = holder.itemView as RecyclerView
                     val chips = arrayListOf(
-                        Row("Explorar", tag = "movie", icon = R.drawable.ic_explore),
+                        Row("Explorar", tag = "explore", icon = R.drawable.ic_explore),
                         Row("Filmes", tag = "movie", icon = R.drawable.ic_movie),
                         Row("Séries", tag = "series", icon = R.drawable.ic_tv)
                     )
                     if (row.torbox) chips.add(Row("TorBox", tag = "torbox", icon = R.drawable.ic_download))
                     rv.adapter = RowAdapter(chips, chip = true, onClick = { _, r ->
                         if (r.tag == "torbox") rv.context.startActivity(Intent(rv.context, TorboxActivity::class.java))
-                        else CatalogActivity.explore(rv.context, r.tag as String)
+                        else if (r.tag == "explore") CatalogActivity.explore(rv.context,
+                            if (Addons.allowsVod("movie", "addons")) "movie" else "series")
+                        else requireActivity().openCinemaDestination(r.tag as String)
                     })
                 }
             }
@@ -850,16 +877,6 @@ class MobileHomeFragment : Fragment() {
         private var lastMode: CinemaHeroLayout.Mode? = null
 
         init {
-            val tabs = v.findViewById<View>(R.id.cinema_mobile_tabs)
-            if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-                tabs.visibility = View.GONE
-            } else {
-                val menu = v.findViewById<android.widget.LinearLayout>(R.id.cinema_mobile_menu)
-                menu.cinemaTab(R.string.cinema_home_tab, current = true) { rowsView?.scrollToPosition(0) }
-                menu.cinemaTab(R.string.cinema_movies_tab) { CatalogActivity.explore(v.context, "movie") }
-                menu.cinemaTab(R.string.cinema_series_tab) { CatalogActivity.explore(v.context, "series") }
-                menu.cinemaTab(R.string.tv_home_live) { startActivity(Intent(v.context, IptvActivity::class.java)) }
-            }
             val composition: android.widget.LinearLayout = v.findViewById(R.id.hero_composition)
             val stage: View = v.findViewById(R.id.hero_stage)
             val editorial: View = v.findViewById(R.id.hero_editorial)

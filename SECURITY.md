@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Âmbito de catálogo nos destinos Android
+
+Os atalhos Android não contornam a política de tipo, fornecedor, perfil infantil ou conta selecionada. A escolha híbrida revalida o âmbito antes de navegar; a atividade fecha ao perder esse âmbito. Resultados atrasados de outra geração são descartados.
+
 ## Pesquisa de canais no leitor
 
 Roku pesquisa apenas nome/número de canal no array ativo, sem URL, novos pedidos ou persistência; fecha o diálogo quando o contexto de reprodução muda. O resultado sem correspondência não autoriza mudança de canal.
