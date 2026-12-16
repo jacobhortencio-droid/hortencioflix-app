@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## 16/12/2026 · Pesquisa do guia e menu Cinema
+
+HF-12-06c/HF-10-06: pesquisa no guia Roku e painel comum de opções. Validar seleção, regressão dos menus e 720p/1080p em [VALIDATION.md](docs/VALIDATION.md#pesquisa-do-guia-e-menu-cinema--roku-02227).
+
 ## 16/12/2026 · OSD Cinema Roku
 
 HF-12-06b/HF-10-09: apresentar dados confirmados pelo vídeo ou EPG, não pelo tamanho da lista nem pelo título anterior. Testar movimento reduzido, foco e sobreposição com controlos nativos. [Matriz](docs/VALIDATION.md#osd-cinema-e-guia--roku-02226).

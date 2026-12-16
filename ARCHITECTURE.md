@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Pesquisa do guia Roku
+
+O leitor mantém uma janela de sete nós; só uma pesquisa explícita cria a lista de índices dos resultados, nunca um nó por canal. GuideSearch usa SearchPolicy para normalização e mapeia a seleção para o índice de origem antes de zap. O MenuPanel mantém o contrato de seleção existente.
+
 ## Apresentação do leitor Roku
 
 PlayerPresentation.brs calcula rótulos e progresso VOD a partir do estado e das propriedades do Video; LiveGuide.brs fornece os intervalos locais da programação. OSD e guia usam nós reutilizados e não adicionam pedidos, descodificadores ou ações de reprodução. O estado/progresso é atualizado apenas enquanto o OSD está visível. O Video mantém os controlos nativos.

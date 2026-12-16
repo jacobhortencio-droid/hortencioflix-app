@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Pesquisa do guia e menu Cinema · Roku 0.22.27
+
+Base `b117860`: [ZIP 0.22.26 validado no job Roku](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49911380080/artifacts/17052360504); Android ainda em execução à consulta. A revisão seguinte inclui pesquisa do guia e menu Roku. [Matriz](VALIDATION.md#pesquisa-do-guia-e-menu-cinema--roku-02227). Aguardar novo CI.
+
 ## OSD Cinema e guia · Roku 0.22.26
 
 Base `58677f0`: [job Roku aprovado e ZIP 0.22.25](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49910773653/artifacts/17051546081); CI integral da base ainda em execução na consulta. O próximo candidato integra os contratos de apresentação no CI e melhora o painel temporal. [Matriz](VALIDATION.md#osd-cinema-e-guia--roku-02226). Não promover Stable nem reutilizar o ZIP anterior.

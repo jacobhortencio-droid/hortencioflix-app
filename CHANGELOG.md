@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.27 (candidato de teste)
+
+- Pesquisa de canais por nome, palavras, acentos e número dentro do guia de sete linhas; confirmação conserva o índice original; pesquisa sem resultados não muda a emissão. Diálogo invalidado quando muda media ou estado do leitor.
+- Menu Cinema comum Roku com margem de segurança, contador e retorno ao primeiro item ao abrir novas opções; preserva comandos e ações existentes.
+- Base Roku 0.22.26 aprovada no job Roku. Novo CI e validação física pendentes; distribuições públicas inalteradas.
+
 ## Roku 0.22.26 (candidato de teste)
 
 - OSD Cinema com tipo de conteúdo, estado do vídeo, duração e progresso real de VOD, ou horário/progresso EPG no canal atual. Não apresenta duração antiga antes de começar.

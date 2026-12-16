@@ -12,12 +12,17 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
     <script type="text/brightscript" uri="pkg:/components/widgets/MenuPanel.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x00000088" />
-        <Rectangle translation="[1180,0]" width="740" height="1080" color="0x131D2BF4" />
-        <Rectangle id="bar" translation="[1180,0]" width="6" height="1080" color="0xE50914FF" />
-        <Label id="title" translation="[1230,70]" width="640" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" wrap="true" maxLines="2" />
-        <LabelList id="list" translation="[1220,170]" itemSize="[660,62]" numRows="13"
+        <Rectangle width="1920" height="1080" color="0x00000070" />
+        <Rectangle translation="[1100,56]" width="724" height="968" color="0x101720FA" />
+        <Rectangle id="bar" translation="[1100,56]" width="724" height="4" color="0xF2C16BFF" />
+        <Label text="OPÇÕES" translation="[1132,80]" width="488" height="36" font="font:SmallBoldSystemFont" color="0xF2C16BFF" />
+        <Label id="position" translation="[1632,80]" width="160" height="36" horizAlign="right" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+        <Label id="title" translation="[1132,120]" width="660" height="104" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" wrap="true" maxLines="2" />
+        <Rectangle translation="[1132,230]" width="660" height="1" color="0x43566AFF" />
+        <LabelList id="list" translation="[1132,252]" itemSize="[660,60]" numRows="11"
             vertFocusAnimationStyle="floatingFocus" color="0xE6E7EAFF" focusedColor="0x0B1019FF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
+        <Rectangle translation="[1132,932]" width="660" height="1" color="0x43566AFF" />
+        <Label text="OK: escolher  ·  Voltar: fechar" translation="[1132,950]" width="660" height="40" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
     </children>
 </component>

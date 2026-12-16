@@ -61,6 +61,7 @@ sub init_x()
             programme: m.top.findNode("browseProgramme" + row.ToStr())
         })
     end for
+    m.browseTitle = m.top.findNode("browseTitle")
     m.browsePosition = m.top.findNode("browsePosition")
     m.browseNext = m.top.findNode("browseNext")
     m.browseNow = m.top.findNode("browseNow")
@@ -69,6 +70,9 @@ sub init_x()
     m.browseTimer = m.top.findNode("browseTimer")
     m.browseTimer.observeField("fire", "refreshBrowseGuide")
     m.browseIndex = -1
+    m.browseMap = invalid
+    m.browseQuery = ""
+    m.chDialog = invalid
     m.postTimer = m.top.findNode("postTimer")
     m.postTimer.observeField("fire", "onPostTick")
     m.postBtns.observeField("buttonSelected", "onPostButton")
@@ -272,6 +276,7 @@ end sub
 ' ---------- Arranque ----------
 
 sub onMedia_x()
+    closeChannelDialog()
     closeBrowseGuide(false)
     hideChGuide()
     hideOsd()
@@ -1205,6 +1210,7 @@ end sub
 
 sub onClosing_x()
     if m.top.closing
+        closeChannelDialog()
         closeBrowseGuide(false)
         hideChGuide()
         hideOsd()
@@ -1557,6 +1563,7 @@ end sub
 
 sub onMode_x()
     if isMini()
+        closeChannelDialog()
         closeBrowseGuide(false)
         hideChGuide()
         m.bg.visible = false
@@ -1618,6 +1625,7 @@ sub onCommand_x()
     else if cmd = "save"
         if m.started and not isLive() then saveLocal(false)
     else if cmd = "suspend"
+        closeChannelDialog()
         closeBrowseGuide(false)
         hideChGuide()
         hideOsd()
@@ -1841,11 +1849,23 @@ end sub
 ' O guia é uma janela de sete linhas do catálogo já entregue ao leitor.
 ' A navegação não altera media nem cria pedidos; só OK num canal diferente faz zap.
 sub openBrowseGuide()
+    openFilteredBrowseGuide("")
+end sub
+
+sub openFilteredBrowseGuide(query as string)
     if not isLive() or isMini() or m.menu.visible then return
     chs = m.md.channels
     if type(chs) <> "roArray" then return
     if chs.Count() = 0 then return
-    m.browseIndex = liveGuideBrowseIndex(chs.Count(), Int(numOr(m.md.chIndex, 0)), 0)
+    m.browseQuery = catalogueSearchText(query)
+    m.browseMap = invalid
+    current = Int(numOr(m.md.chIndex, 0))
+    if m.browseQuery <> ""
+        m.browseMap = liveGuideSearchIndices(chs, m.browseQuery)
+        m.browseIndex = liveGuideSearchSelection(m.browseMap, current)
+    else
+        m.browseIndex = liveGuideBrowseIndex(chs.Count(), current, 0)
+    end if
     hideChGuide()
     hideOsd()
     m.browsePanel.visible = true
@@ -1860,8 +1880,16 @@ sub closeBrowseGuide(restoreFocus as boolean)
     wasVisible = m.browsePanel.visible
     m.browsePanel.visible = false
     m.browseIndex = -1
+    m.browseMap = invalid
+    m.browseQuery = ""
     if wasVisible and restoreFocus then focusVideo()
 end sub
+
+function browseResultCount() as integer
+    if type(m.browseMap) = "roArray" then return m.browseMap.Count()
+    if type(m.md.channels) = "roArray" then return m.md.channels.Count()
+    return 0
+end function
 
 sub refreshBrowseGuide()
     if not m.browsePanel.visible then return
@@ -1870,8 +1898,21 @@ sub refreshBrowseGuide()
         closeBrowseGuide(true)
         return
     end if
-    n = chs.Count()
-    if n = 0 or m.browseIndex < 0 or m.browseIndex >= n
+    n = browseResultCount()
+    m.browseTitle.text = "GUIA EM DIRETO"
+    if m.browseQuery <> "" then m.browseTitle.text = "PESQUISA DE CANAIS"
+    if n = 0
+        for each nodes in m.browseRows
+            nodes.group.visible = false
+        end for
+        m.browsePosition.text = "0 resultados · " + cleanText(m.browseQuery)
+        m.browseNow.text = "Nenhum canal corresponde à pesquisa"
+        m.browseTrack.visible = false
+        m.browseProgress.width = 0
+        m.browseNext.text = "Usa * para pesquisar novamente"
+        return
+    end if
+    if m.browseIndex < 0 or m.browseIndex >= n
         closeBrowseGuide(true)
         return
     end if
@@ -1880,11 +1921,12 @@ sub refreshBrowseGuide()
     now = nowEpoch()
     for row = 0 to m.browseRows.Count() - 1
         nodes = m.browseRows[row]
-        i = first + row
-        nodes.group.visible = i < n
-        if i < n
+        resultIndex = first + row
+        i = liveGuideResultIndex(chs.Count(), m.browseMap, resultIndex)
+        nodes.group.visible = i >= 0
+        if i >= 0
             ch = chs[i]
-            selected = i = m.browseIndex
+            selected = resultIndex = m.browseIndex
             nodes.plate.color = "0x19232EFF"
             nodes.name.color = "0xF5F2EDFF"
             nodes.programme.color = "0xB8C5D3FF"
@@ -1902,7 +1944,13 @@ sub refreshBrowseGuide()
         end if
     end for
     m.browsePosition.text = (m.browseIndex + 1).ToStr() + " / " + n.ToStr() + " canais"
-    selectedGuide = liveGuideAt(chs[m.browseIndex].guide, now)
+    if m.browseQuery <> "" then m.browsePosition.text = m.browsePosition.text + " · " + cleanText(m.browseQuery)
+    target = liveGuideResultIndex(chs.Count(), m.browseMap, m.browseIndex)
+    if target < 0
+        closeBrowseGuide(true)
+        return
+    end if
+    selectedGuide = liveGuideAt(chs[target].guide, now)
     m.browseNow.text = "Agora: sem programação confirmada"
     m.browseTrack.visible = false
     m.browseProgress.width = 0
@@ -1926,13 +1974,13 @@ function browseGuideKey(key as string) as boolean
         openMainMenu()
         return true
     else if key = "OK"
-        target = m.browseIndex
-        current = Int(numOr(m.md.chIndex, 0))
         chs = m.md.channels
+        if type(chs) <> "roArray" then return true
+        target = liveGuideResultIndex(chs.Count(), m.browseMap, m.browseIndex)
+        if target < 0 then return true
+        current = Int(numOr(m.md.chIndex, 0))
         closeBrowseGuide(true)
-        if type(chs) = "roArray"
-            if target >= 0 and target < chs.Count() and target <> current then zap(target - current)
-        end if
+        if target <> current then zap(target - current)
         return true
     end if
     delta = 0
@@ -1943,7 +1991,7 @@ function browseGuideKey(key as string) as boolean
     if delta <> 0
         chs = m.md.channels
         if type(chs) = "roArray"
-            m.browseIndex = liveGuideBrowseIndex(chs.Count(), m.browseIndex, delta)
+            m.browseIndex = liveGuideBrowseIndex(browseResultCount(), m.browseIndex, delta)
             refreshBrowseGuide()
         else
             closeBrowseGuide(true)
@@ -2341,9 +2389,6 @@ sub onMenuSelected_x()
                 if previous >= 0 then zap(previous - Int(numOr(m.md.chIndex, 0)))
             end if
         end if
-    else if id = "chlist"
-        closeMenu()
-        if idx >= 0 and idx < m.chMap.Count() then zap(m.chMap[idx] - Int(numOr(m.md.chIndex, 0)))
     else if id = "qdrop"
         closeMenu()
         if idx = 0
@@ -2515,34 +2560,9 @@ end sub
 
 ' ---------- Canais: lista e pesquisa ----------
 
-sub openChannelList(q as string)
-    chs = m.md.channels
-    if chs = invalid or chs.Count() = 0 then return
-    cur = Int(numOr(m.md.chIndex, 0))
-    items = []
-    m.chMap = []
-    start = 0
-    lq = LCase(q)
-    for i = 0 to chs.Count() - 1
-        name = strOr(chs[i].name)
-        if lq = "" or Instr(1, LCase(name), lq) > 0 or (i + 1).ToStr() = q
-            if i = cur then start = items.Count()
-            prefix = ""
-            if i = cur then prefix = "▶ "
-            items.Push(prefix + (i + 1).ToStr() + ".  " + cleanText(name))
-            m.chMap.Push(i)
-        end if
-    end for
-    if items.Count() = 0
-        showOsd("Nenhum canal com «" + q + "»")
-        return
-    end if
-    title = "Canais (" + chs.Count().ToStr() + ")"
-    if q <> "" then title = "Canais com «" + q + "» (" + items.Count().ToStr() + ")"
-    openMenu(m.menu, "chlist", title, items, start)
-end sub
-
 sub askChannel()
+    if not isLive() or isMini() then return
+    closeChannelDialog()
     dlg = CreateObject("roSGNode", "StandardKeyboardDialog")
     dlg.title = "Procurar canal"
     dlg.message = ["Nome ou número do canal"]
@@ -2552,13 +2572,26 @@ sub askChannel()
     m.top.getScene().dialog = dlg
 end sub
 
-sub onAskChannel()
+sub closeChannelDialog()
+    dlg = m.chDialog
+    m.chDialog = invalid
+    if dlg <> invalid
+        dlg.unobserveFieldScoped("buttonSelected")
+        dlg.close = true
+    end if
+end sub
+
+sub onAskChannel(event as object)
     try
         dlg = m.chDialog
+        if dlg = invalid then return
+        if not event.getRoSGNode().isSameNode(dlg) then return
         idx = dlg.buttonSelected
-        text = dlg.text.Trim()
-        dlg.close = true
-        if idx = 0 and text <> "" then openChannelList(text)
+        query = catalogueSearchText(dlg.text)
+        closeChannelDialog()
+        if idx = 0 and isLive() and not isMini() and not m.top.closing
+            openFilteredBrowseGuide(query)
+        end if
     catch e
         reportCrash("PlayerScreen.onAskChannel", e)
     end try

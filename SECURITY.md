@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Pesquisa de canais no leitor
+
+Roku pesquisa apenas nome/número de canal no array ativo, sem URL, novos pedidos ou persistência; fecha o diálogo quando o contexto de reprodução muda. O resultado sem correspondência não autoriza mudança de canal.
+
 ## OSD e guia de reprodução Roku
 
 A informação visual usa o estado do vídeo e o EPG do catálogo ativo; nenhuma URL, credencial ou cabeçalho passa para os novos campos. Não persiste novos dados nem consulta fornecedores. O progresso é limitado ao intervalo válido e não se mostra antes do arranque confirmado. Não se altera autorização ou tratamento de DRM.

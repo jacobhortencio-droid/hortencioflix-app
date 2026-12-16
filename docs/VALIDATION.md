@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Pesquisa do guia e menu Cinema — Roku 0.22.27
+
+- Base b117860: job Roku aprovado, ZIP 0.22.26 confirmado; não equivale a ensaio físico. Nova suíte GuideSearchTest cobre acentos, palavras, número, seleção e mapeamento; CI novo pendente.
+- Em Roku real: abrir guia em canal com vídeo, pesquisar “RADIO angola”, número e consulta inexistente, navegar pelas sete linhas e confirmar o canal original. Repetir com diálogo aberto durante mudança de media, suspensão e minimização. Menu comum: título longo, listas vazias/longas, foco em zero ou índice explícito, Voltar e 720p/1080p. A busca usa EPG existente e não implementa TimeGrid/EPG integral.
+- Inspecionar capturas e desempenho no aparelho; validar artefactos do SHA exato, sem promoção pública.
+
 ## OSD Cinema e guia — Roku 0.22.26
 
 - Base 58677f0: job Roku concluído com sucesso, ZIP 0.22.25 disponível; ainda sem ensaio de hardware. Novo contrato PlayerPresentationTest cobre tipo, estado, início não confirmado, pausa, buffering, erro, duração ausente, posição negativa e excedente. O CI do novo SHA deve confirmar execução.

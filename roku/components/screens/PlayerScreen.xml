@@ -13,7 +13,9 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/PlaybackFallback.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/SearchPolicy.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/LiveGuide.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/GuideSearch.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/PlayerPresentation.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/PlayerScreen.brs" />
@@ -109,7 +111,7 @@
         <Group id="browsePanel" translation="[96,56]" visible="false">
             <Rectangle width="740" height="968" color="0x101720F8" />
             <Rectangle width="740" height="4" color="0xF2C16BFF" />
-            <Label text="GUIA EM DIRETO" translation="[24,25]" width="692" height="50" font="font:MediumBoldSystemFont" color="0xF2C16BFF" />
+            <Label id="browseTitle" text="GUIA EM DIRETO" translation="[24,25]" width="692" height="50" font="font:MediumBoldSystemFont" color="0xF2C16BFF" />
             <Label id="browsePosition" translation="[24,83]" width="692" height="38" font="font:SmallSystemFont" color="0xB8C5D3FF" />
             <Group id="browseRow0" translation="[24,130]" visible="false">
                 <Rectangle id="browsePlate0" width="692" height="84" color="0x19232EFF" />

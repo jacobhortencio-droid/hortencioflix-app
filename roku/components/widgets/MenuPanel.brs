@@ -1,6 +1,8 @@
 sub init_x()
     m.label = m.top.findNode("title")
     m.list = m.top.findNode("list")
+    m.position = m.top.findNode("position")
+    m.list.observeField("itemFocused", "onItemFocused")
     m.list.observeField("itemSelected", "onSelected")
     m.top.observeField("focusedChild", "onFocusedChild")
     m.top.visible = false
@@ -33,7 +35,9 @@ sub onItems_x()
     end for
     m.list.content = root
     idx = m.top.startIndex
-    if idx > 0 and idx < m.top.items.Count() then m.list.jumpToItem = idx
+    if idx < 0 or idx >= root.getChildCount() then idx = 0
+    if root.getChildCount() > 0 then m.list.jumpToItem = idx
+    updateMenuPosition(idx)
 end sub
 sub onItems()
     try
@@ -54,8 +58,26 @@ sub onFocusedChild()
     end try
 end sub
 
+sub updateMenuPosition(idx as integer)
+    count = m.top.items.Count()
+    m.position.text = "Sem opções"
+    if count > 0
+        if idx < 0 or idx >= count then idx = 0
+        m.position.text = (idx + 1).ToStr() + " / " + count.ToStr()
+    end if
+end sub
+
+sub onItemFocused()
+    try
+        updateMenuPosition(m.list.itemFocused)
+    catch e
+        reportCrash("MenuPanel.onItemFocused", e)
+    end try
+end sub
+
 sub onSelected_x()
-    m.top.selected = m.list.itemSelected
+    idx = m.list.itemSelected
+    if idx >= 0 and idx < m.top.items.Count() then m.top.selected = idx
 end sub
 sub onSelected()
     try

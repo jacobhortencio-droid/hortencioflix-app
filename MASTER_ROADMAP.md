@@ -329,7 +329,8 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
   - **HF-12-05a** · `PARCIAL` · Roku: cartaz da Home abre a ficha independente do título; Ver/Play usa o filme já carregado. Série consulta só os seus episódios. Não desvia para a grelha nem volta a ler a lista inteira. Contratos e teste físico registados na matriz. [Validação](docs/VALIDATION.md#da-home-diretamente-ao-título-roku)
 - [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.
   - **HF-12-06a** · `PARCIAL` · Guia lateral Roku sobre a emissão, seleção independente da reprodução, janela de sete linhas e programação atual/seguinte. Job Roku de 58677f0 aprovado; foco em hardware pendente. [Matriz](docs/VALIDATION.md#guia-lateral-em-direto--roku-02225).
-  - **HF-12-06b** · `IMPLEMENTADO-NÃO-VALIDADO` · OSD Cinema com estado, progresso VOD e EPG atual; detalhe temporal do canal escolhido e acesso pelo menu. [Matriz](docs/VALIDATION.md#osd-cinema-e-guia--roku-02226).
+  - **HF-12-06b** · `PARCIAL` · OSD Cinema com estado, progresso VOD e EPG atual; detalhe temporal do canal escolhido e acesso pelo menu. Job Roku de b117860 aprovado; falta validação física. [Matriz](docs/VALIDATION.md#osd-cinema-e-guia--roku-02226).
+  - **HF-12-06c** · `IMPLEMENTADO-NÃO-VALIDADO` · Pesquisa no guia com seleção por índice original, estado sem resultados e cancelamento de diálogo obsoleto; painel Cinema de opções comum. [Matriz](docs/VALIDATION.md#pesquisa-do-guia-e-menu-cinema--roku-02227).
 - [ ] **HF-12-07** · `A-VALIDAR` · Pesquisa por voz e deep links quando suportados.
 - [ ] **HF-12-08** · `A-VALIDAR` · Android TV Watch Next/Engage quando elegível.
 - [ ] **HF-12-09** · `A-VALIDAR` · Roku roInput persistente e Direct to Play quando suportado.
