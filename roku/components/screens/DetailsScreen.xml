@@ -20,7 +20,7 @@
         <Poster uri="pkg:/images/session_base.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
         <Poster id="backdrop" width="1920" height="1080" loadWidth="1440" loadHeight="810" loadDisplayMode="scaleToZoom" opacity="0" />
         <Poster uri="pkg:/images/session_veil.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
-        <Label translation="[1340,64]" width="482" height="40" horizAlign="right" vertAlign="center" text="SESSÃO DA NOITE"
+        <Label translation="[1340,64]" width="482" height="40" horizAlign="right" vertAlign="center" text="FICHA DO TÍTULO"
             font="font:SmallestBoldSystemFont" color="0xE8C8A7FF" />
 
         <Rectangle translation="[112,65]" width="76" height="4" color="0xEDBE91FF" />
@@ -34,7 +34,7 @@
             font="font:SmallSystemFont" color="0xB8C5D3FF" />
 
         <Group id="actionDock">
-            <Rectangle translation="[96,600]" width="1728" height="102" color="0x172525ED" />
+            <Rectangle translation="[96,600]" width="1728" height="102" color="0x181D25ED" />
             <Rectangle translation="[96,600]" width="4" height="102" color="0xEDBE91FF" />
         </Group>
         <ButtonGroup id="buttons" translation="[112,620]" layoutDirection="horiz" itemSpacings="[12]" minWidth="200" maxWidth="320"
@@ -47,7 +47,7 @@
             rowFocusAnimationStyle="floatingFocus" visible="false" />
 
         <Group id="selectionPane" visible="false">
-            <Rectangle translation="[80,390]" width="1760" height="607" color="0x172525F6" />
+            <Rectangle translation="[80,390]" width="1760" height="607" color="0x181D25F6" />
             <Rectangle translation="[80,390]" width="1760" height="3" color="0xEDBE91FF" />
             <Rectangle id="seasonDivider" translation="[428,486]" width="2" height="478" color="0x455C55FF" visible="false" />
         </Group>

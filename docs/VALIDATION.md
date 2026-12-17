@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Cinema — continuidade Home e ficha
+
+Validar poster ausente/falhado/pronto em foco, títulos longos na ficha direta, texto grande Android e regresso à Home. CI e hardware pendentes.
+
 ## Cinema Experience — composição adaptativa
 
 - Testes novos: altura em 360/560 dp e limites do palco Roku. A executar no CI do commit.

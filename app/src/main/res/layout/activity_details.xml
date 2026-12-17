@@ -31,6 +31,7 @@
 
     <View
         android:id="@+id/bg_scrim"
+        android:importantForAccessibility="no"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/scrim" />
@@ -100,7 +101,7 @@
 
                 <TextView
                     android:id="@+id/title"
-                android:fontFamily="@font/hf_display"
+                    android:fontFamily="@font/hf_display"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:maxLines="3"
@@ -113,6 +114,7 @@
 
                 <TextView
                     android:id="@+id/info"
+                    android:fontFamily="@font/hf_body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -121,6 +123,7 @@
 
                 <TextView
                     android:id="@+id/btn_play"
+                    android:fontFamily="@font/hf_display"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="52dp"

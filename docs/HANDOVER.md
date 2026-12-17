@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Cinema — continuidade Home e ficha
+
+Base `245b2c9`: Roku, marca e Android aprovados; emuladores em execução. Candidato 0.22.32: validar fallback sem duplicação, foco, títulos longos e retorno da ficha. Sem publicação.
+
 ## Cinema Experience — composição adaptativa
 
 Base `916023b`: Roku e marca aprovados no CI 49991622595; Android ainda em execução à consulta. Novo candidato 0.22.31: validar política de altura, posters verticais, texto grande e margens do palco. Sem promoção pública.

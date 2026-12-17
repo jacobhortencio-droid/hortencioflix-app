@@ -1,5 +1,9 @@
 # Changelog — registo histórico parcial para fusão
 
+## Cinema Experience — continuidade Home e ficha (Roku 0.22.32)
+
+- Harmoniza superfícies Home/fichas diretas e add-ons; corrige duplicação do título de fallback no foco Roku, limita texto direto à coluna editorial e melhora tipografia Android. CI pendente.
+
 ## Cinema Experience — composição adaptativa (Roku 0.22.31)
 
 - Mobile: política real de altura do destaque revista, poster vertical preservado no destaque e nas filas panorâmicas; fallback textual e tipografia de cartões. TV: palco editorial mais alto. Roku: arte panorâmica ocupa o palco até à margem segura, com asserções de geometria.

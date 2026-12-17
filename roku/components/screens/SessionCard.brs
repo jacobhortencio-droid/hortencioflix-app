@@ -51,6 +51,7 @@ sub onSessionCardArt()
     if m.pending = "" or m.image.uri <> m.pending then return
     m.image.opacity = 0
     if m.image.loadStatus = "ready" then m.image.opacity = 1
+    onSessionCardFocus()
 end sub
 
 sub onSessionCardFocus()
@@ -66,6 +67,8 @@ sub onSessionCardFocus()
     if not m.reduced then s = 1.0 + 0.045*amount
     m.tile.scale = [s,s]
     m.stroke.opacity = amount
-    m.captionShade.opacity = amount
-    m.focusTitle.opacity = amount
+    caption = amount
+    if m.image.opacity = 0 then caption = 0
+    m.captionShade.opacity = caption
+    m.focusTitle.opacity = caption
 end sub

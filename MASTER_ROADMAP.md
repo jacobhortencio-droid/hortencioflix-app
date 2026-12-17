@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Continuidade visual Cinema — 17/12/2026
+
+HF-10-09 e HF-11-03: PARCIAL; Home e ficha partilham linguagem visual, sem aprovação física. Expansão de largura e navegação estrutural continuam pendentes.
+
 ## Revisão Cinema Experience — 17/12/2026
 
 HF-10-09 (Home/movimento): `PARCIAL`. A composição adaptativa e os cartões foram revistos; aprovação visual, expansão contextual de largura e testes físicos continuam pendentes. HF-12-03: não alterar estado de aceitação do foco sem ensaio.

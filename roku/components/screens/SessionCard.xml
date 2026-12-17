@@ -13,7 +13,7 @@
     <children>
         <Group id="tile" scaleRotateCenter="[101,150]">
             <Rectangle id="stroke" translation="[-4,-4]" width="210" height="308" color="0xFAE4C9FF" opacity="0" />
-            <Rectangle width="202" height="300" color="0x302824FF" />
+            <Rectangle width="202" height="300" color="0x252B34FF" />
             <Rectangle translation="[20,34]" width="36" height="3" color="0xD9A877FF" />
             <Label id="type" translation="[20,62]" width="162" height="31" vertAlign="center" font="font:SmallerBoldSystemFont" color="0xEFD4B7FF" />
             <Label id="name" translation="[20,103]" width="162" height="137" wrap="true" maxLines="4" font="font:SmallestBoldSystemFont" color="0xFAF1E9FF" />

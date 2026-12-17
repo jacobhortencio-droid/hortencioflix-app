@@ -17,7 +17,7 @@
     <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
     <children>
         <Timer id="homeScopeWatch" duration="2.0" repeat="true" />
-        <Rectangle width="1920" height="1080" color="0x111011FF" />
+        <Rectangle width="1920" height="1080" color="0x101216FF" />
         <Rectangle translation="[226,148]" width="1590" height="484" color="0x141619FF" />
         <Rectangle translation="[226,630]" width="1590" height="2" color="0xD9A87744" />
         <Rectangle id="projectionLight" translation="[249,596]" width="530" height="1" color="0xD9A877FF" opacity="0.11" />
@@ -38,7 +38,7 @@
 
         <Group id="heroCopy">
             <Label id="heroKicker" translation="[276,196]" width="685" height="34" text="EM DESTAQUE" font="font:SmallBoldSystemFont" color="0xEDBE91FF" />
-            <Label id="heroTitle" translation="[273,246]" width="700" height="138" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="heroTitle" translation="[273,246]" width="680" height="138" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
             <Poster id="heroLogo" translation="[276,253]" width="590" height="122" loadDisplayMode="scaleToFit" visible="false" />
             <Rectangle translation="[277,398]" width="56" height="3" color="0xEDBE91FF" />
             <Label id="heroInfo" translation="[276,414]" width="678" height="39" font="font:SmallestBoldSystemFont" color="0xE6C5A5FF" />
@@ -58,7 +58,7 @@
 
         <SkeletonRows id="skeleton" translation="[226,733]" rows="1" columns="7" itemWidth="202" itemHeight="298" />
         <RowList id="rows" translation="[226,674]" itemComponentName="SessionCard"
-            numRows="2" itemSize="[1590,348]" rowItemSize="[[202,300]]" rowItemSpacing="[[24,0]]"
+            numRows="2" itemSize="[1590,348]" rowItemSize="[[202,300]]" rowItemSpacing="[[34,0]]"
             itemSpacing="[0,17]" showRowLabel="[true]" rowLabelOffset="[[0,10]]" drawFocusFeedback="false"
             rowLabelColor="0xF5F2EDFF" rowLabelFont="font:SmallBoldSystemFont" rowFocusAnimationStyle="floatingFocus"
             vertFocusAnimationStyle="fixedFocus" />
@@ -85,7 +85,7 @@
 
         <!-- The rail overlays the stage only while focused; its icons remain when browsing posters. -->
         <Rectangle id="railScrim" width="1920" height="1080" color="0x110E0EE0" opacity="0" />
-        <Rectangle id="railSurface" translation="[96,54]" width="96" height="972" color="0x1A1717FF" />
+        <Rectangle id="railSurface" translation="[96,54]" width="96" height="972" color="0x17191DFF" />
         <Rectangle id="railEdge" translation="[191,54]" width="2" height="972" color="0xF2CFAC32" />
         <Poster uri="pkg:/images/intro_logo.png" translation="[113,78]" width="62" height="62" loadDisplayMode="scaleToFit" />
         <Label id="railTitle" translation="[195,84]" width="184" height="52" vertAlign="center"

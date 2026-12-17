@@ -14,8 +14,8 @@
     <script type="text/brightscript" uri="pkg:/components/utils/DirectTitle.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/DirectTitleScreen.brs" />
     <children>
-        <Rectangle width="1920" height="1080" color="0x111011FF" />
-        <Rectangle translation="[1038,167]" width="760" height="756" color="0x1F1A18FF" />
+        <Rectangle width="1920" height="1080" color="0x101216FF" />
+        <Rectangle translation="[1038,167]" width="760" height="756" color="0x1B2028FF" />
         <Poster id="sessionBackdrop" translation="[1046,335]" width="744" height="419" loadWidth="744" loadHeight="419"
             loadDisplayMode="scaleToZoom" opacity="0" />
         <Poster id="poster" translation="[1204,200]" width="426" height="685" loadWidth="426" loadHeight="685"
@@ -25,10 +25,10 @@
             font="font:SmallestBoldSystemFont" color="0xE8C8A7FF" />
         <Rectangle translation="[98,132]" width="1724" height="2" color="0xF2CFAC32" />
         <Group id="titleEditorial">
-            <Label id="badge" translation="[100,177]" width="1090" height="42" font="font:SmallBoldSystemFont" color="0xEDBE91FF" />
+            <Label id="badge" translation="[100,177]" width="912" height="42" font="font:SmallBoldSystemFont" color="0xEDBE91FF" />
             <Label id="title" translation="[98,230]" width="912" height="172" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
-            <Label id="description" translation="[100,421]" width="940" height="124" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xE7E9E1FF" />
-            <Label id="status" translation="[100,554]" width="1060" height="49" wrap="true" maxLines="1" font="font:SmallSystemFont" color="0xEDBE91FF" />
+            <Label id="description" translation="[100,421]" width="912" height="124" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xE7E9E1FF" />
+            <Label id="status" translation="[100,554]" width="912" height="49" wrap="true" maxLines="1" font="font:SmallSystemFont" color="0xEDBE91FF" />
         </Group>
         <ButtonGroup id="action" translation="[100,618]" buttonHeight="66" minWidth="382" maxWidth="382"
             textFont="font:SmallBoldSystemFont" focusedTextFont="font:SmallBoldSystemFont" iconUri="" focusedIconUri=""
