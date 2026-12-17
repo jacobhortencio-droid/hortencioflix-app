@@ -111,6 +111,7 @@ class DetailsActivity : BaseActivity() {
     private var episodePage = 0
     private var restoredSeason: Int? = null
     private var returnEpisodeId: String? = null
+    private var visibleEpisodeIds: Set<String> = emptySet()
     private var profileAtOpen = ""
     private var videoId = ""
     private var streamLookup = Addons.StreamLookup(emptyList())
@@ -439,7 +440,7 @@ class DetailsActivity : BaseActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putInt("episode.season", currentSeason)
+        outState.putInt("episode.season", if (currentSeason >= 0) currentSeason else restoredSeason ?: -1)
         outState.putInt("episode.page", episodePage)
         outState.putString("episode.filter", episodeFilter.name)
         super.onSaveInstanceState(outState)
@@ -721,6 +722,7 @@ class DetailsActivity : BaseActivity() {
         if (revealCurrent) episodePage = EpisodePresentation.pageFor(rows, episodeFilter, current)
         val page = EpisodePresentation.page(rows, episodeFilter, episodePage)
         episodePage = page.index
+        visibleEpisodeIds = page.rows.mapTo(HashSet()) { it.episode.id }
         episodeAdapter.submitList(page.rows)
         findViewById<View>(R.id.episode_tools).visibility = View.VISIBLE
         findViewById<TextView>(R.id.episode_summary).text = getString(R.string.details_episode_summary,
@@ -810,6 +812,7 @@ class DetailsActivity : BaseActivity() {
 
     /** Também recebe a intenção explícita de autoplay de «Continuar a ver». */
     private fun quickPlay() {
+        if (isFinishing || profileAtOpen != Prefs.profileId) return
         val v = currentVideo()
         if (streamsFor == v && streams.isNotEmpty() && SourcePicker.hasReady(streams)) {
             // com filtros escolhidos no painel, o «Ver» começa pela primeira fonte pronta que os cumpre
@@ -1042,7 +1045,7 @@ class DetailsActivity : BaseActivity() {
     }
 
     private fun play(index: Int, auto: Boolean = false) {
-        if (streams.isEmpty()) return
+        if (index !in streams.indices || isFinishing || profileAtOpen != Prefs.profileId) return
         val v = streamsFor
         val start = Prefs.resumeFor(v, meta.id)
         val m = meta.copy(
@@ -1067,7 +1070,7 @@ class DetailsActivity : BaseActivity() {
         if (d == null) "" else SimpleDateFormat("d MMM yyyy", Locale("pt", "PT")).format(d)
     } catch (e: Exception) { "" }
 
-    inner class EpisodeAdapter(private val onClick: (Episode) -> Unit, private val onLong: (Episode) -> Unit) :
+    private inner class EpisodeAdapter(private val onClick: (Episode) -> Unit, private val onLong: (Episode) -> Unit) :
         ListAdapter<EpisodePresentation.Row, EpisodeAdapter.VH>(object : DiffUtil.ItemCallback<EpisodePresentation.Row>() {
             override fun areItemsTheSame(old: EpisodePresentation.Row, new: EpisodePresentation.Row) =
                 old.episode.id == new.episode.id
@@ -1119,11 +1122,11 @@ class DetailsActivity : BaseActivity() {
             h.overview.visibility = if (ep.overview.isEmpty()) View.GONE else View.VISIBLE
             h.itemView.setOnClickListener {
                 if (currentList.getOrNull(h.bindingAdapterPosition)?.episode?.id == ep.id &&
-                    profileAtOpen == Prefs.profileId) onClick(ep)
+                    ep.id in visibleEpisodeIds && profileAtOpen == Prefs.profileId) onClick(ep)
             }
             h.itemView.setOnLongClickListener {
                 if (currentList.getOrNull(h.bindingAdapterPosition)?.episode?.id == ep.id &&
-                    profileAtOpen == Prefs.profileId) onLong(ep)
+                    ep.id in visibleEpisodeIds && profileAtOpen == Prefs.profileId) onLong(ep)
                 true
             }
             h.itemView.setOnFocusChangeListener { v, has ->
@@ -1131,7 +1134,8 @@ class DetailsActivity : BaseActivity() {
                 if (has) {
                     val task = Runnable {
                         val bound = currentList.getOrNull(h.bindingAdapterPosition)?.episode
-                        if (v.hasFocus() && v.isAttachedToWindow && bound?.id == ep.id) Addons.prefetch(meta.type, ep.id)
+                        if (v.hasFocus() && v.isAttachedToWindow && bound?.id == ep.id &&
+                            ep.id in visibleEpisodeIds && profileAtOpen == Prefs.profileId) Addons.prefetch(meta.type, ep.id)
                     }
                     h.pendingPrefetch = task
                     v.postDelayed(task, 700)

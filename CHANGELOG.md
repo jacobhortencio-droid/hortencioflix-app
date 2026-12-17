@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+### Correções de integração do lote de episódios
+
+- Kotlin: adaptador privado preserva o modelo interno (erro de compilação do SHA c95400a). Rejeita cliques/prefetch da página anterior durante DiffUtil e confirma perfil na reprodução.
+- Roku: contagem de episódios vistos calculada ao preencher temporada, não a cada movimento de foco. Novo SHA deve repetir CI.
+
 ## Roku 0.22.29 (candidato de teste)
 
 - Ficha de séries por add-ons com painel de sinopse, estado e progresso do episódio focado, contagem da temporada e nomes ordenados; extras no fim e seleção explícita também em séries só com extras.

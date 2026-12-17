@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Correção de integração do lote de episódios
+
+O [CI c95400a](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49987796330) falhou em compileDebugKotlin porque um adaptador público expunha EpisodePresentation interno. Tornou-se privado, mantendo os testes. Acrescentada guarda de IDs da página solicitada durante o diff. Confirmar nova compilação, testes e foco. O job Roku de 9f5a7fa aprovou antes do ajuste de contagem; executar novamente para o SHA exato.
+
 ## Ficha de episódios Roku 0.22.29
 
 - EpisodeDetailsTest: ordenação, duplicados, extras, ID explícito, histórico com ID inexistente e progresso limitado. Executar CI do novo SHA.

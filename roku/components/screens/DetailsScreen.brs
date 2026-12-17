@@ -681,6 +681,10 @@ sub fillSeason(idx as integer)
     labels = []
     seen = watchedSet()
     m.epSeen = seen
+    m.epSeenCount = 0
+    for each ep in m.seasons[idx].eps
+        if seen.DoesExist(ep.s.ToStr() + ":" + ep.e.ToStr()) then m.epSeenCount++
+    end for
     m.epProgress = {}
     for each pr in getProgress()
         if strOr(pr.m) = strOr(m.top.item.id) and strOr(pr.v) <> "" then m.epProgress[strOr(pr.v)] = pr
@@ -713,11 +717,7 @@ sub updateEpisodePane()
     if m.curSeason < 0 or m.curSeason >= m.seasons.Count() then return
     season = m.seasons[m.curSeason]
     if season.eps.Count() = 0 then return
-    seen = 0
-    for each entry in season.eps
-        if m.epSeen.DoesExist(entry.s.ToStr() + ":" + entry.e.ToStr()) then seen++
-    end for
-    m.episodeSummary.text = season.title + " · " + seen.ToStr() + "/" + season.eps.Count().ToStr() + " vistos"
+    m.episodeSummary.text = season.title + " · " + m.epSeenCount.ToStr() + "/" + season.eps.Count().ToStr() + " vistos"
     idx = m.epFocus
     if idx < 0 or idx >= season.eps.Count() then idx = 0
     ep = season.eps[idx]

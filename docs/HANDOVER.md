@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Correção de integração
+
+Primeira revisão Android c95400a teve erro de visibilidade Kotlin. Corrigido no código; não considerar compilação aprovada até novo CI. Roku 9f5a7fa passou o job Roku; otimizada contagem no foco e nova validação pendente.
+
 ## Ficha de episódios Roku 0.22.29
 
 Base Android `c95400a`, Roku 0.22.28. Painel de episódio por foco, contratos de catálogo e proteção de respostas antigas. [Matriz](VALIDATION.md#ficha-de-episódios-roku-02229). CI e revisão física necessários, sem promoção pública.
