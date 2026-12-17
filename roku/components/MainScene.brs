@@ -347,9 +347,13 @@ sub onDirectTitleSelected(event as object)
     try
         pick = event.getData()
         if pick = invalid then return
-        if not event.getRoSGNode().isSameNode(m.home) then return
-        m.home.directTitleSelected = invalid
-        if m.stack.Count() = 0 or not m.stack.Peek().isSameNode(m.home) then return
+        origin = event.getRoSGNode()
+        if m.stack.Count() = 0 or not m.stack.Peek().isSameNode(origin) then return
+        if not origin.isSameNode(m.home)
+            if origin.subtype() <> "IptvScreen" then return
+            if not origin.catalogOnly then return
+        end if
+        origin.directTitleSelected = invalid
         if not directTitleCurrent(pick) then return
         if pick.action = "play" and pick.item.mediaType = "movie"
             request = directTitleMedia(pick, pick.item, [], true)
@@ -378,6 +382,7 @@ sub openRokuVodCatalogue(searchFirst as boolean, section = "" as string)
     s.startKind = section
     s.startSearch = searchFirst
     s.observeField("playRequest", "onPlayRequest")
+    s.observeField("directTitleSelected", "onDirectTitleSelected")
     pushScreen(s)
     s.start = true
 end sub

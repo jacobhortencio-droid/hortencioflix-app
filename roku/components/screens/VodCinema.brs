@@ -129,7 +129,7 @@ sub paintCinemaTitle(index as integer)
         return
     end if
     item = m.view[index]
-    m.cinemaTitle.text = cleanText(item.name)
+    m.cinemaTitle.text = sessionDisplayTitle(cleanText(item.name))
     m.cinemaMeta.text = cinemaVodBadge(item.mediaType, strOr(item.year))
     m.cinemaDesc.text = cleanText(strOr(item.plot))
     if m.cinemaDesc.text = "" then m.cinemaDesc.text = "Premir OK para ver os detalhes."
@@ -147,7 +147,13 @@ end sub
 
 sub onCinemaPosterSelected()
     try
-        if m.vodGrid.visible and m.vodGrid.isInFocusChain() then openCinemaDetail(m.vodGrid.itemSelected)
+        if m.vodGrid.visible and m.vodGrid.isInFocusChain()
+            if rokuDirectOnly()
+                publishVodTitle(m.vodGrid.itemSelected, false)
+            else
+                openCinemaDetail(m.vodGrid.itemSelected)
+            end if
+        end if
     catch e
         reportCrash("IptvScreen.onCinemaPosterSelected", e)
     end try
@@ -243,4 +249,25 @@ sub onVodReturn()
     catch e
         reportCrash("IptvScreen.onVodReturn", e)
     end try
+end sub
+
+' The catalogue and Home use the same title screen, identity and playback contract.
+sub publishVodTitle(index as integer, watch as boolean)
+    if not vodCinemaGridMode() or index < 0 or index >= m.view.Count() then return
+    if not directSourceCurrent()
+        invalidateDirectView()
+        return
+    end if
+    item = m.view[index]
+    group = ""
+    if Left(m.curGroupKey, 1) = "g"
+        i = Int(Val(Mid(m.curGroupKey, 2)))
+        if i >= 0 and i < m.groups.Count() then group = strOr(m.groups[i].title)
+    end if
+    selection = { item: item, group: group, profile: currentProfileId(), source: m.loadingUrl, sourceKey: m.directSourceKey, mode: rokuVodMode(), action: directTitleAction(strOr(item.mediaType), watch) }
+    if directTitleCurrent(selection)
+        m.top.directTitleSelected = selection
+    else
+        m.status.text = "O título ou a fonte já não está disponível."
+    end if
 end sub

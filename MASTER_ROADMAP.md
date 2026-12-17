@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Roku — evolução estrutural do catálogo e das fichas (17/12/2026)
+
+HF-10-09 / HF-11-03 / HF-12-03 PARCIAL: implementada aquisição de categorias Xtream a pedido, separação entre navegação e índice de pesquisa, encaminhamento para ficha única, temporadas e retoma. Não confundir navegação por categorias com índice global completo; fornecedor pode limitar a categoria. Gates: CI, aparelho real, 15.000+ canais e listas VOD grandes, alternância entre fontes e perda de rede. Aceitação visual continua pendente.
+
 ## Cinema Glass — feedback físico 17/12/2026
 
 HF-10-09 / HF-11-03 / HF-12-03: PARCIAL, NÃO ACEITE visualmente. Fotografias do utilizador na TCL Roku 0.22.36 mostram texto truncado, poster vertical numa moldura 16:9 vazia, indicação de catálogo parcial, carregamento VOD, ajuda de canal em VOD e definições comprimidas. Não provam falha definitiva da conta nem falta de todos os filmes. Lote 0.22.37 corrige geometria, cache, estados e metadados. Gate: CI, comparar novas imagens e testar catálogo completo, retoma e reprodução na conta real.

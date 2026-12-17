@@ -8,6 +8,24 @@ sub main()
     if aResult.groups[0].title <> "Filmes · Seleção" or aResult.groups[1].title <> "Séries · Seleção" then stop
     if aResult.groups[0].channels[0].name <> "Filme Alpha" then stop
     if aResult.groups[0].channels[0].vodId <> "91" then stop
+    directory = directDirectoryFields({
+        get_vod_categories: { ok: true, data: [{ category_id: "7", category_name: "Drama" }, { category_id: "7", category_name: "Duplicate" }, { category_id: "bad", category_name: "Bad" }] },
+        get_series_categories: { ok: true, data: [{ category_id: "7", category_name: "Comédia" }] }
+    })
+    if not directory.ok or directory.partial or directory.groups.Count() <> 2 then stop
+    if directory.groups[0].directoryId <> "7" or directory.groups[0].mediaType <> "movie" or directory.groups[0].channels <> invalid then stop
+    if directory.groups[1].mediaType <> "series" then stop
+    restricted = directDirectoryFields({ get_vod_categories: { ok: false, forbidden: true } })
+    if restricted.ok or not restricted.forbidden then stop
+    category = directCategoryFields([
+        { stream_id: 91, name: "Filme Alpha", category_id: "7", container_extension: "mp4" },
+        { stream_id: 92, name: "Wrong category", category_id: "8", container_extension: "mp4" },
+        { stream_id: 91, name: "Duplicate", category_id: "7" }
+    ], a, "movie", "7", "Drama")
+    if not category.ok or not category.partial or category.channels.Count() <> 1 then stop
+    if category.channels[0].vodId <> "91" or category.channels[0].url <> a.srv + "/movie/fixtureA/sample/91.mp4" then stop
+    if not directCategoryFields([], a, "series", "7", "Comédia").ok then stop
+    if directCategoryFields({}, a, "movie", "7", "Drama").ok then stop
     detail = directFilmMetaFields({ info: { plot: "Sinopse do fornecedor", backdrop_path: ["https://example.invalid/art.jpg"] } })
     if not detail.ok or detail.plot <> "Sinopse do fornecedor" or detail.backdrop <> "https://example.invalid/art.jpg" then stop
     if directFilmMetaFields({ info: { backdrop: "file:///tmp/fake" } }).ok then stop

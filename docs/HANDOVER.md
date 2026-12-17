@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Roku 0.22.38
+
+Base 0197c35 CI 50082761703: Roku, marca e build Android aprovados na consulta. Novo candidato: diretório Xtream com seleção a pedido; índice geral explícito; ficha única Home/grelha/pesquisa, temporadas e metadados de séries. Verificar cache/sem cache, retorno à mesma posição, perfil/conta removida, fallback, lista muito grande, pesquisa parcial, episódios especiais e retoma. Sem release.
+
 ## QA físico Roku 0.22.36 → 0.22.37
 
 Base d69825a: CI 50071976176 aprovado 5/5. Fotografias do utilizador em TCL Roku a 17/12 mostram versão instalada 0.22.36 e ecrãs acessíveis, mas regressões de UI e catálogo em carregamento. Não guardar fotos privadas no repositório. Novo candidato: testar navegação, cache por conta/perfil, timeout, fallback de arte/sinopse, fluxo filmes/séries e legibilidade. Sem publicação.

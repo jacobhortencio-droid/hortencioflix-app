@@ -15,12 +15,11 @@
     <script type="text/brightscript" uri="pkg:/components/screens/DirectTitleScreen.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x101216FF" />
-        <Poster translation="[1038,167]" width="760" height="756" uri="pkg:/images/home_glass_panel.9.png" opacity="0.22" />
-        <Poster id="sessionBackdrop" translation="[1038,223]" width="784" height="441" loadWidth="784" loadHeight="441"
+        <Poster id="sessionBackdrop" translation="[760,144]" width="1064" height="599" loadWidth="1280" loadHeight="720"
             loadDisplayMode="scaleToZoom" opacity="0" />
+        <Poster translation="[100,144]" width="1724" height="599" loadDisplayMode="scaleToFill" uri="pkg:/images/cinema_blend.png" />
         <Poster id="poster" translation="[1184,168]" width="464" height="696" loadWidth="464" loadHeight="696"
             loadDisplayMode="scaleToFit" opacity="0" />
-        <Poster translation="[1038,167]" width="760" height="756" uri="pkg:/images/home_glass_outline.9.png" opacity="0.18" />
         <Poster translation="[80,44]" width="1760" height="84" uri="pkg:/images/home_glass_panel.9.png" />
         <Poster uri="pkg:/images/wordmark.png" translation="[98,64]" width="209" height="46" loadDisplayMode="scaleToFit" />
         <Label translation="[1340,64]" width="482" height="46" horizAlign="right" vertAlign="center" text="FICHA DO TÍTULO"
@@ -36,8 +35,12 @@
             textFont="font:SmallBoldSystemFont" focusedTextFont="font:SmallBoldSystemFont" iconUri="" focusedIconUri=""
             textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF" focusBitmapUri="pkg:/images/home_glass_focus.9.png"
             focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" visible="false" />
-        <MarkupList id="episodes" translation="[100,617]" itemComponentName="TitleEpisodeItem" itemSize="[920,55]" drawFocusFeedback="false"
-            itemSpacing="[0,7]" numRows="5" vertFocusAnimationStyle="floatingFocus" visible="false"
+        <ButtonGroup id="seasons" translation="[100,614]" layoutDirection="horiz" itemSpacings="[8]" buttonHeight="55" minWidth="290" maxWidth="290"
+            textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont" iconUri="" focusedIconUri=""
+            textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF" focusBitmapUri="pkg:/images/home_glass_focus.9.png"
+            focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" visible="false" />
+        <MarkupList id="episodes" translation="[100,688]" itemComponentName="TitleEpisodeItem" itemSize="[920,55]" drawFocusFeedback="false"
+            itemSpacing="[0,7]" numRows="4" vertFocusAnimationStyle="floatingFocus" visible="false"
             />
         <Label id="footer" translation="[100,970]" width="1090" height="42" text="Voltar · Início" font="font:SmallestSystemFont" color="0xC0CDC4FF" />
         <Animation id="titleArrival" duration="0.24" easeFunction="outQuad">

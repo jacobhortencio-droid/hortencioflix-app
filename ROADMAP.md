@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## Roku 0.22.38 — evolução funcional
+
+Catálogo Xtream a pedido, ficha única para títulos diretos e temporadas com seleção por identidade. Validação física, tempos de abertura, pesquisa global e desempenho ainda pendentes.
+
 ## Cinema Glass — revisão de feedback em aparelho real
 
 A versão 0.22.36 passou CI, mas não passou aceitação visual nas fotografias do utilizador. 0.22.37: navegação sem truncamento, fallback editorial por proporção, cache VOD limitada, feedback/retry e metadados Xtream. Não declarar conclusão global.

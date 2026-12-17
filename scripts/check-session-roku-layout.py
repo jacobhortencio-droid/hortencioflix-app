@@ -50,11 +50,15 @@ assert int(card.get("height")) / int(card.get("width")) >= 1.45
 assert "session_veil" not in (screens / home).read_text()
 assert "session_base" not in (screens / home).read_text()
 assert node(title, "episodes").get("itemComponentName") == "TitleEpisodeItem"
-assert box(title, "title")[2] < box(title, "sessionBackdrop")[0]
+# Backdrop is behind the copy and a full-width gradient, not a foreground card.
+assert box(title, "sessionBackdrop")[0] >= 700 and box(title, "sessionBackdrop")[2] <= 1824
+assert box(title, "poster")[0] > box(title, "title")[2]
 assert box(title, "title")[3] < box(title, "description")[1]
 assert box(title, "description")[3] < box(title, "status")[1]
 assert box(title, "status")[3] < xy(node(title, "episodes"))[1]
-assert xy(node(title, "episodes"))[1] + 5*55 + 4*7 < box(title, "footer")[1]
+assert xy(node(title, "seasons"))[1] + 55 < xy(node(title, "episodes"))[1]
+assert xy(node(title, "episodes"))[1] + 4*55 + 3*7 < box(title, "footer")[1]
+assert node("IptvScreen.xml", "directoryDeadline").get("repeat") == "false"
 # Validate the resources and matching focus-text contrast across every migrated surface.
 glass_screens = (home, title, "DetailsScreen.xml", "SearchScreen.xml", "LibraryScreen.xml",
                  "IptvScreen.xml", "SettingsScreen.xml", "PlayerScreen.xml")

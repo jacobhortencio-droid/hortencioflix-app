@@ -1,5 +1,13 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.38 — catálogo a pedido e ficha cinematográfica única
+
+- Xtream: se não houver índice completo em cache, consulta primeiro as categorias, depois só a escolhida por OK/→. O índice geral continua disponível explicitamente; fallback para fornecedores sem endpoint de categorias, exceto recusas/limitação.
+- Mantém no máximo duas categorias/6.000 títulos carregados por sessão, com seed agregado parcial até 4.500 títulos. Pesquisa e histórico no subconjunto carregado são identificados; não afirmar cobertura completa.
+- Home, grelha de filmes e séries e pesquisa direta passam pela mesma ficha DirectTitleScreen; Play de filme mantém atalho existente. Guardas de identidade, fonte/perfil, categoria e geração.
+- Ficha com backdrop cinematográfico, seletor de temporadas, especiais, paginação por temporada, retoma do episódio e playlist original. Metadados das séries reutilizam a resposta de episódios; sem nova chamada.
+- Testes offline de diretório, categoria e temporadas, geometria e recursos. Base 0.22.37 Roku, Android build e marca aprovados; novo CI pendente.
+
 ## Cinema Glass — correções de fotografias físicas Roku 0.22.37
 
 - Navegação superior própria com seis labels sem padding de ButtonGroup, perfil separado e indicador de Início; layout de poster vertical com editorial ao lado, alternativa 16:9, molduras discretas e títulos sans-serif.

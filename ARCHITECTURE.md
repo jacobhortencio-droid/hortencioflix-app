@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Xtream: diretório e seleção de categoria
+
+AddonTask directcategories pede só get_vod_categories/get_series_categories (máximo 1.000 por tipo); directcategory pede apenas o ID numérico selecionado, valida categoria/tipo e reutiliza normalizador e chaves do índice agregado. IptvScreen conserva no máximo 2 categorias/6.000 títulos e seed parcial até 4.500; o índice geral é explícito, sem fingir pesquisa global. Cancelamento e timeout de 20 s para categoria; guards por task, geração, fonte, perfil, categoria e tipo. O fluxo agregado existente permanece para M3U, cache completa e fallback sem diretório. MainScene despacha títulos da Home e catálogo pelo mesmo DirectTitleScreen; o seletor de temporadas mapeia índices da lista original, sem alterar playlist. Metadados de séries reutilizam get_series_info.
+
 ## Roku: navegação e catálogo após QA físico
 
 CinemaGlassNav usa seis slots de largura explícita e D-pad, sem padding nativo. CinemaBrowseEditorial separa poster vertical de backdrop. A cache VOD única continua scoped por perfil/revisão e em memória: TTL 300/120 s e até 12.000 entradas sob estimativa de 10.000.000 unidades (estimativa conservadora, não medição real de heap). O worker calcula custo ao indexar, inclui episódios M3U; não aumenta caps de aquisição. directfilmmeta consulta apenas a API da conta e o ID já conhecido, com timeout 6 s/uma tentativa, valida URI e devolve só sinopse/backdrop. Home espera 600 ms, cancela trabalho antigo e desativa pedidos extra após recusa/limitação; ficha respeita o âmbito e ciclo de vida.

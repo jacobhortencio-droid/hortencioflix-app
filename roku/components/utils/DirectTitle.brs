@@ -86,3 +86,42 @@ function directTitleEpisodeStart(episodes as object, record as dynamic) as integ
     end for
     return 0
 end function
+
+' Preserve the original playlist indices; selecting a season never changes next/previous playback.
+function directTitleSeasons(episodes as object) as object
+    groups = {}
+    order = []
+    rx = CreateObject("roRegex", "^T([0-9]{1,3})E[0-9]{1,4}$", "i")
+    for i = 0 to episodes.Count() - 1
+        parts = rx.Match(strOr(episodes[i].marker))
+        season = -1
+        if parts.Count() > 1 then season = Int(Val(parts[1]))
+        key = season.ToStr()
+        if not groups.DoesExist(key)
+            name = "Sem temporada"
+            rank = 1001
+            if season = 0
+                name = "Especiais"
+                rank = 1000
+            else if season > 0
+                name = "Temporada " + key
+                rank = season
+            end if
+            groups[key] = { number: season, rank: rank, title: name, indices: [] }
+            order.Push(groups[key])
+        end if
+        groups[key].indices.Push(i)
+    end for
+    order.SortBy("rank")
+    return order
+end function
+
+function directTitleSeasonPosition(seasons as object, originalIndex as integer) as object
+    for s = 0 to seasons.Count() - 1
+        indices = seasons[s].indices
+        for i = 0 to indices.Count() - 1
+            if indices[i] = originalIndex then return { season: s, index: i }
+        end for
+    end for
+    return { season: 0, index: 0 }
+end function

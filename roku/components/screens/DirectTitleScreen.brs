@@ -14,6 +14,12 @@ sub init()
     m.status = m.top.findNode("status")
     m.action = m.top.findNode("action")
     m.episodeList = m.top.findNode("episodes")
+    m.seasonButtons = m.top.findNode("seasons")
+    m.seasonButtons.observeField("buttonSelected", "onSeasonAction")
+    m.seasons = []
+    m.seasonIndex = 0
+    m.episodeIndices = []
+    m.episodePartial = false
     m.footer = m.top.findNode("footer")
     m.watcher = m.top.findNode("watchSource")
     m.watcher.observeField("fire", "checkSource")
@@ -41,6 +47,10 @@ sub onSelection()
     try
         if not m.uiReady then return
         stopTitleMetadata()
+        stopEpisodesForTitle()
+        m.seasonButtons.visible = false
+        m.episodeList.visible = false
+        m.episodeList.content = invalid
         m.pick = m.top.selection
         if not directTitleCurrent(m.pick)
             titleUnavailable()
@@ -140,6 +150,7 @@ sub titleUnavailable()
     m.status.text = "Volta ao Início e confirma a fonte selecionada."
     m.episodeList.content = invalid
     m.episodeList.visible = false
+    m.seasonButtons.visible = false
     m.action.visible = false
     m.target = invalid
     m.watcher.control = "stop"
@@ -154,6 +165,8 @@ sub loadEpisodesForTitle()
     title = m.pick.item
     stopEpisodesForTitle()
     m.phase = "loading"
+    m.seasonButtons.visible = false
+    m.episodeList.visible = false
     m.action.visible = false
     titleFocus(invalid)
     if screenIsActive() then m.top.setFocus(true)
@@ -181,6 +194,7 @@ sub onTitleEpisodes(event as object)
         end if
         res = event.getData()
         if type(res) = "roAssociativeArray" and res.ok = true and type(res.channels) = "roArray"
+            if type(res.editorial) = "roAssociativeArray" then applyTitleEditorial(res.editorial)
             showTitleEpisodes(res.channels, res.partial = true)
         else
             why = ""
@@ -206,11 +220,45 @@ sub showTitleEpisodes(episodes as object, partial as boolean)
         return
     end if
     m.phase = "episodes"
-    m.status.text = m.episodes.Count().ToStr() + " episódios disponíveis"
-    if partial then m.status.text = m.status.text + " · lista parcial"
+    m.episodePartial = partial
+    m.seasons = directTitleSeasons(m.episodes)
     row = directHistoryFind(directHistoryRows(), m.pick.sourceKey, m.pick.item.directKey)
     index = directTitleEpisodeStart(m.episodes, row)
+    target = directTitleSeasonPosition(m.seasons, index)
+    selectTitleSeason(target.season, target.index, false)
+end sub
+
+sub selectTitleSeason(season as integer, index as integer, stayOnSelector as boolean)
+    if season < 0 or season >= m.seasons.Count() then return
+    m.seasonIndex = season
+    selected = m.seasons[season]
+    m.episodeIndices = selected.indices
+    m.seasonButtons.buttons = ["‹ Anterior", selected.title, "Seguinte ›"]
+    m.seasonButtons.visible = m.seasons.Count() > 1
+    m.status.text = selected.title + " · " + m.episodeIndices.Count().ToStr() + " de " + m.episodes.Count().ToStr() + " episódios"
+    if m.episodePartial then m.status.text = m.status.text + " · lista parcial"
     renderTitleEpisodes(Int(index / 50), index mod 50)
+    if stayOnSelector and m.seasonButtons.visible then titleFocus(m.seasonButtons)
+end sub
+
+sub onSeasonAction()
+    try
+        if m.phase <> "episodes" or not m.seasonButtons.isInFocusChain() or not screenIsActive() then return
+        if not directTitleCurrent(m.pick)
+            titleUnavailable()
+            return
+        end if
+        selected = m.seasonButtons.buttonSelected
+        if selected = 0 and m.seasonIndex > 0
+            selectTitleSeason(m.seasonIndex - 1, 0, true)
+        else if selected = 2 and m.seasonIndex + 1 < m.seasons.Count()
+            selectTitleSeason(m.seasonIndex + 1, 0, true)
+        else if selected = 1
+            titleFocus(m.episodeList)
+        end if
+    catch e
+        reportCrash("DirectTitle.onSeasonAction", e)
+    end try
 end sub
 
 sub renderTitleEpisodes(page as integer, index as integer)
@@ -218,20 +266,29 @@ sub renderTitleEpisodes(page as integer, index as integer)
     root = CreateObject("roSGNode", "ContentNode")
     first = page * 50
     last = first + 49
-    if last >= m.episodes.Count() then last = m.episodes.Count() - 1
+    if last >= m.episodeIndices.Count() then last = m.episodeIndices.Count() - 1
+    record = directHistoryFind(directHistoryRows(), m.pick.sourceKey, m.pick.item.directKey)
     for i = first to last
-        item = m.episodes[i]
+        item = m.episodes[m.episodeIndices[i]]
         row = root.createChild("ContentNode")
         label = sessionEpisodeLabel(cleanText(item.name), strOr(item.marker), cleanText(m.pick.item.name))
         row.title = label.title
+        if record <> invalid and strOr(record.v) = strOr(item.directKey)
+            if record.done = true
+                row.title = row.title + " · Visto"
+            else if numOr(record.t, 0) > 30
+                row.title = row.title + " · Retomar"
+            end if
+        end if
         row.shortDescriptionLine1 = label.badge
     end for
     m.episodeList.content = root
     m.episodeList.visible = true
     m.episodeList.jumpToItem = index
-    m.footer.text = "Voltar · Início"
-    if m.episodes.Count() > 50
-        pages = Int((m.episodes.Count() + 49) / 50)
+    m.footer.text = "OK  Ver episódio   ·   ↑ Temporadas   ·   Voltar"
+    if not m.seasonButtons.visible then m.footer.text = "OK  Ver episódio   ·   Voltar"
+    if m.episodeIndices.Count() > 50
+        pages = Int((m.episodeIndices.Count() + 49) / 50)
         m.footer.text = "Página " + (page + 1).ToStr() + "/" + pages.ToStr() + "  ·  << / >> páginas  ·  Voltar"
     end if
     titleFocus(m.episodeList)
@@ -239,6 +296,7 @@ end sub
 
 sub titleEpisodesFailed(message as string)
     m.phase = "retry"
+    m.seasonButtons.visible = false
     m.status.text = message
     m.episodeList.content = invalid
     m.episodeList.visible = false
@@ -260,6 +318,8 @@ sub onClosing()
     stopEpisodesForTitle()
     m.watcher.control = "stop"
     m.episodes = []
+    m.seasons = []
+    m.episodeIndices = []
     m.pick = invalid
     clearSessionTitleArt()
 end sub
@@ -267,12 +327,14 @@ end sub
 sub playTitleEpisode(index as integer)
     if m.phase <> "episodes" or index < 0 then return
     index = m.viewPage * 50 + index
-    if index >= m.episodes.Count() then return
+    if index >= m.episodeIndices.Count() then return
+    index = m.episodeIndices[index]
+    if index < 0 or index >= m.episodes.Count() then return
     if not directTitleCurrent(m.pick)
         titleUnavailable()
         return
     end if
-    req = directTitleMedia(m.pick, m.episodes[index], m.episodes, false, adultLocked())
+    req = directTitleMedia(m.pick, m.episodes[index], m.episodes, true, adultLocked())
     if req <> invalid then m.top.playRequest = req
 end sub
 
@@ -309,12 +371,18 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     else if key = "play"
         if m.phase = "film" then onAction()
-        if m.phase = "episodes" then playTitleEpisode(m.episodeList.itemFocused)
+        if m.phase = "episodes" and m.episodeList.isInFocusChain() then playTitleEpisode(m.episodeList.itemFocused)
         return true
-    else if m.phase = "episodes" and (key = "rewind" or key = "fastforward")
+    else if m.phase = "episodes" and key = "up" and m.episodeList.isInFocusChain() and m.episodeList.itemFocused = 0 and m.seasonButtons.visible
+        titleFocus(m.seasonButtons)
+        return true
+    else if m.phase = "episodes" and key = "down" and m.seasonButtons.isInFocusChain()
+        titleFocus(m.episodeList)
+        return true
+    else if m.phase = "episodes" and m.episodeList.isInFocusChain() and (key = "rewind" or key = "fastforward")
         page = m.viewPage + 1
         if key = "rewind" then page = m.viewPage - 1
-        if page >= 0 and page * 50 < m.episodes.Count() then renderTitleEpisodes(page, 0)
+        if page >= 0 and page * 50 < m.episodeIndices.Count() then renderTitleEpisodes(page, 0)
         return true
     end if
     return false

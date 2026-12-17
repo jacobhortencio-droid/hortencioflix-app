@@ -20,6 +20,13 @@ sub init_x()
     m.episodeParentIndex = 0
     m.vodPage = 0
     m.vodFiltered = []
+    m.directoryMode = false
+    m.directorySeed = []
+    m.directoryTask = invalid
+    m.directoryPending = invalid
+    m.directoryLoaded = []
+    m.directoryDeadline = m.top.findNode("directoryDeadline")
+    m.directoryDeadline.observeField("fire", "onDirectoryDeadline")
     hdr = m.top.findNode("header")
     if hdr <> invalid then hdr.color = accentColor()
     m.header = m.top.findNode("header")
@@ -211,8 +218,13 @@ sub showEmpty()
     focusOn(m.groupsList)
 end sub
 
-sub selectSource(i as integer)
+sub selectSource(i as integer, aggregate = false as boolean)
     cancelCatalogueTask()
+    cancelDirectoryCategory()
+    m.directoryMode = false
+    m.directorySeed = []
+    m.directoryLoaded = []
+    m.directoryFallback = invalid
     if m.groupTask <> invalid then m.groupTask.unobserveField("result")
     cancelDirectEpisodeLookup()
     m.episodeParent = []
@@ -276,11 +288,15 @@ sub selectSource(i as integer)
         return
     end if
     m.loadingUrl = src.u
+    directory = m.top.catalogOnly and m.vodMode and rokuVodMode() = "xtream" and not aggregate
     if m.vodMode and directSourceCurrent()
         directCache = rokuVodCached(src.u)
         if directCache <> invalid
-            onParsed(directCache)
-            return
+            if directCache.partial <> true or (not directory and not aggregate)
+                onParsed(directCache)
+                return
+            end if
+            if directory then m.directoryFallback = directCache
         end if
     end if
     cache = invalid
@@ -298,6 +314,12 @@ sub selectSource(i as integer)
     end if
     kind = "m3u"
     if m.vodMode then kind = "directvod"
+    if directory
+        kind = "directcategories"
+        m.status.text = "A obter as categorias da conta…"
+        m.summary.text = "Catálogo por categoria"
+    end if
+    m.loadingKind = kind
     m.task = startAddonTask({ kind: kind, url: m.loadingUrl }, "onLoaded")
     if m.vodMode and m.task <> invalid
         m.catalogueSkeleton.visible = m.top.catalogOnly
@@ -319,6 +341,34 @@ sub onLoaded_x(event as object)
         return
     end if
     if type(res) <> "roAssociativeArray" then res = { ok: false, error: "O servidor não devolveu uma resposta válida. Usa * para recarregar." }
+    if m.loadingKind = "directcategories"
+        if res.ok and type(res.groups) = "roArray"
+            m.directoryMode = true
+            if m.directoryFallback <> invalid
+                if m.directoryFallback.total <= 4500 then m.directorySeed = m.directoryFallback.groups
+            end if
+            m.directoryFallback = invalid
+            onParsed(res)
+        else if res.forbidden = true or res.limited = true
+            m.directoryFallback = invalid
+            onParsed(res)
+        else if m.directoryFallback <> invalid
+            cached = m.directoryFallback
+            m.directoryFallback = invalid
+            onParsed(cached)
+        else
+            ' Some Xtream-compatible providers expose only the aggregate endpoint.
+            m.loadingKind = "directvod"
+            m.status.text = "Categorias indisponíveis. A consultar o índice geral…"
+            m.task = startAddonTask({ kind: "directvod", url: m.loadingUrl }, "onLoaded")
+            if m.task <> invalid
+                m.catalogueSkeleton.visible = true
+                m.catalogueSkeleton.active = cfgRead("reduceMotion", "0") <> "1"
+                m.catalogueDeadline.control = "start"
+            end if
+        end if
+        return
+    end if
     if res.ok and m.vodMode
         rokuVodSaveCache(m.loadingUrl, res)
     else if res.ok
@@ -354,7 +404,7 @@ sub onParsed(res as object)
     end if
     m.groups = res.groups
     if m.vodMode then m.directSourceKey = strOr(res.sourceKey)
-    m.vodPartial = res.partial = true
+    m.vodPartial = res.partial = true or m.directoryMode
     m.epgUrl = ""
     if m.cur >= 0 and m.cur < m.sources.Count() then m.epgUrl = strOr(m.sources[m.cur].e)
     if m.epgUrl = "" then m.epgUrl = strOr(res.epgUrl)
@@ -365,7 +415,7 @@ sub onParsed(res as object)
     renderGroups(0)
     first = firstGroupIndex()
     if first > 0 then m.groupsList.jumpToItem = first
-    showGroupAt(first)
+    showGroupAt(first, m.directoryMode and not m.top.startSearch)
     if m.top.catalogOnly and m.vodSection <> "" and m.view.Count() > 0
         focusOn(vodResultFocus())
     else
@@ -400,6 +450,9 @@ sub updateSummary()
         if m.vodSection <> "" and m.vodPartial then txt = txt + "   ·   catálogo parcial"
         m.summary.text = Left(strOr(src.n), 50) + "   ·   " + txt
     end if
+    if m.directoryMode
+        m.summary.text = cinemaDestinationName(m.vodSection) + "   ·   Categorias a pedido   ·   Pesquisa nos títulos carregados"
+    end if
 end sub
 
 ' ---------- Coluna de categorias ----------
@@ -410,6 +463,7 @@ sub renderGroups(focusIdx as integer)
     m.groupMap = [{ k: "lists" }]
     label = "Pesquisar canal…"
     if m.vodMode then label = "Pesquisar título…"
+    if m.directoryMode then label = "Pesquisar carregados…"
     labels.Push(label)
     m.groupMap.Push({ k: "search" })
     if m.vodMode
@@ -417,11 +471,15 @@ sub renderGroups(focusIdx as integer)
         m.groupMap.Push({ k: "vodHistory" })
         if m.top.catalogOnly
             if cinemaDestinationAllows(m.vodSection, "movie")
-                labels.Push("Todos os filmes")
+                label = "Todos os filmes"
+                if m.directoryMode then label = "Filmes carregados"
+                labels.Push(label)
                 m.groupMap.Push({ k: "vodFilms" })
             end if
             if cinemaDestinationAllows(m.vodSection, "series")
-                labels.Push("Todas as séries")
+                label = "Todas as séries"
+                if m.directoryMode then label = "Séries carregadas"
+                labels.Push(label)
                 m.groupMap.Push({ k: "vodSeries" })
             end if
         end if
@@ -451,7 +509,9 @@ sub renderGroups(focusIdx as integer)
                 count = g.channels.Count()
             end if
         end if
-        if count <> 0
+        allowed = true
+        if m.directoryMode then allowed = cinemaDestinationAllows(m.vodSection, g.mediaType)
+        if allowed and (count <> 0 or m.directoryMode)
             if locked and isAdultText(strOr(g.title))
                 hidden = hidden + 1
             else
@@ -473,6 +533,12 @@ end sub
 
 ' Primeiro item útil: favoritos, recentes ou a primeira categoria
 function firstGroupIndex() as integer
+    if m.directoryMode
+        for i = 0 to m.groupMap.Count() - 1
+            if m.groupMap[i].k = "g" then return i
+        end for
+        return 0
+    end if
     if m.top.catalogOnly and m.vodSection <> ""
         want = "vodFilms"
         if m.vodSection = "series" then want = "vodSeries"
@@ -501,14 +567,31 @@ function savedChannels(arr as object) as object
     return out
 end function
 
-sub showGroupAt(idx as integer)
+sub showGroupAt(idx as integer, activate = false as boolean)
     if idx < 0 or idx >= m.groupMap.Count() then return
     e = m.groupMap[idx]
-    if e.k = "lists" or e.k = "search" or e.k = "locked" then return
+    if e.k = "lists" or e.k = "search" or e.k = "locked"
+        if m.directoryTask <> invalid
+            cancelDirectoryCategory()
+            m.status.text = "Escolhe uma categoria para consultar."
+        end if
+        return
+    end if
     key = e.k
     if e.k = "g" then key = "g" + e.i.ToStr()
-    if key = m.curGroupKey then return
+    if key = m.curGroupKey
+        if m.directoryMode and activate and e.k = "g"
+            if m.directoryTask <> invalid
+                m.directoryPending.enter = true
+            else if m.groups[e.i].channels = invalid
+                requestDirectoryCategory(e.i)
+            end if
+        end if
+        return
+    end if
+    cancelDirectoryCategory()
     cancelDirectEpisodeLookup()
+    m.episodeParent = []
     m.episodeTitle = ""
     m.episodeGroupKey = ""
     m.episodePending = invalid
@@ -534,6 +617,11 @@ sub showGroupAt(idx as integer)
         g = m.groups[e.i]
         if g.channels <> invalid
             showChannels(g.channels)
+            if m.directoryMode and g.partial = true then m.status.text = "Categoria parcial · * para outras opções."
+        else if m.directoryMode
+            showChannels([])
+            m.status.text = "Carregar «" + cleanText(g.title) + "» com OK ou →."
+            if activate then requestDirectoryCategory(e.i)
         else
             ' categoria de add-on: carrega só quando é escolhida
             m.channelsList.content = invalid
@@ -953,7 +1041,7 @@ sub onGroupSelected_x()
         end if
     else
         if e.k = "vodHistory" then m.curGroupKey = ""
-        showGroupAt(idx)
+        showGroupAt(idx, true)
         if m.view.Count() > 0 then focusOn(vodResultFocus())
     end if
 end sub
@@ -978,8 +1066,10 @@ sub updateVodHeading()
         label = "PESQUISA · " + filterLabel + " · «" + m.vodQuery + "»"
     else if m.curGroupKey = "vodFilms"
         label = "TODOS OS FILMES"
+        if m.directoryMode then label = "FILMES CARREGADOS"
     else if m.curGroupKey = "vodSeries"
         label = "TODAS AS SÉRIES"
+        if m.directoryMode then label = "SÉRIES CARREGADAS"
     else if m.curGroupKey = "vodHistory"
         label = "HISTÓRICO DESTA FONTE"
     else if Left(m.curGroupKey, 1) = "g"
@@ -1014,7 +1104,7 @@ function vodTitlesInScope(query as string, filter as string) as object
     tokens = directVodSearchText(Left(query, 120)).Split(" ")
     nonAscii = CreateObject("roRegex", "[^ -~]", "")
     locked = adultLocked()
-    for each group in m.groups
+    for each group in catalogueSearchGroups()
         if type(group.channels) = "roArray" and (not locked or not isAdultText(strOr(group.title)))
             for each title in group.channels
                 kind = strOr(title.mediaType)
@@ -1033,6 +1123,7 @@ function vodTitlesInScope(query as string, filter as string) as object
 end function
 
 sub runSearch(q as string)
+    cancelDirectoryCategory()
     if m.vodMode and not directSourceCurrent()
         invalidateDirectView()
         return
@@ -1060,6 +1151,7 @@ sub runSearch(q as string)
     if found.Count() = 0
         m.status.text = "Nenhum canal com «" + q + "» nesta fonte."
         if m.vodMode then m.status.text = "Nenhum título com «" + q + "» nesta fonte."
+        if m.directoryMode then m.status.text = "Nenhum resultado nos títulos carregados. Abre categorias ou usa * para consultar o índice geral."
         if m.cur >= 0 and m.sources[m.cur].kind = "addon" then m.status.text = m.status.text + Chr(10) + "(Nos add-ons, só procura nas categorias já abertas.)"
     else
         m.status.text = ""
@@ -1078,6 +1170,10 @@ end sub
 sub playChannelAt(idx as integer)
     if idx < 0 or idx >= m.view.Count() then return
     ch = m.view[idx]
+    if m.top.catalogOnly and m.episodeTitle = "" and rokuDirectOnly()
+        publishVodTitle(idx, true)
+        return
+    end if
     if m.top.catalogOnly and m.episodeTitle = "" then m.cinemaEpisodeArt = strOr(ch.logo)
     if m.vodMode
         if not directSourceCurrent()
@@ -1210,6 +1306,13 @@ sub openListsMenu()
     end for
     if m.top.catalogOnly
         if m.cur >= 0
+            if m.directoryMode
+                items.Push("Consultar índice geral para pesquisa")
+                m.menuActions.Push("fullIndex")
+            else if m.vodPartial and rokuVodMode() = "xtream"
+                items.Push("Navegar por categorias a pedido")
+                m.menuActions.Push("directory")
+            end if
             if m.vodFiltered.Count() > cinemaVodPageSize(true, m.episodeTitle <> "")
                 items.Push("Ir para página…")
                 m.menuActions.Push("vodPage")
@@ -1589,6 +1692,9 @@ sub onMenuSelected_x()
             pages = Int((m.vodFiltered.Count() + size - 1) / size)
             m.cinemaPageAnchor = { generation: m.sourceGeneration, section: m.curGroupKey, episode: m.episodeGroupKey }
             askText("Ir para página", "De 1 a " + pages.ToStr(), (m.vodPage + 1).ToStr(), "vodPage")
+        else if action = "fullIndex" or action = "directory"
+            closeMenu()
+            selectSource(m.cur, action = "fullIndex")
         else if action = "reload"
             closeMenu()
             if m.vodMode then rokuVodForgetCache()
@@ -1745,9 +1851,15 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         end if
         return true
     end if
-    if key = "right" and m.groupsList.hasFocus() and m.view.Count() > 0
-        focusOn(vodResultFocus())
-        return true
+    if key = "right" and m.groupsList.hasFocus()
+        if m.directoryMode
+            showGroupAt(m.groupsList.itemFocused, true)
+            if m.view.Count() > 0 then focusOn(vodResultFocus())
+            return true
+        else if m.view.Count() > 0
+            focusOn(vodResultFocus())
+            return true
+        end if
     else if key = "left" and results.isInFocusChain()
         if vodCinemaGridMode() and results.itemFocused >= 0 and results.itemFocused mod 6 <> 0 then return false
         focusOn(m.groupsList)
@@ -2086,6 +2198,7 @@ sub onCatalogueDeadline()
 end sub
 
 sub cancelCatalogueTask()
+    cancelDirectoryCategory()
     m.catalogueDeadline.control = "stop"
     m.catalogueSkeleton.active = false
     m.catalogueSkeleton.visible = false
@@ -2107,6 +2220,10 @@ sub invalidateDirectView()
     m.loadingUrl = ""
     m.directSourceKey = ""
     m.curGroupKey = ""
+    m.directoryMode = false
+    m.directorySeed = []
+    m.directoryFallback = invalid
+    m.directoryLoaded = []
     m.groups = []
     m.view = []
     m.rawView = []
@@ -2200,7 +2317,7 @@ function directHistoryTitles() as object
     end for
     if wanted.Count() = 0 then return out
     matches = {}
-    for each g in m.groups
+    for each g in catalogueSearchGroups()
         if type(g.channels) = "roArray" and (not adultLocked() or not isAdultText(strOr(g.title)))
             for each ch in g.channels
                 key = strOr(ch.directKey)
@@ -2228,4 +2345,104 @@ sub focusDirectEpisode()
             return
         end if
     end for
+end sub
+
+' Directory snapshots contain no streams until a category is deliberately opened.
+function catalogueSearchGroups() as object
+    if not m.directoryMode then return m.groups
+    out = []
+    out.Append(m.directorySeed)
+    for each group in m.groups
+        if type(group.channels) = "roArray" then out.Push(group)
+    end for
+    return out
+end function
+
+sub requestDirectoryCategory(index as integer)
+    if not m.directoryMode or not directSourceCurrent() or m.directSourceKey = "" then return
+    if index < 0 or index >= m.groups.Count() then return
+    g = m.groups[index]
+    if strOr(g.directoryId) = "" or (adultLocked() and isAdultText(strOr(g.title))) then return
+    cancelDirectoryCategory()
+    m.directoryPending = { index: index, id: g.directoryId, kind: g.mediaType, generation: m.sourceGeneration, enter: true }
+    m.status.text = "A carregar «" + cleanText(g.title) + "»…"
+    m.directoryTask = startAddonTask({ kind: "directcategory", url: m.loadingUrl, categoryId: g.directoryId, mediaType: g.mediaType, categoryTitle: g.title }, "onDirectoryCategory")
+    if m.directoryTask <> invalid
+        m.catalogueSkeleton.visible = true
+        m.catalogueSkeleton.active = cfgRead("reduceMotion", "0") <> "1"
+        m.directoryDeadline.control = "start"
+    end if
+end sub
+
+sub cancelDirectoryCategory()
+    if m.directoryDeadline <> invalid then m.directoryDeadline.control = "stop"
+    if m.directoryTask <> invalid
+        m.directoryTask.unobserveField("result")
+        m.directoryTask.control = "stop"
+        m.directoryTask = invalid
+        m.catalogueSkeleton.active = false
+        m.catalogueSkeleton.visible = false
+    end if
+    m.directoryPending = invalid
+end sub
+
+sub onDirectoryDeadline()
+    if m.directoryTask = invalid then return
+    cancelDirectoryCategory()
+    m.status.text = "A categoria não respondeu. Premir OK para tentar novamente."
+end sub
+
+sub onDirectoryCategory(event as object)
+    try
+        if m.directoryTask = invalid or not event.getRoSGNode().isSameNode(m.directoryTask) then return
+        pending = m.directoryPending
+        res = event.getData()
+        cancelDirectoryCategory()
+        if m.top.closing or not m.directoryMode or not directSourceCurrent() or pending = invalid then return
+        if pending.generation <> m.sourceGeneration or m.curGroupKey <> "g" + pending.index.ToStr() then return
+        if pending.index < 0 or pending.index >= m.groups.Count() then return
+        g = m.groups[pending.index]
+        if g.directoryId <> pending.id or g.mediaType <> pending.kind or (adultLocked() and isAdultText(strOr(g.title))) then return
+        if type(res) <> "roAssociativeArray"
+            m.status.text = "Resposta inválida. Premir OK para tentar novamente."
+            return
+        end if
+        if res.ok <> true
+            m.status.text = strOr(res.error)
+            if m.status.text = "" then m.status.text = "Categoria indisponível. Premir OK para tentar novamente."
+            return
+        end if
+        if res.sourceKey <> m.directSourceKey or res.categoryId <> pending.id or res.mediaType <> pending.kind or type(res.channels) <> "roArray" then return
+        ' At most two categories and 6000 titles remain resident (besides a bounded aggregate seed).
+        retained = []
+        resident = res.channels.Count()
+        for each i in m.directoryLoaded
+            if i <> pending.index and i >= 0 and i < m.groups.Count()
+                oldGroup = m.groups[i]
+                if type(oldGroup.channels) = "roArray"
+                    if retained.Count() < 1 and resident + oldGroup.channels.Count() <= 6000
+                        retained.Push(i)
+                        resident = resident + oldGroup.channels.Count()
+                    else
+                        oldGroup.channels = invalid
+                        oldGroup.partial = false
+                        m.groups[i] = oldGroup
+                    end if
+                end if
+            end if
+        end for
+        retained.Push(pending.index)
+        m.directoryLoaded = retained
+        g.channels = res.channels
+        g.partial = res.partial = true
+        m.groups[pending.index] = g
+        m.status.text = ""
+        showChannels(g.channels)
+        if m.view.Count() = 0 then m.status.text = "Nenhum título disponível nesta categoria."
+        if g.partial then m.status.text = "Categoria parcial: o fornecedor devolveu uma lista limitada."
+        if pending.enter and m.view.Count() > 0 and screenIsActive() and m.groupsList.isInFocusChain() then focusOn(vodResultFocus())
+    catch e
+        reportCrash("IptvScreen.onDirectoryCategory", e)
+        m.status.text = "Não foi possível abrir a categoria. Premir OK para tentar novamente."
+    end try
 end sub

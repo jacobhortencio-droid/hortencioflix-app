@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Diretório Xtream e ficha única (0.22.38)
+
+Consultas de categoria usam apenas conta já selecionada e ID numérico validado; nunca tentam outra conta nem continuam automaticamente após 401/403/429 do diretório. Títulos de categorias diferentes são rejeitados; respostas antigas e perfis alterados não podem entrar na grelha. Ficha valida âmbito antes de tocar. Sem novos serviços, segredos, telemetria ou persistência de listas. Limites de memória e timeouts são políticas, não medição em dispositivo.
+
 ## Isolamento da ficha Roku
 
 Limpar estado, traduções e referências de tarefas ao mudar de item evita misturar títulos ou aplicar traduções a outro episódio. O histórico não é inferido para IDs desconhecidos. O painel usa metadados já autorizados, sem URLs de reprodução e sem novos pedidos.

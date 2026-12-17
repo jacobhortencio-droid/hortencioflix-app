@@ -184,6 +184,12 @@ sub main()
     if directTitleMedia(selection, ep2, [ep1], false) <> invalid then stop
     if directTitleEpisodeStart([ep1, ep2], { v: "ep1", done: true }) <> 1 then stop
     if directTitleEpisodeStart([ep1, ep2], { v: "ep2", done: false }) <> 1 then stop
+    seasons = directTitleSeasons([{ marker: "T2E1" }, { marker: "T1E1" }, { marker: "T2E2" }, { marker: "T0E1" }, { marker: "" }])
+    if seasons.Count() <> 4 or seasons[0].number <> 1 or seasons[1].number <> 2 or seasons[2].number <> 0 or seasons[3].number <> -1 then stop
+    if seasons[1].indices.Count() <> 2 or seasons[1].indices[1] <> 2 then stop
+    seasonPosition = directTitleSeasonPosition(seasons, 2)
+    if seasonPosition.season <> 1 or seasonPosition.index <> 1 then stop
+    if directTitleSeasons([]).Count() <> 0 then stop
     if cinemaProjectionTransition(true, true, true) <> "instant" then stop
     if cinemaProjectionTransition(false, false, true) <> "instant" then stop
     if cinemaProjectionTransition(false, true, false) <> "reveal" or cinemaProjectionTransition(false, true, true) <> "dissolve" then stop

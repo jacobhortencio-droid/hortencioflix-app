@@ -48,6 +48,10 @@ sub run_x()
         res = loadDirectEpisodes(req.url, req.seriesId)
     else if kind = "directfilmmeta"
         res = loadDirectFilmMeta(req.url, req.vodId)
+    else if kind = "directcategories"
+        res = loadDirectDirectory(req.url)
+    else if kind = "directcategory"
+        res = loadDirectCategory(req.url, req.mediaType, req.categoryId, req.categoryTitle)
     else if kind = "segments"
         res = loadSegments(req.id, req.type)
     else if kind = "probe"
@@ -99,14 +103,7 @@ sub run_x()
         for each g in res.groups
             estimate = estimate + 512 + 2 * Len(sOr(g.title))
             for each item in g.channels
-                if item.seriesId <> invalid
-                    item.directKey = directTaskKey("series:" + sOr(item.seriesId))
-                else if type(item.directEpisodes) = "roArray"
-                    item.directKey = directTaskKey("series:" + sOr(g.title) + Chr(10) + sOr(item.name))
-                    directIndexEpisodes(item.directEpisodes)
-                else
-                    item.directKey = directTaskKey("video:" + sOr(item.url))
-                end if
+                directIndexCatalogItem(item, sOr(g.title))
                 ' Conservative estimate for the single in-memory cache; nested M3U episodes count too.
                 estimate = estimate + directCacheUnits(item)
                 if type(item.directEpisodes) = "roArray"
@@ -118,6 +115,13 @@ sub run_x()
             end for
         end for
         res.cacheEstimate = estimate
+    else if kind = "directcategories" and res.ok
+        res.sourceKey = directTaskKey("source:" + sOr(req.url))
+    else if kind = "directcategory" and res.ok
+        res.sourceKey = directTaskKey("source:" + sOr(req.url))
+        for each item in res.channels
+            directIndexCatalogItem(item, sOr(req.categoryTitle))
+        end for
     else if kind = "directepisodes" and res.ok
         directIndexEpisodes(res.channels)
     end if
@@ -125,6 +129,17 @@ sub run_x()
     res.manifests = m.manifests
     m.top.result = res
 end sub
+sub directIndexCatalogItem(item as object, group as string)
+    if item.seriesId <> invalid
+        item.directKey = directTaskKey("series:" + sOr(item.seriesId))
+    else if type(item.directEpisodes) = "roArray"
+        item.directKey = directTaskKey("series:" + group + Chr(10) + sOr(item.name))
+        directIndexEpisodes(item.directEpisodes)
+    else
+        item.directKey = directTaskKey("video:" + sOr(item.url))
+    end if
+end sub
+
 function directCacheUnits(item as object) as integer
     return 512 + 2 * (Len(sOr(item.name)) + Len(sOr(item.url)) + Len(sOr(item.logo)) + Len(sOr(item.backdrop)) + Len(sOr(item.plot)) + Len(sOr(item.directKey)) + Len(sOr(item.seriesId)))
 end function
@@ -2612,6 +2627,99 @@ function directXtreamPlaylist(url as string) as object
     return parsed
 end function
 
+' Directory-first navigation: no full stream list is requested until explicitly needed.
+function loadDirectDirectory(url as string) as object
+    acc = directAccount(url)
+    if acc = invalid then return { ok: false, error: "Conta Xtream inválida." }
+    replies = directGetBatch(acc, url, ["get_vod_categories", "get_series_categories"], 6500)
+    return directDirectoryFields(replies)
+end function
+
+function directDirectoryFields(replies as object) as object
+    groups = []
+    partial = false
+    for each mt in ["movie", "series"]
+        action = "get_vod_categories"
+        prefix = "Filmes"
+        if mt = "series"
+            action = "get_series_categories"
+            prefix = "Séries"
+        end if
+        reply = replies[action]
+        if type(reply) <> "roAssociativeArray"
+            partial = true
+        else
+            if directStop(reply) then return reply
+            if reply.ok and type(reply.data) = "roArray"
+                seen = {}
+                for each entry in reply.data
+                    if type(entry) = "roAssociativeArray"
+                        cid = directNumericId(entry.category_id)
+                        name = Left(sOr(entry.category_name).Trim(), 160)
+                        if cid <> "" and name <> "" and not seen.DoesExist(cid)
+                            if seen.Count() >= 1000
+                                partial = true
+                                exit for
+                            end if
+                            seen[cid] = true
+                            groups.Push({ title: prefix + " · " + name, directoryId: cid, mediaType: mt, channels: invalid })
+                        end if
+                    end if
+                end for
+            else
+                partial = true
+            end if
+        end if
+    end for
+    return { ok: groups.Count() > 0, directory: true, groups: groups, partial: partial, error: "O fornecedor não devolveu categorias utilizáveis." }
+end function
+
+function loadDirectCategory(url as string, mt as dynamic, categoryId as dynamic, categoryTitle as dynamic) as object
+    acc = directAccount(url)
+    cid = directNumericId(categoryId)
+    if acc = invalid or cid = "" or (mt <> "movie" and mt <> "series") then return { ok: false, error: "Categoria inválida." }
+    action = "get_vod_streams"
+    if mt = "series" then action = "get_series"
+    reply = directGet(acc, url, action + "&category_id=" + cid, 12000, 1)
+    if not reply.ok then return reply
+    return directCategoryFields(reply.data, acc, mt, cid, sOr(categoryTitle))
+end function
+
+function directCategoryFields(entries as dynamic, acc as object, mt as string, cid as string, title as string) as object
+    if type(entries) <> "roArray" then return { ok: false, error: "Resposta da categoria inválida." }
+    if directNumericId(cid) = "" or (mt <> "movie" and mt <> "series") then return { ok: false, error: "Categoria inválida." }
+    prefix = "Filmes"
+    if mt = "series" then prefix = "Séries"
+    cats = {}
+    ' The existing normalizer preserves exactly the same IDs and stream construction.
+    cats[cid] = title
+    selected = []
+    partial = false
+    for each entry in entries
+        if type(entry) = "roAssociativeArray"
+            actual = directNumericId(entry.category_id)
+            if actual = "" or actual = cid
+                selected.Push(entry)
+                if selected.Count() >= 6001
+                    partial = true
+                    exit for
+                end if
+            else
+                ' Some providers ignore category_id and return a global list. Never mix categories silently.
+                partial = true
+            end if
+        end if
+    end for
+    state = { count: 0, partial: partial, byGroup: {}, order: [], seen: {}, groups: [] }
+    appendDirectXtreamItems(state, selected, acc, mt, prefix, cats, cid)
+    channels = []
+    for each group in state.order
+        channels.Append(state.byGroup[group])
+    end for
+    if entries.Count() > 0 and channels.Count() = 0 then state.partial = true
+    return { ok: true, channels: channels, partial: state.partial, categoryId: cid, mediaType: mt }
+end function
+
 function loadDirectXtream(url as string) as object
     acc = directAccount(url)
     if acc = invalid then return { ok: false, error: "Conta Xtream inválida." }
@@ -2816,7 +2924,9 @@ function loadDirectEpisodes(url as string, seriesId as dynamic) as object
     if acc = invalid or id = "" then return { ok: false, error: "Série indisponível." }
     res = directGet(acc, url, "get_series_info&series_id=" + id)
     if not res.ok or type(res.data) <> "roAssociativeArray" then return { ok: false, error: "Não foi possível carregar os episódios." }
-    return directXtreamEpisodes(acc, res.data.episodes)
+    episodes = directXtreamEpisodes(acc, res.data.episodes)
+    episodes.editorial = directFilmMetaFields(res.data)
+    return episodes
 end function
 
 function directXtreamEpisodes(acc as object, episodes as dynamic) as object

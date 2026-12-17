@@ -8,6 +8,7 @@
         <field id="start" type="boolean" onChange="onStart" />
         <field id="refresh" type="boolean" alwaysNotify="true" onChange="onVodReturn" />
         <field id="playRequest" type="assocarray" alwaysNotify="true" />
+        <field id="directTitleSelected" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
@@ -17,12 +18,15 @@
     <script type="text/brightscript" uri="pkg:/components/utils/LiveGuide.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/SearchPolicy.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/CinemaShelf.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/DirectTitle.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/SessionEditorial.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/VodCinema.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/LiveCinema.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/IptvScreen.brs" />
     <children>
         <Timer id="catalogueWatch" duration="2.0" repeat="true" />
         <Timer id="catalogueDeadline" duration="150.0" repeat="false" />
+        <Timer id="directoryDeadline" duration="20.0" repeat="false" />
         <Rectangle id="liveBackdrop" width="1920" height="1080" color="0x0B1019FF" />
         <Group id="cinemaStage" visible="false">
             <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" opacity="0.20" />

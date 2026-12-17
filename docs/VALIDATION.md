@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Roku 0.22.38 — critérios de validação
+
+Testes offline: diretório deduplica categorias por tipo/ID, recusa conta, categoria não mistura IDs, identidade do filme, temporadas ordenadas (especiais/desconhecidos), mapeamento de episódio e geometria. Em hardware: abertura Filmes/Séries sem leitura global, OK/→, navegação rápida sem pedidos automáticos por cada foco, erros/timeouts/retry, pesquisa subset/índice geral, conta removida, retoma e próximo episódio, regresso à grelha e foco, consumo de memória e duração de abertura. CI novo pendente; não declarar aceitação física.
+
 ## Correção de CI 0.22.37
 
 O CI 50082360553 compilou Roku, mas não concluiu CinemaShelfTest. Elimina-se a conversão float na fronteira do orçamento e acrescentam-se diagnósticos às asserções; mesmos limites e testes. CI do novo SHA ainda por validar.
