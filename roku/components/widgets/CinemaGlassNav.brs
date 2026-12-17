@@ -14,6 +14,7 @@ end sub
 sub paintNav()
     if m.labels = invalid then return
     buttons = m.top.buttons
+    if buttons = invalid then return
     count = buttons.Count()
     for i = 0 to 5
         label = ""
@@ -28,6 +29,7 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press or not m.top.hasFocus() then return false
+    if m.top.buttons = invalid then return false
     count = m.top.buttons.Count()
     if key = "left" and m.index > 0
         m.index = m.index - 1

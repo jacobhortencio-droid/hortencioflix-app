@@ -1980,11 +1980,13 @@ sub rokuVodForgetCache()
 end sub
 
 function rokuVodCacheBudget(total as dynamic, estimate as dynamic) as boolean
-    n = numOr(total, 0)
-    if n <= 0 or n > 12000 then return false
-    if estimate = invalid then return n <= 4500
-    units = numOr(estimate, -1)
-    return units > 0 and units <= 10000000
+    ' Both values originate from integer counts in the catalogue worker.
+    ' Avoid converting the byte estimate to a single-precision float.
+    if not isNum(total) then return false
+    if total <= 0 or total > 12000 then return false
+    if estimate = invalid then return total <= 4500
+    if not isNum(estimate) then return false
+    return estimate > 0 and estimate <= 10000000
 end function
 
 sub rokuVodSaveCache(url as string, result as object)

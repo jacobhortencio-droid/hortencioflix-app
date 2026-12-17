@@ -39,14 +39,35 @@ sub main()
     if cinemaDirectState(true, false, false, true) <> "incomplete" then stop
     if cinemaDirectState(true, false, false, false) <> "empty" then stop
     cache = { revision: "a", profile: "main", at: 100, result: { ok: true, partial: false } }
-    if not rokuVodCacheMatches(cache, "a", "main", 200) then stop
-    if rokuVodCacheMatches(cache, "b", "main", 200) or rokuVodCacheMatches(cache, "a", "other", 200) then stop
-    if rokuVodCacheMatches(cache, "a", "main", 400) or rokuVodCacheMatches(cache, "a", "main", 90) then stop
+    if not rokuVodCacheMatches(cache, "a", "main", 200) then
+        print "FAIL_CINEMA_CACHE_1"
+        stop
+    end if
+    if rokuVodCacheMatches(cache, "b", "main", 200) or rokuVodCacheMatches(cache, "a", "other", 200) then
+        print "FAIL_CINEMA_CACHE_2"
+        stop
+    end if
+    if rokuVodCacheMatches(cache, "a", "main", 400) or rokuVodCacheMatches(cache, "a", "main", 90) then
+        print "FAIL_CINEMA_CACHE_3"
+        stop
+    end if
     cache.result.partial = true
-    if rokuVodCacheMatches(cache, "a", "main", 220) or not rokuVodCacheMatches(cache, "a", "main", 219) then stop
-    if not rokuVodCacheBudget(12000, 10000000) or rokuVodCacheBudget(12001, 10000000) then stop
-    if rokuVodCacheBudget(9000, 10000001) or rokuVodCacheBudget(0, 1) then stop
-    if not rokuVodCacheBudget(4500, invalid) or rokuVodCacheBudget(4501, invalid) then stop
+    if rokuVodCacheMatches(cache, "a", "main", 220) or not rokuVodCacheMatches(cache, "a", "main", 219) then
+        print "FAIL_CINEMA_CACHE_5"
+        stop
+    end if
+    if not rokuVodCacheBudget(12000, 10000000) or rokuVodCacheBudget(12001, 10000000) then
+        print "FAIL_CINEMA_CACHE_6"
+        stop
+    end if
+    if rokuVodCacheBudget(9000, 10000001) or rokuVodCacheBudget(0, 1) then
+        print "FAIL_CINEMA_CACHE_7"
+        stop
+    end if
+    if not rokuVodCacheBudget(4500, invalid) or rokuVodCacheBudget(4501, invalid) then
+        print "FAIL_CINEMA_CACHE_8"
+        stop
+    end if
     for each screen in ["HomeScreen", "DetailsScreen", "DirectTitleScreen", "SearchScreen", "LibraryScreen", "IptvScreen", "SettingsScreen", "PlayerScreen"]
         if not cinemaOwnGlass(screen) then stop
     end for

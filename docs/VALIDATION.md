@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Correção de CI 0.22.37
+
+O CI 50082360553 compilou Roku, mas não concluiu CinemaShelfTest. Elimina-se a conversão float na fronteira do orçamento e acrescentam-se diagnósticos às asserções; mesmos limites e testes. CI do novo SHA ainda por validar.
+
 ## Evidência física e correções 0.22.37
 
 0.22.36: aparelho TCL Roku mostra Home, VOD, canais (15.000/269 categorias) e definições; screenshot não comprova reprodução ou conclusão da consulta VOD. UI reprovada por truncamento, hierarquia e discrepância da referência Netflix. Não tratar os 15.000 como contagem total do fornecedor (cap existente). Testes novos: nav bounds, colunas definições, geometria portrait/wide, cache budget/TTL/isolamento, parsing seguro de metadados. Ensaiar 0.22.37 em dispositivo: texto em todos os destinos, navegação Home → filmes → séries, reuso da cache e reload, limites de memória, fornecedor sem sinopse/backdrop/429, mudanças de fonte, recuperação e reprodução. CI novo pendente.
