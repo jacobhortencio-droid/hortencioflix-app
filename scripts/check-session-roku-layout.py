@@ -22,7 +22,16 @@ hx, hy = xy(node(home, "heroAction"))
 rx, ry = xy(node(home, "rows"))
 assert box(home, "heroTitle")[3] < box(home, "heroInfo")[1]
 assert box(home, "heroDesc")[3] < hy and hy+63 < ry
-assert rx+7*202+6*24 <= 1824 and ry+348 <= 1026
+# The initial Home deliberately peeks into the next shelf rather than forcing a full row.
+assert rx == 104 and ry == 796
+assert box(home, "browseTitle")[2] <= 1016 and box(home, "browseTitle")[3] <= 717
+assert box(home, "browseInfo")[1] >= 717 and box(home, "browseDesc")[3] < box(home, "browseNext")[1]
+for index in range(3):
+    x, y = xy(node(home, f"glassNeighbor{index}"))
+    assert x >= 1016 and x + 236 <= 1824 and y == 205
+for index in range(7):
+    x, y = xy(node(home, f"glassPeek{index}"))
+    assert x >= 96 and x + 236 <= 1824 and y == 922
 card = node("SessionCard.xml", "image")
 assert int(card.get("height")) / int(card.get("width")) >= 1.45
 assert "session_veil" not in (screens / home).read_text()
@@ -33,7 +42,7 @@ assert box(title, "title")[3] < box(title, "description")[1]
 assert box(title, "description")[3] < box(title, "status")[1]
 assert box(title, "status")[3] < xy(node(title, "episodes"))[1]
 assert xy(node(title, "episodes"))[1] + 5*55 + 4*7 < box(title, "footer")[1]
-for file in (home, title, "DetailsScreen.xml", "SessionCard.xml"):
+for file in (home, title, "DetailsScreen.xml", "SessionCard.xml", "CinemaGlassPreview.xml"):
     for el in E.parse(screens / file).getroot().iter():
         uri = el.get("uri", "")
         if uri.startswith("pkg:/"):

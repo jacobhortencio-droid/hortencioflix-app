@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="CinemaGlassPreview" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="bindGlassPreviewItem" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/utils/SessionEditorial.brs" />
+    <script type="text/brightscript" uri="pkg:/components/screens/CinemaGlassPreview.brs" />
+    <children>
+        <Rectangle width="236" height="354" color="0x182230FF" />
+        <Label id="fallback" translation="[16,72]" width="204" height="210" wrap="true" maxLines="4" horizAlign="center" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xF5F2EDFF" />
+        <Poster id="art" width="236" height="354" loadWidth="236" loadHeight="354" loadDisplayMode="scaleToFit" opacity="0" />
+        <Poster width="236" height="354" uri="pkg:/images/home_glass_outline.9.png" />
+        <Rectangle id="progress" translation="[10,344]" width="0" height="4" color="0xD5E9FFFF" />
+    </children>
+</component>

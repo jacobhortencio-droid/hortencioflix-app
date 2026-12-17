@@ -96,13 +96,19 @@ sub queueProjection(uri as string)
     else if m.projectFrame <> invalid
         m.projectStable.opacity = 0.76
     end if
-    layout = cinemaHeroStage(uri = m.projectRequest.fallback)
+    portrait = uri = m.projectRequest.fallback
+    layout = cinemaGlassStage(portrait, m.browseMode)
     art = CreateObject("roSGNode", "Poster")
     art.translation = layout.xy
     art.width = layout.width
     art.height = layout.height
-    art.loadWidth = layout.width
-    art.loadHeight = layout.height
+    ' Limit decoded textures regardless of the display mode; 16:9 art is never stretched.
+    art.loadWidth = 1280
+    art.loadHeight = 720
+    if portrait
+        art.loadWidth = 420
+        art.loadHeight = 630
+    end if
     art.loadDisplayMode = layout.mode
     m.projectIncoming.opacity = 0
     m.projectIncoming.translation = [0,0]

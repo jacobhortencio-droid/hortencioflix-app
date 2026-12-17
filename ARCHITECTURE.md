@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Roku Home Glass
+
+HomeScreen conserva o ContentNode e RowList como antevisão; CinemaGlassHome mantém a seleção lógica [fila,coluna] e a superfície focada. CinemaGlassPreview tem no máximo três vizinhos e sete antevisões; CinemaProjection limita textura a 1280×720 ou 420×630 e mantém uma imagem pronta e uma pendente. Os 9-patches originais são reproduzíveis via render_assets.py; efeito glass simulado, não blur dinâmico. O despacho reutiliza DetailsScreen/DirectTitle e valida o âmbito antes de selecionar.
+
 ## Ficha Xtream: seleção de episódios
 
 XtreamEpisodePicker reutiliza EpisodePresentation (24 itens/página) e o snapshot local de progresso. O catálogo continua responsável por conta, perfil, cancelamento e reprodução. O callback confirma geração e âmbito atuais antes de abrir o leitor; o painel não contém credenciais nem URLs de reprodução.

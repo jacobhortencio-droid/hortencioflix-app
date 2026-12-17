@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Cinema Glass Roku 0.22.35
+
+Base 16f548e: Android, Roku, marca e emulador TV aprovados no CI 50067124927; mobile ainda em execução na consulta. Novo candidato altera apenas Roku/recursos e testes/documentação. Validar Home hero/viewport, navegação horizontal/vertical, conta removida, retoma e retorno das fichas, menu e áudio guia. Sem publicação.
+
 ## Cinema — painel de episódios Xtream e correção API 21
 
 Base 4009544: [CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/50064725135) falhou em lintDebug NewApi (View.setForeground API23). Roku/marca aprovados. Novo candidato Roku 0.22.34: testar foco, nova navegação e regressão do painel Xtream. Não publicar.

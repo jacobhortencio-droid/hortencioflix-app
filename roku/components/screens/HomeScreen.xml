@@ -14,54 +14,87 @@
     <script type="text/brightscript" uri="pkg:/components/utils/CinemaShelf.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/DirectTitle.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/CinemaProjection.brs" />
+    <script type="text/brightscript" uri="pkg:/components/screens/CinemaGlassHome.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
     <children>
         <Timer id="homeScopeWatch" duration="2.0" repeat="true" />
-        <Rectangle width="1920" height="1080" color="0x101216FF" />
-        <Rectangle translation="[226,148]" width="1590" height="484" color="0x141619FF" />
-        <Rectangle translation="[226,630]" width="1590" height="2" color="0xD9A87744" />
-        <Rectangle id="projectionLight" translation="[249,596]" width="530" height="1" color="0xD9A877FF" opacity="0.11" />
-        <Group id="projectionStable" />
-        <Group id="projectionIncoming" opacity="0" />
-        <Rectangle translation="[226,129]" width="1590" height="2" color="0xF5F2ED20" />
-        <Poster uri="pkg:/images/wordmark.png" translation="[226,64]" width="232" height="45" loadDisplayMode="scaleToFit" />
-        <Label id="account" translation="[1148,66]" width="586" height="40" horizAlign="right" vertAlign="center" font="font:SmallestSystemFont" color="0xC0CDC4FF" />
-        <Rectangle translation="[461,57]" width="671" height="62" color="0x17191DFF" />
-        <ButtonGroup id="primaryNav" translation="[465,59]" layoutDirection="horiz" itemSpacings="[7]"
-            buttonHeight="58" minWidth="160" maxWidth="160" iconUri="" focusedIconUri=""
+        <Rectangle width="1920" height="1080" color="0x0C0F14FF" />
+        <Group id="heroStage">
+            <Rectangle translation="[104,144]" width="1712" height="620" color="0x182230FF" />
+        </Group>
+        <Rectangle id="browseSurface" translation="[104,205]" width="912" height="512" color="0x182230FF" visible="false" />
+        <Group id="projectionWindow" clippingRect="[104,144,1712,620]">
+            <Group id="projectionStable" />
+            <Group id="projectionIncoming" opacity="0" />
+        </Group>
+        <Group id="heroFinish">
+            <Poster translation="[104,144]" width="1712" height="620" loadDisplayMode="scaleToFill" uri="pkg:/images/cinema_blend.png" />
+            <Poster translation="[104,144]" width="1712" height="620" uri="pkg:/images/home_glass_outline.9.png" />
+        </Group>
+        <Rectangle id="projectionLight" translation="[150,742]" width="530" height="2" color="0xD5E9FFFF" opacity="0.11" />
+
+        <Poster translation="[96,44]" width="1728" height="84" uri="pkg:/images/home_glass_panel.9.png" />
+        <Poster translation="[118,66]" width="224" height="42" loadDisplayMode="scaleToFit" uri="pkg:/images/wordmark.png" />
+        <ButtonGroup id="primaryNav" translation="[418,56]" layoutDirection="horiz" itemSpacings="[6]"
+            buttonHeight="60" minWidth="162" maxWidth="162" iconUri="" focusedIconUri=""
             textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont"
-            textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
-            buttons="[&quot;Início&quot;, &quot;Filmes&quot;, &quot;Séries&quot;, &quot;TV ao vivo&quot;]" />
-        <Rectangle id="avatar" translation="[1758,59]" width="58" height="58" color="0x2D3F3AFF" />
-        <Label id="avatarLetter" translation="[1758,59]" width="58" height="58" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
+            textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF"
+            focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png"
+            buttons="[&quot;Pesquisar&quot;, &quot;Início&quot;, &quot;Séries&quot;, &quot;Filmes&quot;, &quot;Biblioteca&quot;, &quot;TV ao vivo&quot;]" />
+        <Label id="account" translation="[1430,64]" width="294" height="48" horizAlign="right" vertAlign="center" font="font:SmallerSystemFont" color="0xCED9E7FF" />
+        <Rectangle id="avatar" translation="[1742,58]" width="58" height="58" color="0x2D3F3AFF" />
+        <Label id="avatarLetter" translation="[1742,58]" width="58" height="58" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
 
         <Group id="heroCopy">
-            <Label id="heroKicker" translation="[276,196]" width="685" height="34" text="EM DESTAQUE" font="font:SmallBoldSystemFont" color="0xEDBE91FF" />
-            <Label id="heroTitle" translation="[273,246]" width="680" height="138" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
-            <Poster id="heroLogo" translation="[276,253]" width="590" height="122" loadDisplayMode="scaleToFit" visible="false" />
-            <Rectangle translation="[277,398]" width="56" height="3" color="0xEDBE91FF" />
-            <Label id="heroInfo" translation="[276,414]" width="678" height="39" font="font:SmallestBoldSystemFont" color="0xE6C5A5FF" />
-            <Label id="heroDesc" translation="[276,459]" width="685" height="77" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Label id="heroKicker" translation="[150,211]" width="710" height="34" text="EM DESTAQUE" font="font:SmallBoldSystemFont" color="0xD5E9FFFF" />
+            <Label id="heroTitle" translation="[150,255]" width="720" height="148" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
+            <Poster id="heroLogo" translation="[150,263]" width="630" height="128" loadDisplayMode="scaleToFit" visible="false" />
+            <Label id="heroInfo" translation="[150,420]" width="740" height="39" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
+            <Label id="heroDesc" translation="[150,472]" width="742" height="110" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+        </Group>
+        <Group id="heroControls">
+            <ButtonGroup id="heroAction" translation="[150,624]" layoutDirection="horiz" itemSpacings="[16]" buttonHeight="63" minWidth="250" maxWidth="280"
+                iconUri="" focusedIconUri="" textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont"
+                textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF" visible="false"
+                focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png"
+                buttons="[&quot;Ver detalhes&quot;]" />
         </Group>
         <Group id="positionMeter" visible="false">
-            <Rectangle translation="[1582,665]" width="131" height="4" color="0xF4C6C466" />
-            <Rectangle id="positionFill" translation="[1582,665]" width="0" height="4" color="0xEDBE91FF" />
-            <Label id="positionText" translation="[1719,649]" width="97" height="26" horizAlign="right" vertAlign="center"
+            <Rectangle translation="[1582,781]" width="131" height="4" color="0xC7D5E455" />
+            <Rectangle id="positionFill" translation="[1582,781]" width="0" height="4" color="0xD5E9FFFF" />
+            <Label id="positionText" translation="[1719,765]" width="97" height="26" horizAlign="right" vertAlign="center"
                 font="font:SmallestBoldSystemFont" color="0xF5F2EDFF" />
         </Group>
-        <ButtonGroup id="heroAction" translation="[276,542]" layoutDirection="horiz" itemSpacings="[16]" buttonHeight="63" minWidth="280" maxWidth="303"
-            iconUri="" focusedIconUri="" textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont"
-            textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF" visible="false"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
-            buttons="[&quot;Ver detalhes&quot;]" />
 
-        <SkeletonRows id="skeleton" translation="[257,733]" rows="1" columns="5" itemWidth="202" itemHeight="298" itemGap="76" />
-        <RowList id="rows" translation="[226,674]" itemComponentName="CinemaHomeCard"
-            numRows="2" itemSize="[1590,348]" rowItemSize="[[264,300]]" rowItemSpacing="[[14,0]]"
+        <!-- Native preview of the catalogue; browsing uses the bounded, explicitly focused viewport below. -->
+        <SkeletonRows id="skeleton" translation="[135,825]" rows="1" columns="6" itemWidth="202" itemHeight="298" itemGap="76" />
+        <RowList id="rows" translation="[104,796]" itemComponentName="CinemaHomeCard"
+            numRows="1" itemSize="[1712,348]" rowItemSize="[[264,300]]" rowItemSpacing="[[14,0]]"
             itemSpacing="[0,17]" showRowLabel="[true]" rowLabelOffset="[[0,10]]" drawFocusFeedback="false"
             rowLabelColor="0xF5F2EDFF" rowLabelFont="font:SmallBoldSystemFont" rowFocusAnimationStyle="floatingFocus"
             vertFocusAnimationStyle="fixedFocus" />
+
+        <Group id="browseFocus" clippingRect="[0,0,1920,1026]" visible="false">
+            <Label id="browseShelf" translation="[104,144]" width="1270" height="46" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="browseCount" translation="[1460,148]" width="356" height="38" horizAlign="right" font="font:SmallestSystemFont" color="0xC5D4E5FF" />
+            <Poster translation="[104,535]" width="912" height="182" loadDisplayMode="scaleToFill" uri="pkg:/images/session_card_shade.png" />
+            <Poster translation="[104,205]" width="912" height="512" uri="pkg:/images/home_glass_selected.9.png" />
+            <Label id="browseTitle" translation="[132,601]" width="854" height="102" wrap="true" maxLines="2" vertAlign="bottom" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+            <Label id="browseInfo" translation="[104,730]" width="912" height="37" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
+            <Label id="browseDesc" translation="[104,775]" width="912" height="79" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Label translation="[1040,600]" width="760" height="44" text="Navega com ← → · OK para abrir" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <CinemaGlassPreview id="glassNeighbor0" translation="[1040,205]" />
+            <CinemaGlassPreview id="glassNeighbor1" translation="[1300,205]" />
+            <CinemaGlassPreview id="glassNeighbor2" translation="[1560,205]" />
+            <Label id="browseNext" translation="[104,868]" width="1712" height="44" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <CinemaGlassPreview id="glassPeek0" translation="[104,922]" />
+            <CinemaGlassPreview id="glassPeek1" translation="[350,922]" />
+            <CinemaGlassPreview id="glassPeek2" translation="[596,922]" />
+            <CinemaGlassPreview id="glassPeek3" translation="[842,922]" />
+            <CinemaGlassPreview id="glassPeek4" translation="[1088,922]" />
+            <CinemaGlassPreview id="glassPeek5" translation="[1334,922]" />
+            <CinemaGlassPreview id="glassPeek6" translation="[1580,922]" />
+        </Group>
         <Label id="status" translation="[226,493]" width="1130" height="104" wrap="true" maxLines="3" font="font:MediumSystemFont"
             color="0xDCE5EDFF" visible="false" />
 
@@ -83,9 +116,10 @@
                 text="Catálogo parcial" font="font:SmallestSystemFont" color="0xE6C5A5FF" />
         </Group>
 
-        <!-- The rail overlays the stage only while focused; its icons remain when browsing posters. -->
+        <!-- Secondary navigation is an overlay, not a permanent sidebar. -->
+        <Group id="railLayer" visible="false">
         <Rectangle id="railScrim" width="1920" height="1080" color="0x110E0EE0" opacity="0" />
-        <Rectangle id="railSurface" translation="[96,54]" width="96" height="972" color="0x17191DFF" />
+        <Rectangle id="railSurface" translation="[96,54]" width="96" height="972" color="0x192534F5" />
         <Rectangle id="railEdge" translation="[191,54]" width="2" height="972" color="0xF2CFAC32" />
         <Poster uri="pkg:/images/intro_logo.png" translation="[113,78]" width="62" height="62" loadDisplayMode="scaleToFit" />
         <Label id="railTitle" translation="[195,84]" width="184" height="52" vertAlign="center"
@@ -96,12 +130,17 @@
         <Label id="railHelp" translation="[120,946]" width="266" height="45" text="→  Voltar ao catálogo"
             vertAlign="center" font="font:SmallestSystemFont" color="0xC0CDC4FF" visible="false" />
 
+        </Group>
         <Animation id="railTravel" duration="0.20" easeFunction="outQuad">
             <FloatFieldInterpolator id="railWidthTravel" key="[0.0, 1.0]" keyValue="[96.0, 330.0]" fieldToInterp="railSurface.width" />
             <Vector2DFieldInterpolator id="railEdgeTravel" key="[0.0, 1.0]" keyValue="[[191,54], [425,54]]" fieldToInterp="railEdge.translation" />
             <FloatFieldInterpolator id="railShadeTravel" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="railScrim.opacity" />
         </Animation>
-        <Timer id="heroTimer" duration="0.16" repeat="false" />
+        <Timer id="heroTimer" duration="0.13" repeat="false" />
+        <Animation id="glassBrowseReveal" duration="0.20" easeFunction="outQuad">
+            <FloatFieldInterpolator key="[0.0,1.0]" keyValue="[0.78,1.0]" fieldToInterp="browseFocus.opacity" />
+            <Vector2DFieldInterpolator key="[0.0,1.0]" keyValue="[[0,6],[0,0]]" fieldToInterp="browseFocus.translation" />
+        </Animation>
         <Animation id="copyReveal" duration="0.24" easeFunction="outQuad">
             <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,12], [0,0]]" fieldToInterp="heroCopy.translation" />
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.68, 1.0]" fieldToInterp="heroCopy.opacity" />

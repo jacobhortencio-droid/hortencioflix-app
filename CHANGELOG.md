@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Cinema Glass — Roku 0.22.35
+
+- Redesign da Home inspirado no vídeo de referência: barra superior de seis destinos, rail oculto, hero cinematográfico e viewport de catálogo com título selecionado em 16:9, três posters vizinhos e antevisão da próxima fila.
+- Superfícies 9-patch originais com transparência, molduras, reflexos e cantos; sem blur em tempo real nem shaders obrigatórios.
+- D-pad explícito, seleção por identidade, restauro após atualização, duas ações no hero e proteção de âmbito. Cancelamento de arte/metadados antigos; fallback vertical, reduced motion e texturas limitadas.
+- Testes de navegação, geometria e recursos incluídos. Roku físico e novo CI pendentes.
+
 ## Cinema Experience — compatibilidade, temporadas Xtream e navegação (Roku 0.22.34)
 
 - Corrige o NewApi em CinemaTvCardPresenter com FrameLayout foreground compatível com API 21; sem suprimir Lint.

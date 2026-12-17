@@ -209,6 +209,18 @@ def menu_background(color):
     return canvas
 
 
+def home_glass_tile(fill, border, corners=(0, 0, 0, 0)):
+    """Small original 9-patches; no per-frame backdrop blur or external artwork."""
+    canvas = Image.new("RGBA", (42, 42))
+    inner = Image.new("RGBA", (40, 40), corners)
+    ImageDraw.Draw(inner).rounded_rectangle((0, 0, 39, 39), radius=15, fill=fill, outline=border, width=2)
+    canvas.paste(inner, (1, 1))
+    draw = ImageDraw.Draw(canvas)
+    for a, b in [((18, 0), (23, 0)), ((0, 18), (0, 23)), ((16, 41), (25, 41)), ((41, 16), (41, 25))]:
+        draw.line((a, b), fill=(0, 0, 0, 255))
+    return canvas
+
+
 def sound():
     rate = 22050
     frames = bytearray()
@@ -260,6 +272,17 @@ def generate():
     png(ROKU / "intro_glow.png", glow(700))
     png(ROKU / "home_menu_focus.9.png", menu_background(AMBER))
     png(ROKU / "home_menu_footprint.9.png", menu_background("#2A2225"))
+    glass = {
+        "panel": ((25, 36, 50, 216), (185, 216, 238, 70), (0, 0, 0, 0)),
+        "focus": ((55, 77, 100, 235), (220, 239, 255, 205), (0, 0, 0, 0)),
+        "outline": ((0, 0, 0, 0), (205, 223, 240, 105), (12, 15, 20, 255)),
+        "selected": ((0, 0, 0, 0), (233, 245, 255, 255), (12, 15, 20, 255)),
+    }
+    for name, values in glass.items():
+        # Keep the glass palette exact; it is independent of the launcher colour grade.
+        stream = BytesIO()
+        home_glass_tile(*values).save(stream, format="PNG", optimize=True)
+        ASSETS[ROKU / f"home_glass_{name}.9.png"] = stream.getvalue()
     png(ROKU / "wordmark.png", wordmark(888, 170))
     ASSETS[ROKU.parent / "sounds/intro.wav"] = sound()
 

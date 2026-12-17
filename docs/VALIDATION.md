@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Cinema Glass Roku 0.22.35
+
+Testes incluídos: cinemaGlassMove limites/filas vazias/colunas, destinos direct/add-on, geometria 16:9/fallback e 9-patch transparente. CI novo pendente. Ensaiar D-pad repetido, OK durante carregamento, Up/Back/Left, fonte/perfil removido, títulos longos, poster ausente, reduced motion, overscan HD/FHD, desempenho e memória em aparelho real. Não confundir testes de lógica com renderização SceneGraph.
+
 ## Cinema — compatibilidade e episódios diretos
 
 Base 4009544: Lint NewApi bloqueou Android; Roku/marca passaram. Novo lote: executar CI sem suprimir Lint; API21/22, foco/recycle, falha backdrop e poster, episódio longo/paginação, filtros vazios, especiais, conta removida enquanto painel aberto, cancelamento e retoma. D-pad, fontes e screenshots reais pendentes.

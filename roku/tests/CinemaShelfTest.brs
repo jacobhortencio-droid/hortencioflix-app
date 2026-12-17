@@ -60,6 +60,27 @@ sub main()
         if cinemaHomeCardFrame(panoramic, -0.2).width <> rest.width then stop
         if cinemaHomeCardFrame(panoramic, 1.5).width <> focus.width then stop
     end for
+    if cinemaGlassAction(0,false) <> "search" or cinemaGlassAction(1,false) <> "home" then stop
+    if cinemaGlassAction(4,true) <> "vod" or cinemaGlassAction(4,false) <> "library" then stop
+    if cinemaGlassAction(5,true) <> "iptv" or cinemaGlassAction(-1,false) <> "" or cinemaGlassAction(6,false) <> "" then stop
+    if cinemaGlassTabs(true)[4] <> "Catálogo" or cinemaGlassTabs(false)[4] <> "Biblioteca" then stop
+    counts = [5,0,2,8]
+    moved = cinemaGlassMove(counts,[0,4],"down")
+    if moved[0] <> 2 or moved[1] <> 1 then stop
+    moved = cinemaGlassMove(counts,moved,"left")
+    if moved[0] <> 2 or moved[1] <> 0 then stop
+    moved = cinemaGlassMove(counts,moved,"up")
+    if moved[0] <> 0 or moved[1] <> 0 then stop
+    moved = cinemaGlassMove(counts,moved,"left")
+    if moved[0] <> 0 or moved[1] <> 0 then stop
+    moved = cinemaGlassMove(counts,[3,7],"right")
+    if moved[0] <> 3 or moved[1] <> 7 then stop
+    if cinemaGlassMove([], [0,0],"right") <> invalid then stop
+    if cinemaGlassMove(counts,[1,0],"down") <> invalid then stop
+    active = cinemaGlassStage(false,true)
+    if active.xy[0] <> 104 or active.width <> 912 or active.height <> 512 then stop
+    portraitActive = cinemaGlassStage(true,true)
+    if portraitActive.xy[0] < 104 or portraitActive.xy[0]+portraitActive.width > 1016 or portraitActive.mode <> "scaleToFit" then stop
     wide = cinemaHeroStage(false)
     portrait = cinemaHeroStage(true)
     if wide.width <= wide.height or wide.mode <> "scaleToZoom" then stop

@@ -88,6 +88,56 @@ function cinemaHomeCardFrame(wide as boolean, amount as double) as object
     return { slotWidth: slotWidth, width: width, left: Int((slotWidth - width) / 2), artHeight: artHeight }
 end function
 
+' Bounded Netflix-inspired viewport; no mutation of the catalogue on each key.
+function cinemaGlassTabs(direct as boolean) as object
+    library = "Biblioteca"
+    if direct then library = "Catálogo"
+    return ["Pesquisar", "Início", "Séries", "Filmes", library, "TV ao vivo"]
+end function
+
+function cinemaGlassAction(index as integer, direct as boolean) as string
+    library = "library"
+    if direct then library = "vod"
+    actions = ["search", "home", "series", "films", library, "iptv"]
+    if index < 0 or index >= actions.Count() then return ""
+    return actions[index]
+end function
+
+function cinemaGlassMove(counts as object, position as object, key as string) as dynamic
+    if counts.Count() = 0 or position.Count() <> 2 then return invalid
+    row = position[0]
+    column = position[1]
+    if row < 0 or row >= counts.Count() or counts[row] <= 0 then return invalid
+    if column < 0 or column >= counts[row] then return invalid
+    if key = "left" or key = "right"
+        step = 1
+        if key = "left" then step = -1
+        candidate = column + step
+        if candidate >= 0 and candidate < counts[row] then return [row,candidate]
+    else if key = "up" or key = "down"
+        step = 1
+        if key = "up" then step = -1
+        candidate = row + step
+        while candidate >= 0 and candidate < counts.Count()
+            if counts[candidate] > 0
+                if column >= counts[candidate] then column = counts[candidate] - 1
+                return [candidate,column]
+            end if
+            candidate = candidate + step
+        end while
+    end if
+    return position
+end function
+
+function cinemaGlassStage(poster as boolean, browse as boolean) as object
+    if browse
+        if poster then return { xy: [389,205], width: 342, height: 512, mode: "scaleToFit" }
+        return { xy: [104,205], width: 912, height: 512, mode: "scaleToZoom" }
+    end if
+    if poster then return { xy: [1160,156], width: 396, height: 594, mode: "scaleToFit" }
+    return { xy: [376,100], width: 1440, height: 810, mode: "scaleToZoom" }
+end function
+
 function cinemaHeroStage(poster as boolean) as object
     if poster then return { xy: [1236,159], width: 313, height: 462, mode: "scaleToFit" }
     return { xy: [970,148], width: 846, height: 476, mode: "scaleToZoom" }

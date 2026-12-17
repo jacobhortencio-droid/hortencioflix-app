@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Cinema Glass Roku — 17/12/2026
+
+HF-10-09 / HF-12-03 PARCIAL: Home de dois modos, navegação superior, viewport panorâmico e superfícies glass implementados. Gate: CI do SHA, D-pad e teste físico FHD/HD, fidelidade visual, fluidez, uso de memória e retorno da ficha. Sem promoção pública.
+
 ## Cinema — compatibilidade e ficha Xtream (17/12/2026)
 
 HF-10-09 e HF-11-03: PARCIAL. Corrigido NewApi do cartão TV, painel de episódios Xtream e fallback mobile; Roku com Início explícito e retorno à secção base. Validação nova pendente, sem aprovação de hardware.

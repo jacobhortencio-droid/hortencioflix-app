@@ -21,6 +21,16 @@ class BrandAssetsTest(unittest.TestCase):
         self.assertEqual(nine_patch.getpixel((10, 10)), (255, 193, 107, 255))
         self.assertEqual(nine_patch.getpixel((0, 0))[3], 0)
 
+    def test_glass_nine_patch_preserves_clear_center_and_focus_contrast(self):
+        outline = brand.home_glass_tile((0, 0, 0, 0), (233, 245, 255, 255), (12, 15, 20, 255))
+        self.assertEqual(outline.size, (42, 42))
+        self.assertEqual(outline.getpixel((20, 20))[3], 0)
+        self.assertEqual(outline.getpixel((20, 0)), (0, 0, 0, 255))
+        self.assertEqual(outline.getpixel((0, 20)), (0, 0, 0, 255))
+        self.assertEqual(outline.getpixel((1, 1)), (12, 15, 20, 255))
+        focus = brand.home_glass_tile((55, 77, 100, 235), (220, 239, 255, 205))
+        self.assertEqual(focus.getpixel((20, 20)), (55, 77, 100, 235))
+
     def test_alpha_and_transparent_rgb_preserved(self):
         original = Image.new("RGBA", (3, 1))
         original.putdata([(255, 77, 105, 0), (255, 77, 105, 128), (255, 197, 90, 255)])
