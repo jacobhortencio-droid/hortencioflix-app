@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento Android · temporadas e episódios Cinema
+
+- Ficha de séries por add-ons: temporadas ordenadas, extras no fim, IDs duplicados/ inválidos descartados, filtros Todos/Por ver/Em curso/Vistos, contagem e páginas de 24.
+- Estado de temporada, filtro e página restaurável; seleção inicial no episódio em curso. Linhas incrementais com DiffUtil e progressos limitados, sem nova consulta de rede ao filtrar.
+- Fontes abertas de um episódio mantêm a identidade e tentam restaurar o foco ao regressar; mudança de perfil invalida a ficha. Não altera a ficha direta Xtream nem a lógica de resolução de fontes. CI e hardware pendentes.
+
 ## Roku 0.22.28 (candidato de teste)
 
 - Painel temporal do guia lateral: apresenta até três intervalos confirmados do canal selecionado, horários locais e progresso do programa atual, preservando a emissão visível e sem novos pedidos.

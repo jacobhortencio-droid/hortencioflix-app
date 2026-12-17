@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Ficha de episódios Android
+
+A paginação e os filtros operam no catálogo já recebido. Não executam novas consultas, não expõem URLs ou credenciais, não modificam o fornecedor e não alteram o estado visto salvo nas ações existentes. A ficha verifica perfil no carregamento, seleção e retorno; callbacks de linhas recicladas conferem o ID.
+
 ## Intervalos do guia Roku
 
 O painel apresenta somente horários e títulos de intervalos válidos já disponíveis no contexto ativo. Não inclui credenciais nem URLs, não persiste dados novos e não oferece reprodução de gravações sem contrato existente.

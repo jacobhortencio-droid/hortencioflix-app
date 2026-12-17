@@ -8,7 +8,7 @@
     android:clickable="true"
     android:focusable="true"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:padding="12dp">
 
     <FrameLayout
         android:layout_width="128dp"
@@ -20,6 +20,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
+            android:importantForAccessibility="no"
             android:textColor="?attr/hfMuted"
             android:textSize="20sp"
             android:textStyle="bold" />

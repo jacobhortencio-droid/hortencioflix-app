@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Temporadas e episódios Cinema Android
+
+Base `a74e1e3` (Roku 0.22.28 CI aprovado; Android anterior compilado, emuladores ainda em execução à consulta). A revisão acrescenta filtros, paginação e estado nas séries por add-ons, sem mexer em Xtream direto. [Matriz](VALIDATION.md#temporadas-e-episódios-cinema-android).
+
 ## Painel temporal Roku 0.22.28
 
 Base Android `c013ab7`, Roku 0.22.27. Novo painel de três intervalos por seleção; conservar teste de hardware e CI do SHA exato. [Matriz](VALIDATION.md#painel-temporal-roku-02228).

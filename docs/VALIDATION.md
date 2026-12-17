@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Temporadas e episódios Cinema Android
+
+- EpisodePresentationTest: ordem, extras, IDs repetidos, páginas de 24 sobre 1001 entradas, filtros e progresso inválido. CI do SHA novo pendente.
+- Em mobile e TV: série com mais de 24 episódios, filtros Todos/Por ver/Em curso/Vistos, vazio, extras, contagem, avançar/voltar páginas, rotação e retoma, seleção inicial no episódio em curso. Abrir fontes num episódio e regressar sem selecionar outro; confirmar que filtro não altera reprodução. Alterar perfil e conferir invalidação. Validar foco D-pad, letra ampliada e TalkBack.
+- Ficha Xtream direta é independente, não abrangida neste commit. A paginação limita as linhas, não o tamanho da resposta do fornecedor. Não certificar UI sem capturas.
+
 ## Painel temporal Roku 0.22.28
 
 - Testes LiveGuideTest: ordem, expiração e ausência de agenda. Executar CI do novo SHA.

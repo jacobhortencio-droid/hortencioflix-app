@@ -292,6 +292,7 @@ Prioridade base: **P1**. Dependências de fase: 04,10.
 - [ ] **HF-11-01** · `PARCIAL` · Home cinematográfica com fontes reais e destaque em português.
 - [ ] **HF-11-02** · `A-VALIDAR` · Carrosséis inteligentes e transição cartaz-detalhe.
 - [ ] **HF-11-03** · `PARCIAL` · Detalhes filmes, séries e temporadas.
+  - **HF-11-03a** · `IMPLEMENTADO-NÃO-VALIDADO` · Ficha Android de séries por add-ons: filtros, contagem, páginas, estado restaurável e atualização incremental. [Matriz](docs/VALIDATION.md#temporadas-e-episódios-cinema-android).
 - [ ] **HF-11-04** · `PARCIAL` · Redesign TV ao vivo e leitor.
   - **HF-11-04a** · `PARCIAL` · Entrada direta «TV ao vivo» e ecrã Cinema com fontes, canais e painel do guia no foco. Zapping/guia com vídeo permanecem critérios separados, sem aceite físico.
 - [ ] **HF-11-05** · `PARCIAL` · Pesquisa, biblioteca e transferências.

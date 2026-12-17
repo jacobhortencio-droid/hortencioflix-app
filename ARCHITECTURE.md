@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Temporadas e episódios Android
+
+EpisodePresentation é um modelo puro de ordenação, filtro, paginação e estado de linha; DetailsActivity calcula o snapshot a partir do perfil e entrega até 24 linhas ao ListAdapter com DiffUtil. O filtro não muda videoId. A ficha direta Xtream mantém o seu caminho próprio.
+
 ## Painel temporal Roku
 
 Três grupos SceneGraph reutilizáveis apresentam a programação fornecida pelo snapshot do canal destacado. Não carregam nova agenda, não selecionam a fonte nem criam um segundo Video. A atualização segue o temporizador existente e o foco permanece no guia.

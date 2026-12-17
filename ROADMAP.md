@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## 17/12/2026 · Temporadas Cinema Android
+
+HF-11-03a/HF-11-15/HF-12-05: ficha por add-ons com seleção e filtragem independentes da reprodução. [Matriz](docs/VALIDATION.md#temporadas-e-episódios-cinema-android).
+
 ## 17/12/2026 · Painel temporal Roku
 
 HF-03-22a: detalhe do horário no guia em reprodução, limitado ao snapshot existente. [Matriz](docs/VALIDATION.md#painel-temporal-roku-02228).

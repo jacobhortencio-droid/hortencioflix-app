@@ -16,7 +16,9 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.dispose
@@ -105,6 +107,11 @@ class DetailsActivity : BaseActivity() {
     private var episodes: List<Episode> = emptyList()
     private var seasons: List<Int> = emptyList()
     private var currentSeason = -1
+    private var episodeFilter = EpisodePresentation.Filter.ALL
+    private var episodePage = 0
+    private var restoredSeason: Int? = null
+    private var returnEpisodeId: String? = null
+    private var profileAtOpen = ""
     private var videoId = ""
     private var streamLookup = Addons.StreamLookup(emptyList())
     private val streams: List<StreamItem> get() = streamLookup.streams
@@ -149,7 +156,15 @@ class DetailsActivity : BaseActivity() {
         val m = intent.getSerializableExtra("meta") as? MetaItem
         if (m == null) { finish(); return }
         meta = m
-        if (savedInstanceState != null) autoPlayed = true
+        profileAtOpen = Prefs.profileId
+        if (savedInstanceState != null) {
+            autoPlayed = true
+            restoredSeason = savedInstanceState.getInt("episode.season", -1).takeIf { it >= 0 }
+            episodePage = savedInstanceState.getInt("episode.page", 0).coerceAtLeast(0)
+            episodeFilter = EpisodePresentation.Filter.entries.firstOrNull {
+                it.name == savedInstanceState.getString("episode.filter")
+            } ?: EpisodePresentation.Filter.ALL
+        }
 
         titleView = findViewById(R.id.title)
         info = findViewById(R.id.info)
@@ -179,7 +194,24 @@ class DetailsActivity : BaseActivity() {
         seasonsView.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         seasonsView.adapter = seasonAdapter
 
-        episodeAdapter = EpisodeAdapter({ ep -> loadStreams(ep.id) }, { ep -> episodeMenu(ep) })
+        episodeAdapter = EpisodeAdapter({ ep -> loadStreams(ep.id, fromEpisode = true) }, { ep -> episodeMenu(ep) })
+        findViewById<View>(R.id.episode_filter).setOnClickListener {
+            val filters = EpisodePresentation.Filter.entries
+            choiceDialog(getString(R.string.details_episode_filter), filters.map(::episodeFilterLabel)) { index ->
+                filters.getOrNull(index)?.let {
+                    episodeFilter = it
+                    episodePage = 0
+                    showSeason(currentSeason)
+                }
+            }
+        }
+        findViewById<View>(R.id.episode_previous_page).setOnClickListener {
+            if (episodePage > 0) { episodePage--; showSeason(currentSeason) }
+        }
+        findViewById<View>(R.id.episode_next_page).setOnClickListener {
+            episodePage++
+            showSeason(currentSeason)
+        }
         episodesView.layoutManager = LinearLayoutManager(this)
         episodesView.adapter = episodeAdapter
 
@@ -406,8 +438,19 @@ class DetailsActivity : BaseActivity() {
         )
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("episode.season", currentSeason)
+        outState.putInt("episode.page", episodePage)
+        outState.putString("episode.filter", episodeFilter.name)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onResume() {
         super.onResume()
+        if (::meta.isInitialized && profileAtOpen != Prefs.profileId) {
+            finish()
+            return
+        }
         if (::btnPlay.isInitialized) {
             updatePlayButton()
             if (currentSeason >= 0) showSeason(currentSeason)
@@ -424,7 +467,11 @@ class DetailsActivity : BaseActivity() {
 
     private fun loadMeta() {
         lifecycleScope.launch {
-            val f = try { Addons.meta(meta.type, meta.id) } catch (e: Exception) { null }
+            val f = try { Addons.meta(meta.type, meta.id) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null }
+            ensureActive()
+            if (isFinishing || profileAtOpen != Prefs.profileId) return@launch
             full = f
             if (f != null) {
                 titleView.text = f.optString("name").ifEmpty { meta.name }
@@ -451,20 +498,23 @@ class DetailsActivity : BaseActivity() {
                 trailerId = findTrailer(f)
                 findViewById<View>(R.id.btn_trailer).visibility = if (trailerId.isNotEmpty()) View.VISIBLE else View.GONE
                 schedulePreview()
-                episodes = Addons.episodes(f)
+                episodes = EpisodePresentation.ordered(Addons.episodes(f))
                 loadSimilar(genres)
             } else {
                 showLogo("")
             }
             if (episodes.isNotEmpty()) {
-                seasons = episodes.map { it.season }.distinct().sortedBy { if (it == 0) 9999 else it }
-                seasonAdapter.update(seasons.map { Row(if (it == 0) "Extras" else "Temporada $it", tag = it) })
+                seasons = episodes.map { it.season }.distinct()
                 findViewById<View>(R.id.episodes_label).visibility = View.VISIBLE
                 seasonsView.visibility = if (seasons.size > 1) View.VISIBLE else View.GONE
                 episodesView.visibility = View.VISIBLE
                 refreshSectionLinks()
                 val cur = episodes.firstOrNull { it.id == currentVideo() }
-                showSeason(cur?.season ?: seasons.first())
+                val restored = restoredSeason?.takeIf { it in seasons }
+                restoredSeason = null
+                val initial = restored ?: cur?.season ?: seasons.first()
+                currentSeason = initial
+                showSeason(initial, revealCurrent = restored == null)
             }
             updatePlayButton()
             // Começa já a procurar as fontes do que vais ver, para o «Ver» arrancar sem espera.
@@ -639,11 +689,62 @@ class DetailsActivity : BaseActivity() {
         }
     }
 
-    private fun showSeason(s: Int) {
+    private fun episodeFilterLabel(filter: EpisodePresentation.Filter): String = getString(when (filter) {
+        EpisodePresentation.Filter.ALL -> R.string.details_episode_all
+        EpisodePresentation.Filter.UNWATCHED -> R.string.details_episode_unwatched
+        EpisodePresentation.Filter.IN_PROGRESS -> R.string.details_episode_in_progress
+        EpisodePresentation.Filter.WATCHED -> R.string.details_episode_watched
+    })
+
+    private fun showSeason(s: Int, revealCurrent: Boolean = false) {
+        if (s !in seasons || profileAtOpen != Prefs.profileId) return
+        val changed = currentSeason != s
+        if (changed) episodePage = 0
         currentSeason = s
-        val list = episodes.filter { it.season == s }
-        episodeAdapter.update(list, currentVideo())
-        if (seasons.size > 1) seasonAdapter.update(seasons.map { Row((if (it == s) "● " else "") + (if (it == 0) "Extras" else "Temporada $it"), tag = it) })
+        val current = currentVideo()
+        val progress = HashMap<String, Pair<Long, Long>>()
+        val saved = Prefs.progressList()
+        for (i in 0 until saved.length()) {
+            val row = saved.optJSONObject(i) ?: continue
+            if (row.optString("m") != meta.id) continue
+            progress.putIfAbsent(row.optString("v"), row.optLong("t") to row.optLong("d"))
+        }
+        val account = Stremio.libraryItem(meta.id)?.optJSONObject("state")
+        val accountVideo = account?.optString("video_id").orEmpty()
+        val accountPosition = (account?.optLong("timeOffset") ?: 0L) / 1000
+        val rows = episodes.asSequence().filter { it.season == s }.map { ep ->
+            val local = progress[ep.id]
+            EpisodePresentation.Row(ep, ep.id == current, Prefs.isWatched(ep.id),
+                (local?.first ?: if (ep.id == accountVideo) accountPosition else 0L).coerceAtLeast(0),
+                local?.second ?: 0L)
+        }.toList()
+        if (revealCurrent) episodePage = EpisodePresentation.pageFor(rows, episodeFilter, current)
+        val page = EpisodePresentation.page(rows, episodeFilter, episodePage)
+        episodePage = page.index
+        episodeAdapter.submitList(page.rows)
+        findViewById<View>(R.id.episode_tools).visibility = View.VISIBLE
+        findViewById<TextView>(R.id.episode_summary).text = getString(R.string.details_episode_summary,
+            rows.count { it.watched }, rows.size)
+        findViewById<TextView>(R.id.episode_filter).text = episodeFilterLabel(episodeFilter)
+        findViewById<TextView>(R.id.episode_page_label).text = getString(R.string.details_episode_page,
+            page.index + 1, page.pages, page.count)
+        findViewById<View>(R.id.episode_previous_page).apply {
+            isEnabled = page.index > 0
+            alpha = if (isEnabled) 1f else .45f
+        }
+        findViewById<View>(R.id.episode_next_page).apply {
+            isEnabled = page.index + 1 < page.pages
+            alpha = if (isEnabled) 1f else .45f
+        }
+        findViewById<View>(R.id.episode_pagination).visibility = if (page.pages > 1) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.episode_empty).visibility = if (page.rows.isEmpty()) View.VISIBLE else View.GONE
+        if (changed || seasonAdapter.itemCount == 0) {
+            val counts = episodes.groupingBy { it.season }.eachCount()
+            seasonAdapter.update(seasons.map {
+                val title = if (it == 0) "Extras" else "Temporada $it"
+                Row((if (it == s) "● " else "") + title + " · " + (counts[it] ?: 0), tag = it)
+            })
+        }
     }
 
     /** Vídeo a reproduzir: o episódio em curso (progresso) ou o primeiro. */
@@ -736,10 +837,19 @@ class DetailsActivity : BaseActivity() {
         loadJob?.cancel()
         checkingSourcesFor = null
         updatePlayButton()
+        val origin = returnEpisodeId
+        returnEpisodeId = null
+        if (origin != null) {
+            val position = episodeAdapter.currentList.indexOfFirst { it.episode.id == origin }
+            val row = episodesView.findViewHolderForAdapterPosition(position)?.itemView
+            if (row?.requestFocus() == true) return
+        }
         btnPlay.requestFocus()
     }
 
-    private fun loadStreams(vid: String) {
+    private fun loadStreams(vid: String, fromEpisode: Boolean = false) {
+        if (profileAtOpen != Prefs.profileId || isFinishing) return
+        if (sourcesPanel.visibility != View.VISIBLE) returnEpisodeId = vid.takeIf { fromEpisode }
         val availability = availabilityFor(vid)
         if (availability == TitleAvailability.CHECKING) return
         loadJob?.cancel()
@@ -777,6 +887,7 @@ class DetailsActivity : BaseActivity() {
             }
             subs = subsJob.await()
             ensureActive()
+            if (profileAtOpen != Prefs.profileId || isFinishing) return@launch
             val list = lookup.streams
             streamLookup = lookup
             infos = list.map { SourceParser.parse(it) }
@@ -951,28 +1062,17 @@ class DetailsActivity : BaseActivity() {
 
     // ---------------- Adaptadores ----------------
 
-    private fun progressFor(videoId: String): Float {
-        val arr = Prefs.progressList()
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            if (o.optString("v") == videoId) {
-                val d = o.optLong("d")
-                return if (d > 0) o.optLong("t").toFloat() / d else 0f
-            }
-        }
-        return 0f
-    }
-
     private fun prettyDate(iso: String): String = try {
         val d = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(iso.take(10))
         if (d == null) "" else SimpleDateFormat("d MMM yyyy", Locale("pt", "PT")).format(d)
     } catch (e: Exception) { "" }
 
-    inner class EpisodeAdapter(private val onClick: (Episode) -> Unit, private val onLong: (Episode) -> Unit) : RecyclerView.Adapter<EpisodeAdapter.VH>() {
-        private var items: List<Episode> = emptyList()
-        private var current = ""
-
-        fun update(list: List<Episode>, cur: String) { items = list; current = cur; notifyDataSetChanged() }
+    inner class EpisodeAdapter(private val onClick: (Episode) -> Unit, private val onLong: (Episode) -> Unit) :
+        ListAdapter<EpisodePresentation.Row, EpisodeAdapter.VH>(object : DiffUtil.ItemCallback<EpisodePresentation.Row>() {
+            override fun areItemsTheSame(old: EpisodePresentation.Row, new: EpisodePresentation.Row) =
+                old.episode.id == new.episode.id
+            override fun areContentsTheSame(old: EpisodePresentation.Row, new: EpisodePresentation.Row) = old == new
+        }) {
 
         inner class VH(v: View) : RecyclerView.ViewHolder(v) {
             val num: TextView = v.findViewById(R.id.ep_num)
@@ -991,10 +1091,9 @@ class DetailsActivity : BaseActivity() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
             VH(LayoutInflater.from(parent.context).inflate(R.layout.item_episode, parent, false))
 
-        override fun getItemCount() = items.size
-
         override fun onBindViewHolder(h: VH, position: Int) {
-            val ep = items[position]
+            val row = getItem(position)
+            val ep = row.episode
             h.cancelPrefetch()
             val motion = h.itemView.context.allowsEditorialMotion()
             if (!motion) h.itemView.stateListAnimator = null
@@ -1003,29 +1102,35 @@ class DetailsActivity : BaseActivity() {
             h.thumb.setImageDrawable(null)
             if (ep.thumbnail.isNotEmpty()) h.thumb.load(ep.thumbnail) { crossfade(if (motion) 180 else 0) }
             val name = ep.name.ifEmpty { "Episódio ${ep.episode}" }
-            h.title.text = (if (ep.id == current) "▶ " else "") + "${ep.episode}. $name"
-            val p = progressFor(ep.id)
-            h.prog.visibility = if (p > 0f) View.VISIBLE else View.GONE
-            h.prog.progress = (p * 100).toInt().coerceIn(0, 100)
-            val res = Prefs.resumeFor(ep.id, "")
+            h.title.text = (if (row.current) "▶ " else "") + "${ep.episode}. $name"
+            h.prog.visibility = if (row.progress > 0 && !row.watched) View.VISIBLE else View.GONE
+            h.prog.progress = row.progress
+            val res = row.position
             val parts = ArrayList<String>()
-            val seen = Prefs.isWatched(ep.id)
-            if (seen) parts.add("✓ Visto")
+            if (row.watched) parts.add("✓ Visto")
+            else if (row.inProgress) parts.add(getString(R.string.details_episode_in_progress))
             h.itemView.alpha = 1f
-            h.itemView.isSelected = ep.id == current
+            h.itemView.isSelected = row.current
             prettyDate(ep.released).takeIf { it.isNotEmpty() }?.let { parts.add(it) }
             if (res > 0) parts.add("parou em ${formatTime(res)}")
             h.metaLine.text = parts.joinToString("  ·  ")
             h.metaLine.visibility = if (parts.isEmpty()) View.GONE else View.VISIBLE
             h.overview.text = ep.overview
             h.overview.visibility = if (ep.overview.isEmpty()) View.GONE else View.VISIBLE
-            h.itemView.setOnClickListener { onClick(ep) }
-            h.itemView.setOnLongClickListener { onLong(ep); true }
+            h.itemView.setOnClickListener {
+                if (currentList.getOrNull(h.bindingAdapterPosition)?.episode?.id == ep.id &&
+                    profileAtOpen == Prefs.profileId) onClick(ep)
+            }
+            h.itemView.setOnLongClickListener {
+                if (currentList.getOrNull(h.bindingAdapterPosition)?.episode?.id == ep.id &&
+                    profileAtOpen == Prefs.profileId) onLong(ep)
+                true
+            }
             h.itemView.setOnFocusChangeListener { v, has ->
                 h.cancelPrefetch()
                 if (has) {
                     val task = Runnable {
-                        val bound = items.getOrNull(h.bindingAdapterPosition)
+                        val bound = currentList.getOrNull(h.bindingAdapterPosition)?.episode
                         if (v.hasFocus() && v.isAttachedToWindow && bound?.id == ep.id) Addons.prefetch(meta.type, ep.id)
                     }
                     h.pendingPrefetch = task
@@ -1042,6 +1147,10 @@ class DetailsActivity : BaseActivity() {
         override fun onViewRecycled(holder: VH) {
             holder.cancelPrefetch()
             holder.thumb.dispose()
+            holder.thumb.setImageDrawable(null)
+            holder.itemView.setOnClickListener(null)
+            holder.itemView.setOnLongClickListener(null)
+            holder.itemView.setOnFocusChangeListener(null)
             super.onViewRecycled(holder)
         }
     }
