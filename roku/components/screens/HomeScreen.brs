@@ -403,7 +403,7 @@ sub render_x()
     if not rokuDirectOnly()
         cont = continueRowItems()
         m.hasContinueRow = cont.Count() > 0
-        if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: cont })
+        if m.hasContinueRow then rows.Push({ title: "Continuar a ver", shelfKey: "home:continue", items: cont })
         if m.calRecent.Count() > 0 then rows.Push({ title: "Novos episódios das tuas séries", items: m.calRecent })
         if m.newRow <> invalid then rows.Push(m.newRow)
         if not isKidProfile()
@@ -447,7 +447,20 @@ sub render_x()
             if oldShelf.hasField("shelfKey") then shelfKey = oldShelf.shelfKey
             target = cinemaShelfPosition(rows, oldShelf.title, prior.metaType, prior.metaId, shelfKey)
         end if
-        m.rows.content = buildRowContent(rows)
+        ' Every item has a reserved slot. Focus only expands its inner surface.
+        content = buildRowContent(rows)
+        sizes = []
+        for i = 0 to rows.Count() - 1
+            wide = cinemaHomeRowWide(strOr(rows[i].shelfKey))
+            frame = cinemaHomeCardFrame(wide, 0.0)
+            sizes.Push([frame.slotWidth, 300])
+            shelf = content.getChild(i)
+            for j = 0 to shelf.getChildCount() - 1
+                shelf.getChild(j).addFields({ cinemaWide: wide })
+            end for
+        end for
+        m.rows.rowItemSize = sizes
+        m.rows.content = content
         if target <> invalid then m.rows.jumpToRowItem = target
         if keepPrimary
             m.focusTarget = m.primaryNav
@@ -828,7 +841,10 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         ' Um cartaz é metadado; as fontes são confirmadas no ecrã de detalhes.
         it = itemFromRowFocus(m.rows)
         if it <> invalid
-            if m.hasContinueRow = true and m.rows.rowItemFocused[0] = 0
+            shelf = m.rows.content.getChild(m.rows.rowItemFocused[0])
+            resumeShelf = false
+            if shelf <> invalid and shelf.hasField("shelfKey") then resumeShelf = cinemaHomeRowWide(strOr(shelf.shelfKey))
+            if resumeShelf
                 it.autoPlay = true
                 if strOr(it.videoId) <> "" then it.autoVideo = strOr(it.videoId)
             end if

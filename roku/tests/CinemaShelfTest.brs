@@ -48,6 +48,18 @@ sub main()
     if not cinemaRailEntryAllowed("left", true, 0) or cinemaRailEntryAllowed("left", true, 1) then stop
     if not cinemaRailEntryAllowed("left", false, 1) or not cinemaRailEntryAllowed("back", true, 5) then stop
     if cinemaRailEntryAllowed("right", true, 0) or cinemaRailEntryAllowed("up", false, 0) then stop
+    if not cinemaHomeRowWide("home:continue") or cinemaHomeRowWide("catalog:continue") or cinemaHomeRowWide("") then stop
+    for each panoramic in [false, true]
+        rest = cinemaHomeCardFrame(panoramic, 0.0)
+        focus = cinemaHomeCardFrame(panoramic, 1.0)
+        mid = cinemaHomeCardFrame(panoramic, 0.5)
+        if rest.width >= mid.width or mid.width >= focus.width then stop
+        if focus.width <> focus.slotWidth or focus.left <> 0 then stop
+        if rest.left < 0 or rest.left + rest.width > rest.slotWidth then stop
+        if mid.left < 0 or mid.left + mid.width > mid.slotWidth then stop
+        if cinemaHomeCardFrame(panoramic, -0.2).width <> rest.width then stop
+        if cinemaHomeCardFrame(panoramic, 1.5).width <> focus.width then stop
+    end for
     wide = cinemaHeroStage(false)
     portrait = cinemaHeroStage(true)
     if wide.width <= wide.height or wide.mode <> "scaleToZoom" then stop

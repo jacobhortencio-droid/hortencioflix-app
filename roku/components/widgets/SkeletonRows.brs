@@ -13,6 +13,7 @@ sub init()
 end sub
 
 sub build_x()
+    if m.sk = invalid then return
     while m.sk.getChildCount() > 0
         m.sk.removeChildIndex(0)
     end while
@@ -27,7 +28,7 @@ sub build_x()
         bar.color = "0x26394CFF"
         for i = 0 to m.top.columns - 1
             rc = m.sk.createChild("Rectangle")
-            rc.translation = [i * (w + 20), y + 44]
+            rc.translation = [i * (w + m.top.itemGap), y + 44]
             rc.width = w
             rc.height = h
             rc.color = "0x1D2A3AFF"

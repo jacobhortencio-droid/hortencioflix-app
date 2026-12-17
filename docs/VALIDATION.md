@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Cinema — expansão de cartões e retoma
+
+Base 5023d1b: cinco jobs aprovados no CI 49993070820. Novo candidato: testes de geometria Kotlin/BrightScript incluídos; executar CI, D-pad esquerda/direita/cima/baixo, retorno da ficha, lista personalizada/reordenada, seleção por perfil/fonte, artwork ausente/falhado, texto grande e redução de movimento. Roku físico e screenshots pendentes.
+
 ## Cinema — continuidade Home e ficha
 
 Validar poster ausente/falhado/pronto em foco, títulos longos na ficha direta, texto grande Android e regresso à Home. CI e hardware pendentes.

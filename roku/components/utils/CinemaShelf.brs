@@ -68,6 +68,26 @@ function cinemaRailEntryAllowed(key as string, fromRows as boolean, column as in
     return key = "left" and (not fromRows or column = 0)
 end function
 
+' The presentation is a property of a stable shelf key, never of row position or translated title.
+function cinemaHomeRowWide(shelfKey as string) as boolean
+    return shelfKey = "home:continue"
+end function
+
+function cinemaHomeCardFrame(wide as boolean, amount as double) as object
+    if amount < 0 then amount = 0
+    if amount > 1 then amount = 1
+    slotWidth = 264
+    idleWidth = 202
+    artHeight = 300
+    if wide
+        slotWidth = 384
+        idleWidth = 338
+        artHeight = 194
+    end if
+    width = idleWidth + Int((slotWidth - idleWidth) * amount)
+    return { slotWidth: slotWidth, width: width, left: Int((slotWidth - width) / 2), artHeight: artHeight }
+end function
+
 function cinemaHeroStage(poster as boolean) as object
     if poster then return { xy: [1236,159], width: 313, height: 462, mode: "scaleToFit" }
     return { xy: [970,148], width: 846, height: 476, mode: "scaleToZoom" }

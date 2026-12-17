@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Cinema — cartões expansíveis
+
+Base 5023d1b: [CI integral aprovado](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49993070820). Novo candidato Roku 0.22.33: validar expansão dentro do slot, mudança de fila panorâmica/vertical, fallback, progresso, retoma após reordenação e reduced motion. Android sem mudança de applicationId/assinatura. Sem publicação.
+
 ## Cinema — continuidade Home e ficha
 
 Base `245b2c9`: Roku, marca e Android aprovados; emuladores em execução. Candidato 0.22.32: validar fallback sem duplicação, foco, títulos longos e retorno da ficha. Sem publicação.

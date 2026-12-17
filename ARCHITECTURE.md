@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Home Cinema: geometria de foco
+
+Os presenters de Home TV e o componente CinemaHomeCard Roku reservam o maior slot antes da seleção; somente a superfície interna varia com foco. O catálogo não muda de largura/ordem em cada tecla. O formato panorâmico é atribuído à fila de retoma por identidade, não por posição. Reutilizam o pipeline de artwork, detalhes e perfis existentes; sem dependências ou novos serviços.
+
 ## Modelo de episódios Roku
 
 EpisodeDetails.brs normaliza episódios já recebidos, mantém IDs originais, separa temporadas regulares de extras e calcula histórico apenas se encontrar o ID de referência. DetailsScreen reutiliza um painel de texto/progresso no foco; não pede arte ou fontes adicionais por movimento. Respostas assíncronas de tradução e coleção são aceites apenas da tarefa atual.

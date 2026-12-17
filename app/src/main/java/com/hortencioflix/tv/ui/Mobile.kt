@@ -91,14 +91,24 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         image.setImageDrawable(null)
         val art = if (panoramic) m.background.ifBlank { m.poster } else m.poster
         image.scaleType = if (panoramic && m.background.isBlank()) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-        if (art.isNotEmpty()) image.load(art) { crossfade(if (motion) 180 else 0) }
+        if (art.isNotEmpty()) {
+            // Do not render a second title underneath a portrait in a panoramic card.
+            fallback.visibility = if (panoramic && m.background.isBlank()) View.INVISIBLE else View.VISIBLE
+            image.load(art) {
+                crossfade(if (motion) 180 else 0)
+                listener(onError = { _, _ -> fallback.visibility = View.VISIBLE })
+            }
+        } else fallback.visibility = View.VISIBLE
         val watched = m.progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
         progress.progress = (watched * 100).toInt()
         progress.visibility = if (watched > 0f) View.VISIBLE else View.GONE
-        if (watched > 0f && m.info.isNotEmpty()) {
-            sub.text = m.info
+        if (watched > 0f) {
+            sub.text = m.info.ifBlank { ctx.getString(R.string.cinema_watched_percent, (watched * 100).toInt()) }
             sub.visibility = View.VISIBLE
-        } else sub.visibility = View.GONE
+        } else {
+            sub.text = ""
+            sub.visibility = View.GONE
+        }
         itemView.setOnClickListener { onClick(m) }
         if (onLong != null) itemView.setOnLongClickListener { onLong(m); true } else itemView.setOnLongClickListener(null)
     }

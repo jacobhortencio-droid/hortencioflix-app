@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## Cinema Experience — progresso 17/12/2026
+
+Expansão de largura interna e fila de retoma panorâmica implementadas na Home Android TV/Roku; validação integral do novo candidato e fidelidade visual ainda pendentes. Referência: MASTER_ROADMAP.md HF-10-09 / HF-12-03.
+
 ## 17/12/2026 · Ficha de episódios Roku
 
 HF-12-05b/HF-11-03: painel informativo do episódio e isolamento dos dados de cada título/temporada. [Matriz](docs/VALIDATION.md#ficha-de-episódios-roku-02229).

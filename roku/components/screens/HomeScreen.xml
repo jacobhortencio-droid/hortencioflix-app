@@ -56,9 +56,9 @@
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
             buttons="[&quot;Ver detalhes&quot;]" />
 
-        <SkeletonRows id="skeleton" translation="[226,733]" rows="1" columns="7" itemWidth="202" itemHeight="298" />
-        <RowList id="rows" translation="[226,674]" itemComponentName="SessionCard"
-            numRows="2" itemSize="[1590,348]" rowItemSize="[[202,300]]" rowItemSpacing="[[34,0]]"
+        <SkeletonRows id="skeleton" translation="[257,733]" rows="1" columns="5" itemWidth="202" itemHeight="298" itemGap="76" />
+        <RowList id="rows" translation="[226,674]" itemComponentName="CinemaHomeCard"
+            numRows="2" itemSize="[1590,348]" rowItemSize="[[264,300]]" rowItemSpacing="[[14,0]]"
             itemSpacing="[0,17]" showRowLabel="[true]" rowLabelOffset="[[0,10]]" drawFocusFeedback="false"
             rowLabelColor="0xF5F2EDFF" rowLabelFont="font:SmallBoldSystemFont" rowFocusAnimationStyle="floatingFocus"
             vertFocusAnimationStyle="fixedFocus" />

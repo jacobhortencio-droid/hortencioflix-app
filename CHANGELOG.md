@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Cinema Experience — cartões com expansão contextual (Roku 0.22.33)
+
+- Home Android TV e Roku: espaços reservados, expansão de largura interna ao foco, contorno e títulos; fila Continuar a ver panorâmica, progresso e fallback de poster.
+- Roku: identifica a fila de retoma por chave estável, não posição; mantém seleção após reconstrução e adapta skeleton.
+- Mobile: percentagem de progresso quando falta metadado e poster panorâmico sem título sobreposto.
+- Base 5023d1b: CI 49993070820 aprovado nos cinco jobs. Candidato novo ainda não certificado.
+
 ## Cinema Experience — continuidade Home e ficha (Roku 0.22.32)
 
 - Harmoniza superfícies Home/fichas diretas e add-ons; corrige duplicação do título de fallback no foco Roku, limita texto direto à coluna editorial e melhora tipografia Android. CI pendente.

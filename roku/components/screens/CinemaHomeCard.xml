@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="CinemaHomeCard" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onCinemaCard" />
+        <field id="focusPercent" type="float" onChange="onCinemaCardFocus" />
+        <field id="rowListHasFocus" type="boolean" onChange="onCinemaCardFocus" />
+        <field id="itemHasFocus" type="boolean" onChange="onCinemaCardFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/utils/Crash.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/SessionEditorial.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/CinemaShelf.brs" />
+    <script type="text/brightscript" uri="pkg:/components/screens/CinemaHomeCard.brs" />
+    <children>
+        <Group id="tile">
+            <Rectangle id="stroke" width="202" height="300" color="0xFAE4C9FF" opacity="0" />
+            <Rectangle id="surface" translation="[3,3]" width="196" height="294" color="0x252B34FF" />
+            <Label id="fallback" translation="[12,38]" width="178" height="172" wrap="true" maxLines="4" vertAlign="center" horizAlign="center" font="font:SmallestBoldSystemFont" color="0xFAF1E9FF" />
+            <Poster id="art" translation="[3,3]" width="196" height="294" loadDisplayMode="scaleToFit" opacity="0" />
+            <Rectangle id="caption" translation="[3,218]" width="196" height="79" color="0x101216F2" opacity="0" />
+            <Label id="title" translation="[12,220]" width="178" height="54" wrap="true" maxLines="2" font="font:SmallestBoldSystemFont" color="0xF5F2EDFF" opacity="0" />
+            <Label id="info" translation="[12,274]" width="178" height="22" font="font:SmallerSystemFont" color="0xEFC394FF" opacity="0" />
+            <Rectangle id="track" translation="[3,294]" width="196" height="3" color="0x59616DFF" visible="false" />
+            <Rectangle id="progress" translation="[3,294]" width="0" height="3" color="0xEFC394FF" />
+        </Group>
+    </children>
+</component>

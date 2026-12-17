@@ -74,4 +74,8 @@
     <string name="cinema_reduce_motion">Reduzir movimento</string>
     <string name="cinema_intro_animation">Animação de abertura</string>
     <string name="cinema_intro_reduced">Pausada pela redução de movimento</string>
+    <string name="cinema_watched_percent">%1$d%% visto</string>
+    <string name="cinema_card_movie">Filme</string>
+    <string name="cinema_card_series">Série</string>
+    <string name="cinema_card_untitled">Sem título</string>
 </resources>

@@ -37,14 +37,14 @@ class HomeFragment : RowsSupportFragment() {
     )
     private var returnTo: FocusOrigin? = null
     private val rowsAdapter by lazy {
-        val zoom = if (requireContext().allowsEditorialMotion()) FocusHighlight.ZOOM_FACTOR_SMALL
-                   else FocusHighlight.ZOOM_FACTOR_NONE
+        // Cinema cards expand within a reserved slot; Leanback zoom would overlap neighbouring slots.
+        val zoom = FocusHighlight.ZOOM_FACTOR_NONE
         ArrayObjectAdapter(ClassPresenterSelector().apply {
             addClassPresenter(ListRow::class.java, ListRowPresenter(zoom, false))
             addClassPresenter(SpotlightRow::class.java, ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE, false))
         })
     }
-    private val continueAdapter = ArrayObjectAdapter(CardPresenter(compact = true))
+    private val continueAdapter = ArrayObjectAdapter(CinemaTvCardPresenter(panoramic = true))
     private val continueRow = ListRow(HeaderItem(1L, "Continuar a ver"), continueAdapter)
     private val spotlightAdapter = ArrayObjectAdapter(TvSpotlightPresenter())
     private val spotlightRow = SpotlightRow(spotlightAdapter)
@@ -246,13 +246,13 @@ class HomeFragment : RowsSupportFragment() {
         val all = (if (visibleLibrary.isNotEmpty()) listOf("A minha biblioteca" to visibleLibrary) else emptyList()) + visibleRows
         for ((t, items) in com.hortencioflix.tv.data.HomeLayout.apply(all)) {
             if (t == "A minha biblioteca" && items === visibleLibrary) {
-                val a = ArrayObjectAdapter(CardPresenter(compact = true))
+                val a = ArrayObjectAdapter(CinemaTvCardPresenter())
                 a.addAll(0, visibleLibrary)
                 rowsAdapter.add(ListRow(HeaderItem(2L, t), a))
                 continue
             }
             val sel = ClassPresenterSelector()
-            sel.addClassPresenter(MetaItem::class.java, CardPresenter(compact = true))
+            sel.addClassPresenter(MetaItem::class.java, CinemaTvCardPresenter())
             sel.addClassPresenter(ActionItem::class.java, ActionPresenter())
             val a = ArrayObjectAdapter(sel)
             a.addAll(0, items)
@@ -302,7 +302,7 @@ class HomeFragment : RowsSupportFragment() {
                 if (request != generation || key != currentSourceKey() || !isAdded) return@launch
                 val visibleEpisodes = Addons.filterVodRows(listOf("episodes" to eps)).flatMap { it.second }
                 if (visibleEpisodes.isNotEmpty()) {
-                    val a = ArrayObjectAdapter(CardPresenter(compact = true))
+                    val a = ArrayObjectAdapter(CinemaTvCardPresenter())
                     a.addAll(0, visibleEpisodes)
                     rowsAdapter.add(minOf(2, rowsAdapter.size()), ListRow(HeaderItem(3L, "Novos episódios"), a))
                 }
