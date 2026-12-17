@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Correção do CI 0.22.39
+
+CI 50087583297 falhou na validação XML do texto de ajuda (símbolos de retrocesso não escapados); corrigido sem remover os testes. Reforço de isolamento de cache por perfil, atualização periódica sem concorrência e prioridade de mensagem de estado. Novo CI pendente.
+
 ## Roku 0.22.39
 
 Testes adicionados: clipping, lacunas, sobreposições, limites de células, janela temporal, origem Xtream e geometria. Validar em TCL Roku: abrir guia com OK, deslocar horário, navegar página, selecionar canal, pesquisa, ausência de EPG, resposta atrasada, 401/403/429, fecho/minimização, reduced motion e OSD VOD. CI novo pendente; não equivale a teste de reprodução real.

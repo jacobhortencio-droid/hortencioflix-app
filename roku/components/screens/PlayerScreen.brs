@@ -89,7 +89,7 @@ sub init_x()
     m.browseTrack = m.top.findNode("browseTrack")
     m.browseProgress = m.top.findNode("browseProgress")
     m.browseTimer = m.top.findNode("browseTimer")
-    m.browseTimer.observeField("fire", "refreshBrowseGuide")
+    m.browseTimer.observeField("fire", "onBrowseGuideTick")
     m.browseIndex = -1
     m.browseMap = invalid
     m.browseQuery = ""
@@ -294,6 +294,7 @@ sub setStatus(text as string)
     m.status.text = text
     m.status.visible = (text <> "")
     m.statusPlate.visible = m.status.visible
+    if m.status.visible and m.osd.visible then m.osd.translation = [96,56]
 end sub
 
 ' ---------- Arranque ----------
@@ -1884,6 +1885,10 @@ sub openFilteredBrowseGuide(query as string)
     if chs.Count() = 0 then return
     m.browseQuery = catalogueSearchText(query)
     m.guideOffset = 0
+    if m.guideProfile <> currentProfileId()
+        m.guideCache = {}
+        m.guideBlocked = false
+    end if
     m.guideProfile = currentProfileId()
     m.browseMap = invalid
     current = Int(numOr(m.md.chIndex, 0))
@@ -1938,6 +1943,7 @@ sub refreshBrowseGuide()
     m.guideNowLine.visible = now >= startTime and now < startTime + 5400
     if m.guideNowLine.visible then m.guideNowLine.translation = [446 + Int(CDbl(now - startTime) * 1258 / 5400),158]
     if n = 0
+        m.guideNowLine.visible = false
         for each nodes in m.browseRows
             nodes.group.visible = false
         end for
@@ -2035,6 +2041,11 @@ sub schedulePlayerGuide()
     if m.browsePanel.visible and not m.guideBlocked then m.guideDelay.control = "start"
 end sub
 
+sub onBrowseGuideTick()
+    refreshBrowseGuide()
+    if m.browsePanel.visible and m.guideTask = invalid and not m.guideBlocked then schedulePlayerGuide()
+end sub
+
 sub requestPlayerGuide()
     try
         if not m.browsePanel.visible or not isLive() or isMini() or m.guideBlocked or m.guideProfile <> currentProfileId() then return
@@ -2118,13 +2129,13 @@ function browseGuideKey(key as string) as boolean
         if key = "left" then change = -1
         m.guideOffset = liveGuideTimeOffset(m.guideOffset + change)
         refreshBrowseGuide()
-        schedulePlayerGuide()
+        if m.guideTask = invalid then schedulePlayerGuide()
         return true
     end if
     if key = "replay"
         m.guideOffset = 0
         refreshBrowseGuide()
-        schedulePlayerGuide()
+        if m.guideTask = invalid then schedulePlayerGuide()
         return true
     end if
     if key = "rewind" then delta = -m.browseRows.Count()

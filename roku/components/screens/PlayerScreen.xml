@@ -334,7 +334,7 @@
                 <Rectangle id="browseProgress" width="0" height="5" color="0xD5E9FFFF" />
             </Group>
             <Label id="browseNext" translation="[24,850]" width="1680" height="40" font="font:SmallSystemFont" color="0xCED9E7FF" />
-            <Label translation="[24,915]" width="1680" height="40" text="↑ ↓ Canal   ·   ← → Horário   ·   << >> Página   ·   OK Ver   ·   * Opções" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Label translation="[24,915]" width="1680" height="40" text="↑ ↓ Canal   ·   ← → Horário   ·   &lt;&lt; &gt;&gt; Página   ·   OK Ver   ·   * Opções" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
         </Group>
         <Timer id="guideDelay" duration="0.65" repeat="false" />
         <Timer id="browseTimer" duration="30" repeat="true" />
