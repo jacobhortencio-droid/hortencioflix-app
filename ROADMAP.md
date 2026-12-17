@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## Cinema Glass — revisão de feedback em aparelho real
+
+A versão 0.22.36 passou CI, mas não passou aceitação visual nas fotografias do utilizador. 0.22.37: navegação sem truncamento, fallback editorial por proporção, cache VOD limitada, feedback/retry e metadados Xtream. Não declarar conclusão global.
+
 ## Cinema Glass Roku 0.22.36
 
 Home, fichas, pesquisa, biblioteca, definições, TV ao vivo, OSD/guia e opções partilham recursos glass originais. A aceitação visual e física mantém-se pendente. Ver MASTER_ROADMAP HF-10-09 / HF-11-03 / HF-12-03.

@@ -8,7 +8,7 @@ sub init()
     m.editorial = m.top.findNode("titleEditorial")
     m.titleArrival = m.top.findNode("titleArrival")
     m.title = m.top.findNode("title")
-    sessionInitType(m.title)
+    ' Match the Home editorial typography.'
     m.badge = m.top.findNode("badge")
     m.description = m.top.findNode("description")
     m.status = m.top.findNode("status")
@@ -40,6 +40,7 @@ end sub
 sub onSelection()
     try
         if not m.uiReady then return
+        stopTitleMetadata()
         m.pick = m.top.selection
         if not directTitleCurrent(m.pick)
             titleUnavailable()
@@ -47,10 +48,15 @@ sub onSelection()
         end if
         m.watcher.control = "start"
         title = m.pick.item
-        sessionSetTitle(m.title, sessionDisplayTitle(cleanText(title.name)))
+        m.title.text = sessionDisplayTitle(cleanText(title.name))
         m.badge.text = cinemaVodBadge(title.mediaType, strOr(title.year))
         m.description.text = cleanText(strOr(title.plot))
         showSessionTitleArt(title)
+        if type(m.pick.editorial) = "roAssociativeArray"
+            applyTitleEditorial(m.pick.editorial)
+        else if title.mediaType = "movie" and strOr(title.vodId) <> "" and (strOr(title.plot) = "" or strOr(title.backdrop) = "")
+            m.metaTask = startAddonTask({ kind: "directfilmmeta", url: m.pick.source, vodId: title.vodId }, "onTitleMetadata")
+        end if
         m.titleArrival.control = "stop"
         m.editorial.translation = [0,0]
         m.editorial.opacity = 1
@@ -120,6 +126,7 @@ sub checkSource()
 end sub
 
 sub titleUnavailable()
+    stopTitleMetadata()
     stopEpisodesForTitle()
     m.phase = "unavailable"
     m.episodes = []
@@ -127,7 +134,7 @@ sub titleUnavailable()
     m.editorial.translation = [0,0]
     m.editorial.opacity = 1
     clearSessionTitleArt()
-    sessionSetTitle(m.title, "Título indisponível")
+    m.title.text = "Título indisponível"
     m.badge.text = ""
     m.description.text = ""
     m.status.text = "Volta ao Início e confirma a fonte selecionada."
@@ -249,6 +256,7 @@ end sub
 
 sub onClosing()
     if not m.top.closing then return
+    stopTitleMetadata()
     stopEpisodesForTitle()
     m.watcher.control = "stop"
     m.episodes = []
@@ -311,3 +319,32 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+sub stopTitleMetadata()
+    if m.metaTask = invalid then return
+    m.metaTask.unobserveField("result")
+    m.metaTask.control = "stop"
+    m.metaTask = invalid
+end sub
+
+sub onTitleMetadata(event as object)
+    try
+        if m.metaTask = invalid or not event.getRoSGNode().isSameNode(m.metaTask) then return
+        m.metaTask.unobserveField("result")
+        m.metaTask = invalid
+        if m.top.closing or not directTitleCurrent(m.pick) then return
+        hit = event.getData()
+        if type(hit) = "roAssociativeArray" then applyTitleEditorial(hit)
+    catch e
+        reportCrash("DirectTitle.metadata", e)
+    end try
+end sub
+
+sub applyTitleEditorial(hit as object)
+    if hit.ok <> true or not directTitleCurrent(m.pick) then return
+    title = m.pick.item
+    if strOr(title.plot) = "" and strOr(hit.plot) <> "" then m.description.text = cleanText(hit.plot)
+    if m.sessionWide = "" and strOr(hit.backdrop) <> ""
+        showSessionTitleArt({ backdrop: hit.backdrop, logo: title.logo })
+    end if
+end sub

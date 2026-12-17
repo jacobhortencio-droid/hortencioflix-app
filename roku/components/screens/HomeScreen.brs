@@ -40,7 +40,7 @@ sub init_x()
     m.heroLogoOrigin = m.heroLogo.translation
     m.heroLogoSize = [m.heroLogo.width, m.heroLogo.height]
     m.heroTitle = m.top.findNode("heroTitle")
-    sessionInitType(m.heroTitle)
+    ' TV editorial titles use a consistent sans-serif system font.
     m.heroInfo = m.top.findNode("heroInfo")
     m.heroDesc = m.top.findNode("heroDesc")
     m.heroTimer = m.top.findNode("heroTimer")
@@ -104,6 +104,8 @@ sub load_x()
     if m.scopeKey <> newScope
         m.homeKind = ""
         m.scopeKey = newScope
+        m.directMetaCache = {}
+        m.directMetaBlocked = false
         m.catalogRows = invalid
         m.rows.content = invalid
         m.calRecent = []
@@ -210,6 +212,7 @@ sub focusCinema(target as object)
     if target.isSameNode(m.rows) then target = m.browseFocus
     if target.isSameNode(m.browseFocus) and homeFocusedContent() = invalid then target = m.primaryNav
     m.focusTarget = target
+    m.primaryNav.navFocused = target.isSameNode(m.primaryNav)
     if target.isSameNode(m.menu)
         ' A hidden ancestor cannot reliably accept D-pad focus.
         m.railLayer.visible = true
@@ -287,13 +290,8 @@ sub updateAccount()
         av.color = colors[h mod colors.Count()]
         m.top.findNode("avatarLetter").text = UCase(Left(pn, 1))
     end if
-    account = Left(pn, 18)
-    if rokuDirectOnly()
-        account = account + " · " + rokuVodModeLabel()
-    else if stremioLinked()
-        account = account + " · Stremio"
-    end if
-    m.account.text = account
+    ' Keep the account indicator separate from navigation destinations.
+    m.account.text = Left(pn, 18)
 end sub
 
 ' Novos episódios das séries da biblioteca e recomendações Trakt
@@ -444,7 +442,7 @@ sub render_x()
     m.skeleton.active = false
     m.directNotice.visible = rokuDirectOnly() and rows.Count() = 0
     m.heroCopy.visible = not m.directNotice.visible and not m.browseMode
-    m.directPartial.visible = rokuDirectOnly() and m.directState = "partial"
+    m.directPartial.visible = rokuDirectOnly() and m.directState = "partial" and not m.browseMode
     keepMenu = m.menu.isInFocusChain()
     keepPrimary = m.primaryNav.isInFocusChain()
     keepAction = m.heroAction.isInFocusChain()
@@ -588,7 +586,7 @@ sub clearHero()
     m.heroLogo.visible = false
     m.heroLogo.uri = ""
     m.heroTitle.visible = true
-    sessionSetTitle(m.heroTitle, "O teu cinema")
+    m.heroTitle.text = "O teu cinema"
     m.heroKicker.text = "HORTÊNCIOFLIX"
     m.heroInfo.text = ""
     m.heroDesc.text = ""
@@ -666,7 +664,7 @@ sub updateHero_x()
     if not rokuDirectOnly() and logo = "" then logo = metahubLogo(id)
     titleText = cleanText(c.title)
     if rokuDirectOnly() then titleText = sessionDisplayTitle(titleText)
-    sessionSetTitle(m.heroTitle, titleText)
+    m.heroTitle.text = titleText
     m.heroTitle.visible = true
     m.heroLogo.visible = false
     if logo <> "" and m.heroLogo.uri = logo and m.heroLogo.loadStatus = "ready"
@@ -711,6 +709,7 @@ sub updateHero_x()
         end if
     end if
     requestProjection(visualKey, bg, art.portrait)
+    if rokuDirectOnly() then scheduleDirectEditorial(c)
     if m.browseMode then syncGlassBrowseCopy()
 end sub
 sub updateHero()
@@ -854,6 +853,7 @@ sub selectHomeTitle(item as dynamic, watch as boolean)
         sourceKey: m.directSourceKey, mode: rokuVodMode(), action: directTitleAction(strOr(item.type), watch)
     }
     if directTitleCurrent(selection)
+        if m.directMetaCache.DoesExist(indexKey) then selection.editorial = m.directMetaCache[indexKey]
         m.top.directTitleSelected = selection
     else
         showMessage("Título indisponível", "A conta ou o acesso a este título mudou.")

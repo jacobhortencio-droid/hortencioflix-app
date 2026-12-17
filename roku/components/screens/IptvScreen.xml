@@ -22,14 +22,15 @@
     <script type="text/brightscript" uri="pkg:/components/screens/IptvScreen.brs" />
     <children>
         <Timer id="catalogueWatch" duration="2.0" repeat="true" />
+        <Timer id="catalogueDeadline" duration="150.0" repeat="false" />
         <Rectangle id="liveBackdrop" width="1920" height="1080" color="0x0B1019FF" />
         <Group id="cinemaStage" visible="false">
-            <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+            <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" opacity="0.20" />
             <Poster uri="pkg:/images/wordmark.png" translation="[96,69]" width="174" height="44" loadDisplayMode="scaleToFit" />
             <Poster translation="[96,163]" width="364" height="809" uri="pkg:/images/home_glass_panel.9.png" />
             <Rectangle translation="[459,163]" width="2" height="809" color="0xD5E9FF38" />
             <Rectangle translation="[512,152]" width="1300" height="2" color="0xD5E9FF38" />
-            <Rectangle translation="[512,399]" width="1300" height="2" color="0xD5E9FF38" />
+            <Rectangle translation="[512,399]" width="1300" height="1" color="0xD5E9FF20" />
             <Rectangle id="cinemaArtFrame" translation="[1597,163]" width="174" height="224" color="0x5C3955FF" visible="false" />
             <Poster id="cinemaArt" translation="[1601,167]" width="166" height="216" loadWidth="166" loadHeight="216" loadDisplayMode="scaleToZoom" visible="false" />
             <Label id="cinemaTitle" translation="[512,218]" width="1033" height="63" vertAlign="center" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
@@ -37,7 +38,7 @@
             <Label id="cinemaDesc" translation="[514,332]" width="1018" height="61" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF0E2E9FF" />
         </Group>
         <Group id="liveCinema" visible="false">
-            <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+            <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" opacity="0.20" />
             <Poster uri="pkg:/images/wordmark.png" translation="[96,69]" width="174" height="44" loadDisplayMode="scaleToFit" />
             <Rectangle translation="[96,151]" width="1728" height="2" color="0xD5E9FF38" />
             <Poster translation="[96,165]" width="360" height="807" uri="pkg:/images/home_glass_panel.9.png" />
@@ -78,6 +79,7 @@
         <MarkupGrid id="vodGrid" translation="[510,421]" itemComponentName="VodCinemaPoster"
             itemSize="[190,266]" itemSpacing="[22,16]" numColumns="6" numRows="2"
             drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
+        <SkeletonRows id="catalogueSkeleton" translation="[510,555]" rows="1" columns="6" itemWidth="190" itemHeight="266" itemGap="22" visible="false" active="false" />
         <Label id="status" translation="[674,400]" width="1114" height="320" wrap="true" maxLines="6" font="font:MediumSystemFont" color="0xDCE5EDFF" />
         <Poster id="liveEpgBackground" translation="[638,916]" width="1186" height="66" uri="pkg:/images/home_glass_panel.9.png" />
         <Rectangle id="liveEpgRule" translation="[638,916]" width="4" height="66" color="0xFFC16BFF" />

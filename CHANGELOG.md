@@ -1,5 +1,13 @@
 # Changelog — registo histórico parcial para fusão
 
+## Cinema Glass — correções de fotografias físicas Roku 0.22.37
+
+- Navegação superior própria com seis labels sem padding de ButtonGroup, perfil separado e indicador de Início; layout de poster vertical com editorial ao lado, alternativa 16:9, molduras discretas e títulos sans-serif.
+- Reutilização de catálogo Xtream por perfil/fonte com TTL 5 min (2 min parcial), limite 12.000 entradas e estimativa conservadora de memória; não aumenta o limite de leitura nem persiste dados de conta.
+- Estados de carregamento VOD, skeleton, limite de espera de 150 s, reconsulta explícita e rótulos próprios de Filmes/Séries. Definições com largura de categorias corrigida e menos textura.
+- Metadados de filmes obtidos da conta selecionada após estabilizar o foco, por ID numérico, sem pesquisa por nome, sem repetição nem serviço novo; fallback mantém poster quando não há backdrop. Testes offline incluídos.
+- Base 0.22.36 CI 5/5 mas reprovação visual comunicada pelo utilizador em TCL Roku; novo CI e validação física pendentes.
+
 ## Cinema Glass — integração Roku 0.22.36
 
 - Aplica superfícies arredondadas reutilizáveis às fichas Xtream/add-ons, pesquisa, biblioteca, definições, TV ao vivo, OSD, guia, próximo episódio e menu de opções.

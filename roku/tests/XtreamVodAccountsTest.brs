@@ -7,6 +7,11 @@ sub main()
     if not aResult.ok or not aResult.partial or aResult.total <> 2 then stop
     if aResult.groups[0].title <> "Filmes · Seleção" or aResult.groups[1].title <> "Séries · Seleção" then stop
     if aResult.groups[0].channels[0].name <> "Filme Alpha" then stop
+    if aResult.groups[0].channels[0].vodId <> "91" then stop
+    detail = directFilmMetaFields({ info: { plot: "Sinopse do fornecedor", backdrop_path: ["https://example.invalid/art.jpg"] } })
+    if not detail.ok or detail.plot <> "Sinopse do fornecedor" or detail.backdrop <> "https://example.invalid/art.jpg" then stop
+    if directFilmMetaFields({ info: { backdrop: "file:///tmp/fake" } }).ok then stop
+    if directFilmMetaFields({ info: [] }).ok or directFilmMetaFields(invalid).ok then stop
     if aResult.groups[0].channels[0].url <> a.srv + "/movie/fixtureA/sample/91.mp4" then stop
     if aResult.groups[1].channels[0].seriesId <> "72" then stop
     if aResult.groups[1].channels[0].url <> "" then stop

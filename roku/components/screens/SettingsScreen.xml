@@ -12,30 +12,30 @@
     <script type="text/brightscript" uri="pkg:/components/screens/SettingsScreen.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x100D15FF" />
-        <Poster width="1920" height="1080" uri="pkg:/images/settings_studio.jpg" loadDisplayMode="scaleToFill" opacity="0.32" />
+        <Poster width="1920" height="1080" uri="pkg:/images/settings_studio.jpg" loadDisplayMode="scaleToFill" opacity="0.14" />
         <Poster translation="[80,44]" width="1760" height="94" uri="pkg:/images/home_glass_panel.9.png" />
         <Poster translation="[98,75]" width="60" height="60" uri="pkg:/images/intro_logo.png" loadDisplayMode="scaleToFit" />
-        <Label text="HORTÊNCIOFLIX   /   DEFINIÇÕES" translation="[173,78]" width="490" height="52" vertAlign="center" font="font:SmallBoldSystemFont" color="0xD5E9FFFF" />
-        <Label text="CINEMA GLASS  /  ROKU" translation="[1476,80]" width="342" height="45" horizAlign="right" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
+        <Label text="HORTÊNCIOFLIX" translation="[173,78]" width="620" height="52" vertAlign="center" font="font:SmallBoldSystemFont" color="0xD5E9FFFF" />
+        <Label text="DEFINIÇÕES" translation="[1476,80]" width="342" height="45" horizAlign="right" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
         <Rectangle translation="[98,144]" width="1720" height="1" color="0xF2BECA5A" />
         <Label text="Definições" translation="[98,162]" width="405" height="92" vertAlign="center" font="font:LargeBoldSystemFont" color="0xFFF4F0FF" />
-        <Poster translation="[98,279]" width="365" height="546" uri="pkg:/images/home_glass_panel.9.png" />
+        <Poster translation="[98,279]" width="430" height="546" uri="pkg:/images/home_glass_panel.9.png" />
         <Label text="SECÇÕES" translation="[120,291]" width="310" height="39" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
         <Rectangle id="sectionKeyline" translation="[110,346]" width="3" height="48" color="0xFFC486C0" />
-        <MarkupList id="categories" translation="[109,336]" itemComponentName="StudioSettingCategory" itemSize="[342,68]"
+        <MarkupList id="categories" translation="[109,336]" itemComponentName="StudioSettingCategory" itemSize="[408,68]"
             itemSpacing="[0,9]" numRows="6" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
-        <Poster translation="[488,279]" width="1330" height="701" uri="pkg:/images/home_glass_panel.9.png" />
-        <Rectangle translation="[488,279]" width="1330" height="2" color="0xE6AA906E" />
-        <Label id="categoryTag" translation="[535,295]" width="420" height="34" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
+        <Poster translation="[550,279]" width="1268" height="701" uri="pkg:/images/home_glass_panel.9.png" />
+        <Rectangle translation="[550,279]" width="1268" height="2" color="0xE6AA906E" />
+        <Label id="categoryTag" translation="[584,295]" width="420" height="34" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
         <Label id="page" translation="[1475,295]" width="264" height="34" horizAlign="right" vertAlign="center" font="font:SmallBoldSystemFont" color="0xD5E9FFFF" />
-        <Label id="header" translation="[535,331]" width="1230" height="67" vertAlign="center" font="font:LargeBoldSystemFont" color="0xFFF4F0FF" />
-        <MarkupList id="list" translation="[535,418]" itemComponentName="StudioSettingRow" itemSize="[1204,49]"
+        <Label id="header" translation="[584,331]" width="1175" height="67" vertAlign="center" font="font:LargeBoldSystemFont" color="0xFFF4F0FF" />
+        <MarkupList id="list" translation="[584,418]" itemComponentName="StudioSettingRow" itemSize="[1158,49]"
             itemSpacing="[0,4]" numRows="8" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
-        <Group id="detail" translation="[535,857]">
-            <Poster width="1225" height="105" uri="pkg:/images/home_glass_panel.9.png" />
+        <Group id="detail" translation="[584,857]">
+            <Poster width="1175" height="105" uri="pkg:/images/home_glass_panel.9.png" />
             <Rectangle translation="[0,5]" width="4" height="95" color="0xF5B28CFF" />
-            <Label id="current" translation="[22,9]" width="1180" height="35" vertAlign="center" font="font:SmallBoldSystemFont" color="0xFFF0E9FF" />
-            <Label id="help" translation="[22,43]" width="1180" height="53" wrap="true" vertAlign="center" font="font:SmallestSystemFont" color="0xCED9E7FF" />
+            <Label id="current" translation="[22,9]" width="1130" height="35" vertAlign="center" font="font:SmallBoldSystemFont" color="0xFFF0E9FF" />
+            <Label id="help" translation="[22,43]" width="1130" height="53" wrap="true" vertAlign="center" font="font:SmallestSystemFont" color="0xCED9E7FF" />
         </Group>
         <Animation id="detailReveal" duration="0.18" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0.0,1.0]" keyValue="[0.55,1.0]" fieldToInterp="detail.opacity" />

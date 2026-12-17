@@ -26,6 +26,19 @@ assert box(home, "heroDesc")[3] < hy and hy+63 < ry
 assert rx == 104 and ry == 796
 assert box(home, "browseTitle")[2] <= 1016 and box(home, "browseTitle")[3] <= 717
 assert box(home, "browseInfo")[1] >= 717 and box(home, "browseDesc")[3] < box(home, "browseNext")[1]
+nav = E.parse(roku / "components/widgets/CinemaGlassNav.xml").getroot()
+nav_right = 0
+for i in range(6):
+    label = nav.find(f".//*[@id='navLabel{i}']")
+    group = next(g for g in nav.findall(".//Group") if label in list(g))
+    x, _ = xy(group)
+    assert int(label.get("width")) >= 150
+    assert x >= nav_right
+    nav_right = x + int(label.get("width"))
+assert xy(node(home, "primaryNav"))[0] + nav_right < box(home, "account")[0]
+settings = "SettingsScreen.xml"
+assert xy(node(settings, "categories"))[0] + 408 < xy(node(settings, "list"))[0]
+assert node("IptvScreen.xml", "catalogueDeadline").get("repeat") == "false"
 for index in range(3):
     x, y = xy(node(home, f"glassNeighbor{index}"))
     assert x >= 1016 and x + 236 <= 1824 and y == 205

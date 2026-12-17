@@ -29,19 +29,14 @@
         </Group>
         <Group id="heroFinish">
             <Poster translation="[104,144]" width="1712" height="620" loadDisplayMode="scaleToFill" uri="pkg:/images/cinema_blend.png" />
-            <Poster translation="[104,144]" width="1712" height="620" uri="pkg:/images/home_glass_outline.9.png" />
+            <Poster translation="[104,144]" width="1712" height="620" uri="pkg:/images/home_glass_outline.9.png" opacity="0.22" />
         </Group>
         <Rectangle id="projectionLight" translation="[150,742]" width="530" height="2" color="0xD5E9FFFF" opacity="0.11" />
 
         <Poster translation="[96,44]" width="1728" height="84" uri="pkg:/images/home_glass_panel.9.png" />
         <Poster translation="[118,66]" width="224" height="42" loadDisplayMode="scaleToFit" uri="pkg:/images/wordmark.png" />
-        <ButtonGroup id="primaryNav" translation="[418,56]" layoutDirection="horiz" itemSpacings="[6]"
-            buttonHeight="60" minWidth="162" maxWidth="162" iconUri="" focusedIconUri=""
-            textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont"
-            textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF"
-            focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png"
-            buttons="[&quot;Pesquisar&quot;, &quot;Início&quot;, &quot;Séries&quot;, &quot;Filmes&quot;, &quot;Biblioteca&quot;, &quot;TV ao vivo&quot;]" />
-        <Label id="account" translation="[1430,64]" width="294" height="48" horizAlign="right" vertAlign="center" font="font:SmallerSystemFont" color="0xCED9E7FF" />
+        <CinemaGlassNav id="primaryNav" translation="[354,56]" />
+        <Label id="account" translation="[1480,64]" width="244" height="48" horizAlign="right" vertAlign="center" font="font:SmallerSystemFont" color="0xCED9E7FF" />
         <Rectangle id="avatar" translation="[1742,58]" width="58" height="58" color="0x2D3F3AFF" />
         <Label id="avatarLetter" translation="[1742,58]" width="58" height="58" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
 
@@ -77,12 +72,12 @@
         <Group id="browseFocus" clippingRect="[0,0,1920,1026]" visible="false">
             <Label id="browseShelf" translation="[104,144]" width="1270" height="46" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
             <Label id="browseCount" translation="[1460,148]" width="356" height="38" horizAlign="right" font="font:SmallestSystemFont" color="0xC5D4E5FF" />
-            <Poster translation="[104,535]" width="912" height="182" loadDisplayMode="scaleToFill" uri="pkg:/images/session_card_shade.png" />
-            <Poster translation="[104,205]" width="912" height="512" uri="pkg:/images/home_glass_selected.9.png" />
+            <Poster id="browseShade" translation="[104,535]" width="912" height="182" loadDisplayMode="scaleToFill" uri="pkg:/images/session_card_shade.png" />
+            <Poster id="browseOutline" translation="[104,205]" width="912" height="512" uri="pkg:/images/home_glass_selected.9.png" />
             <Label id="browseTitle" translation="[132,601]" width="854" height="102" wrap="true" maxLines="2" vertAlign="bottom" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
             <Label id="browseInfo" translation="[104,730]" width="912" height="37" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
             <Label id="browseDesc" translation="[104,775]" width="912" height="79" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xF5F2EDFF" />
-            <Label translation="[1040,600]" width="760" height="44" text="Navega com ← → · OK para abrir" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Label translation="[1040,600]" width="760" height="44" text="OK  Ver ficha   ·   Play  Reproduzir" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             <CinemaGlassPreview id="glassNeighbor0" translation="[1040,205]" />
             <CinemaGlassPreview id="glassNeighbor1" translation="[1300,205]" />
             <CinemaGlassPreview id="glassNeighbor2" translation="[1560,205]" />
@@ -110,16 +105,16 @@
                 focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
         </Group>
         <Group id="directPartial" visible="false">
-            <Rectangle translation="[1300,116]" width="245" height="30" color="0x292321FF" />
-            <Rectangle translation="[1300,116]" width="4" height="30" color="0xEDBE91FF" />
-            <Label translation="[1318,116]" width="217" height="30" vertAlign="center"
-                text="Catálogo parcial" font="font:SmallestSystemFont" color="0xE6C5A5FF" />
+            <Rectangle translation="[1530,148]" width="286" height="30" color="0x292321FF" />
+            <Rectangle translation="[1530,148]" width="4" height="30" color="0xEDBE91FF" />
+            <Label translation="[1546,148]" width="260" height="30" vertAlign="center"
+                text="Lista parcial · * opções" font="font:SmallestSystemFont" color="0xE6C5A5FF" />
         </Group>
 
         <!-- Secondary navigation is an overlay, not a permanent sidebar. -->
         <Group id="railLayer" visible="false">
-        <Rectangle id="railScrim" width="1920" height="1080" color="0x110E0EE0" opacity="0" />
-        <Rectangle id="railSurface" translation="[96,54]" width="96" height="972" color="0x192534F5" />
+        <Rectangle id="railScrim" width="1920" height="1080" color="0x05070AB8" opacity="0" />
+        <Poster id="railSurface" translation="[96,54]" width="96" height="972" uri="pkg:/images/home_glass_panel.9.png" />
         <Rectangle id="railEdge" translation="[191,54]" width="2" height="972" color="0xF2CFAC32" />
         <Poster uri="pkg:/images/intro_logo.png" translation="[113,78]" width="62" height="62" loadDisplayMode="scaleToFit" />
         <Label id="railTitle" translation="[195,84]" width="184" height="52" vertAlign="center"
@@ -137,6 +132,7 @@
             <FloatFieldInterpolator id="railShadeTravel" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="railScrim.opacity" />
         </Animation>
         <Timer id="heroTimer" duration="0.13" repeat="false" />
+        <Timer id="directMetaDelay" duration="0.60" repeat="false" />
         <Animation id="glassBrowseReveal" duration="0.20" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0.0,1.0]" keyValue="[0.78,1.0]" fieldToInterp="browseFocus.opacity" />
             <Vector2DFieldInterpolator key="[0.0,1.0]" keyValue="[[0,6],[0,0]]" fieldToInterp="browseFocus.translation" />

@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## QA físico Roku 0.22.36 → 0.22.37
+
+Base d69825a: CI 50071976176 aprovado 5/5. Fotografias do utilizador em TCL Roku a 17/12 mostram versão instalada 0.22.36 e ecrãs acessíveis, mas regressões de UI e catálogo em carregamento. Não guardar fotos privadas no repositório. Novo candidato: testar navegação, cache por conta/perfil, timeout, fallback de arte/sinopse, fluxo filmes/séries e legibilidade. Sem publicação.
+
 ## Cinema Glass Roku 0.22.36
 
 Base 9b1746f: Roku, marca e compilação Android aprovados no CI 50070680319; emuladores pendentes na consulta. ZIP base em artifact 17124224866 (0.22.35). Novo candidato integra superfícies glass, focus rail, poster e estado contextual. Sem publicação. Verificar todos os ecrãs, contraste, retoma, mini-player e perfis antes de promover.

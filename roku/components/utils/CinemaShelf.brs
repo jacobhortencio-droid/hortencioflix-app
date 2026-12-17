@@ -131,11 +131,16 @@ end function
 
 function cinemaGlassStage(poster as boolean, browse as boolean) as object
     if browse
-        if poster then return { xy: [389,205], width: 342, height: 512, mode: "scaleToFit" }
+        if poster then return { xy: [104,205], width: 342, height: 512, mode: "scaleToFit" }
         return { xy: [104,205], width: 912, height: 512, mode: "scaleToZoom" }
     end if
-    if poster then return { xy: [1160,156], width: 396, height: 594, mode: "scaleToFit" }
+    if poster then return { xy: [1098,152], width: 404, height: 606, mode: "scaleToFit" }
     return { xy: [376,100], width: 1440, height: 810, mode: "scaleToZoom" }
+end function
+
+function cinemaBrowseEditorial(portrait as boolean) as object
+    if portrait then return { outlineWidth: 342, title: [472,218], titleHeight: 142, info: [472,370], desc: [472,425], descHeight: 208, descLines: 5, width: 528 }
+    return { outlineWidth: 912, title: [132,601], titleHeight: 102, info: [104,730], desc: [104,775], descHeight: 79, descLines: 2, width: 854 }
 end function
 
 function cinemaHeroStage(poster as boolean) as object

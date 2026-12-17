@@ -34,6 +34,9 @@ sub init_x()
     m.channelsList.observeField("itemFocused", "onChannelFocused")
     m.catalogueWatch = m.top.findNode("catalogueWatch")
     m.catalogueWatch.observeField("fire", "onCatalogueWatch")
+    m.catalogueDeadline = m.top.findNode("catalogueDeadline")
+    m.catalogueDeadline.observeField("fire", "onCatalogueDeadline")
+    m.catalogueSkeleton = m.top.findNode("catalogueSkeleton")
     m.epgTimer = m.top.findNode("epgTimer")
     m.epgTimer.observeField("fire", "updateEpg")
     m.epgLabel = m.top.findNode("epg")
@@ -247,8 +250,12 @@ sub selectSource(i as integer)
     m.channelsList.content = invalid
     if src.kind = "addon" or isKidProfile() then m.vodMode = false
     m.viewHeading.text = "CANAIS"
-    if m.vodMode then m.viewHeading.text = "FILMES E SÉRIES"
-    if not m.vodMode then m.top.findNode("hint").text = "OK em «Listas» para mudar de fonte · * opções · Cima/Baixo muda de canal"
+    if m.vodMode
+        updateVodHeading()
+        m.top.findNode("hint").text = "OK  Abrir título   ·   *  Opções do catálogo   ·   Voltar"
+    else
+        m.top.findNode("hint").text = "OK  Ver canal   ·   *  Guia e opções   ·   Esquerda  Categorias"
+    end if
     m.header.text = "TV ao vivo"
     if m.vodMode then m.livePreview.visible = false
     drawLiveCinema(invalid)
@@ -284,21 +291,34 @@ sub selectSource(i as integer)
     end if
     m.summary.text = ""
     renderGroups(0)
-    m.status.text = "A carregar «" + src.n + "»…" + Chr(10) + "Listas grandes podem demorar alguns segundos."
+    m.status.text = "A carregar canais…"
+    if m.vodMode
+        m.status.text = "A consultar o catálogo desta conta…"
+        m.summary.text = "A preparar filmes e séries"
+    end if
     kind = "m3u"
     if m.vodMode then kind = "directvod"
     m.task = startAddonTask({ kind: kind, url: m.loadingUrl }, "onLoaded")
+    if m.vodMode and m.task <> invalid
+        m.catalogueSkeleton.visible = m.top.catalogOnly
+        m.catalogueSkeleton.active = m.top.catalogOnly and cfgRead("reduceMotion", "0") <> "1"
+        m.catalogueDeadline.control = "start"
+    end if
 end sub
 
 sub onLoaded_x(event as object)
     if m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
     m.task.unobserveField("result")
     m.task = invalid
+    m.catalogueDeadline.control = "stop"
+    m.catalogueSkeleton.active = false
+    m.catalogueSkeleton.visible = false
     res = event.getData()
     if m.vodMode and not directSourceCurrent()
         invalidateDirectView()
         return
     end if
+    if type(res) <> "roAssociativeArray" then res = { ok: false, error: "O servidor não devolveu uma resposta válida. Usa * para recarregar." }
     if res.ok and m.vodMode
         rokuVodSaveCache(m.loadingUrl, res)
     else if res.ok
@@ -327,6 +347,11 @@ sub onParsed(res as object)
         return
     end if
     m.status.text = ""
+    if type(res.groups) <> "roArray"
+        m.status.text = "Resposta de catálogo inválida. Usa * para recarregar."
+        renderGroups(0)
+        return
+    end if
     m.groups = res.groups
     if m.vodMode then m.directSourceKey = strOr(res.sourceKey)
     m.vodPartial = res.partial = true
@@ -942,6 +967,8 @@ end sub
 
 sub updateVodHeading()
     label = "FILMES E SÉRIES"
+    if m.vodSection = "movie" then label = "FILMES"
+    if m.vodSection = "series" then label = "SÉRIES"
     if m.episodeTitle <> ""
         label = "EPISÓDIOS · " + cleanText(m.episodeTitle)
     else if m.curGroupKey = "search"
@@ -2050,7 +2077,18 @@ sub onCatalogueWatch()
     end try
 end sub
 
+sub onCatalogueDeadline()
+    if m.task = invalid or not m.vodMode then return
+    cancelCatalogueTask()
+    m.status.text = "O fornecedor demorou demasiado a responder." + Chr(10) + "Usa * e Atualizar para tentar novamente."
+    m.summary.text = "Consulta não concluída"
+    if screenIsActive() then focusOn(m.groupsList)
+end sub
+
 sub cancelCatalogueTask()
+    m.catalogueDeadline.control = "stop"
+    m.catalogueSkeleton.active = false
+    m.catalogueSkeleton.visible = false
     if m.task <> invalid
         m.task.unobserveField("result")
         m.task.control = "stop"
@@ -2062,7 +2100,7 @@ sub invalidateDirectView()
     m.sourceGeneration = m.sourceGeneration + 1
     m.vodQuery = ""
     m.vodSearchFilter = "all"
-    m.viewHeading.text = "FILMES E SÉRIES"
+    updateVodHeading()
     cancelCatalogueTask()
     cancelDirectEpisodeLookup()
     m.cur = -1

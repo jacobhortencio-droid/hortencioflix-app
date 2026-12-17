@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Cinema Glass — feedback físico 17/12/2026
+
+HF-10-09 / HF-11-03 / HF-12-03: PARCIAL, NÃO ACEITE visualmente. Fotografias do utilizador na TCL Roku 0.22.36 mostram texto truncado, poster vertical numa moldura 16:9 vazia, indicação de catálogo parcial, carregamento VOD, ajuda de canal em VOD e definições comprimidas. Não provam falha definitiva da conta nem falta de todos os filmes. Lote 0.22.37 corrige geometria, cache, estados e metadados. Gate: CI, comparar novas imagens e testar catálogo completo, retoma e reprodução na conta real.
+
 ## Cinema Glass — integração dos ecrãs, 17/12/2026
 
 HF-10-09 / HF-11-03 / HF-12-03 PARCIAL: linguagem visual integrada nos ecrãs principais Roku, foco do rail corrigido, painéis e poster fallback. Aceitação requer CI do SHA final, verificação dos fluxos reais com D-pad/HD/FHD, vídeo, contas e memória. Não marcar concluído por alterações de XML.

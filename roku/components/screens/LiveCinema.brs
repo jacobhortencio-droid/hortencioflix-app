@@ -40,7 +40,7 @@ sub activateLiveCinema()
     m.groupsList.focusedFont = m.liveTime.font
     m.viewHeading.translation = [501,178]
     m.viewHeading.width = 661
-    m.viewHeading.color = "0xF4C6C4FF"
+    m.viewHeading.color = "0xF5F2EDFF"
     m.channelsList.translation = [491,233]
     m.channelsList.itemSize = [676,64]
     m.channelsList.itemSpacing = [0,6]

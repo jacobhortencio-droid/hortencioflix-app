@@ -15,12 +15,12 @@
     <script type="text/brightscript" uri="pkg:/components/screens/DirectTitleScreen.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x101216FF" />
-        <Poster translation="[1038,167]" width="760" height="756" uri="pkg:/images/home_glass_panel.9.png" />
-        <Poster id="sessionBackdrop" translation="[1046,335]" width="744" height="419" loadWidth="744" loadHeight="419"
+        <Poster translation="[1038,167]" width="760" height="756" uri="pkg:/images/home_glass_panel.9.png" opacity="0.22" />
+        <Poster id="sessionBackdrop" translation="[1038,223]" width="784" height="441" loadWidth="784" loadHeight="441"
             loadDisplayMode="scaleToZoom" opacity="0" />
-        <Poster id="poster" translation="[1204,200]" width="426" height="685" loadWidth="426" loadHeight="685"
+        <Poster id="poster" translation="[1184,168]" width="464" height="696" loadWidth="464" loadHeight="696"
             loadDisplayMode="scaleToFit" opacity="0" />
-        <Poster translation="[1038,167]" width="760" height="756" uri="pkg:/images/home_glass_outline.9.png" />
+        <Poster translation="[1038,167]" width="760" height="756" uri="pkg:/images/home_glass_outline.9.png" opacity="0.18" />
         <Poster translation="[80,44]" width="1760" height="84" uri="pkg:/images/home_glass_panel.9.png" />
         <Poster uri="pkg:/images/wordmark.png" translation="[98,64]" width="209" height="46" loadDisplayMode="scaleToFit" />
         <Label translation="[1340,64]" width="482" height="46" horizAlign="right" vertAlign="center" text="FICHA DO TÍTULO"

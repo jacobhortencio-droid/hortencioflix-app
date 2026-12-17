@@ -1961,8 +1961,10 @@ function rokuVodCacheMatches(cache as dynamic, revision as string, profile as st
     if cache.revision <> revision or cache.profile <> profile or type(cache.result) <> "roAssociativeArray" then return false
     if cache.result.ok <> true or cache.at = invalid then return false
     age = now - cache.at
-    ttl = 120
-    if cache.result.partial = true then ttl = 30
+    ' Reuse the one scoped snapshot while navigating between Home, Films and Series.
+    ' Explicit reload still invalidates it; never persist credentials or catalogues to disk.
+    ttl = 300
+    if cache.result.partial = true then ttl = 120
     return age >= 0 and age < ttl
 end function
 
@@ -1977,9 +1979,17 @@ sub rokuVodForgetCache()
     if m.global.hasField("vodLast") then m.global.vodLast = {}
 end sub
 
+function rokuVodCacheBudget(total as dynamic, estimate as dynamic) as boolean
+    n = numOr(total, 0)
+    if n <= 0 or n > 12000 then return false
+    if estimate = invalid then return n <= 4500
+    units = numOr(estimate, -1)
+    return units > 0 and units <= 10000000
+end function
+
 sub rokuVodSaveCache(url as string, result as object)
     if not m.global.hasField("vodLast") or result.ok <> true then return
-    if type(result.groups) <> "roArray" or result.total = invalid or result.total <= 0 or result.total > 4500 then return
+    if type(result.groups) <> "roArray" or not rokuVodCacheBudget(result.total, result.cacheEstimate) then return
     revision = rokuVodKey(url)
     if revision = "" then return
     m.global.vodLast = { revision: revision, profile: currentProfileId(), at: CreateObject("roDateTime").AsSeconds(), result: result }

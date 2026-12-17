@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Evidência física e correções 0.22.37
+
+0.22.36: aparelho TCL Roku mostra Home, VOD, canais (15.000/269 categorias) e definições; screenshot não comprova reprodução ou conclusão da consulta VOD. UI reprovada por truncamento, hierarquia e discrepância da referência Netflix. Não tratar os 15.000 como contagem total do fornecedor (cap existente). Testes novos: nav bounds, colunas definições, geometria portrait/wide, cache budget/TTL/isolamento, parsing seguro de metadados. Ensaiar 0.22.37 em dispositivo: texto em todos os destinos, navegação Home → filmes → séries, reuso da cache e reload, limites de memória, fornecedor sem sinopse/backdrop/429, mudanças de fonte, recuperação e reprodução. CI novo pendente.
+
 ## Cinema Glass integração 0.22.36
 
 CI base 9b1746f: Roku, recursos de marca e Android build aprovados; emuladores em execução. Testes novos incluem política de proteção de superfícies explícitas, referências de assets, contraste de foco, geometria e tipos dos nós dinâmicos do guia. Validar dispositivo real: Home → ficha → voltar, rail, pesquisa/filmografia, biblioteca, VOD direto, canais, EPG, OSD e mini-player, próximos episódios, legendas/áudio, menus, reduced motion, falhas de artwork, conta/perfil, HD/FHD e memória. Não equivale a certificação visual.

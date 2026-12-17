@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Roku: navegação e catálogo após QA físico
+
+CinemaGlassNav usa seis slots de largura explícita e D-pad, sem padding nativo. CinemaBrowseEditorial separa poster vertical de backdrop. A cache VOD única continua scoped por perfil/revisão e em memória: TTL 300/120 s e até 12.000 entradas sob estimativa de 10.000.000 unidades (estimativa conservadora, não medição real de heap). O worker calcula custo ao indexar, inclui episódios M3U; não aumenta caps de aquisição. directfilmmeta consulta apenas a API da conta e o ID já conhecido, com timeout 6 s/uma tentativa, valida URI e devolve só sinopse/backdrop. Home espera 600 ms, cancela trabalho antigo e desativa pedidos extra após recusa/limitação; ficha respeita o âmbito e ciclo de vida.
+
 ## Cinema Glass: superfícies comuns Roku
 
 Os painéis e estados de foco reutilizam os quatro 9-patches gerados em render_assets.py. cinemaOwnGlass preserva o contraste dos oito ecrãs migrados quando uiStyle=glass, sem modificar os ecrãs legados. PosterItem e VodCinemaPoster preservam proporções, reagem ao carregamento e rejeitam URI antiga; o leitor mantém o número limitado de linhas de guia e a lógica de reprodução.

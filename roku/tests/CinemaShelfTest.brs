@@ -41,9 +41,12 @@ sub main()
     cache = { revision: "a", profile: "main", at: 100, result: { ok: true, partial: false } }
     if not rokuVodCacheMatches(cache, "a", "main", 200) then stop
     if rokuVodCacheMatches(cache, "b", "main", 200) or rokuVodCacheMatches(cache, "a", "other", 200) then stop
-    if rokuVodCacheMatches(cache, "a", "main", 220) or rokuVodCacheMatches(cache, "a", "main", 90) then stop
+    if rokuVodCacheMatches(cache, "a", "main", 400) or rokuVodCacheMatches(cache, "a", "main", 90) then stop
     cache.result.partial = true
-    if rokuVodCacheMatches(cache, "a", "main", 130) or not rokuVodCacheMatches(cache, "a", "main", 120) then stop
+    if rokuVodCacheMatches(cache, "a", "main", 220) or not rokuVodCacheMatches(cache, "a", "main", 219) then stop
+    if not rokuVodCacheBudget(12000, 10000000) or rokuVodCacheBudget(12001, 10000000) then stop
+    if rokuVodCacheBudget(9000, 10000001) or rokuVodCacheBudget(0, 1) then stop
+    if not rokuVodCacheBudget(4500, invalid) or rokuVodCacheBudget(4501, invalid) then stop
     for each screen in ["HomeScreen", "DetailsScreen", "DirectTitleScreen", "SearchScreen", "LibraryScreen", "IptvScreen", "SettingsScreen", "PlayerScreen"]
         if not cinemaOwnGlass(screen) then stop
     end for
@@ -84,7 +87,11 @@ sub main()
     active = cinemaGlassStage(false,true)
     if active.xy[0] <> 104 or active.width <> 912 or active.height <> 512 then stop
     portraitActive = cinemaGlassStage(true,true)
-    if portraitActive.xy[0] < 104 or portraitActive.xy[0]+portraitActive.width > 1016 or portraitActive.mode <> "scaleToFit" then stop
+    if portraitActive.xy[0] <> 104 or portraitActive.xy[0]+portraitActive.width > 1016 or portraitActive.mode <> "scaleToFit" then stop
+    portraitEditorial = cinemaBrowseEditorial(true)
+    if portraitEditorial.title[0] < portraitActive.xy[0]+portraitActive.width or portraitEditorial.title[0]+portraitEditorial.width > 1016 then stop
+    if portraitEditorial.desc[1]+portraitEditorial.descHeight > 717 then stop
+    if cinemaBrowseEditorial(false).outlineWidth <> active.width then stop
     wide = cinemaHeroStage(false)
     portrait = cinemaHeroStage(true)
     if wide.width <= wide.height or wide.mode <> "scaleToZoom" then stop

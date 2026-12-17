@@ -59,12 +59,13 @@ sub activateVodCinema()
     m.groupsList.focusedFont = m.cinemaMeta.font
     m.viewHeading.translation = [512,172]
     m.viewHeading.width = 1030
-    m.viewHeading.color = "0xFFC486FF"
+    m.viewHeading.color = "0xF5F2EDFF"
     m.channelsList.translation = [510,421]
     m.channelsList.itemSize = [1162,58]
     m.channelsList.numRows = 9
     m.status.translation = [520,449]
     m.status.width = 1188
+    m.status.height = 90
     m.top.findNode("hint").translation = [512,989]
     m.top.findNode("hint").width = 1296
     m.vodGrid.visible = false

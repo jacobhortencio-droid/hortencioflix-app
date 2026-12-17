@@ -97,6 +97,7 @@ sub queueProjection(uri as string)
         m.projectStable.opacity = 0.76
     end if
     portrait = uri = m.projectRequest.fallback
+    if m.browseMode then layoutGlassEditorial(portrait)
     layout = cinemaGlassStage(portrait, m.browseMode)
     art = CreateObject("roSGNode", "Poster")
     art.translation = layout.xy

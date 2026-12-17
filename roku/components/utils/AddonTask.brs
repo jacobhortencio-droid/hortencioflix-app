@@ -46,6 +46,8 @@ sub run_x()
         res = loadM3u(req.url, true)
     else if kind = "directepisodes"
         res = loadDirectEpisodes(req.url, req.seriesId)
+    else if kind = "directfilmmeta"
+        res = loadDirectFilmMeta(req.url, req.vodId)
     else if kind = "segments"
         res = loadSegments(req.id, req.type)
     else if kind = "probe"
@@ -93,7 +95,9 @@ sub run_x()
     end if
     if kind = "directvod" and res.ok
         res.sourceKey = directTaskKey("source:" + sOr(req.url))
+        estimate = 0
         for each g in res.groups
+            estimate = estimate + 512 + 2 * Len(sOr(g.title))
             for each item in g.channels
                 if item.seriesId <> invalid
                     item.directKey = directTaskKey("series:" + sOr(item.seriesId))
@@ -103,8 +107,17 @@ sub run_x()
                 else
                     item.directKey = directTaskKey("video:" + sOr(item.url))
                 end if
+                ' Conservative estimate for the single in-memory cache; nested M3U episodes count too.
+                estimate = estimate + directCacheUnits(item)
+                if type(item.directEpisodes) = "roArray"
+                    for each ep in item.directEpisodes
+                        estimate = estimate + directCacheUnits(ep)
+                        if estimate > 10000000 then exit for
+                    end for
+                end if
             end for
         end for
+        res.cacheEstimate = estimate
     else if kind = "directepisodes" and res.ok
         directIndexEpisodes(res.channels)
     end if
@@ -112,6 +125,10 @@ sub run_x()
     res.manifests = m.manifests
     m.top.result = res
 end sub
+function directCacheUnits(item as object) as integer
+    return 512 + 2 * (Len(sOr(item.name)) + Len(sOr(item.url)) + Len(sOr(item.logo)) + Len(sOr(item.backdrop)) + Len(sOr(item.plot)) + Len(sOr(item.directKey)) + Len(sOr(item.seriesId)))
+end function
+
 sub executeTask()
     try
         run_x()
@@ -2756,6 +2773,7 @@ sub appendDirectXtreamItems(state as object, entries as object, acc as object, m
                 if mt = "series"
                     ch.seriesId = id
                 else
+                    ch.vodId = id
                     ch.url = acc.srv + "/movie/" + acc.u + "/" + acc.p + "/" + id + "." + ext
                 end if
                 state.seen[id] = true
@@ -2769,6 +2787,27 @@ end sub
 function directMediaExtension(value as dynamic, rx = invalid as dynamic) as string
     if axStr(value) = "" then return "mp4"
     return directExtension(value, rx)
+end function
+
+' Metadata request stays on the configured account, uses a numeric provider ID, and never retries.
+function loadDirectFilmMeta(url as string, vodId as dynamic) as object
+    acc = directAccount(url)
+    id = directNumericId(vodId)
+    if acc = invalid or id = "" then return { ok: false }
+    res = directGet(acc, url, "get_vod_info&vod_id=" + id, 6000, 1)
+    if not res.ok then return { ok: false, forbidden: res.forbidden = true, limited: res.limited = true }
+    return directFilmMetaFields(res.data)
+end function
+
+function directFilmMetaFields(data as dynamic) as object
+    if type(data) <> "roAssociativeArray" then return { ok: false }
+    info = data.info
+    if type(info) <> "roAssociativeArray" then return { ok: false }
+    plot = Left(sOr(info.plot).Trim(), 480)
+    if plot = "" then plot = Left(sOr(info.description).Trim(), 480)
+    backdrop = sessionDirectBackdrop(info.backdrop_path)
+    if backdrop = "" then backdrop = sessionDirectBackdrop(info.backdrop)
+    return { ok: plot <> "" or backdrop <> "", plot: plot, backdrop: backdrop }
 end function
 
 function loadDirectEpisodes(url as string, seriesId as dynamic) as object
