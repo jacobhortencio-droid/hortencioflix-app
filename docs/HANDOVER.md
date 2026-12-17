@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Roku 0.22.42
+
+Base f1efe65: suites BrightScript e geometria passaram; empacotamento falhou em 50102627878 por versões divergentes. Manifesto e release/versions.properties passam a 0.22.42; novo gate de coerência. Validar foco e retorno entre Início/Filmes/Séries, mudança de fonte/perfil/PIN, textos e margens em HD/FHD, painel do comando e retoma. Sem publicação.
+
 ## Roku 0.22.41
 
 Base 8048662: [Platform CI aprovado](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/50090279460). Novo candidato: validar previsão do destino em filas curtas/última, categorias iguais e renomeadas, bloqueio/desbloqueio PIN durante carregamento, recarga e navegação em TCL Roku. Sem publicação.

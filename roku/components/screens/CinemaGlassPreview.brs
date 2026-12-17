@@ -5,6 +5,8 @@ sub init()
     m.surface = m.top.findNode("surface")
     m.outline = m.top.findNode("outline")
     m.compactTitle = m.top.findNode("compactTitle")
+    m.posterTitle = m.top.findNode("posterTitle")
+    m.posterKind = m.top.findNode("posterKind")
     m.pending = ""
     layoutGlassPreview()
     styleGlassLanding()
@@ -21,6 +23,8 @@ sub bindGlassPreviewItem()
     m.fallback.visible = not m.top.compact
     m.fallback.text = ""
     m.compactTitle.text = ""
+    m.posterTitle.text = ""
+    m.posterKind.text = ""
     m.progress.width = 0
     layoutGlassPreview()
     if item = invalid
@@ -31,6 +35,11 @@ sub bindGlassPreviewItem()
     if Left(item.metaId, 2) <> "tt" then name = sessionDisplayTitle(name)
     m.fallback.text = name
     m.compactTitle.text = name
+    m.posterTitle.text = name
+    kind = "TÍTULO"
+    if item.metaType = "movie" then kind = "FILME"
+    if item.metaType = "series" then kind = "SÉRIE"
+    m.posterKind.text = kind
     if item.hasField("progress")
         p = item.progress
         if p < 0 then p = 0
@@ -70,6 +79,8 @@ sub layoutGlassPreview()
     m.art.loadWidth = w
     m.art.loadHeight = h
     m.compactTitle.visible = compact
+    m.posterTitle.visible = not compact
+    m.posterKind.visible = not compact
     m.progress.translation = [10,h - 6]
     m.fallback.visible = not compact and m.art.opacity = 0
     styleGlassLanding()

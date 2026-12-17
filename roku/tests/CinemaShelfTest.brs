@@ -92,6 +92,15 @@ sub main()
     if cinemaGlassAction(4,true) <> "vod" or cinemaGlassAction(4,false) <> "library" then stop
     if cinemaGlassAction(5,true) <> "iptv" or cinemaGlassAction(-1,false) <> "" or cinemaGlassAction(6,false) <> "" then stop
     if cinemaGlassTabs(true)[4] <> "Catálogo" or cinemaGlassTabs(false)[4] <> "Biblioteca" then stop
+    if cinemaHomeTabIndex("") <> 1 or cinemaHomeTabIndex("series") <> 2 or cinemaHomeTabIndex("movie") <> 3 then stop
+    if cinemaHomeSectionKey("") <> "home" or cinemaHomeSectionKey("movie") <> "movie" or cinemaHomeSectionKey("series") <> "series" then stop
+    sectionAnchor = {scope:"p:source:open",label:"Filmes populares",shelfKey:"catalog:b",kind:"movie",id:"42"}
+    restoredSection = cinemaHomeAnchorPosition(duplicate,sectionAnchor,"p:source:open")
+    if restoredSection = invalid then stop
+    if restoredSection[0] <> 2 or restoredSection[1] <> 1 then stop
+    if cinemaHomeAnchorPosition(duplicate,sectionAnchor,"other:source:open") <> invalid then stop
+    if cinemaHomeAnchorPosition(duplicate,sectionAnchor,"p:source:locked") <> invalid then stop
+    if cinemaHomeAnchorPosition(duplicate,invalid,"p:source:open") <> invalid then stop
     counts = [5,0,2,8]
     moved = cinemaGlassMove(counts,[0,4],"down")
     if moved[0] <> 2 or moved[1] <> 1 then stop

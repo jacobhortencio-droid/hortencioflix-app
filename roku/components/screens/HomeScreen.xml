@@ -70,18 +70,21 @@
             vertFocusAnimationStyle="fixedFocus" />
 
         <Group id="browseFocus" clippingRect="[0,0,1920,1026]" visible="false">
-            <Label id="browseShelf" translation="[104,144]" width="1270" height="46" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="browseShelf" translation="[104,144]" width="912" height="46" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
             <Label id="browseCount" translation="[1460,148]" width="356" height="38" horizAlign="right" font="font:SmallestSystemFont" color="0xC5D4E5FF" />
             <Poster id="browseShade" translation="[104,535]" width="912" height="182" loadDisplayMode="scaleToFill" uri="pkg:/images/session_card_shade.png" />
             <Poster id="browseOutline" translation="[104,205]" width="912" height="512" uri="pkg:/images/home_glass_selected.9.png" />
             <Label id="browseTitle" translation="[132,601]" width="854" height="102" wrap="true" maxLines="2" vertAlign="bottom" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
             <Label id="browseInfo" translation="[104,730]" width="912" height="37" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
             <Label id="browseDesc" translation="[104,775]" width="912" height="79" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xF5F2EDFF" />
-            <Label id="browseNeighborLabel" translation="[1040,564]" width="760" height="32" font="font:SmallestBoldSystemFont" color="0xCED9E7FF" />
-            <Label id="browseActionHint" translation="[1040,600]" width="760" height="44" text="OK  Ver ficha   ·   Play  Reproduzir" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
-            <Group id="browseProgress" translation="[1040,661]" visible="false">
-                <Label id="browseProgressText" width="760" height="38" font="font:SmallSystemFont" color="0xD5E9FFFF" />
-                <Rectangle translation="[0,46]" width="756" height="5" color="0x526576FF" />
+            <Label id="browseNeighborLabel" translation="[1040,148]" width="410" height="38" font="font:SmallestBoldSystemFont" color="0xCED9E7FF" />
+            <Poster id="browseCommandPanel" translation="[1040,654]" width="776" height="196" uri="pkg:/images/home_glass_panel.9.png" />
+            <Label id="browseCommandHeading" translation="[1064,665]" width="728" height="34" text="COMANDO" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
+            <Label id="browseActionHint" translation="[1064,705]" width="728" height="44" text="OK  Ver ficha   ·   Play  Abrir" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+            <Label id="browseContext" translation="[1064,758]" width="728" height="70" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Group id="browseProgress" translation="[1064,760]" visible="false">
+                <Label id="browseProgressText" width="728" height="38" font="font:SmallSystemFont" color="0xD5E9FFFF" />
+                <Rectangle translation="[0,46]" width="728" height="5" color="0x526576FF" />
                 <Rectangle id="browseProgressFill" translation="[0,46]" width="0" height="5" color="0xD5E9FFFF" />
             </Group>
             <CinemaGlassPreview id="glassNeighbor0" translation="[1040,205]" />

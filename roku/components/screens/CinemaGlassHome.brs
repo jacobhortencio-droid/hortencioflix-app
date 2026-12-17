@@ -29,6 +29,7 @@ sub initGlassHome()
     m.browseProgressText = m.top.findNode("browseProgressText")
     m.browseProgressFill = m.top.findNode("browseProgressFill")
     m.browseActionHint = m.top.findNode("browseActionHint")
+    m.browseContext = m.top.findNode("browseContext")
     m.browseNeighbors = []
     m.browsePeeks = []
     for i = 0 to 2
@@ -73,6 +74,8 @@ sub clearGlassPreviews()
     m.browseInfo.text = ""
     m.browseDesc.text = ""
     m.browseNext.text = ""
+    m.browseContext.text = ""
+    m.browseActionHint.text = ""
     m.browseProgress.visible = false
 end sub
 
@@ -102,11 +105,17 @@ sub refreshGlassBrowse()
     if fraction < 0 then fraction = 0
     if fraction > 1 then fraction = 1
     m.browseProgress.visible = fraction > 0 and fraction < 1
-    m.browseProgressFill.width = Int(756*fraction)
+    m.browseProgressFill.width = Int(728*fraction)
     m.browseProgressText.text = "Visto: " + Int(fraction*100).ToStr() + "%"
-    m.browseActionHint.text = "OK  Ver ficha   ·   Play  Reproduzir"
-    if c.metaType = "series" then m.browseActionHint.text = "OK  Ver episódios   ·   Play  Abrir série"
-    if m.browseProgress.visible then m.browseActionHint.text = "OK  Ver ficha   ·   Play  Retomar"
+    m.browseActionHint.text = "OK  Ver ficha   ·   Play  Abrir"
+    m.browseContext.text = "As fontes de reprodução são verificadas ao abrir."
+    if rokuDirectOnly()
+        m.browseContext.text = "Título da conta selecionada."
+        if c.metaType = "movie" then m.browseActionHint.text = "OK  Ver ficha   ·   Play  Reproduzir"
+        if c.metaType = "series" then m.browseActionHint.text = "OK / Play  Ver episódios"
+    end if
+    if m.browseProgress.visible and c.metaType = "movie" then m.browseActionHint.text = "OK  Ver ficha   ·   Play  Retomar"
+    m.browseContext.visible = not m.browseProgress.visible
     art = sessionTitleArt(c.bg, c.HDPosterUrl)
     portrait = art.wide = ""
     if m.projectRequest <> invalid
@@ -116,8 +125,8 @@ sub refreshGlassBrowse()
     end if
     layoutGlassEditorial(portrait)
     neighbors = cinemaGlassNeighborIndices(column, shelf.getChildCount(), m.browseNeighbors.Count())
-    m.browseNeighborLabel.text = "Outros títulos nesta fila"
-    if neighbors.Count() = 0 then m.browseNeighborLabel.text = "Único título nesta fila"
+    m.browseNeighborLabel.text = "Na mesma fila"
+    if neighbors.Count() = 0 then m.browseNeighborLabel.text = "Título único"
     for i = 0 to m.browseNeighbors.Count() - 1
         item = invalid
         if i < neighbors.Count() then item = shelf.getChild(neighbors[i])

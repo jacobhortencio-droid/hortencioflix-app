@@ -3,7 +3,7 @@
     <interface>
         <field id="buttons" type="array" onChange="paintNav" />
         <field id="buttonSelected" type="integer" value="-1" alwaysNotify="true" />
-        <field id="navFocused" type="boolean" onChange="paintNav" />
+        <field id="navFocused" type="boolean" onChange="onNavFocus" />
         <field id="activeIndex" type="integer" value="1" onChange="paintNav" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/widgets/CinemaGlassNav.brs" />

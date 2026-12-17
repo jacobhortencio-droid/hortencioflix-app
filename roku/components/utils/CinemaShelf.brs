@@ -103,6 +103,25 @@ function cinemaGlassAction(index as integer, direct as boolean) as string
     return actions[index]
 end function
 
+' Internal editorial tabs only; direct Films/Series open their existing catalogue screen.
+function cinemaHomeSectionKey(kind as string) as string
+    if kind = "movie" then return "movie"
+    if kind = "series" then return "series"
+    return "home"
+end function
+
+function cinemaHomeTabIndex(kind as string) as integer
+    if kind = "series" then return 2
+    if kind = "movie" then return 3
+    return 1
+end function
+
+function cinemaHomeAnchorPosition(rows as object, anchor as dynamic, scope as string) as dynamic
+    if type(anchor) <> "roAssociativeArray" or scope = "" then return invalid
+    if anchor.scope <> scope then return invalid
+    return cinemaShelfPosition(rows, strOr(anchor.label), strOr(anchor.kind), strOr(anchor.id), strOr(anchor.shelfKey))
+end function
+
 function cinemaGlassMove(counts as object, position as object, key as string) as dynamic
     if counts.Count() = 0 or position.Count() <> 2 then return invalid
     row = position[0]

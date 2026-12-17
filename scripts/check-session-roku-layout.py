@@ -4,6 +4,10 @@ import xml.etree.ElementTree as E
 
 roku = Path(__file__).resolve().parents[1] / "roku"
 screens = roku / "components" / "screens"
+# Fail before packaging if the two release version declarations diverge.
+manifest = dict(line.split("=", 1) for line in (roku / "manifest").read_text().splitlines() if "=" in line)
+versions = dict(line.split("=", 1) for line in (roku.parent / "release/versions.properties").read_text().splitlines() if "=" in line)
+assert ".".join(manifest[k + "_version"] for k in ("major", "minor", "build")) == versions["roku.version"], "Roku version mismatch"
 
 def node(file, name):
     return E.parse(screens / file).getroot().find(f".//*[@id='{name}']")
@@ -29,6 +33,13 @@ assert box(home, "browseProgressFill")[3] <= 51
 assert int(node(home, "browseProgressText").get("height")) <= 38
 assert box(home, "browseTitle")[2] <= 1016 and box(home, "browseTitle")[3] <= 717
 assert box(home, "browseInfo")[1] >= 717 and box(home, "browseDesc")[3] < box(home, "browseNext")[1]
+assert box(home, "browseShelf")[2] < box(home, "browseNeighborLabel")[0]
+assert box(home, "browseNeighborLabel")[2] < box(home, "browseCount")[0]
+preview = "CinemaGlassPreview.xml"
+assert 205 + box(preview, "posterKind")[3] < box(home, "browseCommandPanel")[1]
+assert box(home, "browseCommandPanel")[3] < box(home, "browseNext")[1]
+assert box(home, "browseCommandHeading")[3] < box(home, "browseActionHint")[1]
+assert box(home, "browseActionHint")[3] < box(home, "browseContext")[1]
 nav = E.parse(roku / "components/widgets/CinemaGlassNav.xml").getroot()
 nav_right = 0
 for i in range(6):

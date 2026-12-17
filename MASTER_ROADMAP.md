@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Roku 0.22.42 — Home editorial e continuidade entre secções
+
+HF-10-09 / HF-12-03 PARCIAL: barra de navegação identifica a secção efetiva, posição por Início/Filmes/Séries em memória e por âmbito, cartões adjacentes com nome/tipo e painel glass do comando/progresso; ocultação da régua do hero em browsing. Base f1efe65: contratos BrightScript e geometria aprovados, empacotamento falhou por versão central desatualizada (CI 50102627878). Manifesto e versão central sincronizados e verificação antecipada acrescentada. Novo CI e teste físico pendentes; sem release.
+
 ## Roku 0.22.41 — continuidade contextual da Home
 
 HF-10-09 / HF-12-03 / HF-11-03 PARCIAL: vizinhos limitados sem vazio artificial no fim da fila; antevisão vertical corresponde ao destino D-pad (incluindo fila curta e última fila); identidade da categoria Xtream por tipo/ID, independente do nome; âmbito direto inclui estado parental. Base 8048662: Platform CI 50090279460 aprovado. Novo CI e aceitação visual/física pendentes; sem publicação.

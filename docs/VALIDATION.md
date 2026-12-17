@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Roku 0.22.42 — Home editorial
+
+CI anterior 50102627878: PASS_CINEMA_SHELF, PASS_SESSION_EDITORIAL e PASS native geometry; falha final em release/test-evidence.py por manifesto 0.22.41/configuração 0.22.40. Novo teste de coerência no script geométrico, asserções de não sobreposição e contratos de âncora/âmbito. Novo CI pendente; TV física e screenshots continuam obrigatórios.
+
 ## Roku 0.22.41 — navegação contextual
 
 Contratos acrescentados a CinemaShelfTest: vizinhos no início/fim, fila única, índices inválidos, destino vertical em fila curta/vazia, viewport perto do fim, retorno acima e identidade por ID perante categorias homónimas/renomeadas. CI do novo SHA pendente; testar visualmente 720p/1080p, overscan, D-pad, perfis e alteração de PIN durante tarefas. Sem alegação de medição de desempenho.

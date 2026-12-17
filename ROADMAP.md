@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## Roku 0.22.42
+
+Home Cinema Glass com títulos de cartões, comandos/progresso separados, separador ativo e âncoras entre secções. Corrigir regressão de empacotamento por divergência de versão e validar em CI/aparelho.
+
 ## Roku 0.22.41
 
 Contexto de navegação na Home, previsão do destino vertical, identidade estável de categorias e invalidação em mudança de bloqueio parental. Validar D-pad, mudança de perfil/PIN, categorias homónimas, captura HD/FHD e CI.

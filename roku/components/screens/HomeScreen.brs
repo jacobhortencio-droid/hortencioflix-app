@@ -5,6 +5,7 @@ sub init_x()
     m.primaryNav = m.top.findNode("primaryNav")
     m.primaryNav.observeField("buttonSelected", "onPrimaryNav")
     m.homeKind = ""
+    m.homeAnchors = {}
     m.railScrim = m.top.findNode("railScrim")
     m.railSurface = m.top.findNode("railSurface")
     m.railEdge = m.top.findNode("railEdge")
@@ -111,6 +112,7 @@ sub load_x()
     newScope = homeSourceScope()
     if m.scopeKey <> newScope
         m.homeKind = ""
+        m.homeAnchors = {}
         m.scopeKey = newScope
         m.directMetaCache = {}
         m.directMetaBlocked = false
@@ -181,6 +183,7 @@ sub load_x()
 end sub
 
 sub updateCinemaMenu(direct as boolean)
+    m.primaryNav.activeIndex = cinemaHomeTabIndex(m.homeKind)
     instant = cfgRead("reduceMotion", "0") = "1"
     if m.menuIsDirect = direct and m.railReducedMotion = instant then return
     previous = m.menu.itemFocused
@@ -509,6 +512,9 @@ sub render_x()
             shelfKey = ""
             if oldShelf.hasField("shelfKey") then shelfKey = oldShelf.shelfKey
             target = cinemaShelfPosition(rows, oldShelf.title, prior.metaType, prior.metaId, shelfKey)
+        else
+            anchor = m.homeAnchors[cinemaHomeSectionKey(m.homeKind)]
+            target = cinemaHomeAnchorPosition(rows, anchor, m.scopeKey)
         end if
         ' Every item has a reserved slot. Focus only expands its inner surface.
         content = buildRowContent(rows)
@@ -548,6 +554,7 @@ sub render_x()
             refreshGlassBrowse()
             syncGlassBrowseCopy()
         end if
+        rememberHomeSection()
     else
         m.status.visible = not rokuDirectOnly()
         m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou os add-ons em Definições."
@@ -690,7 +697,7 @@ sub updateHero_x()
     m.heroVisualKey = visualKey
     shelf = m.rows.content.getChild(m.homePosition[0])
     m.positionMeter.visible = false
-    if shelf <> invalid
+    if shelf <> invalid and not m.browseMode
         count = shelf.getChildCount()
         column = m.homePosition[1]
         label = cinemaProjectPosition(column, count)
@@ -825,13 +832,8 @@ sub onPrimaryNav()
         end if
         kind = cinemaDestinationKind(action)
         if kind <> "" and not rokuDirectOnly()
-            if m.homeKind <> kind
-                m.homeKind = kind
-                m.rows.content = invalid
-                clearHero()
-                render()
-            end if
-            if m.rows.content <> invalid then focusCinema(m.rows)
+            changeHomeSection(kind)
+            if homeFocusedContent() <> invalid then focusCinema(m.rows)
         else
             m.top.menuSelected = action
         end if
@@ -840,15 +842,30 @@ sub onPrimaryNav()
     end try
 end sub
 
+' The three editorial destinations keep independent, in-memory anchors.
+sub rememberHomeSection()
+    if m.scopeKey <> homeSourceScope() then return
+    c = homeFocusedContent()
+    if c = invalid then return
+    shelf = m.rows.content.getChild(m.homePosition[0])
+    key = ""
+    if shelf.hasField("shelfKey") then key = strOr(shelf.shelfKey)
+    m.homeAnchors[cinemaHomeSectionKey(m.homeKind)] = { scope: m.scopeKey, label: shelf.title, shelfKey: key, kind: c.metaType, id: c.metaId }
+end sub
+
+sub changeHomeSection(kind as string)
+    if m.homeKind = kind then return
+    rememberHomeSection()
+    m.homeKind = kind
+    m.rows.content = invalid
+    m.homePosition = [0,0]
+    clearHero()
+    render()
+end sub
+
 sub enterHomeSection()
-    if m.homeKind <> ""
-        m.homeKind = ""
-        m.rows.content = invalid
-        clearHero()
-        render()
-    end if
-    if m.rows.content <> invalid and m.rows.content.getChildCount() > 0
-        m.homePosition = [0,0]
+    changeHomeSection("")
+    if homeFocusedContent() <> invalid
         m.rows.jumpToRowItem = m.homePosition
         m.heroKey = ""
         updateHero()

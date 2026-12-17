@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.42 — Home editorial
+
+- Cartazes adjacentes com nome e tipo legíveis; cabeçalho da fila e contagem com zonas independentes.
+- Painel Cinema Glass do comando e progresso, com textos distintos para títulos diretos e descoberta por add-ons; régua do destaque não invade browsing.
+- Barra superior indica a secção efetiva; navegação conserva seleção de Início/Filmes/Séries por âmbito e restaura identidade de fila/título.
+- Corrigida divergência de versão do lote 0.22.41 no empacotamento, com teste antecipado de coerência; preservados os controlos de evidência.
+
 ## Roku 0.22.41 — navegação contextual
 
 - Fim de fila mantém até três títulos adjacentes sem duplicar o selecionado; o texto distingue fila de título único.

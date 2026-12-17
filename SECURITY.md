@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Âncoras locais da Home
+
+Posição por secção é exclusivamente volátil e validada por âmbito; não é sincronizada nem gravada em disco. Alteração de fonte/perfil/estado parental limpa as referências e não muda as verificações de seleção/reprodução existentes.
+
 ## Âmbito parental na Home direta
 
 HomeSourceScope inclui estado de bloqueio parental no modo direto para rejeitar respostas de uma política anterior e recarregar a seleção filtrada. A chave de categoria deriva de ID/tipo do diretório já validado; não introduz URLs, segredos, novos dados persistidos ou consultas externas.

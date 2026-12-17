@@ -13,6 +13,8 @@
         <Poster id="art" width="236" height="354" loadWidth="236" loadHeight="354" loadDisplayMode="scaleToFit" opacity="0" />
         <Poster id="outline" width="236" height="354" uri="pkg:/images/home_glass_outline.9.png" />
         <Label id="compactTitle" translation="[82,6]" width="146" height="94" wrap="true" maxLines="3" vertAlign="center" font="font:SmallestSystemFont" color="0xF5F2EDFF" visible="false" />
+        <Label id="posterTitle" translation="[4,360]" width="228" height="57" wrap="true" maxLines="2" font="font:SmallestBoldSystemFont" color="0xF5F2EDFF" />
+        <Label id="posterKind" translation="[4,420]" width="228" height="24" font="font:SmallerSystemFont" color="0xA8BED4FF" />
         <Rectangle id="progress" translation="[10,344]" width="0" height="4" color="0xD5E9FFFF" />
     </children>
 </component>

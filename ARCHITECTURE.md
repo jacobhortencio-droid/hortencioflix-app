@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Home editorial e âncoras de secção
+
+HomeScreen guarda até três âncoras voláteis (scope, shelfKey, título de fila, tipo, ID), restauradas por cinemaHomeAnchorPosition e limpas na alteração de âmbito. Tabs internas atualizam activeIndex; destinos diretos continuam no catálogo existente. O painel de comando é informativo, não duplica controladores de foco ou reprodução. Antevisões mantêm limites existentes e não carregam recursos adicionais além dos posters já pedidos.
+
 ## Home Roku: contexto de navegação
 
 CinemaGlassNeighborIndices e cinemaGlassPeek são políticas puras sobre contagens e seleção; o viewport continua limitado a três vizinhos e sete previews, sem pedidos adicionais. O destaque compacto representa o destino previsto, não o foco atual. Seeds transportam directoryId/mediaType para chave de fila estável; agrupamento legado por nome mantém-se quando o ID não existe.
