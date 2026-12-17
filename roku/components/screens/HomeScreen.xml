@@ -18,6 +18,7 @@
     <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
     <children>
         <Timer id="homeScopeWatch" duration="2.0" repeat="true" />
+        <Timer id="directDeadline" duration="36" repeat="false" />
         <Rectangle width="1920" height="1080" color="0x0C0F14FF" />
         <Group id="heroStage">
             <Rectangle translation="[104,144]" width="1712" height="520" color="0x182230FF" />

@@ -1,5 +1,10 @@
 # Segurança — política proposta e pendências
 
+## Revisão 0.22.46
+
+Pesquisa limitada por lote, categoria, volume, tempo e resultados; não repetir automaticamente respostas 401/403/429. Cancelamento e validação de âmbito protegem contra resultados de conta/perfil desatualizados. SourceDisplay e diagnóstico Roku rejeitam rótulos suspeitos e não mostram URL, userinfo, query ou fragmento; a reparação editorial não grava uma cópia antiga do progresso. Retoma remota posterior só reativa ocultação quando existe registo de remoção anterior e a identidade é comum. Não altera o transporte HTTP LAN nem substitui auditoria de segurança integral. Validar nomes reais, URLs e isolamento no equipamento.
+
+
 ## Extensão de histórico Xtream LAN
 
 Identidade calculada exclusivamente a partir da configuração local; não inferir conta pelo título, não transportar URLs de reprodução nem passwords no novo journal. Esta extensão não altera o transporte LAN v2 já existente (HTTP local e emparelhamento por código); não é uma melhoria de cifragem do canal. Validação de conta, esquema, campos, limites, versão, revisão e timestamps futuros; perfis infantis e não principais excluídos. Remoção exige ação explícita e confirmação nas Definições. O journal não integra a sincronização cloud. A sincronização antiga de listas e progresso mantém as suas regras; testar regressões e avaliar cifragem LAN separadamente.

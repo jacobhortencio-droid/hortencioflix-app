@@ -23,6 +23,9 @@ sub init()
     m.footer = m.top.findNode("footer")
     m.watcher = m.top.findNode("watchSource")
     m.watcher.observeField("fire", "checkSource")
+    m.episodeDeadline = m.top.findNode("episodeDeadline")
+    m.episodeDeadline.observeField("fire", "onTitleDeadline")
+    m.historySignature = ""
     m.action.observeField("buttonSelected", "onAction")
     m.episodeList.observeField("itemSelected", "onEpisodeSelected")
     m.episodeList.observeField("itemFocused", "onTitleEpisodeFocus")
@@ -49,7 +52,7 @@ end sub
 sub onFocus()
     if m.top.hasFocus() and m.target <> invalid and screenIsActive()
         if m.phase = "film" and directTitleCurrent(m.pick) then refreshTitleFilm()
-        if m.phase = "episodes" then showTitleEpisodeContext(m.episodeList.itemFocused)
+        if m.phase = "episodes" then refreshTitleHistory()
         m.target.setFocus(true)
     end if
 end sub
@@ -149,6 +152,10 @@ sub checkSource()
         else if m.titleLocked <> adultLocked()
             m.titleLocked = adultLocked()
             if m.pick.item.mediaType = "series" then loadEpisodesForTitle()
+        else if m.phase = "episodes"
+            refreshTitleHistory()
+        else if m.phase = "film"
+            refreshTitleFilm()
         end if
     catch e
         reportCrash("DirectTitle.checkSource", e)
@@ -202,12 +209,17 @@ sub loadEpisodesForTitle()
         return
     end if
     m.task = startAddonTask({ kind: "directepisodes", url: m.pick.source, seriesId: title.seriesId }, "onTitleEpisodes")
-    if m.task = invalid then titleEpisodesFailed("Não foi possível iniciar a consulta. Tenta novamente.")
+    if m.task = invalid
+        titleEpisodesFailed("Não foi possível iniciar a consulta. Tenta novamente.")
+    else
+        m.episodeDeadline.control = "start"
+    end if
 end sub
 
 sub onTitleEpisodes(event as object)
     try
         if m.task = invalid or m.top.closing or not event.getRoSGNode().isSameNode(m.task) then return
+        m.episodeDeadline.control = "stop"
         job = m.task
         m.task = invalid
         job.unobserveField("result")
@@ -284,13 +296,14 @@ sub onSeasonAction()
     end try
 end sub
 
-sub renderTitleEpisodes(page as integer, index as integer)
+sub renderTitleEpisodes(page as integer, index as integer, takeFocus = true as boolean)
     m.viewPage = page
     root = CreateObject("roSGNode", "ContentNode")
     first = page * 50
     last = first + 49
     if last >= m.episodeIndices.Count() then last = m.episodeIndices.Count() - 1
     record = directHistoryFind(directHistoryRows(), m.pick.sourceKey, m.pick.item.directKey)
+    m.historySignature = titleHistorySignature(record)
     for i = first to last
         item = m.episodes[m.episodeIndices[i]]
         row = root.createChild("ContentNode")
@@ -315,7 +328,34 @@ sub renderTitleEpisodes(page as integer, index as integer)
         pages = Int((m.episodeIndices.Count() + 49) / 50)
         m.footer.text = "Página " + (page + 1).ToStr() + "/" + pages.ToStr() + "  ·  << / >> páginas  ·  Voltar"
     end if
-    titleFocus(m.episodeList)
+    if takeFocus then titleFocus(m.episodeList)
+end sub
+
+function titleHistorySignature(record as dynamic) as string
+    if record = invalid then return ""
+    state = "r"
+    if record.done = true then state = "d"
+    return strOr(record.v) + ":" + numOr(record.t, 0).ToStr() + ":" + numOr(record.d, 0).ToStr() + ":" + state
+end function
+
+sub refreshTitleHistory()
+    if m.phase <> "episodes" or not directTitleCurrent(m.pick) then return
+    record = directHistoryFind(directHistoryRows(), m.pick.sourceKey, m.pick.item.directKey)
+    if titleHistorySignature(record) = m.historySignature then return
+    index = m.episodeList.itemFocused
+    if index < 0 then index = 0
+    renderTitleEpisodes(m.viewPage, index, false)
+end sub
+
+sub onTitleDeadline()
+    if m.task = invalid then return
+    stopEpisodesForTitle()
+    if m.top.closing then return
+    if not directTitleCurrent(m.pick)
+        titleUnavailable()
+        return
+    end if
+    titleEpisodesFailed("O fornecedor demorou demasiado tempo. Tenta novamente.")
 end sub
 
 sub titleEpisodesFailed(message as string)
@@ -331,6 +371,7 @@ sub titleEpisodesFailed(message as string)
 end sub
 
 sub stopEpisodesForTitle()
+    m.episodeDeadline.control = "stop"
     if m.task = invalid then return
     m.task.unobserveField("result")
     m.task.control = "stop"

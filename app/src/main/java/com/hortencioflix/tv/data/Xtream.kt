@@ -84,6 +84,14 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
         return result.copy(items = result.items.map { it.copy(id = scoped(it.id)) })
     }
 
+    internal fun searchCategory(movie: Boolean, categoryId: String, query: String,
+                                checkpoint: () -> Unit): XtreamSearchSession.Page {
+        require(mediaId.matches(categoryId))
+        val result = XtreamCatalog.search(api(if (movie) "get_vod_streams" else "get_series", "category_id", categoryId),
+            movie, query, checkpoint)
+        return result.copy(items = result.items.map { it.copy(id = scoped(it.id)) })
+    }
+
     /** Episódios de uma série (ids «xte:<id>:<ext>»). */
     fun episodes(seriesId: String): List<Episode> {
         val parts = seriesId.removePrefix("xts:").split(':')

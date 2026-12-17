@@ -191,11 +191,12 @@ class HomeFragment : RowsSupportFragment() {
     private fun refreshContinue() {
         continueJob?.cancel()
         val request = generation
+        val scope = currentSourceKey()
         continueJob = lifecycleScope.launch {
             val items = withContext(Dispatchers.IO) {
                 HomeData.continueItems()
             }
-            if (request != generation || !isAdded) return@launch
+            if (request != generation || !isAdded || scope != currentSourceKey()) return@launch
             val origin = returnTo
             returnTo = null
             val shelf = origin?.shelf?.get()?.gridView

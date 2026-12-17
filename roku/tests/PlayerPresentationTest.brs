@@ -18,6 +18,10 @@ sub Main()
     presentationExpect(p.elapsed = 200 and p.fraction = 1, "clamp over duration")
     p = playerPresentationProgress(-5, 200, true)
     presentationExpect(p.elapsed = 0 and p.fraction = 0, "clamp negative")
+    presentationExpect(playerPresentationHost("https://Provider.test:443/get.php?password=secret") = "provider.test", "host only")
+    presentationExpect(playerPresentationHost("https://user:secret@provider.test/movie") = "Não apresentado", "userinfo rejected")
+    presentationExpect(playerPresentationSafeName("https://provider.test?password=secret") = "Fonte selecionada", "URL not echoed")
+    presentationExpect(playerPresentationSafeName("Cinema") = "Cinema", "safe label")
     print "PASS_PLAYER_PRESENTATION"
 end sub
 

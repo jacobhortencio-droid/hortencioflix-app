@@ -33,6 +33,11 @@ internal object EpisodePresentation {
         return Page(items.drop(index * PAGE_SIZE).take(PAGE_SIZE), index, pages, items.size)
     }
 
+    fun preferred(rows: List<Row>, requested: String): Row? =
+        rows.firstOrNull { requested.isNotBlank() && it.episode.id == requested }
+            ?: rows.firstOrNull { it.inProgress }
+            ?: rows.firstOrNull { !it.watched } ?: rows.firstOrNull()
+
     fun pageFor(rows: List<Row>, filter: Filter, id: String): Int =
         (filtered(rows, filter).indexOfFirst { it.episode.id == id }.coerceAtLeast(0)) / PAGE_SIZE
 }

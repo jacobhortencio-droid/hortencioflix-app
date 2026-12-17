@@ -58,5 +58,6 @@
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.65, 1.0]" fieldToInterp="titleEditorial.opacity" />
         </Animation>
         <Timer id="watchSource" duration="2.0" repeat="true" />
+        <Timer id="episodeDeadline" duration="30" repeat="false" />
     </children>
 </component>

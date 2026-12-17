@@ -1,5 +1,14 @@
 # Hortêncioflix — lista de afazeres
 
+## Incremento 0.22.46
+
+- Pesquisa por categorias Android com cobertura e cancelamento explícitos; Roku preserva seleção e só reconstrói quando há novos resultados.
+- Home Roku com timeout de aquisição e atualização de histórico; ficha Roku mantém página e atualiza estados de episódio.
+- Ficha de filme Xtream Android adaptativa, ação de retomar/recomeçar, temporada preferida, segurança do rótulo da conta.
+- Sincronização: reativação de progresso posterior à remoção e interseção com contas retidas. OSD Roku apresenta tempo restante e débito quando disponível; diagnóstico só expõe host validado.
+- Verificar CI, hardware físico, cobertura multiorigem, retoma fora da seleção editorial e aceitação visual antes de encerrar as frentes.
+
+
 ## Incremento 0.22.45
 
 - Sincronização Xtream LAN opcional por conta comum, limitada aos 12 títulos mais recentes e ao perfil Principal. Retoma por episódio, conclusão, remoção confirmada e proteção do histórico local. Validar cliente antigo, relógios, conflitos e dispositivos físicos.

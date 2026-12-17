@@ -70,5 +70,12 @@ class XtreamHistoryTest {
         assertTrue(XtreamHistory.validSnapshot(JSONArray().put(resume), 102))
         assertFalse(XtreamHistory.validSnapshot(JSONArray().put(resume).put(resume), 102))
         assertFalse(XtreamHistory.validSnapshot(JSONArray().put(JSONObject(resume.toString()).put("a", 10000)), 102))
+        val hidden = JSONArray().put(movie).put("tt1")
+        val removed = XtreamHistory.hide(JSONArray().put(resume), movie, accounts, 103)
+        val replay = XtreamHistory.make(movie, movie, accounts, 60, 100, 104, "r", "Film")!!
+        val reconciled = XtreamHistory.reconcileHidden(hidden, removed, JSONArray().put(replay), accounts)
+        assertEquals(1, reconciled.length())
+        assertEquals("tt1", reconciled.getString(0))
+        assertEquals(2, XtreamHistory.reconcileHidden(hidden, JSONArray().put(replay), JSONArray().put(replay), accounts).length())
     }
 }

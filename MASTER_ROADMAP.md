@@ -1,5 +1,20 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## 0.22.46 — lote integrado de continuidade, descoberta e apresentação
+
+| Frente | Entrega deste lote | Gate ainda obrigatório |
+| --- | --- | --- |
+| Home Roku | Deadline de aquisição, preservação de amostras, atualização do histórico por mudança | Medir hardware, verificar retoma fora da amostra editorial e aceitação visual |
+| Catálogo e pesquisa | Android: pesquisa explícita por categorias com três pedidos por ação, parsing seletivo, deduplicação, cobertura; Roku: âncora de identidade e não reconstruir grelha sem novos resultados | Fornecedores reais, catálogos grandes, ausência de quota, navegação e cobertura; global multiorigem integral não certificada |
+| Fichas | Filme Xtream Android com ficha glass, retomar/recomeçar; séries Android com página preferida; Roku prazo de episódios e atualização do estado | Ecrãs reais, acessibilidade, ausência de arte, episódios e fontes removidas |
+| Sincronização Xtream | Reconciliação de retoma posterior à ocultação, interseção das contas efetivamente retidas, reparação visual sem sobrescrever histórico | Dois aparelhos, relógios, rotação de password, falhas persistência, perfis, limites |
+| Leitor / OSD | Tempo restante, débito observado quando disponível, áudio/legendas e ocultação de userinfo/URLs no diagnóstico Roku | Ensaios físicos e redes instáveis, comparação visual |
+| Fontes | Etiquetas Android seguras e manutenção da seleção do fornecedor | Validar alternância, contas homónimas/removidas, perfil e definições reais |
+| Cinema Glass Android | Ficha direta adaptativa Mobile/TV e guard de âmbito na atualização da Home | Capturas e revisão de acessibilidade/contraste, D-pad, desempenho |
+
+Base 84594ef: todos os cinco jobs do Platform CI 50112093421 aprovados. Candidato novo: CI por SHA e ensaios físicos obrigatórios. Não promover versões estáveis nem fechar frentes sem evidência; nenhum requisito excluído só para eliminar o estado parcial.
+
+
 ## 0.22.45 — continuidade Xtream entre plataformas
 
 - [x] Implementação inicial do histórico Xtream interoperável (extensão LAN v1 ao protocolo v2): conta estável, IDs numéricos, posição, último episódio, conclusão e remoção explícita.

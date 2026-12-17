@@ -121,7 +121,11 @@ internal object XtreamEpisodePicker {
         val dialog = Glass.dialog(activity, box,
             minOf(ctx.resources.displayMetrics.widthPixels - ctx.dp(32), ctx.dp(740)),
             (ctx.resources.displayMetrics.heightPixels * .88f).toInt())
-        var page = 0
+        val initial = EpisodePresentation.preferred(rows.values.flatten(), meta.videoId)
+        val initialSeason = initial?.episode?.season
+        val initialRows = initialSeason?.let { rows[it] }.orEmpty()
+        val initialPage = initial?.let { EpisodePresentation.pageFor(initialRows, EpisodePresentation.Filter.ALL, it.episode.id) } ?: 0
+        var page = initialPage
         var displayed: List<EpisodePresentation.Row> = emptyList()
         val adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             override fun getItemCount() = displayed.size
@@ -185,8 +189,6 @@ internal object XtreamEpisodePicker {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = render(true)
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
-        seasonPicker.onItemSelectedListener = changed
-        filterPicker.onItemSelectedListener = changed
         previous.setOnClickListener {
             page--
             render()
@@ -198,8 +200,19 @@ internal object XtreamEpisodePicker {
             if (!next.isEnabled) previous.requestFocus()
         }
         close.setOnClickListener { dialog.dismiss() }
+        // Spinner callbacks may be deferred: make the first selection explicit before attaching listeners.
+        seasonPicker.onItemSelectedListener = null
+        filterPicker.onItemSelectedListener = null
+        seasonPicker.setSelection(initialSeason?.let { seasons.indexOf(it).coerceAtLeast(0) } ?: 0, false)
         dialog.show()
-        render(true)
+        render()
+        list.post {
+            if (!dialog.isShowing || !isCurrent()) return@post
+            seasonPicker.onItemSelectedListener = changed
+            filterPicker.onItemSelectedListener = changed
+            val index = displayed.indexOfFirst { it.episode.id == initial?.episode?.id }
+            if (index >= 0) list.scrollToPosition(index)
+        }
         seasonPicker.requestFocus()
         return dialog
     }

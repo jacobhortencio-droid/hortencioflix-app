@@ -22,6 +22,9 @@ sub init_x()
     initGlassHome()
     m.homeScopeWatch = m.top.findNode("homeScopeWatch")
     m.homeScopeWatch.observeField("fire", "onHomeScopeWatch")
+    m.directDeadline = m.top.findNode("directDeadline")
+    m.directDeadline.observeField("fire", "onDirectHomeDeadline")
+    m.historyStamp = ""
     m.status = m.top.findNode("status")
     m.directNotice = m.top.findNode("directNotice")
     m.directNoticeHeading = m.top.findNode("directNoticeHeading")
@@ -130,6 +133,7 @@ sub load_x()
         m.task.control = "stop"
         m.task = invalid
     end if
+    m.directDeadline.control = "stop"
     if m.directTask <> invalid
         m.directTask.unobserveField("result")
         m.directTask.control = "stop"
@@ -164,6 +168,8 @@ sub load_x()
             if m.directTask = invalid
                 m.directState = "incomplete"
                 m.directStatus = "Não foi possível iniciar a consulta. Tenta novamente."
+            else
+                m.directDeadline.control = "start"
             end if
         end if
         render()
@@ -249,15 +255,50 @@ end sub
 
 sub onHomeScopeWatch()
     try
-        if screenIsActive() and m.scopeKey <> homeSourceScope() then load()
+        if not screenIsActive() then return
+        if m.scopeKey <> homeSourceScope()
+            load()
+            return
+        end if
+        if rokuDirectOnly() and m.catalogRows <> invalid
+            stamp = homeDirectHistoryStamp()
+            if stamp <> m.historyStamp then render()
+        end if
     catch e
         reportCrash("HomeScreen.onHomeScopeWatch", e)
+    end try
+end sub
+
+function homeDirectHistoryStamp() as string
+    stamp = cfgRead(pkey("vodProgress"), "")
+    if currentProfileId() = "main" and not isKidProfile() then stamp = stamp + Chr(10) + cfgRead("xtreamHistory", "")
+    return stamp
+end function
+
+sub onDirectHomeDeadline()
+    try
+        if m.directTask = invalid then return
+        m.directTask.unobserveField("result")
+        m.directTask.control = "stop"
+        m.directTask = invalid
+        m.directLoadKind = ""
+        if m.scopeKey <> homeSourceScope() or not rokuDirectOnly() then return
+        if m.directSeedGroups.Count() > 0
+            m.directState = "partial"
+            m.directStatus = "A consulta excedeu o tempo limite. A seleção já recebida foi preservada."
+            updateDirectHomeIndicator()
+        else
+            applyDirectHome({ ok: false, partial: true, error: "Tempo limite da consulta. Tenta novamente ou abre o catálogo." })
+        end if
+    catch e
+        reportCrash("HomeScreen.onDirectHomeDeadline", e)
     end try
 end sub
 
 sub onDirectHome(event as object)
     try
         if m.directTask = invalid or not event.getRoSGNode().isSameNode(m.directTask) then return
+        m.directDeadline.control = "stop"
         m.directTask.unobserveField("result")
         m.directTask = invalid
         if not rokuDirectOnly() or m.scopeKey <> homeSourceScope()
@@ -284,7 +325,11 @@ sub onDirectHome(event as object)
                 m.directLoadKind = "directvod"
                 m.directStatus = "A consultar o índice compatível da conta."
                 m.directTask = startAddonTask({ kind: "directvod", url: m.directUrl }, "onDirectHome")
-                if m.directTask = invalid then applyDirectHome({ ok: false, partial: true, error: "Não foi possível iniciar a consulta." })
+                if m.directTask = invalid
+                    applyDirectHome({ ok: false, partial: true, error: "Não foi possível iniciar a consulta." })
+                else
+                    m.directDeadline.control = "start"
+                end if
             end if
             return
         else if kind = "directhomecategory"
@@ -462,6 +507,7 @@ sub render_x()
     rows = []
     m.hasContinueRow = false
     if rokuDirectOnly()
+        m.historyStamp = homeDirectHistoryStamp()
         cont = directHomeContinue(m.directTitleIndex, directHistoryRows(), m.directSourceKey, adultLocked())
         m.hasContinueRow = cont.Count() > 0
         if m.hasContinueRow then rows.Push({ title: "Continuar a ver", shelfKey: "home:continue", items: cont })
@@ -1188,6 +1234,8 @@ sub startNextHomeSeed()
         m.directLoadKind = "directhomecategory"
         m.directTask = startAddonTask({ kind: "directhomecategory", url: m.directUrl, mediaType: category.mediaType, categoryId: category.directoryId, categoryTitle: category.title, resumeKeys: keys, blockedTerms: terms }, "onDirectHome")
         if m.directTask <> invalid
+            m.directDeadline.control = "stop"
+            m.directDeadline.control = "start"
             updateDirectHomeIndicator()
             return
         end if
@@ -1211,7 +1259,11 @@ sub receiveHomeSeed(result as object)
     end if
     if result.forbidden = true or result.limited = true
         m.directSeedCursor = m.directSeedPlan.Count()
-        if m.directSeedGroups.Count() = 0 then applyDirectHome(result)
+        if m.directSeedGroups.Count() = 0
+            applyDirectHome(result)
+        else
+            m.directStatus = "O fornecedor limitou a consulta. A seleção recebida foi preservada."
+        end if
         updateDirectHomeIndicator()
         return
     end if

@@ -2551,15 +2551,20 @@ sub startSearchScan()
         resetSearchScan()
         locked = adultLocked()
         plan = []
+        planned = {}
         for each group in m.groups
             kind = strOr(group.mediaType)
             if strOr(group.directoryId) <> "" and cinemaDestinationAllows(m.vodSection, kind) and (m.vodSearchFilter = "all" or m.vodSearchFilter = kind)
                 if not locked or not isAdultText(strOr(group.title))
-                    plan.Push({ id: group.directoryId, title: strOr(group.title), kind: kind })
+                    key = kind + ":" + strOr(group.directoryId)
+                    if not planned.DoesExist(key)
+                        planned[key] = true
+                        plan.Push({ id: group.directoryId, title: strOr(group.title), kind: kind })
+                    end if
                 end if
             end if
         end for
-        a = { generation: m.sourceGeneration, profile: currentProfileId(), sourceKey: m.directSourceKey, query: m.vodQuery, filter: m.vodSearchFilter, locked: locked, plan: plan, cursor: 0, covered: 0, remaining: 0, hits: [], seen: {}, partial: m.directoryPartial, blocked: false }
+        a = { generation: m.sourceGeneration, profile: currentProfileId(), sourceKey: m.directSourceKey, query: m.vodQuery, filter: m.vodSearchFilter, locked: locked, plan: plan, cursor: 0, covered: 0, remaining: 0, hits: [], seen: {}, partial: m.directoryPartial, blocked: false, paintedCount: -1 }
         m.searchScan = a
         for each item in m.vodFiltered
             addSearchScanHit(item)
@@ -2617,11 +2622,17 @@ end sub
 sub paintSearchScan(note as string)
     if not scanContextCurrent() then return
     a = m.searchScan
-    target = vodResultFocus()
-    idx = target.itemFocused
-    page = m.vodPage
-    showChannels(a.hits, page)
-    if idx >= 0 and idx < m.view.Count() then jumpVodResult(idx)
+    if a.paintedCount <> a.hits.Count()
+        target = vodResultFocus()
+        idx = target.itemFocused
+        page = m.vodPage
+        anchor = ""
+        if idx >= 0 and idx < m.view.Count() then anchor = directVodSearchIdentity(strOr(m.view[idx].mediaType), strOr(m.view[idx].directKey))
+        showChannels(a.hits, page)
+        pos = directVodSearchAnchor(m.view, anchor, idx)
+        if pos >= 0 then jumpVodResult(pos)
+        a.paintedCount = a.hits.Count()
+    end if
     coverage = a.covered.ToStr() + "/" + a.plan.Count().ToStr() + " categorias verificadas"
     m.summary.text = a.hits.Count().ToStr() + " resultados · " + coverage
     if a.partial or a.cursor < a.plan.Count() or a.hits.Count() >= 300 then m.summary.text = m.summary.text + " · pesquisa parcial"

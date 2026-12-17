@@ -31,3 +31,18 @@ function playerPresentationProgress(position as dynamic, duration as dynamic, st
     out.fraction = CDbl(elapsed) / duration
     return out
 end function
+
+' Diagnostics must not expose the provider URL, userinfo, query or fragment.
+function playerPresentationHost(url as string) as string
+    rx = CreateObject("roRegex", "^https?://([A-Za-z0-9.-]+)(:[0-9]{1,5})?([/?#]|$)", "i")
+    parts = rx.Match(url)
+    if parts.Count() < 4 then return "Não apresentado"
+    return LCase(parts[1])
+end function
+
+function playerPresentationSafeName(name as string) as string
+    value = name.Trim()
+    if value = "" or Instr(1, value, "://") > 0 or Instr(1, value, "@") > 0 or Instr(1, value, "?") > 0 or Instr(1, value, "=") > 0 then return "Fonte selecionada"
+    if CreateObject("roRegex", "[[:cntrl:]]", "").IsMatch(value) then return "Fonte selecionada"
+    return Left(value, 64)
+end function

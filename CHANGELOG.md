@@ -1,5 +1,14 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.46 / Android debug — descoberta e continuidade
+
+- Android: expansão de pesquisa Xtream por categorias em lotes, cobertura e deduplicação; cancelamento por geração/token.
+- Ficha glass para filmes Xtream (reproduzir, retomar, rever do início), seleção preferencial de temporada/episódio, conta redigida.
+- Roku: Home com tempo limite e atualização do histórico; ficha com timeout e estados atuais; pesquisa preserva âncora e evita reconstruções desnecessárias.
+- OSD Roku com tempo restante e débito observado; diagnóstico sem URL de reprodução; correções de ocultação/retoma na sincronização e atualização visual sem escrita concorrente.
+- Candidato de desenvolvimento, CI e validação de equipamento obrigatórios.
+
+
 ## Roku 0.22.45 / Android debug — continuidade Xtream
 
 - Extensão de sincronização LAN para a posição e último episódio de uma conta Xtream comum, com conclusão e remoção.

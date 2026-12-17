@@ -93,7 +93,7 @@ class DetailsActivity : BaseActivity() {
     companion object {
         fun open(ctx: Context, meta: MetaItem, play: Boolean = false) {
             if (!Debounce.ok("details")) return
-            if (XtreamActivity.openTitle(ctx, meta)) return
+            if (XtreamActivity.openTitle(ctx, meta, play)) return
             if (meta.id.startsWith("m3u:") || meta.id.startsWith("iptv:")) {
                 if (ctx is androidx.fragment.app.FragmentActivity && IptvVod.resume(ctx, meta)) return
                 if (meta.id.startsWith("m3u:")) return

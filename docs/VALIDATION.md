@@ -1,5 +1,12 @@
 # Validação da recuperação em 12/12/2026
 
+## Candidato 0.22.46 — gates integrados
+
+Base 84594ef: Roku, Android, assets e smoke Mobile/TV aprovados no CI 50112093421. Novas fixtures: lote e cobertura de pesquisa, deduplicação, resposta recusada, falha temporária, ocultação/retoma, rótulo redigido, âncora de pesquisa e host de diagnóstico. CI do candidato deve confirmar compilação/lint, unitários, fixtures, empacotamento e emuladores.
+
+Aceitação física: selecionar filme/série numa conta autorizada; verificar Home em FHD/HD, D-pad, contraste e ausência de sobreposição; pesquisar categorias até cobertura completa ou informar falha; trocar conta durante pedido; abrir/reiniciar/retomar; devolver foco; testar histórico de ida e volta com mesma conta e remoção/reprodução posterior; alterar senha e perfil; mudar áudio/legendas e confirmar OSD; testar indisponibilidade e pressão de memória/registo. A aprovação de mocks/emuladores não prova desempenho, aparência ou reprodução em TV física.
+
+
 ## Candidato 0.22.45 — journal Xtream
 
 Novas fixtures Kotlin e BrightScript: identidade normalizada, duplicados/credenciais codificadas rejeitados, isolamento por conta, IDs válidos, progressos e estados terminais, limite 12, timestamps e payloads malformados. Testes adicionais de lease e permissões do conjunto de contas. CI e ensaios reais de SHA final pendentes. Verificar paridade do SHA-256 em firmware Roku, ida/volta, mudança de palavra-passe, retomada de episódio, foco e pressão sobre o registo; não inferir aprovação física do runner.

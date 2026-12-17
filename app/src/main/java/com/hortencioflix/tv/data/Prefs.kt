@@ -452,6 +452,8 @@ object Prefs {
             val accounts = XtreamHistory.accounts(lists)
             editor.putString(XtreamHistory.KEY, xtreamHistory.toString())
                 .putString("progress", XtreamHistory.pruneTerminal(progress, xtreamHistory, accounts).toString())
+                .putString("hiddenContinue", XtreamHistory.reconcileHidden(array("hiddenContinue"),
+                    array(XtreamHistory.KEY), xtreamHistory, accounts).toString())
         }
         val saved = editor.commit()
         watchedCache = null

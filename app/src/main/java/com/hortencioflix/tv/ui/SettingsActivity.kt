@@ -533,7 +533,7 @@ class SettingsActivity : BaseActivity() {
         val series = Addons.vodSource("series")
         if (movies != series) return "Filmes: ${vodSourceLabel(movies)} · Séries: ${vodSourceLabel(series)}"
         if (movies != "xtream") return vodSourceLabel(movies)
-        val account = Addons.xtreamSources().singleOrNull()?.first?.name
+        val account = Addons.xtreamSources().singleOrNull()?.first?.name?.let { SourceDisplay.name(it, "Conta Xtream") }
         if (account != null) return "Só Xtream · $account"
         return if (Prefs.str("vodXtreamAccount").isNotEmpty()) "Só Xtream · Conta indisponível"
             else "Só Xtream · Escolher conta"
@@ -547,7 +547,7 @@ class SettingsActivity : BaseActivity() {
                 null -> return@choiceDialog
                 "xtream" -> {
                     val options = com.hortencioflix.tv.data.Iptv.lists().mapNotNull { entry ->
-                        com.hortencioflix.tv.data.Xtream.fromListUrl(entry.url)?.let { entry.name to it.accountId }
+                        com.hortencioflix.tv.data.Xtream.fromListUrl(entry.url)?.let { SourceDisplay.name(entry.name, "Conta Xtream") to it.accountId }
                     }.distinctBy { it.second }
                     if (options.isEmpty()) { toast("Adiciona primeiro a tua conta Xtream em TV ao vivo."); return@choiceDialog }
                     fun select(id: String) {
@@ -606,7 +606,7 @@ class SettingsActivity : BaseActivity() {
             val item = lists.optJSONObject(i) ?: return@mapNotNull null
             val url = item.optString("u")
             if (com.hortencioflix.tv.data.Xtream.fromListUrl(url) == null) return@mapNotNull null
-            item.optString("n").ifBlank { "Conta Xtream ${i + 1}" } to url
+            SourceDisplay.name(item.optString("n"), "Conta Xtream ${i + 1}") to url
         }.distinctBy { it.second }
         if (accounts.isEmpty()) {
             toast("Adiciona primeiro uma conta Xtream nas listas de TV ao vivo.")

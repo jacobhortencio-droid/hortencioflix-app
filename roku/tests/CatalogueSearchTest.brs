@@ -53,5 +53,9 @@ sub main()
     if directVodSearchCarryCurrent(carried,8,"main") or directVodSearchCarryCurrent(carried,7,"other") then stop
     if directVodSearchCarry({query:" ",filter:"all"},7,"main") <> invalid then stop
     if directVodSearchCarry({query:"Série",filter:"bad"},7,"main").filter <> "all" then stop
+    titles = [{mediaType:"movie",directKey:"2"},{mediaType:"series",directKey:"1"}]
+    if directVodSearchAnchor(titles, "series:1", 0) <> 1 then stop
+    if directVodSearchAnchor(titles, "movie:missing", 9) <> 1 then stop
+    if directVodSearchAnchor([], "", 0) <> -1 then stop
     print "PASS_CATALOGUE_SEARCH"
 end sub

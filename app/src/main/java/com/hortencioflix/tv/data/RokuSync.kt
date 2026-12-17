@@ -105,11 +105,12 @@ object RokuSync {
             val progress = SyncMerge.progress(localProgress, remoteProgress, finished)
             val supportsXtream = remote.optInt("xtreamHistoryV", 0) == XtreamHistory.VERSION
             val localXtream = localArray(XtreamHistory.KEY)
+            val lists = SyncMerge.byUrl(localArray("iptvLists"), remote.optJSONArray("iptvLists") ?: JSONArray(), 15)
             val commonAccounts = XtreamHistory.accounts(localArray("iptvLists")).values.toSet().intersect(
-                XtreamHistory.accounts(remote.optJSONArray("iptvLists") ?: JSONArray()).values.toSet())
+                XtreamHistory.accounts(remote.optJSONArray("iptvLists") ?: JSONArray()).values.toSet()).intersect(
+                XtreamHistory.accounts(lists).values.toSet())
             val sharedXtream = if (supportsXtream) XtreamHistory.merge(localXtream, remote.optJSONArray(XtreamHistory.KEY) ?: JSONArray(), commonAccounts) else null
             val mergedXtream = sharedXtream?.let { XtreamHistory.merge(localXtream, it) }
-            val lists = SyncMerge.byUrl(localArray("iptvLists"), remote.optJSONArray("iptvLists") ?: JSONArray(), 15)
             val favs = SyncMerge.byUrl(localArray("iptvFav"), remote.optJSONArray("iptvFav") ?: JSONArray(), 40)
             // Add-ons adicionados à mão: junta os dois lados (sem repetidos)
             val addons = LinkedHashSet<String>()

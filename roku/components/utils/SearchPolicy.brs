@@ -125,3 +125,23 @@ function directVodSearchCarryCurrent(anchor as dynamic, generation as integer, p
     if type(anchor) <> "roAssociativeArray" or profile = "" then return false
     return anchor.generation = generation and anchor.profile = profile and anchor.query <> ""
 end function
+
+' Prefer the focused item identity; never select an invalid page position.
+function directVodSearchAnchor(items as object, identity as string, fallback as integer) as integer
+    if items.Count() = 0 then return -1
+    if identity <> ""
+        for i = 0 to items.Count() - 1
+            item = items[i]
+            if type(item) = "roAssociativeArray"
+                if type(item.mediaType) = "roString" or type(item.mediaType) = "String"
+                    if type(item.directKey) = "roString" or type(item.directKey) = "String"
+                        if directVodSearchIdentity(item.mediaType, item.directKey) = identity then return i
+                    end if
+                end if
+            end if
+        end for
+    end if
+    if fallback < 0 then return 0
+    if fallback >= items.Count() then return items.Count() - 1
+    return fallback
+end function

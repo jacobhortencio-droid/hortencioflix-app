@@ -218,12 +218,37 @@ internal object XtreamCatalog {
         else -> { reader.skipValue(); "" }
     }
 
-    internal fun parse(input: InputStream, movie: Boolean, cached: Boolean = false, readLimit: Int? = null): List<MetaItem> {
+    /** Search pages do not populate the general catalogue cache and never retry a refused request. */
+    fun search(url: String, movie: Boolean, query: String, checkpoint: () -> Unit): XtreamSearchSession.Page {
+        val request = Request.Builder().url(url).header("User-Agent", Http.UA).build()
+        val call = Http.client.newCall(request)
+        call.timeout().timeout(8, TimeUnit.SECONDS)
+        return call.execute().use { response ->
+            if (response.code in setOf(401, 403, 429)) throw XtreamSearchSession.Refused()
+            if (!response.isSuccessful) throw IOException("Xtream search unavailable")
+            val body = response.body ?: throw IOException("Empty Xtream search")
+            var limited = false
+            val items = body.byteStream().use {
+                parse(it, movie, readLimit = XtreamSearchSession.CATEGORY_HITS + 1,
+                    matches = { name -> XtreamSearchSession.matches(name, query) },
+                    scanLimit = 20_000, checkpoint = checkpoint, onScanLimit = { limited = true })
+            }
+            XtreamSearchSession.Page(items.take(XtreamSearchSession.CATEGORY_HITS),
+                limited || items.size > XtreamSearchSession.CATEGORY_HITS)
+        }
+    }
+
+    internal fun parse(input: InputStream, movie: Boolean, cached: Boolean = false, readLimit: Int? = null,
+                       matches: ((String) -> Boolean)? = null, scanLimit: Int? = null,
+                       checkpoint: () -> Unit = {}, onScanLimit: () -> Unit = {}): List<MetaItem> {
         val result = ArrayList<MetaItem>()
         val seen = HashSet<String>()
+        var scanned = 0
         JsonReader(InputStreamReader(Bounded(input, if (readLimit == null) MAX_BODY else 12L * 1024 * 1024), Charsets.UTF_8)).use { reader ->
             reader.beginArray()
             while (reader.hasNext()) {
+                if (scanLimit != null && scanned >= scanLimit) { onScanLimit(); return result }
+                if (matches != null) { checkpoint(); scanned++ }
                 if (reader.peek() != JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
                 var id = ""
                 var name = ""
@@ -257,7 +282,7 @@ internal object XtreamCatalog {
                 }
                 reader.endObject()
                 val itemId = if (cached) id else if (movie) "xtv:$id:$extension" else "xts:$id"
-                if (!validItemId(itemId, movie) || name.isBlank() || !seen.add(itemId)) continue
+                if (!validItemId(itemId, movie) || name.isBlank() || (matches != null && !matches(name)) || !seen.add(itemId)) continue
                 if (result.size >= MAX_ITEMS) throw CatalogLimitExceeded("Xtream catalog exceeds item safety limit")
                 if (!cached) {
                     val score = rating.toDoubleOrNull()

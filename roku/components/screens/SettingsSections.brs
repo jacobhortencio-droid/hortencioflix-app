@@ -65,7 +65,7 @@ function settingsHint(action as string, fallback as string) as string
         autoSkip: "Quando houver marcação de abertura, passa diretamente para o episódio."
         hideRisky: "Esconde fontes AV1, 3D e Dolby Vision sem alternativa HDR."
         reset: "A reposição apaga os dados locais desta Roku. Requer confirmação."
-        clearProgress: "Remove o histórico local de «Continuar a ver». O histórico Stremio mantém-se."
+        clearProgress: "Remove o progresso local e marca a remoção Xtream para a próxima sincronização. O histórico Stremio mantém-se."
         listAddons: "Abre a lista de add-ons guardados nesta Roku. A conta Stremio é gerida à parte."
         update: "Consulta as instruções ou verifica se há uma atualização disponível."
     }

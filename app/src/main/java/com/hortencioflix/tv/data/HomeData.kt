@@ -58,7 +58,7 @@ object HomeData {
 
     /**
      * Entrada sem nome ou capa (veio de outro aparelho incompleta): vai buscar ao catálogo e corrige o que
-     * está guardado, para não voltar a pedir. Bloqueante — chamada só fora da thread principal.
+     * é apresentado, sem escrever no histórico durante a consulta. Bloqueante — só fora da thread principal.
      */
     private fun repair(m: MetaItem): MetaItem {
         if (!m.id.startsWith("tt")) return if (m.name.isEmpty()) m.copy(name = "Sem título") else m
@@ -66,14 +66,7 @@ object HomeData {
         val name = m.name.ifEmpty { meta?.str("name").orEmpty() }
         val poster = m.poster.ifEmpty { meta?.str("poster").orEmpty().ifEmpty { "https://images.metahub.space/poster/medium/${m.id}/img" } }
         if (name.isEmpty()) return m.copy(name = "Sem título", poster = poster)
-        try {
-            val arr = Prefs.progressList()
-            for (i in 0 until arr.length()) {
-                val o = arr.optJSONObject(i) ?: continue
-                if (o.str("m") == m.id) { o.put("n", name); o.put("p", poster); o.put("y", m.type) }
-            }
-            Prefs.putArray("progress", arr)
-        } catch (e: Exception) {}
+        // Display-only repair: a network result must never overwrite a newer history/profile snapshot.
         return m.copy(name = name, poster = poster)
     }
 

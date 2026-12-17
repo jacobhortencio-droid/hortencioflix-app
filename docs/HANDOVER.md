@@ -1,5 +1,10 @@
 # Handover do Hortêncioflix
 
+## Roku 0.22.46 / Android debug
+
+Base 84594ef validada pelos cinco jobs do [CI 50112093421](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/50112093421). Candidato novo: pesquisar com dois caracteres ou mais em Xtream e escolher «Pesquisar mais categorias»; confirmar cancelamento, recusa e cobertura. Testar filme pelo catálogo e «Continuar a ver» (retomar/recomeçar), séries por temporada, regresso do leitor, troca de fonte, ocultar/reproduzir em dois aparelhos e diagnóstico sem credenciais. Comparar capturas Mobile/TV/Roku. Não publicar nem alterar assinatura. Ainda não certifica cobertura de todas as fontes, retoma fora das amostras Home, cifragem LAN nem hardware real.
+
+
 ## Roku 0.22.45 / Android debug
 
 Base 0.22.44: jobs Roku, Android, marca e emulador TV aprovados na consulta; Mobile pendente. Nova extensão exige os dois clientes atualizados, perfil Principal e mesma conta Xtream configurada. Testar Android → Roku e Roku → Android, filmes/episódios, conclusão, reinício, remoção confirmada, senha alterada, conflitos, conta removida, falta de espaço e clientes antigos. Não publicar nem substituir assinatura. Limites: 12 títulos, último episódio, URLs ASCII não ambíguas, LAN existente; M3U permanece local.

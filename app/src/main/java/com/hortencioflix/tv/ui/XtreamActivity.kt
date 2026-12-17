@@ -30,6 +30,7 @@ import com.hortencioflix.tv.data.Prefs
 import com.hortencioflix.tv.data.SubFinder
 import com.hortencioflix.tv.data.Session
 import com.hortencioflix.tv.data.Xtream
+import com.hortencioflix.tv.data.XtreamSearchSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -45,7 +46,7 @@ class XtreamActivity : BaseActivity() {
         }
 
         /** Resolve only the explicitly encoded account; never guess a legacy provider. */
-        fun openTitle(ctx: Context, meta: MetaItem): Boolean {
+        fun openTitle(ctx: Context, meta: MetaItem, play: Boolean = false): Boolean {
             if (!meta.id.startsWith("xtv:") && !meta.id.startsWith("xts:")) return false
             if (Prefs.isKids || !com.hortencioflix.tv.data.Addons.allowsVod(meta.type, "xtream")) return true
             val parts = meta.id.split(':')
@@ -56,7 +57,7 @@ class XtreamActivity : BaseActivity() {
                 return true
             }
             ctx.startActivity(Intent(ctx, XtreamActivity::class.java)
-                .putExtra("url", source.url).putExtra("name", source.name).putExtra("title", meta))
+                .putExtra("url", source.url).putExtra("name", source.name).putExtra("title", meta).putExtra("playNow", play))
             return true
         }
 
@@ -69,7 +70,7 @@ class XtreamActivity : BaseActivity() {
                 1 -> open(ctx, accounts[0].url, accounts[0].name, type)
                 else -> android.app.AlertDialog.Builder(ctx)
                     .setTitle("Escolher conta Xtream")
-                    .setItems(accounts.map { it.name }.toTypedArray()) { _, i ->
+                    .setItems(accounts.mapIndexed { index, source -> SourceDisplay.name(source.name, "Conta Xtream ${index + 1}") }.toTypedArray()) { _, i ->
                         accounts.getOrNull(i)?.let { selected ->
                             val identity = Xtream.fromListUrl(selected.url)?.accountId
                             val current = Addons.xtreamSources().firstOrNull { it.second.accountId == identity }?.first
@@ -113,6 +114,10 @@ class XtreamActivity : BaseActivity() {
     private lateinit var search: EditText
     private lateinit var count: TextView
     private lateinit var refreshButton: Button
+    private lateinit var scanButton: Button
+    private var scanState: XtreamSearchSession.State? = null
+    private var scanning = false
+    private var scanSerial = 0
     private var catalogFailed = false
     private var catalogIncomplete = false
     private val categoryByType = mutableMapOf<String, String>()
@@ -144,7 +149,7 @@ class XtreamActivity : BaseActivity() {
         initialProfile = Prefs.profileId
         xt = Addons.xtreamSources().asSequence().map { it.second }.firstOrNull { it.accountId == x.accountId }
             ?: run { unavailable(); finish(); return }
-        findViewById<TextView>(R.id.cat_title).text = intent.getStringExtra("name") ?: "Xtream"
+        findViewById<TextView>(R.id.cat_title).text = SourceDisplay.name(intent.getStringExtra("name").orEmpty(), "Xtream")
         findViewById<View>(R.id.back).setOnClickListener { finish() }
         progress = findViewById(R.id.progress)
         empty = findViewById(R.id.empty)
@@ -188,13 +193,24 @@ class XtreamActivity : BaseActivity() {
             contentDescription = "Atualizar catálogo Xtream"
             setOnClickListener { loadCatalog(refreshCategories = true, force = true) }
         }
+        scanButton = Button(this).apply {
+            text = "Pesquisar mais"
+            contentDescription = "Pesquisar outras categorias desta conta"
+            visibility = View.GONE
+            minHeight = dp(48)
+            setOnClickListener { if (scanning) stopScan() else expandSearch() }
+        }
         statusRow.addView(count, LinearLayout.LayoutParams(0, -2, 1f))
         statusRow.addView(refreshButton, LinearLayout.LayoutParams(-2, -2))
         root.addView(statusRow, position + 1, LinearLayout.LayoutParams(-1, -2))
+        root.addView(scanButton, position + 2, LinearLayout.LayoutParams(-1, -2).apply {
+            marginStart = dp(16); marginEnd = dp(16)
+        })
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 cancelPendingPlayback()
+                clearScan()
                 filterCatalog()
             }
             override fun afterTextChanged(s: Editable?) {}
@@ -223,7 +239,7 @@ class XtreamActivity : BaseActivity() {
         })
         catAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, row ->
             val selected = row.tag as Xtream.Category
-            if (selected in cats && selected != cat) {
+            if (selected in cats && (selected != cat || scanState != null)) {
                 cat = selected
                 categoryByType[type] = selected.id
                 loadCatalog()
@@ -236,6 +252,8 @@ class XtreamActivity : BaseActivity() {
             rv.visibility = View.VISIBLE
         }
         val requested = intent.getSerializableExtra("title") as? MetaItem
+        val playRequested = intent.getBooleanExtra("playNow", false)
+        intent.removeExtra("playNow")
         if (requested != null) {
             type = requested.type
             intent.removeExtra("title")
@@ -258,7 +276,7 @@ class XtreamActivity : BaseActivity() {
         }
         observedScope = Addons.vodScopeKey()
         loadCatalog(refreshCategories = true)
-        if (requested != null) onItem(requested)
+        if (requested != null) onItem(requested, playRequested)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -305,6 +323,7 @@ class XtreamActivity : BaseActivity() {
             generation++
             dismissEpisodePicker()
             job?.cancel()
+            clearScan()
             searchJob?.cancel()
             playbackJob?.cancel()
             catalog = emptyList()
@@ -346,7 +365,7 @@ class XtreamActivity : BaseActivity() {
                 grid.findViewHolderForAdapterPosition(index)?.itemView?.requestFocus()
             }
         }
-        count.text = (if (catalogIncomplete) "Parcial · " else "") + "$shown de ${filtered.size} títulos"
+        updateCount()
     }
 
     private fun chips() {
@@ -365,6 +384,7 @@ class XtreamActivity : BaseActivity() {
         cancelPendingPlayback()
         val account = currentAccount(type) ?: run { unavailable(); finish(); return }
         job?.cancel()
+        clearScan()
         searchJob?.cancel()
         val request = ++generation
         val ticket = Prefs.catalogueRevision.capture(Addons.vodScopeKey())
@@ -372,6 +392,7 @@ class XtreamActivity : BaseActivity() {
         catalogFailed = false
         catalogIncomplete = false
         refreshButton.isEnabled = false
+        scanButton.visibility = View.GONE
         catalog = emptyList()
         filtered = emptyList()
         shown = 0
@@ -446,6 +467,7 @@ class XtreamActivity : BaseActivity() {
         val scope = Addons.vodScopeKey()
         val query = normalize(search.text.toString())
         val snapshot = catalog
+        scanButton.isEnabled = false
         searchJob = lifecycleScope.launch {
             if (query.isNotEmpty()) delay(220)
             val matches = withContext(Dispatchers.Default) {
@@ -469,45 +491,148 @@ class XtreamActivity : BaseActivity() {
             if (index != null) showAnchor(index, requireNotNull(anchor))
             else if (matches.isNotEmpty()) grid.scrollToPosition(0)
             empty.text = when {
+                query.length >= 2 && cats.any { it.id.isNotBlank() } -> "Nenhum resultado no catálogo carregado. Usa Pesquisar mais para consultar outras categorias."
                 catalogIncomplete -> "Catálogo incompleto. Experimenta outra categoria ou toca em Atualizar."
                 query.isEmpty() -> "Sem conteúdo nesta categoria. Experimenta outra categoria."
                 else -> "Não foram encontrados títulos para esta pesquisa."
             }
             empty.visibility = if (matches.isEmpty()) View.VISIBLE else View.GONE
             if (index == null) appendPage()
+            updateScanButton()
+        }
+    }
+
+    private fun clearScan() {
+        scanSerial++
+        searchJob?.cancel()
+        scanState = null
+        scanning = false
+        if (::scanButton.isInitialized) scanButton.visibility = View.GONE
+    }
+
+    private fun stopScan() {
+        scanSerial++
+        searchJob?.cancel()
+        scanning = false
+        updateScanButton()
+        updateCount()
+    }
+
+    private fun updateScanButton() {
+        val state = scanState
+        val query = normalize(search.text.toString())
+        val available = !loadingCatalog && !catalogFailed && query.length >= 2 &&
+            categoriesKnown && cats.any { it.id.isNotBlank() } && (state == null || state.canContinue || scanning)
+        scanButton.visibility = if (available) View.VISIBLE else View.GONE
+        scanButton.isEnabled = available
+        scanButton.text = if (scanning) "Interromper pesquisa" else "Pesquisar mais categorias (até 3)"
+        scanButton.contentDescription = scanButton.text
+    }
+
+    private fun updateCount() {
+        val state = scanState
+        count.text = if (state == null) {
+            (if (catalogIncomplete) "Parcial · " else "") + "$shown de ${filtered.size} títulos"
+        } else {
+            val coverage = "${state.covered}/${state.categories.size} categorias verificadas"
+            val status = when {
+                scanning -> "A pesquisar…"
+                state.refused -> "Fornecedor recusou ou limitou a pesquisa"
+                state.complete -> "Pesquisa concluída"
+                state.hits.size >= XtreamSearchSession.MAX_HITS -> "Limite de resultados; refina a pesquisa"
+                state.canContinue -> "Pesquisa parcial"
+                else -> "Cobertura incompleta"
+            }
+            "$shown de ${filtered.size} · $coverage · $status"
+        }
+    }
+
+    private fun expandSearch() {
+        if (loadingCatalog || catalogFailed || scanning || searchJob?.isActive == true || refreshSourceState()) return
+        val account = currentAccount(type) ?: return
+        val query = normalize(search.text.toString())
+        if (query.length < 2 || !categoriesKnown) return
+        val initial = scanState ?: XtreamSearchSession.start(query, cats.map { it.id }, filtered)
+        if (!initial.canContinue) { scanState = initial; updateScanButton(); updateCount(); return }
+        val serial = ++scanSerial
+        val request = generation
+        val scope = Addons.vodScopeKey()
+        val movie = type == "movie"
+        scanning = true
+        updateScanButton()
+        updateCount()
+        searchJob = lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    XtreamSearchSession.advance(initial, { coroutineContext.ensureActive() }) { id ->
+                        account.searchCategory(movie, id, initial.query) { coroutineContext.ensureActive() }
+                    }
+                }
+                if (serial != scanSerial || request != generation || scope != Addons.vodScopeKey() || query != normalize(search.text.toString())) return@launch
+                val lm = grid.layoutManager as GridLayoutManager
+                val index = grid.focusedChild?.let { grid.getChildAdapterPosition(it) } ?: lm.findFirstVisibleItemPosition()
+                val anchor = filtered.getOrNull(index)?.let { anchorFor(it, lm.findViewByPosition(index)?.top ?: 0) }
+                val samePrefix = result.hits.size >= filtered.size && result.hits.take(filtered.size) == filtered
+                scanState = result
+                filtered = result.hits
+                if (!samePrefix) {
+                    shown = 0
+                    adapter.entries = emptyList()
+                    val target = anchor?.let(::findAnchor)
+                    if (target != null) showAnchor(target, requireNotNull(anchor)) else appendPage()
+                } else if (shown < pageSize || lm.findLastVisibleItemPosition() >= shown - 6) appendPage()
+                empty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+                empty.text = when {
+                    result.refused -> "O fornecedor recusou ou limitou a consulta. Não será repetida automaticamente."
+                    result.complete -> "Não foram encontrados títulos nas categorias verificadas."
+                    else -> "Nenhum resultado nas categorias consultadas. A cobertura ainda não está completa."
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (request == generation) toast("Não foi possível pesquisar. Tenta novamente.")
+            } finally {
+                if (serial == scanSerial && request == generation && query == normalize(search.text.toString())) {
+                    scanning = false
+                    updateScanButton()
+                    updateCount()
+                }
+            }
         }
     }
 
     private fun appendPage() {
-        val summary = if (catalogIncomplete) "Parcial · " else ""
         if (loadingCatalog || catalogFailed || shown >= filtered.size) {
-            if (!loadingCatalog && !catalogFailed) count.text = "$summary$shown de ${filtered.size} títulos"
+            if (!loadingCatalog && !catalogFailed) updateCount()
             return
         }
         val end = minOf(shown + pageSize, filtered.size)
         val page = filtered.subList(shown, end).toList()
         shown = end
         adapter.appendEntries(page)
-        count.text = "$summary$shown de ${filtered.size} títulos"
+        updateCount()
     }
 
-    private fun onItem(m: MetaItem) {
+    private fun onItem(m: MetaItem, playImmediately: Boolean = false) {
         if (playbackJob?.isActive == true || refreshSourceState()) return
+        if (!playImmediately && searchJob?.isActive == true && !scanning && !loadingCatalog) return
+        if (scanning) stopScan()
         dismissEpisodePicker()
         val scope = Addons.vodScopeKey()
         val account = currentAccount(m.type) ?: run { unavailable(); return }
         if (m.id.startsWith("xtv:") && m.type == "movie") {
-            if (account.streamFor(m.id) == null) return
-            progress.visibility = View.VISIBLE
-            playbackJob = lifecycleScope.launch {
-                val found = withContext(Dispatchers.IO) { try { if (Prefs.subLang == "off") null else kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "movie") } } catch (e: CancellationException) { throw e } catch (_: Exception) { null } }
-                if (!loadingCatalog) progress.visibility = View.GONE
-                if (scope != Addons.vodScopeKey()) { refreshSourceState(); return@launch }
-                val s = currentAccount("movie")?.streamFor(m.id) ?: run { unavailable(); return@launch }
-                Session.vod(m, m.id, listOf(s), 0, found?.takeIf { it.type == "movie" }?.subs ?: emptyList(), emptyList(), Prefs.resumeFor(m.id, m.id))
-                if (found != null && found.subs.isEmpty()) toast("Não encontrei legendas para «${found.title}».")
-                returningCard = anchorFor(m, grid.findViewHolderForAdapterPosition(filtered.indexOfFirst { it.id == m.id })?.itemView?.top ?: 0)
-                PlayerActivity.start(this@XtreamActivity)
+            if (account.streamFor(m.id) == null) { unavailable(); return }
+            val resume = Prefs.resumeFor(m.id, m.id)
+            if (playImmediately) {
+                launchMovie(m, resume)
+            } else {
+                val request = generation
+                episodeDialog = XtreamMovieSheet.show(this, m, resume, Prefs.isWatched(m.id),
+                    isCurrent = { !isFinishing && !isDestroyed && generation == request &&
+                        scope == Addons.vodScopeKey() && currentAccount("movie") != null }) { position ->
+                    episodeDialog = null
+                    if (generation == request && scope == Addons.vodScopeKey()) launchMovie(m, position)
+                }
             }
             return
         }
@@ -523,8 +648,8 @@ class XtreamActivity : BaseActivity() {
             if (eps.isEmpty()) { toast("Esta série não tem episódios."); return@launch }
             val ordered = EpisodePresentation.ordered(eps)
             if (ordered.isEmpty()) { toast("Esta série não tem episódios válidos."); return@launch }
-            val resume = ordered.firstOrNull { it.id == m.videoId }
-            if (resume != null) {
+            val resume = ordered.firstOrNull { it.id == m.videoId && Prefs.resumeFor(it.id, m.id) > 0 }
+            if (playImmediately && resume != null) {
                 launchEpisode(m, ordered, resume)
                 return@launch
             }
@@ -540,6 +665,30 @@ class XtreamActivity : BaseActivity() {
                     playEpisode(m, ordered, episode)
                 }
             }
+        }
+    }
+
+    private fun launchMovie(m: MetaItem, startAt: Long) {
+        if (playbackJob?.isActive == true || refreshSourceState() || currentAccount("movie")?.streamFor(m.id) == null) return
+        val scope = Addons.vodScopeKey()
+        val request = generation
+        progress.visibility = View.VISIBLE
+        playbackJob = lifecycleScope.launch {
+            val found = try {
+                withContext(Dispatchers.IO) {
+                    try { if (Prefs.subLang == "off") null else kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "movie") } }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { null }
+                }
+            } finally {
+                if (!loadingCatalog) progress.visibility = View.GONE
+            }
+            if (request != generation || scope != Addons.vodScopeKey()) { refreshSourceState(); return@launch }
+            val stream = currentAccount("movie")?.streamFor(m.id) ?: run { unavailable(); return@launch }
+            Session.vod(m, m.id, listOf(stream), 0, found?.takeIf { it.type == "movie" }?.subs ?: emptyList(),
+                emptyList(), startAt.coerceAtLeast(0))
+            returningCard = anchorFor(m, grid.findViewHolderForAdapterPosition(filtered.indexOfFirst { it.id == m.id })?.itemView?.top ?: 0)
+            PlayerActivity.start(this@XtreamActivity)
         }
     }
 

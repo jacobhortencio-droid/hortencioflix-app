@@ -250,8 +250,8 @@ sub refreshOsd()
     m.osdContext.text = ""
     m.osdTiming.text = ""
     m.osdTracks.text = ""
-    if m.started and not isLive()
-        m.osdTracks.text = "Áudio: " + Left(currentAudioLabel(), 28) + "  ·  Legendas: " + Left(currentSubtitleLabel(), 28)
+    if m.started
+        m.osdTracks.text = "Áudio: " + Left(currentAudioLabel(), 22) + "  ·  Legendas: " + Left(currentSubtitleLabel(), 22)
     end if
     m.osdTrack.visible = false
     m.osdProgress.width = 0
@@ -272,7 +272,11 @@ sub refreshOsd()
     end if
     p = playerPresentationProgress(m.video.position, m.video.duration, m.started)
     if p.known
-        m.osdContext.text = "Posição de reprodução"
+        m.osdContext.text = "Restam " + formatTime(p.total - p.elapsed)
+        si = m.video.streamInfo
+        if type(si) = "roAssociativeArray" and isNum(si.streamBitrate) and numOr(si.streamBitrate, 0) > 0
+            m.osdContext.text = m.osdContext.text + "  ·  " + mbps(si.streamBitrate)
+        end if
         m.osdTiming.text = formatTime(p.elapsed) + " / " + formatTime(p.total)
         m.osdProgress.width = Int(1664 * p.fraction)
         m.osdTrack.visible = true
@@ -2259,12 +2263,8 @@ end function
 
 sub showTechInfo()
     lines = []
-    lines.Push("Fonte: " + cleanText(strOr(m.md.streamName)))
-    url = strOr(m.md.url)
-    host = url
-    p = Instr(9, url, "/")
-    if p > 0 then host = Left(url, p - 1)
-    lines.Push("Servidor: " + host)
+    lines.Push("Fonte: " + playerPresentationSafeName(strOr(m.md.streamName)))
+    lines.Push("Servidor: " + playerPresentationHost(strOr(m.md.url)))
     if m.video.content <> invalid then lines.Push("Formato: " + strOr(m.video.content.streamFormat))
     if m.video.hasField("videoFormat") and strOr(m.video.videoFormat) <> "" then lines.Push("Vídeo: " + strOr(m.video.videoFormat))
     lines.Push("Áudio: " + currentAudioLabel())

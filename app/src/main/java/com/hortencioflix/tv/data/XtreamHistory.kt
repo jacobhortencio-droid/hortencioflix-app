@@ -187,6 +187,17 @@ internal object XtreamHistory {
         return null
     }
 
+    fun reconcileHidden(hidden: JSONArray, previous: JSONArray, incoming: JSONArray,
+                        accounts: Map<String, String>): JSONArray {
+        val old = rows(previous).associateBy(::group)
+        val revived = rows(incoming).filter { row ->
+            row.getString("s") == "r" && (old[group(row)]?.let { it.getString("s") == "h" && order.compare(row, it) > 0 } == true)
+        }.mapNotNull { nativeIds(it, accounts)?.first }.toSet()
+        val out = JSONArray()
+        for (i in 0 until hidden.length()) hidden.optString(i).takeIf { it !in revived && it.isNotBlank() }?.let(out::put)
+        return out
+    }
+
     fun completed(journal: JSONArray, accounts: Map<String, String>): Set<String> =
         rows(journal).filter { it.getString("s") == "d" }.mapNotNull { nativeIds(it, accounts)?.second }.toSet()
 

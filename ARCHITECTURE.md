@@ -1,5 +1,10 @@
 # Arquitetura — baseline e evolução proposta
 
+## Descoberta e continuidade 0.22.46
+
+Android: XtreamSearchSession mantém estado imutável da consulta; expansão explícita até três categorias por ação, 80 correspondências por categoria, 300 no agregado, 20 mil registos examinados por categoria e resposta limitada. XtreamCatalog filtra durante a leitura JSON, não contamina a cache do catálogo e interrompe perante rejeição/limitação. O scope e a geração/token controlam publicação; cancelar um lote mantém a última seleção publicada. Roku usa âncora de identidade de título e evita reconstruções sem novas correspondências. As fichas separam seleção de reprodução; XtreamMovieSheet não altera a fonte. Timers delimitam aquisição Home/ficha Roku; o histórico atualiza a vista sem nova consulta de catálogo. Sincronização mantém protocolo LAN existente e corrige reativação após ocultação e interseção com listas retidas.
+
+
 ## Histórico Xtream interoperável v1 (Roku 0.22.45 / Android debug)
 
 `XtreamHistory` e as políticas Roku em `Config.brs` partilham uma gramática ASCII conservadora: endpoint normalizado (scheme/host minúsculos, portas padrão omitidas, caminho literal) + LF + username, prefixados por `hf-xtream-history-v1:` e SHA-256. A palavra-passe não participa na identidade. IDs de fornecedor numéricos, extensão minúscula, tipo filme/série e último vídeo, segundos/duração, timestamp, estado r/d/h e nome limitado compõem o registo. O limite é 12 títulos; estado mais recente ganha, empate prioriza remoção/conclusão/retoma. Apenas contas já configuradas nos dois dispositivos são reconciliadas. O journal tem projeções locais e não aceita URLs de reprodução remotos. O protocolo LAN v2 negoceia `xtreamHistoryV:1`, inclui o journal na lease/revisão e exige confirmação do receptor; clientes anteriores não escrevem a extensão. M3U, URLs ambíguas/credenciais codificadas e perfis não principais mantêm história local. O registo Roku é pequeno e pode limitar persistência; não há transação distribuída entre dispositivos.
