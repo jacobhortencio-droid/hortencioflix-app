@@ -75,6 +75,17 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/top_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/hf_body"
+                    android:maxLines="1"
+                    android:textColor="@color/cinema_amber"
+                    android:textSize="12sp"
+                    android:letterSpacing="0.025" />
+
+                <TextView
                     android:id="@+id/top_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -92,6 +103,18 @@
                     android:maxLines="2"
                     android:textColor="#DCE5ED"
                     android:textSize="14sp" />
+
+                <ProgressBar
+                    android:id="@+id/top_programme_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="6dp"
+                    android:max="1000"
+                    android:progressTint="@color/cinema_amber"
+                    android:progressBackgroundTint="#6643566A"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 

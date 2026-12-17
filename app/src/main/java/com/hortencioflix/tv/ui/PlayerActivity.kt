@@ -109,6 +109,11 @@ class PlayerActivity : BaseActivity() {
     private lateinit var topBar: View
     private lateinit var topTitle: TextView
     private lateinit var topSub: TextView
+    private lateinit var topState: TextView
+    private lateinit var programmeProgress: android.widget.ProgressBar
+    private var programmeStart = 0L
+    private var programmeEnd = 0L
+    private var channelDialog: android.app.Dialog? = null
     private lateinit var btnNext: TextView
     private lateinit var btnSources: TextView
     private lateinit var loadingBox: View
@@ -162,6 +167,7 @@ class PlayerActivity : BaseActivity() {
             if (loadStartedAt > 0 && !reachedReady && System.currentTimeMillis() - loadStartedAt > (if (Session.live) 20000 else 30000)) onTimeout()
             if (reachedReady) loadStartedAt = 0
             if (ticks % 10 == 0) saveProgress(ticks % 30 == 0)
+            if (controlsVisible && !inPip && !locked) refreshPlaybackPresentation()
             if (Session.live && ticks % 15 == 0) {
                 updateOverlay()
                 requestLiveGuide(zapToken)
@@ -192,6 +198,8 @@ class PlayerActivity : BaseActivity() {
         keepControlsOutOfCutout()
         topTitle = findViewById(R.id.top_title)
         topSub = findViewById(R.id.top_sub)
+        topState = findViewById(R.id.top_state)
+        programmeProgress = findViewById(R.id.top_programme_progress)
         btnNext = findViewById(R.id.btn_next)
         btnSources = findViewById(R.id.btn_sources)
         loadingBox = findViewById(R.id.loading_box)
@@ -266,7 +274,7 @@ class PlayerActivity : BaseActivity() {
             setupGestures()
         }
         playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { v ->
-            controlsVisible = v == View.VISIBLE && !inPip
+            controlsVisible = v == View.VISIBLE && !inPip && !locked
             updateOverlay()
         })
 
@@ -333,12 +341,14 @@ class PlayerActivity : BaseActivity() {
                 } else if (state == Player.STATE_BUFFERING && reachedReady) {
                     showLoading("A carregar…")
                 }
+                refreshPlaybackPresentation()
             }
 
             override fun onPlayerError(error: PlaybackException) {
                 if (!Session.live) playbackRetry.onPlayingChanged(false, android.os.SystemClock.elapsedRealtime())
                 playbackStartup.cancel()
                 handleError(error)
+                refreshPlaybackPresentation()
             }
 
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
@@ -352,10 +362,12 @@ class PlayerActivity : BaseActivity() {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (!Session.live) playbackRetry.onPlayingChanged(isPlaying, android.os.SystemClock.elapsedRealtime())
                 if (!Session.live && reachedReady) scrobble(if (isPlaying) "start" else "pause")
+                refreshPlaybackPresentation()
                 updatePip()
             }
 
             override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                refreshPlaybackPresentation()
                 updatePip()
             }
 
@@ -1028,7 +1040,38 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    private fun refreshPlaybackPresentation() {
+        if (!controlsVisible || inPip || locked) return
+        val p = player ?: return
+        val state = PlaybackPresentation.state(reachedReady, p.playbackState == Player.STATE_BUFFERING,
+            p.isPlaying, !p.playWhenReady, p.playbackState == Player.STATE_ENDED, p.playerError != null)
+        val kind = when {
+            Session.live -> R.string.player_kind_live
+            Session.archivedProgramme -> R.string.player_kind_archive
+            Session.meta?.type == "series" -> R.string.player_kind_series
+            Session.meta?.type == "movie" -> R.string.player_kind_movie
+            else -> R.string.player_kind_video
+        }
+        val status = when (state) {
+            PlaybackPresentation.State.PREPARING -> R.string.player_state_preparing
+            PlaybackPresentation.State.BUFFERING -> R.string.player_state_buffering
+            PlaybackPresentation.State.PLAYING -> R.string.player_state_playing
+            PlaybackPresentation.State.PAUSED -> R.string.player_state_paused
+            PlaybackPresentation.State.ENDED -> R.string.player_state_ended
+            PlaybackPresentation.State.ERROR -> R.string.player_state_error
+        }
+        val quality = if (reachedReady) PlaybackPresentation.quality(p.videoSize.height) else null
+        val label = listOfNotNull(getString(kind), getString(status), quality).joinToString("  ·  ")
+        if (topState.text.toString() != label) topState.text = label
+        val value = if (Session.live) PlaybackPresentation.programmeProgress(
+            programmeStart, programmeEnd, System.currentTimeMillis()) else null
+        programmeProgress.visibility = if (value != null) View.VISIBLE else View.GONE
+        programmeProgress.progress = value ?: 0
+    }
+
     private fun updateOverlay() {
+        programmeStart = 0L
+        programmeEnd = 0L
         if (Session.live) {
             val ch = Session.channels.getOrNull(channelIndex)
             val clean = ch?.let { com.hortencioflix.tv.data.ChannelName.of(it.name) }
@@ -1036,6 +1079,8 @@ class PlayerActivity : BaseActivity() {
             val guide = ch?.let { com.hortencioflix.tv.data.Epg.liveNowNext(it) }
             val current = guide?.first
             val following = guide?.second
+            programmeStart = current?.start ?: 0L
+            programmeEnd = current?.end ?: 0L
             val tags = clean?.badges?.joinToString(" · ") ?: ""
             topSub.text = when {
                 ch == null -> ""
@@ -1050,17 +1095,17 @@ class PlayerActivity : BaseActivity() {
         } else {
             val meta = Session.meta
             val ep = Session.episodes.firstOrNull { it.id == Session.videoId }
-            val s = Session.streams.getOrNull(streamIndex)
             topTitle.text = meta?.name ?: ""
             val parts = ArrayList<String>()
             if (ep != null) parts.add(ep.label + (if (ep.name.isNotEmpty()) " · " + ep.name else ""))
-            val tags = listOfNotNull(s?.quality?.takeIf { it > 0 }?.let { qualityLabel(it) }, videoHdr())
+            val tags = listOfNotNull(if (reachedReady) videoHdr() else null)
             if (tags.isNotEmpty()) parts.add(tags.joinToString(" · "))
             topSub.text = parts.joinToString("   ·   ")
             btnSources.setText(R.string.player_sources)
         }
+        refreshPlaybackPresentation()
         tidyControls()
-        showHeading(controlsVisible)
+        showHeading(controlsVisible && !locked && !inPip)
         btnNext.visibility = if (controlsVisible && !Session.live && nextEpisodeId() != null) View.VISIBLE else View.GONE
     }
 
@@ -1107,9 +1152,9 @@ class PlayerActivity : BaseActivity() {
             subtitlePreference.takeUnless { it.isEmpty() || it == "on" || it == "off" }?.let(::iso2)
         )
         p.trackSelectionParameters = tb.build()
-        prepareMedia(p, b, playUrl, s.headers, startMs)
         val where = if (startMs > 0) "\nA retomar em ${formatTime(startMs / 1000)}" else ""
         beginLoad((if (failedSources.isEmpty()) "A preparar o vídeo…" else "A procurar a melhor fonte…") + where)
+        prepareMedia(p, b, playUrl, s.headers, startMs)
         updateOverlay()
         if (!isTv && index == Session.streamIndex && startMs == Session.startAt * 1000 && Prefs.str("gestureHint") != "1") {
             Prefs.put("gestureHint", "1")
@@ -1173,8 +1218,9 @@ class PlayerActivity : BaseActivity() {
         val b = MediaItem.Builder().setUri(url)
         liveUsingHls = forceHls || hasHlsPlaylistPath(url)
         if (liveUsingHls) b.setMimeType(MimeTypes.APPLICATION_M3U8)
+        beginLoad("A sintonizar…")
         prepareMedia(p, b, url, headers, C.TIME_UNSET)
-        loadStartedAt = System.currentTimeMillis()
+        refreshPlaybackPresentation()
     }
 
     private fun prepareMedia(p: ExoPlayer, item: MediaItem.Builder, url: String, headers: Map<String, String>, startMs: Long) {
@@ -1983,7 +2029,16 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun chooseChannel() {
-        GlassChannelPicker.show(this, Session.channels, channelIndex) { playChannel(it) }
+        if (!Session.live || Session.channels.isEmpty() || channelDialog?.isShowing == true) return
+        val channels = Session.channels
+        val profile = Prefs.profileId
+        val token = zapToken
+        channelDialog = GlassChannelPicker.show(this, channels, channelIndex) { index ->
+            if (!isFinishing && !isDestroyed && Session.live && Session.channels === channels &&
+                profile == Prefs.profileId && token == zapToken && index in channels.indices && index != channelIndex) {
+                playChannel(index)
+            }
+        }
     }
 
     // ---------- Teclas ----------
@@ -2003,7 +2058,9 @@ class PlayerActivity : BaseActivity() {
             KeyEvent.KEYCODE_CHANNEL_DOWN -> if (Session.live) { playChannel(channelIndex - 1); return true }
             KeyEvent.KEYCODE_DPAD_UP -> if (Session.live && !controls) { playChannel(channelIndex - 1); return true }
             KeyEvent.KEYCODE_DPAD_DOWN -> if (Session.live && !controls) { playChannel(channelIndex + 1); return true }
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (!controls && inIntro()) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (isTv && Session.live && !controls && event.repeatCount == 0) {
+                chooseChannel(); return true
+            } else if (!controls && inIntro()) {
                 skipTarget()?.let { player?.seekTo(it) }; skipHint.visibility = View.GONE; return true
             }
             // Tecla premida: os saltos aceleram (10/30 s → 1 min → 2 min).
@@ -2041,10 +2098,9 @@ class PlayerActivity : BaseActivity() {
 
     private fun seekBy(ms: Long) {
         val p = player ?: return
+        if (!p.isCurrentMediaItemSeekable) return
         val dur = p.duration
-        var t = p.currentPosition + ms
-        if (t < 0) t = 0
-        if (dur > 0 && dur != C.TIME_UNSET && t > dur - 1000) t = dur - 1000
+        val t = PlaybackPresentation.seekTarget(p.currentPosition, ms, dur)
         p.seekTo(t)
         showOsd((if (ms > 0) "⏩ " else "⏪ ") + formatTime(t / 1000) + (if (dur > 0) " / " + formatTime(dur / 1000) else ""), 1500)
     }
@@ -2106,8 +2162,10 @@ class PlayerActivity : BaseActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip = isInPictureInPictureMode
-        playerView.useController = !isInPictureInPictureMode
+        playerView.useController = !isInPictureInPictureMode && !locked
         if (isInPictureInPictureMode) {
+            channelDialog?.dismiss()
+            channelDialog = null
             osd.visibility = View.GONE
             skipHint.visibility = View.GONE
             controlsVisible = false
@@ -2127,6 +2185,10 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onStop() {
+        channelDialog?.dismiss()
+        channelDialog = null
+        handler.removeCallbacks(chCommit)
+        chDigits = ""
         super.onStop()
         Prefs.remove("playGuard")
         saveProgress(true)
@@ -2251,6 +2313,8 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        channelDialog?.dismiss()
+        channelDialog = null
         App.playerInBackground = false
         pipReceiver?.let { try { unregisterReceiver(it) } catch (e: Exception) {} }
         pipReceiver = null

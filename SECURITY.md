@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Guia durante reprodução Android
+
+A pesquisa usa o snapshot dos canais ativos, sem pedidos a fornecedores nem registos de URLs. O leitor verifica perfil, identidade da lista, geração do zapping e índice antes de confirmar. O diálogo cancela tarefas ao fechar, suspender ou entrar em PiP. A persistência de favoritos mantém as permissões existentes. O teste de áudio não grava conteúdo do XML em logs.
+
 ## Âmbito de catálogo nos destinos Android
 
 Os atalhos Android não contornam a política de tipo, fornecedor, perfil infantil ou conta selecionada. A escolha híbrida revalida o âmbito antes de navegar; a atividade fecha ao perder esse âmbito. Resultados atrasados de outra geração são descartados.

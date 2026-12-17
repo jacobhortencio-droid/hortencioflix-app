@@ -1,5 +1,12 @@
 # Validação da recuperação em 12/12/2026
 
+## Player Cinema e guia Android
+
+- CI base 2d30877: mobile chegou à reprodução e ao ajuste de legendas, mas falhou em check_audio_preference (run-as exit 1). Não se comprovou causa. Novo smoke tolera falhas transitórias de leitura/parse dentro do mesmo prazo, ainda exige áudio por título e preferência global inalterada.
+- PlaybackPresentationTest: estado antes de ready, erros, limites EPG, duração desconhecida/curta e overflow de seek. ChannelPickerPolicyTest: acentos, múltiplas palavras, número e limite de consulta. Executar no novo SHA.
+- Em mobile/TV: abrir filme/série/gravação/canal, confirmar título/estado e resolução do vídeo, buffering/pausa, mudança de fonte sem qualidade anterior; confirmar EPG ausente/expirado. Procurar canais e favoritos, consultar próximo programa, alterar consulta rapidamente e selecionar só após os resultados. OK em TV abre o guia quando controlos ocultos; fechar sem trocar emissão. Verificar PiP/suspensão, retorno de foco, TalkBack, fontes grandes e ecrã com cutout.
+- Não afirmar qualidade visual ou desempenho sem capturas e medições em hardware. Nenhuma mudança de assinatura ou versão Stable.
+
 ## Destinos Cinema e catálogos Android
 
 - HomeDestinationPolicyTest: fontes exclusivas, híbridas, indisponíveis e perfil infantil. CI deve executar as novas asserções e smoke D-pad atualizado.

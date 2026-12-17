@@ -532,11 +532,15 @@ class MobileEmulator:
         deadline = time.monotonic() + 15
         audio = None
         selected = None
+        read_error = None
         while time.monotonic() < deadline:
             try:
                 prefs = ET.fromstring(self.run_as_app(f"if [ -s {PREFS_FILE} ]; then cat {PREFS_FILE}; fi"))
-            except ET.ParseError:
-                # The app may be rewriting its preferences after selecting the track.
+                read_error = None
+            except (ET.ParseError, subprocess.CalledProcessError) as exc:
+                # SharedPreferences may atomically replace the XML between the size check and cat.
+                # Retry only this read, never the playback action or the persistence assertion.
+                read_error = type(exc).__name__
                 time.sleep(0.5)
                 continue
             audio = prefs.find("./string[@name='audioLang']")
@@ -546,7 +550,8 @@ class MobileEmulator:
                 break
             time.sleep(0.5)
         if audio is None or audio.text != "por" or selected not in {"eng", "en"}:
-            raise RuntimeError("Selecting a title's audio track changed the profile default or failed to persist.")
+            raise RuntimeError("Selecting a title's audio track changed the profile default or failed to persist."
+                               + (f" Last preference read failed: {read_error}." if read_error else ""))
         (self.output / "audio-remembered.json").write_text(json.dumps({
             "profileAudio": audio.text, "titleAudio": selected,
         }))

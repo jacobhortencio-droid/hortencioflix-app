@@ -7,4 +7,18 @@
     <string name="player_audio">Áudio</string>
     <string name="player_sources">Fontes</string>
     <string name="player_channels">Canais</string>
+    <string name="player_kind_live">EM DIRETO</string>
+    <string name="player_kind_archive">GRAVAÇÃO</string>
+    <string name="player_kind_series">SÉRIE</string>
+    <string name="player_kind_movie">FILME</string>
+    <string name="player_kind_video">VÍDEO</string>
+    <string name="player_state_preparing">A preparar…</string>
+    <string name="player_state_buffering">A carregar…</string>
+    <string name="player_state_playing">Em reprodução</string>
+    <string name="player_state_paused">Em pausa</string>
+    <string name="player_state_ended">Terminado</string>
+    <string name="player_state_error">Erro de reprodução</string>
+    <string name="player_channel_empty">Nenhum canal corresponde à pesquisa.</string>
+    <string name="player_channel_searching">A procurar canais…</string>
+    <string name="player_channel_next">A seguir: %1$s · %2$s</string>
 </resources>

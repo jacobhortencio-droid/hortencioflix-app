@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Player Cinema e guia Android
+
+Base `2d30877`: [CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49912870725) aprovou Android build, TV, Roku e marca; mobile falhou em run-as durante leitura XML após teste WebVTT/SRT. Não declarar aprovação integral. A nova revisão acrescenta testes e mantém a asserção de áudio com leitura resiliente. [Matriz](VALIDATION.md#player-cinema-e-guia-android).
+
 ## Destinos Cinema e catálogos Android
 
 Base `77f0bad` (Roku 0.22.27). A revisão seguinte inclui mudanças Android mobile/TV e mantém o número de versão e assinatura existentes. [Matriz](VALIDATION.md#destinos-cinema-e-catálogos-android). Aguardar novo CI; não entregar APK antigo como candidato novo.

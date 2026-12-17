@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## 17/12/2026 · Player Cinema Android
+
+HF-12-06d/HF-11-04: dados confirmados pelo Media3, guia com pesquisa local e proteção de ciclo de vida. [Validação](docs/VALIDATION.md#player-cinema-e-guia-android).
+
 ## 16/12/2026 · Destinos Cinema Android
 
 HF-12-04a/HF-11-05: destinos por tipo Android e proteção de consultas e foco. Validar as combinações de fonte, perfis, dimensões e D-pad em [VALIDATION.md](docs/VALIDATION.md#destinos-cinema-e-catálogos-android).

@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Desenvolvimento Android · Player Cinema e guia
+
+- Cabeçalho de reprodução com tipo, estado e resolução do vídeo ativo (não a qualidade anunciada); indicador temporal EPG só quando conhecido. Preserva o transporte Media3.
+- Seleção de canais com pesquisa local assíncrona, acentos e palavras, favoritos, agora/a seguir, progresso, cancelamento do trabalho e imagens recicladas. OK no comando abre guia; canal atual não é reiniciado.
+- Proteções de seleção obsoleta, suspensão, PiP e saltos em vídeos muito curtos. Smoke de áudio repete apenas leitura transitória do XML mantendo as asserções.
+- Base 2d30877: compilação, Roku e TV aprovados; smoke mobile falhou durante leitura de preferências após legendas. Causa exata do ADB não confirmada. Novo CI pendente.
+
 ## Desenvolvimento Android · destinos Cinema (candidato de teste)
 
 - Android mobile e TV: destinos Filmes/Séries partilhados, roteamento por fonte selecionada (add-ons, Xtream ou M3U), escolha explícita quando há várias fontes híbridas. Tabs mobile independentes do destaque; em paisagem acesso pelo menu superior.

@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Apresentação e guia Android
+
+PlaybackPresentation contém funções puras para estado, resolução, intervalo EPG e seek. PlayerActivity atualiza a apresentação quando visível e mantém Media3 como transporte. GlassChannelPicker mantém IDs originais, filtra em Dispatchers.Default com cancelamento por geração, devolve apenas a seleção explícita e encerra trabalho no dismiss.
+
 ## Destinos Cinema Android
 
 HomeDestinationPolicy usa VodPolicy para resolver fontes elegíveis sem fallback silencioso; o menu híbrido reconfirma o âmbito antes de abrir o catálogo. CatalogActivity invalida pedidos por geração e âmbito e usa paginação append-only. Home TV evita reconstruir um snapshot idêntico.
