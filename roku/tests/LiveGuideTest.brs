@@ -32,6 +32,9 @@ sub Main()
     guideExpect(liveGuideWindowStart(3, 2, 7) = 0, "short list")
     guideExpect(liveGuideWindowStart(10000, 5000, 7) = 4997, "bounded centered window")
     guideExpect(liveGuideWindowStart(10000, 9999, 7) = 9993, "bounded last window")
+    timeline = liveGuideTimeline([{s: 50, e: 80, t: "Expired"}, {s: 100, e: 200, t: "Later"}, {s: 80, e: 100, t: "Current"}], 80)
+    guideExpect(timeline.Count() = 2 and timeline[0].t = "Current" and timeline[1].t = "Later", "timeline excludes expired and sorts")
+    guideExpect(liveGuideTimeline(invalid, 80).Count() = 0, "missing timeline")
     print "PASS_LIVE_GUIDE"
 end sub
 

@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Painel temporal Roku 0.22.28
+
+- Testes LiveGuideTest: ordem, expiração e ausência de agenda. Executar CI do novo SHA.
+- Em Roku física: alternar seleção, verificar nomes e horários locais, programa atual e futuro, progresso, intervalos ausentes e transição no limite; fechar guia sem alterar emissão, pesquisar sem resultados e reabrir. Confirmar legibilidade, foco e vídeo visível em 720p e 1080p.
+- Limite explícito: até três intervalos do snapshot; não é EPG integral nem grelha paginada. Nenhuma nova chamada de rede.
+
 ## Player Cinema e guia Android
 
 - CI base 2d30877: mobile chegou à reprodução e ao ajuste de legendas, mas falhou em check_audio_preference (run-as exit 1). Não se comprovou causa. Novo smoke tolera falhas transitórias de leitura/parse dentro do mesmo prazo, ainda exige áudio por título e preferência global inalterada.

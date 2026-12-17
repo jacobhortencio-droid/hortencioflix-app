@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## 17/12/2026 · Painel temporal Roku
+
+HF-03-22a: detalhe do horário no guia em reprodução, limitado ao snapshot existente. [Matriz](docs/VALIDATION.md#painel-temporal-roku-02228).
+
 ## 17/12/2026 · Player Cinema Android
 
 HF-12-06d/HF-11-04: dados confirmados pelo Media3, guia com pesquisa local e proteção de ciclo de vida. [Validação](docs/VALIDATION.md#player-cinema-e-guia-android).

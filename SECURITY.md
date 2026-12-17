@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Intervalos do guia Roku
+
+O painel apresenta somente horários e títulos de intervalos válidos já disponíveis no contexto ativo. Não inclui credenciais nem URLs, não persiste dados novos e não oferece reprodução de gravações sem contrato existente.
+
 ## Guia durante reprodução Android
 
 A pesquisa usa o snapshot dos canais ativos, sem pedidos a fornecedores nem registos de URLs. O leitor verifica perfil, identidade da lista, geração do zapping e índice antes de confirmar. O diálogo cancela tarefas ao fechar, suspender ou entrar em PiP. A persistência de favoritos mantém as permissões existentes. O teste de áudio não grava conteúdo do XML em logs.

@@ -123,7 +123,8 @@ Prioridade base: **P1**. Dependências de fase: 00,01,02.
 - [ ] **HF-03-19** · `PARCIAL` · Ordenação e filtros persistentes.
 - [ ] **HF-03-20** · `A-VALIDAR` · Canais indisponíveis e diagnóstico.
 - [ ] **HF-03-21** · `A-VALIDAR` · Modos desporto e notícias.
-- [ ] **HF-03-22** · `A-VALIDAR` · TimeGrid Roku com janelas paginadas.
+- [ ] **HF-03-22** · `PARCIAL` · TimeGrid Roku com janelas paginadas.
+  - **HF-03-22a** · `IMPLEMENTADO-NÃO-VALIDADO` · Painel temporal de até três intervalos existentes sobre a emissão. Não é ainda TimeGrid integral nem carregamento XMLTV paginado. [Matriz](docs/VALIDATION.md#painel-temporal-roku-02228).
 
 ## Fase 04 — Catálogo e metadados
 

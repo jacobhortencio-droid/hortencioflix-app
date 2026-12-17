@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Painel temporal Roku
+
+Três grupos SceneGraph reutilizáveis apresentam a programação fornecida pelo snapshot do canal destacado. Não carregam nova agenda, não selecionam a fonte nem criam um segundo Video. A atualização segue o temporizador existente e o foco permanece no guia.
+
 ## Apresentação e guia Android
 
 PlaybackPresentation contém funções puras para estado, resolução, intervalo EPG e seek. PlayerActivity atualiza a apresentação quando visível e mantém Media3 como transporte. GlassChannelPicker mantém IDs originais, filtra em Dispatchers.Default com cancelamento por geração, devolve apenas a seleção explícita e encerra trabalho no dismiss.

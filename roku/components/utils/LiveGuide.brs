@@ -75,3 +75,9 @@ function liveGuideClock(epoch as longinteger) as string
     begins.ToLocalTime()
     return Right("0" + begins.GetHours().ToStr(), 2) + ":" + Right("0" + begins.GetMinutes().ToStr(), 2)
 end function
+
+' Present only validated, nonexpired intervals supplied by the current catalogue.
+' A missing schedule remains empty; do not extrapolate programme names or times.
+function liveGuideTimeline(programmes as dynamic, now as longinteger) as object
+    return liveGuideSlice(programmes, now)
+end function

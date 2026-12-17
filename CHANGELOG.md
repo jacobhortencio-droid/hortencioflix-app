@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.28 (candidato de teste)
+
+- Painel temporal do guia lateral: apresenta até três intervalos confirmados do canal selecionado, horários locais e progresso do programa atual, preservando a emissão visível e sem novos pedidos.
+- Estado explícito de ausência de programação; sem inferir horários, programas ou disponibilidade de gravações.
+- Mantém pesquisa e confirmação de canal, fecha o painel com o guia. CI e teste físico pendentes.
+
 ## Desenvolvimento Android · Player Cinema e guia
 
 - Cabeçalho de reprodução com tipo, estado e resolução do vídeo ativo (não a qualidade anunciada); indicador temporal EPG só quando conhecido. Preserva o transporte Media3.

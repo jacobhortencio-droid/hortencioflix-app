@@ -62,6 +62,19 @@ sub init_x()
         })
     end for
     m.browseTitle = m.top.findNode("browseTitle")
+    m.timeline = m.top.findNode("browseTimeline")
+    m.timelineTitle = m.top.findNode("timelineTitle")
+    m.timelineHint = m.top.findNode("timelineHint")
+    m.timelineRows = []
+    for row = 0 to 2
+        m.timelineRows.Push({
+            group: m.top.findNode("timelineRow" + row.ToStr())
+            title: m.top.findNode("timelineName" + row.ToStr())
+            hours: m.top.findNode("timelineHours" + row.ToStr())
+            bar: m.top.findNode("timelineBar" + row.ToStr())
+            plate: m.top.findNode("timelinePlate" + row.ToStr())
+        })
+    end for
     m.browsePosition = m.top.findNode("browsePosition")
     m.browseNext = m.top.findNode("browseNext")
     m.browseNow = m.top.findNode("browseNow")
@@ -1879,6 +1892,7 @@ sub closeBrowseGuide(restoreFocus as boolean)
     m.browseTimer.control = "stop"
     wasVisible = m.browsePanel.visible
     m.browsePanel.visible = false
+    m.timeline.visible = false
     m.browseIndex = -1
     m.browseMap = invalid
     m.browseQuery = ""
@@ -1910,6 +1924,7 @@ sub refreshBrowseGuide()
         m.browseTrack.visible = false
         m.browseProgress.width = 0
         m.browseNext.text = "Usa * para pesquisar novamente"
+        m.timeline.visible = false
         return
     end if
     if m.browseIndex < 0 or m.browseIndex >= n
@@ -1951,6 +1966,7 @@ sub refreshBrowseGuide()
         return
     end if
     selectedGuide = liveGuideAt(chs[target].guide, now)
+    refreshBrowseTimeline(chs[target], now)
     m.browseNow.text = "Agora: sem programação confirmada"
     m.browseTrack.visible = false
     m.browseProgress.width = 0
@@ -1963,6 +1979,32 @@ sub refreshBrowseGuide()
     if selectedGuide.following <> invalid
         m.browseNext.text = liveGuideClock(selectedGuide.following.s) + " · " + cleanText(strOr(selectedGuide.following.t))
     end if
+end sub
+
+' Three known schedule entries, displayed without a second decoder or new network traffic.
+sub refreshBrowseTimeline(ch as object, now as longinteger)
+    m.timeline.visible = true
+    m.timelineTitle.text = cleanText(strOr(ch.name))
+    items = liveGuideTimeline(ch.guide, now)
+    m.timelineHint.text = "Programação disponível · horário local"
+    if items.Count() = 0 then m.timelineHint.text = "Sem programação confirmada"
+    for i = 0 to m.timelineRows.Count() - 1
+        nodes = m.timelineRows[i]
+        nodes.group.visible = i < items.Count()
+        if i < items.Count()
+            entry = items[i]
+            nodes.title.text = cleanText(strOr(entry.t))
+            prefix = "A SEGUIR"
+            if entry.s <= now and entry.e > now then prefix = "AGORA"
+            nodes.hours.text = prefix + "  ·  " + liveGuideClock(entry.s) + " – " + liveGuideClock(entry.e)
+            nodes.plate.color = "0x19232EFF"
+            nodes.bar.width = 0
+            if entry.s <= now and entry.e > now
+                nodes.plate.color = "0x30465DFF"
+                nodes.bar.width = Int(648 * (CDbl(now - entry.s) / (entry.e - entry.s)))
+            end if
+        end if
+    end for
 end sub
 
 function browseGuideKey(key as string) as boolean
