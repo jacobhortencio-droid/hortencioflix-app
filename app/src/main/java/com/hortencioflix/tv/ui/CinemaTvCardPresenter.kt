@@ -33,13 +33,13 @@ internal class CinemaTvCardPresenter(private val panoramic: Boolean = false) : P
     private class Card(val slot: Slot, private val panoramic: Boolean) : ViewHolder(slot) {
         private val ctx = slot.context
         private val geometry = CinemaCardLayout.resolve(panoramic)
-        private val panel = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
+        private val panel = FrameLayout(ctx).apply {
             setBackgroundResource(R.drawable.poster_bg)
             foreground = androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.poster_focus)
             isDuplicateParentStateEnabled = true
             clipToOutline = true
         }
+        private val column = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         private val art = FrameLayout(ctx)
         private val fallback = TextView(ctx).apply {
             gravity = Gravity.CENTER
@@ -83,11 +83,12 @@ internal class CinemaTvCardPresenter(private val panoramic: Boolean = false) : P
             slot.isClickable = true
             slot.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             slot.addView(panel, FrameLayout.LayoutParams(ctx.dp(geometry.idleWidth), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER))
-            panel.addView(art, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(geometry.artHeight)))
+            panel.addView(column, FrameLayout.LayoutParams(-1, -1))
+            column.addView(art, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(geometry.artHeight)))
             art.addView(fallback, FrameLayout.LayoutParams(-1, -1))
             art.addView(image, FrameLayout.LayoutParams(-1, -1))
             art.addView(progress, FrameLayout.LayoutParams(-1, ctx.dp(4), Gravity.BOTTOM))
-            panel.addView(LinearLayout(ctx).apply {
+            column.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), ctx.dp(6))
                 gravity = Gravity.CENTER_VERTICAL
@@ -139,6 +140,8 @@ internal class CinemaTvCardPresenter(private val panoramic: Boolean = false) : P
             val watched = if (percent > 0) ctx.getString(R.string.cinema_watched_percent, percent) else ""
             meta.text = if (panoramic) listOf(item.info, watched).filter { it.isNotBlank() }.distinct().joinToString(" · ").ifBlank { kind } else watched.ifBlank { kind }
             slot.contentDescription = listOf(name, kind, watched).filter { it.isNotBlank() }.joinToString(", ")
+            // TalkBack reads the whole focused slot, not duplicate decorative child labels.
+            panel.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             val wide = panoramic && item.background.isNotBlank() && item.background != item.poster
             val primary = if (wide) item.background else item.poster
             fun loadArt(uri: String, isWide: Boolean, canFallback: Boolean) {

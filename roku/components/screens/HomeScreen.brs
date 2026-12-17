@@ -735,6 +735,10 @@ sub onPrimaryNav()
         m.autoEnterStage = false
         action = cinemaPrimaryAction(m.primaryNav.buttonSelected)
         if action = "" then return
+        if action = "home"
+            enterHomeSection()
+            return
+        end if
         kind = cinemaDestinationKind(action)
         if kind <> "" and not rokuDirectOnly()
             if m.homeKind <> kind
@@ -752,22 +756,27 @@ sub onPrimaryNav()
     end try
 end sub
 
+sub enterHomeSection()
+    if m.homeKind <> ""
+        m.homeKind = ""
+        m.rows.content = invalid
+        clearHero()
+        render()
+    end if
+    if m.rows.content <> invalid and m.rows.content.getChildCount() > 0
+        m.rows.jumpToRowItem = [0,0]
+        focusCinema(m.rows)
+    else
+        if rokuDirectOnly() then rokuVodForgetCache()
+        load()
+    end if
+end sub
+
 sub onMenu_x()
     m.autoEnterStage = false
     action = cinemaMenuAction(m.menu.itemSelected, m.menuIsDirect)
     if action = "home"
-        if m.homeKind <> ""
-            m.homeKind = ""
-            m.rows.content = invalid
-            render()
-        end if
-        if m.rows.content <> invalid and m.rows.content.getChildCount() > 0
-            m.rows.jumpToRowItem = [0,0]
-            focusCinema(m.rows)
-        else
-            if rokuDirectOnly() then rokuVodForgetCache()
-            load()
-        end if
+        enterHomeSection()
     else if action <> ""
         m.top.menuSelected = action
     end if

@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Cinema — compatibilidade e episódios diretos
+
+Base 4009544: Lint NewApi bloqueou Android; Roku/marca passaram. Novo lote: executar CI sem suprimir Lint; API21/22, foco/recycle, falha backdrop e poster, episódio longo/paginação, filtros vazios, especiais, conta removida enquanto painel aberto, cancelamento e retoma. D-pad, fontes e screenshots reais pendentes.
+
 ## Cinema — expansão de cartões e retoma
 
 Base 5023d1b: cinco jobs aprovados no CI 49993070820. Novo candidato: testes de geometria Kotlin/BrightScript incluídos; executar CI, D-pad esquerda/direita/cima/baixo, retorno da ficha, lista personalizada/reordenada, seleção por perfil/fonte, artwork ausente/falhado, texto grande e redução de movimento. Roku físico e screenshots pendentes.

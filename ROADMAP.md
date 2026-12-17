@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## Cinema Experience — continuidade 17/12/2026
+
+Correção API21, painel de episódios Xtream e navegação superior Roku: implementados, CI do novo commit pendente. HF-10-09 / HF-11-03 permanecem parciais até validação.
+
 ## Cinema Experience — progresso 17/12/2026
 
 Expansão de largura interna e fila de retoma panorâmica implementadas na Home Android TV/Roku; validação integral do novo candidato e fidelidade visual ainda pendentes. Referência: MASTER_ROADMAP.md HF-10-09 / HF-12-03.

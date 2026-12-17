@@ -17,7 +17,7 @@
     <children>
         <Rectangle width="1920" height="1080" color="0x0B1019FF" />
         <Group id="inputPane">
-            <Rectangle translation="[96,154]" width="516" height="856" color="0x131D2BFF" />
+            <Rectangle translation="[96,154]" width="516" height="856" color="0x1B2028FF" />
             <Rectangle id="inputRail" translation="[96,154]" width="4" height="856" color="0xFFC16BFF" />
             <Label id="keyHint" translation="[112,175]" width="465" font="font:SmallSystemFont" color="0xB8C5D3FF"
                 text="Catálogos de add-ons · * teclado" />
@@ -29,10 +29,11 @@
                 font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
                 focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
         </Group>
-        <Label id="header" text="Pesquisar" translation="[96,54]" width="1728" height="70"
+        <Poster uri="pkg:/images/wordmark.png" translation="[1504,72]" width="320" height="46" loadDisplayMode="scaleToFit" />
+        <Label id="header" text="Pesquisar" translation="[96,54]" width="1320" height="70"
             font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
         <Group id="resultsPane" translation="[672,154]">
-            <Rectangle id="resultsRail" width="1152" height="3" color="0x30465DFF" />
+            <Rectangle id="resultsRail" width="1152" height="3" color="0xD9A87766" />
             <Label id="hint" translation="[0,20]" width="916" height="46" font="font:MediumBoldSystemFont"
                 color="0xF5F2EDFF" text="Resultados" />
             <Label id="resultCount" translation="[930,22]" width="210" height="42" horizAlign="right"

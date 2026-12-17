@@ -80,8 +80,9 @@ sub main()
     if not cinemaVodAnchorValid(anchor, 5, 11, "confirmed") then stop
     if cinemaVodAnchorValid(anchor, 6, 11, "confirmed") or cinemaVodAnchorValid(anchor, 5, 12, "confirmed") then stop
     if cinemaVodAnchorValid(anchor, 5, 11, "other") or cinemaVodAnchorValid(anchor, 5, 11, "") then stop
-    if cinemaPrimaryAction(0) <> "films" or cinemaPrimaryAction(1) <> "series" then stop
-    if cinemaPrimaryAction(2) <> "iptv" or cinemaPrimaryAction(-1) <> "" or cinemaPrimaryAction(3) <> "" then stop
+    if cinemaPrimaryAction(0) <> "home" or cinemaPrimaryAction(1) <> "films" then stop
+    if cinemaPrimaryAction(2) <> "series" or cinemaPrimaryAction(3) <> "iptv" then stop
+    if cinemaPrimaryAction(-1) <> "" or cinemaPrimaryAction(4) <> "" then stop
     if cinemaDestinationKind("films") <> "movie" or cinemaDestinationKind("series") <> "series" or cinemaDestinationKind("iptv") <> "" then stop
     if cinemaDestinationName("movie") <> "Filmes" or cinemaDestinationName("series") <> "Séries" then stop
     if cinemaDestinationAllows("movie", "series") or cinemaDestinationAllows("series", "movie") then stop

@@ -1,5 +1,13 @@
 # Changelog — registo histórico parcial para fusão
 
+## Cinema Experience — compatibilidade, temporadas Xtream e navegação (Roku 0.22.34)
+
+- Corrige o NewApi em CinemaTvCardPresenter com FrameLayout foreground compatível com API 21; sem suprimir Lint.
+- Painel Xtream com temporadas, filtros, progresso, paginação e seleção por identidade; preserva retoma automática e verifica âmbito da conta/perfil.
+- Mobile: fallback de imagem panorâmica para poster, com geração de bind/recycle para rejeitar callbacks antigos.
+- Roku: Início na navegação superior, reset partilhado com rail, estados de cartão reciclado e alinhamento visual de pesquisa/biblioteca.
+- Base 4009544: Roku e marca passaram; Android falhou no Lint NewApi (compilação concluída). Novo CI pendente.
+
 ## Cinema Experience — cartões com expansão contextual (Roku 0.22.33)
 
 - Home Android TV e Roku: espaços reservados, expansão de largura interna ao foco, contorno e títulos; fila Continuar a ver panorâmica, progresso e fallback de poster.

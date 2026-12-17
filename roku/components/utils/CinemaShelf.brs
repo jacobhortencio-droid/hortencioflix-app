@@ -188,7 +188,7 @@ function cinemaDestinationName(section as string) as string
 end function
 
 function cinemaPrimaryAction(index as integer) as string
-    keys = ["films", "series", "iptv"]
+    keys = ["home", "films", "series", "iptv"]
     if index < 0 or index >= keys.Count() then return ""
     return keys[index]
 end function

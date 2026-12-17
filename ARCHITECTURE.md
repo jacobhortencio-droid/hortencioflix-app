@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Ficha Xtream: seleção de episódios
+
+XtreamEpisodePicker reutiliza EpisodePresentation (24 itens/página) e o snapshot local de progresso. O catálogo continua responsável por conta, perfil, cancelamento e reprodução. O callback confirma geração e âmbito atuais antes de abrir o leitor; o painel não contém credenciais nem URLs de reprodução.
+
 ## Home Cinema: geometria de foco
 
 Os presenters de Home TV e o componente CinemaHomeCard Roku reservam o maior slot antes da seleção; somente a superfície interna varia com foco. O catálogo não muda de largura/ordem em cada tecla. O formato panorâmico é atribuído à fila de retoma por identidade, não por posição. Reutilizam o pipeline de artwork, detalhes e perfis existentes; sem dependências ou novos serviços.

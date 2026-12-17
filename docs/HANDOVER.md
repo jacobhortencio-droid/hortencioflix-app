@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Cinema — painel de episódios Xtream e correção API 21
+
+Base 4009544: [CI](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/50064725135) falhou em lintDebug NewApi (View.setForeground API23). Roku/marca aprovados. Novo candidato Roku 0.22.34: testar foco, nova navegação e regressão do painel Xtream. Não publicar.
+
 ## Cinema — cartões expansíveis
 
 Base 5023d1b: [CI integral aprovado](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49993070820). Novo candidato Roku 0.22.33: validar expansão dentro do slot, mudança de fila panorâmica/vertical, fallback, progresso, retoma após reordenação e reduced motion. Android sem mudança de applicationId/assinatura. Sem publicação.

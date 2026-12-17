@@ -78,4 +78,10 @@
     <string name="cinema_card_movie">Filme</string>
     <string name="cinema_card_series">Série</string>
     <string name="cinema_card_untitled">Sem título</string>
+    <string name="cinema_episode_season">Temporada %1$d</string>
+    <string name="cinema_episode_specials">Especiais</string>
+    <string name="cinema_episode_number">E%1$d · %2$s</string>
+    <string name="cinema_episode_previous_short">Anterior</string>
+    <string name="cinema_episode_next_short">Seguinte</string>
+    <string name="cinema_episode_close">Fechar</string>
 </resources>

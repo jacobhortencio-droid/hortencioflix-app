@@ -48,6 +48,7 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
     val title: TextView = v.findViewById(R.id.poster_title)
     val sub: TextView = v.findViewById(R.id.poster_sub)
     val badge: TextView = v.findViewById(R.id.poster_badge)
+    private var artworkGeneration = 0L
 
     init {
         v.setOnFocusChangeListener { view, f ->
@@ -89,16 +90,24 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         badge.visibility = if (b.isEmpty()) View.GONE else View.VISIBLE
         image.dispose()
         image.setImageDrawable(null)
-        val art = if (panoramic) m.background.ifBlank { m.poster } else m.poster
-        image.scaleType = if (panoramic && m.background.isBlank()) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-        if (art.isNotEmpty()) {
-            // Do not render a second title underneath a portrait in a panoramic card.
-            fallback.visibility = if (panoramic && m.background.isBlank()) View.INVISIBLE else View.VISIBLE
-            image.load(art) {
+        val request = ++artworkGeneration
+        val wide = panoramic && m.background.isNotBlank() && m.background != m.poster
+        fallback.visibility = View.VISIBLE
+        fun loadArt(uri: String, landscape: Boolean) {
+            if (uri.isBlank() || request != artworkGeneration) return
+            image.scaleType = if (panoramic && !landscape) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+            image.load(uri) {
                 crossfade(if (motion) 180 else 0)
-                listener(onError = { _, _ -> fallback.visibility = View.VISIBLE })
+                listener(onSuccess = { _, _ ->
+                    if (request == artworkGeneration) fallback.visibility = View.INVISIBLE
+                }, onError = { _, _ ->
+                    if (request == artworkGeneration && landscape && m.poster.isNotBlank()) {
+                        image.post { if (request == artworkGeneration) loadArt(m.poster, false) }
+                    }
+                })
             }
-        } else fallback.visibility = View.VISIBLE
+        }
+        loadArt(if (wide) m.background else m.poster, wide)
         val watched = m.progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
         progress.progress = (watched * 100).toInt()
         progress.visibility = if (watched > 0f) View.VISIBLE else View.GONE
@@ -114,6 +123,7 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
     }
 
     fun recycle() {
+        artworkGeneration++
         image.dispose()
         image.setImageDrawable(null)
         itemView.setOnClickListener(null)

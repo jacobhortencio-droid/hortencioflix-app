@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Cinema — compatibilidade e ficha Xtream (17/12/2026)
+
+HF-10-09 e HF-11-03: PARCIAL. Corrigido NewApi do cartão TV, painel de episódios Xtream e fallback mobile; Roku com Início explícito e retorno à secção base. Validação nova pendente, sem aprovação de hardware.
+
 ## Cinema — cartões adaptativos, 17/12/2026
 
 HF-10-09: PARCIAL, expansão interna de largura implementada na Home TV/Roku e fila de retoma panorâmica. HF-12-03: PARCIAL, verificar foco, navegação entre formatos e identidade após atualização. A base 5023d1b passou os cinco jobs CI; o novo candidato exige CI, capturas e aparelho real.

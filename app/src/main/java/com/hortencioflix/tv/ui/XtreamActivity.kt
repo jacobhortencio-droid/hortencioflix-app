@@ -88,6 +88,12 @@ class XtreamActivity : BaseActivity() {
     private var observedScope = ""
     private var stopCatalogueWatch: (() -> Unit)? = null
     private var playbackJob: Job? = null
+    private var episodeDialog: android.app.Dialog? = null
+
+    private fun dismissEpisodePicker() {
+        episodeDialog?.dismiss()
+        episodeDialog = null
+    }
     private fun currentAccount(mediaType: String): Xtream? {
         if (isFinishing || isDestroyed || Prefs.profileId != initialProfile || !Addons.allowsVod(mediaType, "xtream")) return null
         return Addons.xtreamSources().asSequence().map { it.second }.firstOrNull { it.accountId == xt.accountId }
@@ -297,6 +303,7 @@ class XtreamActivity : BaseActivity() {
         if (isFinishing || isDestroyed) return true
         if (currentAccount(type) == null) {
             generation++
+            dismissEpisodePicker()
             job?.cancel()
             searchJob?.cancel()
             playbackJob?.cancel()
@@ -348,6 +355,7 @@ class XtreamActivity : BaseActivity() {
     }
 
     private fun cancelPendingPlayback() {
+        dismissEpisodePicker()
         if (playbackJob?.isActive != true) return
         playbackJob?.cancel()
         if (!loadingCatalog) progress.visibility = View.GONE
@@ -485,6 +493,7 @@ class XtreamActivity : BaseActivity() {
 
     private fun onItem(m: MetaItem) {
         if (playbackJob?.isActive == true || refreshSourceState()) return
+        dismissEpisodePicker()
         val scope = Addons.vodScopeKey()
         val account = currentAccount(m.type) ?: run { unavailable(); return }
         if (m.id.startsWith("xtv:") && m.type == "movie") {
@@ -512,23 +521,31 @@ class XtreamActivity : BaseActivity() {
             if (scope != Addons.vodScopeKey()) { refreshSourceState(); return@launch }
             if (currentAccount("series") == null) { unavailable(); return@launch }
             if (eps.isEmpty()) { toast("Esta série não tem episódios."); return@launch }
-            val resume = eps.firstOrNull { it.id == m.videoId }
+            val ordered = EpisodePresentation.ordered(eps)
+            if (ordered.isEmpty()) { toast("Esta série não tem episódios válidos."); return@launch }
+            val resume = ordered.firstOrNull { it.id == m.videoId }
             if (resume != null) {
-                launchEpisode(m, eps, resume)
+                launchEpisode(m, ordered, resume)
                 return@launch
             }
-            val seasons = eps.map { it.season }.distinct().sorted()
-            if (seasons.size == 1) pickEpisode(m, eps, seasons[0])
-            else choiceDialog(m.name, seasons.map { "Temporada $it  ·  ${eps.count { e -> e.season == it }} episódios" }) { i -> seasons.getOrNull(i)?.let { pickEpisode(m, eps, it) } }
+            val request = generation
+            episodeDialog = XtreamEpisodePicker.show(this@XtreamActivity, m, ordered,
+                isCurrent = {
+                    !isFinishing && !isDestroyed && generation == request &&
+                        scope == Addons.vodScopeKey() && currentAccount("series") != null
+                }
+            ) { episode ->
+                episodeDialog = null
+                if (generation == request && scope == Addons.vodScopeKey() && currentAccount("series") != null) {
+                    playEpisode(m, ordered, episode)
+                }
+            }
         }
     }
 
-    private fun pickEpisode(m: MetaItem, all: List<Episode>, season: Int) {
-        if (currentAccount("series") == null) { unavailable(); return }
-        val list = all.filter { it.season == season }.sortedBy { it.episode }
-        choiceDialog("${m.name} · T$season", list.map { e -> (if (Prefs.isWatched(e.id)) "✓ " else "") + "E${e.episode}  ${e.name}" }) { i ->
-            list.getOrNull(i)?.let { playEpisode(m, all, it) }
-        }
+    override fun onDestroy() {
+        dismissEpisodePicker()
+        super.onDestroy()
     }
 
     private fun playEpisode(m: MetaItem, all: List<Episode>, ep: Episode) {

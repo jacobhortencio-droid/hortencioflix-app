@@ -15,6 +15,7 @@ sub onCinemaCard()
     m.pending = ""
     m.backup = ""
     m.art.opacity = 0
+    m.fallback.visible = true
     m.fraction = 0.0
     m.title.text = ""
     m.fallback.text = ""
@@ -93,6 +94,8 @@ sub onCinemaCardFocus()
     m.tile.translation = [frame.left, 0]
     m.stroke.width = frame.width
     m.stroke.opacity = amount
+    ' A recycled empty slot must not show old artwork or a progress track.
+    m.tile.visible = m.top.itemContent <> invalid
     m.surface.width = frame.width - 6
     m.art.width = frame.width - 6
     m.art.height = frame.artHeight - 6
