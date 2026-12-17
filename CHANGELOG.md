@@ -1,5 +1,11 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.29 (candidato de teste)
+
+- Ficha de séries por add-ons com painel de sinopse, estado e progresso do episódio focado, contagem da temporada e nomes ordenados; extras no fim e seleção explícita também em séries só com extras.
+- Corrige respostas tardias de tradução, coleção e temporada; limpa estado anterior ao mudar de título e evita marcar todos como vistos quando o ID da biblioteca não existe na lista.
+- Retorno do seletor de fontes ao episódio e seleção por ID exato. Não altera a ficha Xtream direta, resolução de fontes nem distribuição. CI e aparelho pendentes.
+
 ## Desenvolvimento Android · temporadas e episódios Cinema
 
 - Ficha de séries por add-ons: temporadas ordenadas, extras no fim, IDs duplicados/ inválidos descartados, filtros Todos/Por ver/Em curso/Vistos, contagem e páginas de 24.

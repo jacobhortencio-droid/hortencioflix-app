@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Ficha de episódios Roku 0.22.29
+
+Base Android `c95400a`, Roku 0.22.28. Painel de episódio por foco, contratos de catálogo e proteção de respostas antigas. [Matriz](VALIDATION.md#ficha-de-episódios-roku-02229). CI e revisão física necessários, sem promoção pública.
+
 ## Temporadas e episódios Cinema Android
 
 Base `a74e1e3` (Roku 0.22.28 CI aprovado; Android anterior compilado, emuladores ainda em execução à consulta). A revisão acrescenta filtros, paginação e estado nas séries por add-ons, sem mexer em Xtream direto. [Matriz](VALIDATION.md#temporadas-e-episódios-cinema-android).

@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Modelo de episódios Roku
+
+EpisodeDetails.brs normaliza episódios já recebidos, mantém IDs originais, separa temporadas regulares de extras e calcula histórico apenas se encontrar o ID de referência. DetailsScreen reutiliza um painel de texto/progresso no foco; não pede arte ou fontes adicionais por movimento. Respostas assíncronas de tradução e coleção são aceites apenas da tarefa atual.
+
 ## Temporadas e episódios Android
 
 EpisodePresentation é um modelo puro de ordenação, filtro, paginação e estado de linha; DetailsActivity calcula o snapshot a partir do perfil e entrega até 24 linhas ao ListAdapter com DiffUtil. O filtro não muda videoId. A ficha direta Xtream mantém o seu caminho próprio.

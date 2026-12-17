@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## 17/12/2026 · Ficha de episódios Roku
+
+HF-12-05b/HF-11-03: painel informativo do episódio e isolamento dos dados de cada título/temporada. [Matriz](docs/VALIDATION.md#ficha-de-episódios-roku-02229).
+
 ## 17/12/2026 · Temporadas Cinema Android
 
 HF-11-03a/HF-11-15/HF-12-05: ficha por add-ons com seleção e filtragem independentes da reprodução. [Matriz](docs/VALIDATION.md#temporadas-e-episódios-cinema-android).

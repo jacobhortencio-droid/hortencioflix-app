@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Isolamento da ficha Roku
+
+Limpar estado, traduções e referências de tarefas ao mudar de item evita misturar títulos ou aplicar traduções a outro episódio. O histórico não é inferido para IDs desconhecidos. O painel usa metadados já autorizados, sem URLs de reprodução e sem novos pedidos.
+
 ## Ficha de episódios Android
 
 A paginação e os filtros operam no catálogo já recebido. Não executam novas consultas, não expõem URLs ou credenciais, não modificam o fornecedor e não alteram o estado visto salvo nas ações existentes. A ficha verifica perfil no carregamento, seleção e retorno; callbacks de linhas recicladas conferem o ID.

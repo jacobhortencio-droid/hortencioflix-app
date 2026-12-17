@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Filters.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/utils/StreamAvailability.brs" />
+    <script type="text/brightscript" uri="pkg:/components/utils/EpisodeDetails.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/DetailsScreen.brs" />
     <children>
         <Poster uri="pkg:/images/session_base.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
@@ -56,10 +57,26 @@
             vertFocusAnimationStyle="floatingFocus" color="0xDCE5EDFF" focusedColor="0x0B1019FF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
-        <LabelList id="episodes" translation="[454,492]" itemSize="[1346,54]" numRows="9" visible="false"
+        <LabelList id="episodes" translation="[454,492]" itemSize="[742,54]" numRows="9" visible="false"
             vertFocusAnimationStyle="floatingFocus" color="0xDCE5EDFF" focusedColor="0x0B1019FF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+        <Group id="episodePane" translation="[1220,486]" visible="false">
+            <Rectangle width="580" height="486" color="0x101720F5" />
+            <Rectangle width="3" height="486" color="0xEDBE91FF" />
+            <Label id="episodeSummary" translation="[24,18]" width="532" height="42"
+                font="font:SmallestBoldSystemFont" color="0xEDBE91FF" />
+            <Label id="episodeName" translation="[24,70]" width="532" height="104" wrap="true" maxLines="2"
+                font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="episodeStatus" translation="[24,184]" width="532" height="40"
+                font="font:SmallSystemFont" color="0xB8C5D3FF" />
+            <Group id="episodeTrack" translation="[24,235]" visible="false">
+                <Rectangle width="520" height="5" color="0x43566AFF" />
+                <Rectangle id="episodeProgress" width="0" height="5" color="0xEDBE91FF" />
+            </Group>
+            <Label id="episodeOverview" translation="[24,262]" width="532" height="196"
+                wrap="true" maxLines="5" font="font:SmallSystemFont" color="0xDCE5EDFF" />
+        </Group>
         <MarkupList id="streams" translation="[112,486]" itemComponentName="StreamItem" itemSize="[1680,90]"
             itemSpacing="[0,8]" numRows="5" visible="false" vertFocusAnimationStyle="floatingFocus"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />

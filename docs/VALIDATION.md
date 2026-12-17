@@ -1,5 +1,11 @@
 # Validação da recuperação em 12/12/2026
 
+## Ficha de episódios Roku 0.22.29
+
+- EpisodeDetailsTest: ordenação, duplicados, extras, ID explícito, histórico com ID inexistente e progresso limitado. Executar CI do novo SHA.
+- Em Roku física, abrir série com várias temporadas, focar episódios rapidamente, verificar sinopse/estado/contagem, fonte do episódio e retorno. Alternar títulos e temporadas enquanto traduções estão pendentes; confirmar que nenhuma resposta antiga contamina a ficha. Testar séries só com extras, título longo, episódio sem sinopse, histórico com ID inválido e 720p/1080p.
+- A ficha Xtream direta e TimeGrid integral não são abrangidos. Não declarar aceitação visual antes de capturas reais.
+
 ## Temporadas e episódios Cinema Android
 
 - EpisodePresentationTest: ordem, extras, IDs repetidos, páginas de 24 sobre 1001 entradas, filtros e progresso inválido. CI do SHA novo pendente.

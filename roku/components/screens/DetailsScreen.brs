@@ -20,6 +20,13 @@ sub init_x()
     m.section = m.top.findNode("section")
     m.seasonsList = m.top.findNode("seasons")
     m.epList = m.top.findNode("episodes")
+    m.episodePane = m.top.findNode("episodePane")
+    m.episodeSummary = m.top.findNode("episodeSummary")
+    m.episodeName = m.top.findNode("episodeName")
+    m.episodeStatus = m.top.findNode("episodeStatus")
+    m.episodeOverview = m.top.findNode("episodeOverview")
+    m.episodeTrack = m.top.findNode("episodeTrack")
+    m.episodeProgress = m.top.findNode("episodeProgress")
     m.streamList = m.top.findNode("streams")
     m.spinner = m.top.findNode("spinner")
     m.status = m.top.findNode("status")
@@ -129,6 +136,7 @@ sub setMode(mode as string)
     m.section.visible = not overview
     m.seasonsList.visible = (mode = "episodes")
     m.epList.visible = (mode = "episodes")
+    m.episodePane.visible = (mode = "episodes")
     m.streamList.visible = (mode = "streams")
     m.retrySources.visible = false
     if mode <> "loading" then showSpinner(false, "")
@@ -148,8 +156,33 @@ sub onItem_x()
     cancelLoading()
     if m.metaTask <> invalid then m.metaTask.unobserveField("result")
     if m.moreTask <> invalid then m.moreTask.unobserveField("result")
+    if m.ptTask <> invalid then m.ptTask.unobserveField("result")
+    if m.epPtTask <> invalid then m.epPtTask.unobserveField("result")
+    if m.colTask <> invalid then m.colTask.unobserveField("result")
     m.metaTask = invalid
     m.moreTask = invalid
+    m.ptTask = invalid
+    m.epPtTask = invalid
+    m.epPtFor = invalid
+    m.epPt = {}
+    m.colTask = invalid
+    m.colRow = invalid
+    m.moreRow = invalid
+    m.meta = invalid
+    m.castNames = []
+    m.infoParts = []
+    m.seasons = []
+    m.flatEps = []
+    m.allEps = []
+    m.curSeason = -1
+    m.epFocus = 0
+    m.currentEp = invalid
+    m.targetEp = invalid
+    m.fromEpisodes = false
+    m.epSeen = {}
+    m.epProgress = {}
+    m.epList.content = invalid
+    m.seasonsList.content = invalid
     m.availability = "unknown"
     m.prefetching = false
     m.preId = ""
@@ -404,6 +437,7 @@ end sub
 
 sub onCollection(event as object)
     try
+        if m.colTask = invalid or not event.getRoSGNode().isSameNode(m.colTask) then return
         res = event.getData()
         if res = invalid or res.ok <> true then return
         m.colRow = { title: "Coleção: " + strOr(res.title), items: res.items }
@@ -450,12 +484,13 @@ function findTargetEpisode() as dynamic
         end if
     end if
     if vid <> ""
-        for i = 0 to m.flatEps.Count() - 1
-            if m.flatEps[i].id = vid
-                if afterFinished and i + 1 < m.flatEps.Count() then return m.flatEps[i + 1]
-                return m.flatEps[i]
-            end if
-        end for
+        i = episodeDetailsFind(m.flatEps, vid)
+        if i >= 0
+            if afterFinished and i + 1 < m.flatEps.Count() then return m.flatEps[i + 1]
+            return m.flatEps[i]
+        end if
+        i = episodeDetailsFind(m.allEps, vid)
+        if i >= 0 then return m.allEps[i]
     end if
     ' sem progresso nem conta: continua a seguir ao último episódio marcado como visto neste aparelho
     seen = watchedFor(strOr(it.id))
@@ -550,7 +585,10 @@ sub maybeAutoPlay()
 end sub
 
 sub onRefresh_x()
-    if m.meta <> invalid then renderButtons()
+    if m.meta <> invalid
+        renderButtons()
+        if m.mode = "episodes" then refreshEpisodes()
+    end if
 end sub
 sub onRefresh()
     try
@@ -595,39 +633,14 @@ end sub
 ' ---------- Temporadas e episódios ----------
 
 sub buildSeasons(videos as object)
-    bySeason = {}
-    order = []
-    for each v in videos
-        if strOr(v.id) <> ""
-            s = Int(numOr(v.season, 0))
-            e = Int(numOr(v.episode, numOr(v.number, 0)))
-            name = strOr(v.name)
-            if name = "" then name = strOr(v.title)
-            key = s.ToStr()
-            if not bySeason.DoesExist(key)
-                bySeason[key] = []
-                order.Push({ s: s, sk: s })
-            end if
-            bySeason[key].Push({ id: v.id, s: s, e: e, sk: e, label: "T" + s.ToStr() + " E" + e.ToStr(), name: cleanText(name) })
-        end if
-    end for
-    for each o in order
-        if o.s = 0 then o.sk = 99999
-    end for
-    order.SortBy("sk")
-    m.seasons = []
-    m.flatEps = []
-    for each o in order
-        eps = bySeason[o.s.ToStr()]
-        eps.SortBy("sk")
-        title = "Temporada " + o.s.ToStr()
-        if o.s = 0 then title = "Especiais"
-        m.seasons.Push({ s: o.s, title: title, eps: eps })
-        if o.s > 0 then m.flatEps.Append(eps)
-    end for
+    data = episodeDetailsBuild(videos)
+    m.seasons = data.seasons
+    m.allEps = data.all
+    m.flatEps = data.regular
+    if m.flatEps.Count() = 0 then m.flatEps = m.allEps
     labels = []
-    for each s in m.seasons
-        labels.Push(s.title)
+    for each season in m.seasons
+        labels.Push(season.title + " · " + season.eps.Count().ToStr())
     end for
     m.seasonsList.content = labelContent(labels)
 end sub
@@ -653,16 +666,25 @@ sub showEpisodes()
         fillSeason(si)
         m.seasonsList.jumpToItem = si
         m.epFocus = ei
-        if ei > 0 then m.epList.jumpToItem = ei
+        m.epList.jumpToItem = ei
+    else
+        m.epList.jumpToItem = m.epFocus
     end if
+    updateEpisodePane()
     focusOn(m.epList)
 end sub
 
 sub fillSeason(idx as integer)
     if idx < 0 or idx >= m.seasons.Count() or idx = m.curSeason then return
     m.curSeason = idx
+    m.epFocus = 0
     labels = []
     seen = watchedSet()
+    m.epSeen = seen
+    m.epProgress = {}
+    for each pr in getProgress()
+        if strOr(pr.m) = strOr(m.top.item.id) and strOr(pr.v) <> "" then m.epProgress[strOr(pr.v)] = pr
+    end for
     requestSeasonPt(idx)
     ptNames = invalid
     if m.epPt <> invalid and m.seasons[idx].eps.Count() > 0 then ptNames = m.epPt[m.seasons[idx].eps[0].s.ToStr()]
@@ -672,11 +694,56 @@ sub fillSeason(idx as integer)
         if ptNames <> invalid
             if ptNames.DoesExist(ep.e.ToStr()) then nm = ptNames[ep.e.ToStr()]
         end if
-        if nm <> "" then t = t + "   " + nm
-        if seen.DoesExist(ep.s.ToStr() + ":" + ep.e.ToStr()) then t = t + "      · visto"
+        if nm <> "" then t = t + "   " + cleanText(nm)
+        if seen.DoesExist(ep.s.ToStr() + ":" + ep.e.ToStr()) then t = t + " · visto"
         labels.Push(t)
     end for
     m.epList.content = labelContent(labels)
+    if labels.Count() > 0 then m.epList.jumpToItem = 0
+    updateEpisodePane()
+end sub
+
+sub updateEpisodePane()
+    m.episodeSummary.text = ""
+    m.episodeName.text = ""
+    m.episodeStatus.text = ""
+    m.episodeOverview.text = ""
+    m.episodeTrack.visible = false
+    m.episodeProgress.width = 0
+    if m.curSeason < 0 or m.curSeason >= m.seasons.Count() then return
+    season = m.seasons[m.curSeason]
+    if season.eps.Count() = 0 then return
+    seen = 0
+    for each entry in season.eps
+        if m.epSeen.DoesExist(entry.s.ToStr() + ":" + entry.e.ToStr()) then seen++
+    end for
+    m.episodeSummary.text = season.title + " · " + seen.ToStr() + "/" + season.eps.Count().ToStr() + " vistos"
+    idx = m.epFocus
+    if idx < 0 or idx >= season.eps.Count() then idx = 0
+    ep = season.eps[idx]
+    nm = ep.name
+    names = m.epPt[ep.s.ToStr()]
+    if names <> invalid and names.DoesExist(ep.e.ToStr()) then nm = names[ep.e.ToStr()]
+    if nm = "" then nm = "Episódio " + ep.e.ToStr()
+    m.episodeName.text = cleanText(nm)
+    status = ep.label
+    watched = m.epSeen.DoesExist(ep.s.ToStr() + ":" + ep.e.ToStr())
+    pr = m.epProgress[ep.id]
+    if watched
+        status = status + " · Visto"
+    else if pr <> invalid and numOr(pr.t, 0) > 0
+        status = status + " · Em curso"
+        pc = episodeDetailsProgress(pr.t, pr.d)
+        if pc > 0
+            m.episodeTrack.visible = true
+            m.episodeProgress.width = Int(520 * pc / 100)
+        end if
+    else
+        status = status + " · Por ver"
+    end if
+    m.episodeStatus.text = status
+    m.episodeOverview.text = cleanText(ep.overview)
+    if m.episodeOverview.text = "" then m.episodeOverview.text = "Sinopse do episódio indisponível."
 end sub
 
 ' Episódios vistos: marcados localmente + anteriores ao último visto na conta Stremio
@@ -687,13 +754,9 @@ function watchedSet() as object
     if lib <> invalid and lib.state <> invalid
         vid = strOr(lib.state.video_id)
         finished = numOr(lib.state.timeOffset, 0) = 0
-        for i = 0 to m.flatEps.Count() - 1
-            ep = m.flatEps[i]
-            if ep.id = vid
-                if finished then set[ep.s.ToStr() + ":" + ep.e.ToStr()] = true
-                exit for
-            end if
-            set[ep.s.ToStr() + ":" + ep.e.ToStr()] = true
+        history = episodeDetailsHistory(m.flatEps, vid, finished)
+        for each key in history
+            set[key] = true
         end for
     end if
     return set
@@ -705,7 +768,9 @@ sub refreshEpisodes()
     focus = m.epList.itemFocused
     m.curSeason = -1
     fillSeason(keep)
-    m.epList.jumpToItem = focus
+    if focus >= 0 and focus < m.seasons[keep].eps.Count() then m.epFocus = focus
+    m.epList.jumpToItem = m.epFocus
+    updateEpisodePane()
 end sub
 
 sub openCastMenu()
@@ -743,7 +808,9 @@ sub onSeasonSelected()
 end sub
 
 sub onEpisodeFocused_x()
+    if m.mode <> "episodes" then return
     m.epFocus = m.epList.itemFocused
+    updateEpisodePane()
 end sub
 sub onEpisodeFocused()
     try
@@ -762,8 +829,12 @@ function focusedEpisode() as dynamic
 end function
 
 sub onEpisodeSelected_x()
-    ep = focusedEpisode()
-    if ep = invalid then return
+    if m.mode <> "episodes" or m.curSeason < 0 or m.curSeason >= m.seasons.Count() then return
+    idx = m.epList.itemSelected
+    eps = m.seasons[m.curSeason].eps
+    if idx < 0 or idx >= eps.Count() then return
+    ep = eps[idx]
+    m.epFocus = idx
     m.fromEpisodes = true
     loadStreams(ep)
 end sub
@@ -1454,7 +1525,10 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
             return true
         else if key = "play"
             ep = focusedEpisode()
-            if ep <> invalid then startQuick(ep)
+            if ep <> invalid
+                m.fromEpisodes = true
+                startQuick(ep)
+            end if
             return true
         else if key = "back"
             setMode("overview")
@@ -1469,6 +1543,8 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
             m.fromEpisodes = false
             setMode("episodes")
             m.section.text = "Episódios"
+            m.epList.jumpToItem = m.epFocus
+            updateEpisodePane()
             focusOn(m.epList)
         else
             setMode("overview")
@@ -1646,6 +1722,7 @@ end function
 
 sub onDetailsPt(event as object)
     try
+        if m.ptTask = invalid or not event.getRoSGNode().isSameNode(m.ptTask) then return
         res = event.getData()
         it = m.top.item
         if it = invalid then return
@@ -1695,15 +1772,18 @@ sub requestSeasonPt(idx as integer)
         m.epPt[sn.ToStr()] = c
         return
     end if
-    m.epPtFor = { key: key, s: sn.ToStr(), idx: idx }
+    if m.epPtTask <> invalid then m.epPtTask.unobserveField("result")
+    m.epPtFor = { key: key, s: sn.ToStr(), idx: idx, id: id }
     m.epPtTask = ptSeasonTask(id, sn, "onSeasonPt")
 end sub
 
 sub onSeasonPt(event as object)
     try
+        if m.epPtTask = invalid or not event.getRoSGNode().isSameNode(m.epPtTask) then return
         res = event.getData()
         f = m.epPtFor
         if f = invalid then return
+        if strOr(m.top.item.id) <> f.id then return
         names = {}
         if res <> invalid and res.ok = true and res.names <> invalid then names = res.names
         ptCacheSet(f.key, names)

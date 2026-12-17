@@ -330,6 +330,7 @@ Prioridade base: **P1**. Dependências de fase: 02,04,10.
   - **HF-12-04a** · `IMPLEMENTADO-NÃO-VALIDADO` · Destinos Filmes/Séries Android TV/mobile respeitam fonte e perfil; Home TV não reconstrói filas idênticas e mantém destaque disponível. Catálogo invalida pedidos anteriores. [Matriz](docs/VALIDATION.md#destinos-cinema-e-catálogos-android).
 - [ ] **HF-12-05** · `PARCIAL` · Detalhe, temporadas e leitor para comando.
   - **HF-12-05a** · `PARCIAL` · Roku: cartaz da Home abre a ficha independente do título; Ver/Play usa o filme já carregado. Série consulta só os seus episódios. Não desvia para a grelha nem volta a ler a lista inteira. Contratos e teste físico registados na matriz. [Validação](docs/VALIDATION.md#da-home-diretamente-ao-título-roku)
+  - **HF-12-05b** · `IMPLEMENTADO-NÃO-VALIDADO` · Ficha Roku por add-ons: painel do episódio focado, contagem, ordenação, proteção de tradução e histórico inválido. [Validação](docs/VALIDATION.md#ficha-de-episódios-roku-02229).
 - [ ] **HF-12-06** · `PARCIAL` · Zapping e OSD.
   - **HF-12-06d** · `IMPLEMENTADO-NÃO-VALIDADO` · Android: apresentação do estado/qualidade real, progresso EPG, guia pesquisável sem novo pedido, seleção segura e saltos limitados. [Matriz](docs/VALIDATION.md#player-cinema-e-guia-android).
   - **HF-12-06a** · `PARCIAL` · Guia lateral Roku sobre a emissão, seleção independente da reprodução, janela de sete linhas e programação atual/seguinte. Job Roku de 58677f0 aprovado; foco em hardware pendente. [Matriz](docs/VALIDATION.md#guia-lateral-em-direto--roku-02225).

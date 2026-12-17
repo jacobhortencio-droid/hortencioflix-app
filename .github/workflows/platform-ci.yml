@@ -287,6 +287,8 @@ jobs:
           grep -Fx 'PASS_GUIDE_SEARCH' guide-search-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/PlayerPresentation.brs tests/PlayerPresentationTest.brs | tee player-presentation-results.txt
           grep -Fx 'PASS_PLAYER_PRESENTATION' player-presentation-results.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/EpisodeDetails.brs tests/EpisodeDetailsTest.brs | tee episode-details-results.txt
+          grep -Fx 'PASS_EPISODE_DETAILS' episode-details-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/screens/SettingsSections.brs tests/SettingsStudioTest.brs | tee settings-studio.txt
           grep -q "PASS settings studio" settings-studio.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/SessionEditorial.brs tests/SessionEditorialTest.brs | tee session-editorial.txt
