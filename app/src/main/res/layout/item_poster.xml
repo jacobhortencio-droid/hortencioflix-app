@@ -25,8 +25,11 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:padding="8dp"
-            android:textColor="?attr/hfMuted"
+            android:padding="12dp"
+            android:fontFamily="@font/hf_display"
+            android:maxLines="5"
+            android:ellipsize="end"
+            android:textColor="?attr/hfText"
             android:textSize="13sp" />
 
         <ImageView
@@ -71,7 +74,8 @@
         android:layout_marginTop="6dp"
         android:ellipsize="end"
         android:lines="2"
-        android:lineSpacingExtra="1dp"
+        android:fontFamily="@font/hf_body"
+        android:lineSpacingExtra="2dp"
         android:textColor="?attr/hfText"
         android:textSize="13sp" />
 

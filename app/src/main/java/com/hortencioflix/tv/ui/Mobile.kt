@@ -90,6 +90,7 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         image.dispose()
         image.setImageDrawable(null)
         val art = if (panoramic) m.background.ifBlank { m.poster } else m.poster
+        image.scaleType = if (panoramic && m.background.isBlank()) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
         if (art.isNotEmpty()) image.load(art) { crossfade(if (motion) 180 else 0) }
         val watched = m.progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
         progress.progress = (watched * 100).toInt()
@@ -954,7 +955,7 @@ class MobileHomeFragment : Fragment() {
                 marginStart = if (inline) ctx.dp(8) else 0
             }
             row.setPadding(0, if (inline) ctx.dp(8) else 0, 0, 0)
-            title.textSize = if (mode.compact) 24f else if (mode.split || mode.densePortrait) 26f else 30f
+            title.textSize = if (mode.compact) 24f else if (mode.split || mode.densePortrait) 28f else 32f
             title.maxLines = if (mode.split || mode.compact || mode.densePortrait) 2 else 3
             info.maxLines = if (mode.compact || mode.densePortrait) 1 else 2
             desc.maxLines = if (mode.split || mode.densePortrait) 2 else 3
@@ -1039,9 +1040,11 @@ class MobileHomeFragment : Fragment() {
             val reload = bound != m
             bound = m
             stopMotion(resetMarks = false)
+            val posterOnly = m.background.isBlank() && m.poster.isNotBlank()
+            image.scaleType = if (posterOnly) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
             if (reload) image.load(bg.ifBlank { null }) {
                 crossfade(if (motion) 200 else 0)
-                if (changed && motion) listener(onSuccess = { _, _ ->
+                if (changed && motion && !posterOnly) listener(onSuccess = { _, _ ->
                     if (bound == m && image.isAttachedToWindow && isResumed && ctx.allowsEditorialMotion()) {
                         image.scaleX = 1.045f
                         image.scaleY = 1.045f

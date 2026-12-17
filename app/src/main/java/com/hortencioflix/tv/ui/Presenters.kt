@@ -100,7 +100,7 @@ class TvSpotlightPresenter : Presenter() {
         val config = parent.resources.configuration
         val width = (config.screenWidthDp - 112).coerceAtLeast(320)
         val size = config.fontScale.coerceIn(1f, 2f)
-        view.layoutParams.height = parent.context.dp((252 * size).toInt())
+        view.layoutParams.height = parent.context.dp((284 * size).toInt())
         view.layoutParams.width = parent.context.dp(width)
         view.findViewById<View>(R.id.spotlight_copy).layoutParams.width = parent.context.dp(width * 53 / 100)
         return ViewHolder(view)

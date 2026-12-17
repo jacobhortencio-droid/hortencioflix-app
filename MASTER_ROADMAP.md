@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Revisão Cinema Experience — 17/12/2026
+
+HF-10-09 (Home/movimento): `PARCIAL`. A composição adaptativa e os cartões foram revistos; aprovação visual, expansão contextual de largura e testes físicos continuam pendentes. HF-12-03: não alterar estado de aceitação do foco sem ensaio.
+
 **Baseline documental:** 11/12/2026. **Repositório:** `jacobhortencio-droid/hortencioflix-app`. **Branch de continuidade:** `security/hortencioflix-recovery`.
 
 Este documento é um backlog consolidado, não um inventário certificado de funcionalidades ausentes. Antes de desenvolver cada tarefa, confrontar com o código e o ROADMAP.md existente. Não substituir o roadmap original automaticamente. A auditoria Gemini original encontra-se em `docs/research/`; as suas afirmações sobre versões, APIs e limites exigem confirmação oficial atual.

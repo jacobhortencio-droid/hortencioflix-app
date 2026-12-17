@@ -1,5 +1,10 @@
 # Validação da recuperação em 12/12/2026
 
+## Cinema Experience — composição adaptativa
+
+- Testes novos: altura em 360/560 dp e limites do palco Roku. A executar no CI do commit.
+- Manual: 360/412 dp, paisagem curta, fonte 200%, poster vertical/ausente, fila Continuar a ver; TV 1080p e Roku físico com foco rápido e redução de movimento. Não marcar aprovado sem capturas reais.
+
 ## Correção de integração do lote de episódios
 
 O [CI c95400a](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/49987796330) falhou em compileDebugKotlin porque um adaptador público expunha EpisodePresentation interno. Tornou-se privado, mantendo os testes. Acrescentada guarda de IDs da página solicitada durante o diff. Confirmar nova compilação, testes e foco. O job Roku de 9f5a7fa aprovou antes do ajuste de contagem; executar novamente para o SHA exato.

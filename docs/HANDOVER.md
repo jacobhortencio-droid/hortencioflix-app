@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Cinema Experience — composição adaptativa
+
+Base `916023b`: Roku e marca aprovados no CI 49991622595; Android ainda em execução à consulta. Novo candidato 0.22.31: validar política de altura, posters verticais, texto grande e margens do palco. Sem promoção pública.
+
 ## Correção de integração
 
 Primeira revisão Android c95400a teve erro de visibilidade Kotlin. Corrigido no código; não considerar compilação aprovada até novo CI. Roku 9f5a7fa passou o job Roku; otimizada contagem no foco e nova validação pendente.

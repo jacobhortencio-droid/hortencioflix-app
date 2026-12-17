@@ -51,6 +51,8 @@ sub main()
     wide = cinemaHeroStage(false)
     portrait = cinemaHeroStage(true)
     if wide.width <= wide.height or wide.mode <> "scaleToZoom" then stop
+    if wide.xy[0] + wide.width > 1816 or wide.xy[1] + wide.height > 632 then stop
+    if portrait.xy[0] + portrait.width > 1816 or portrait.xy[1] + portrait.height > 632 then stop
     if portrait.width >= portrait.height or portrait.mode <> "scaleToFit" then stop
     if directEntries[2].icon <> "vod" or cinemaMenuEntries(false)[2].icon <> "library" then stop
     if cinemaVodPageSize(true, false) <> 36 or cinemaVodPageSize(true, true) <> 150 then stop

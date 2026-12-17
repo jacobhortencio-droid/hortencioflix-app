@@ -22,7 +22,7 @@ internal object CinemaHeroLayout {
         val inline = editorialWidth >= (if (compact) 342 else if (densePortrait) 324 else 390) && fontScale <= 1.1f
         val stageHeight = when {
             compact -> 112
-            densePortrait -> (widthDp * .48f).toInt().coerceIn(144, 216)
+            densePortrait -> (widthDp * .62f).toInt().coerceIn(188, 264)
             else -> (widthDp * .58f).toInt().coerceIn(160, 280)
         }
         return Mode(compact, split, inline, stageHeight, densePortrait)

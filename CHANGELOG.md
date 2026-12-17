@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Cinema Experience — composição adaptativa (Roku 0.22.31)
+
+- Mobile: política real de altura do destaque revista, poster vertical preservado no destaque e nas filas panorâmicas; fallback textual e tipografia de cartões. TV: palco editorial mais alto. Roku: arte panorâmica ocupa o palco até à margem segura, com asserções de geometria.
+- CI e revisão visual pendentes; sem expansão de largura de cartões ou alteração de rotas.
+
 ## Cinema Experience — primeira revisão visual (Roku 0.22.30)
 
 - Home mobile: palco maior, tipografia editorial e contraste ajustado. TV: destaque e hierarquia tipográfica. Roku: palco neutro, navegação menos ornamental, resposta de foco mais rápida e título contextual sobre poster focado, respeitando redução de movimento.

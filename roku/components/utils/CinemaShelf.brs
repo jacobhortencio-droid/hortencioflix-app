@@ -70,7 +70,7 @@ end function
 
 function cinemaHeroStage(poster as boolean) as object
     if poster then return { xy: [1236,159], width: 313, height: 462, mode: "scaleToFit" }
-    return { xy: [980,156], width: 827, height: 465, mode: "scaleToZoom" }
+    return { xy: [970,148], width: 846, height: 476, mode: "scaleToZoom" }
 end function
 
 function cinemaDirectState(sourcePresent as boolean, loading as boolean, hasRows as boolean, partial as boolean) as string

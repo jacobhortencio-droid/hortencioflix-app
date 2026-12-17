@@ -36,9 +36,14 @@ class CinemaHeroLayoutTest {
         val portrait = CinemaHeroLayout.resolve(336, 780, false, 1f)
         assertTrue(portrait.densePortrait)
         assertTrue(portrait.inline)
-        assertTrue(portrait.stageHeightDp in 144..216)
+        assertTrue(portrait.stageHeightDp in 188..264)
         assertFalse(CinemaHeroLayout.resolve(336, 780, false, 1.5f).densePortrait)
         assertFalse(CinemaHeroLayout.resolve(300, 780, false, 1f).inline)
+    }
+
+    @Test fun portraitStageUsesMoreOfTheAvailableWidth() {
+        assertEquals(223, CinemaHeroLayout.resolve(360, 800, false, 1f).stageHeightDp)
+        assertEquals(264, CinemaHeroLayout.resolve(560, 800, false, 1f).stageHeightDp)
     }
 
     @Test fun largeTextStacksControlsAndPortraitKeepsArtwork() {
