@@ -31,7 +31,7 @@
         android:layout_height="match_parent"
         android:gravity="center_vertical"
         android:orientation="vertical"
-        android:paddingStart="26dp" android:paddingEnd="12dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+        android:paddingStart="32dp" android:paddingEnd="12dp" android:paddingTop="10dp" android:paddingBottom="10dp">
 
         <TextView
             android:id="@+id/spotlight_meta"
@@ -48,7 +48,7 @@
             android:fontFamily="@font/hf_display"
             android:maxLines="2"
             android:textColor="#FFF8EE"
-            android:textSize="29sp" android:textStyle="bold" />
+            android:textSize="34sp" android:textStyle="bold" />
 
         <TextView
             android:id="@+id/spotlight_description"

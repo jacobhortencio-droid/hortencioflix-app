@@ -18,15 +18,15 @@
     <children>
         <Timer id="homeScopeWatch" duration="2.0" repeat="true" />
         <Rectangle width="1920" height="1080" color="0x111011FF" />
-        <Rectangle translation="[226,148]" width="1590" height="484" color="0x1B1716FF" />
-        <Rectangle translation="[226,148]" width="5" height="484" color="0xD9A877FF" />
+        <Rectangle translation="[226,148]" width="1590" height="484" color="0x141619FF" />
+        <Rectangle translation="[226,630]" width="1590" height="2" color="0xD9A87744" />
         <Rectangle id="projectionLight" translation="[249,596]" width="530" height="1" color="0xD9A877FF" opacity="0.11" />
         <Group id="projectionStable" />
         <Group id="projectionIncoming" opacity="0" />
         <Rectangle translation="[226,129]" width="1590" height="2" color="0xF5F2ED20" />
         <Poster uri="pkg:/images/wordmark.png" translation="[226,64]" width="232" height="45" loadDisplayMode="scaleToFit" />
         <Label id="account" translation="[1148,66]" width="586" height="40" horizAlign="right" vertAlign="center" font="font:SmallestSystemFont" color="0xC0CDC4FF" />
-        <Rectangle translation="[461,57]" width="671" height="62" color="0x292321FF" />
+        <Rectangle translation="[461,57]" width="671" height="62" color="0x17191DFF" />
         <ButtonGroup id="primaryNav" translation="[465,59]" layoutDirection="horiz" itemSpacings="[7]"
             buttonHeight="58" minWidth="216" maxWidth="216" iconUri="" focusedIconUri=""
             textFont="font:SmallestBoldSystemFont" focusedTextFont="font:SmallestBoldSystemFont"
@@ -101,7 +101,7 @@
             <Vector2DFieldInterpolator id="railEdgeTravel" key="[0.0, 1.0]" keyValue="[[191,54], [425,54]]" fieldToInterp="railEdge.translation" />
             <FloatFieldInterpolator id="railShadeTravel" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="railScrim.opacity" />
         </Animation>
-        <Timer id="heroTimer" duration="0.22" repeat="false" />
+        <Timer id="heroTimer" duration="0.16" repeat="false" />
         <Animation id="copyReveal" duration="0.24" easeFunction="outQuad">
             <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,12], [0,0]]" fieldToInterp="heroCopy.translation" />
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.68, 1.0]" fieldToInterp="heroCopy.opacity" />

@@ -7,6 +7,8 @@ sub init()
     m.progress = m.top.findNode("progress")
     m.image.observeField("loadStatus", "onSessionCardArt")
     m.pending = ""
+    m.captionShade = m.top.findNode("captionShade")
+    m.focusTitle = m.top.findNode("focusTitle")
     m.reduced = true
 end sub
 
@@ -16,6 +18,9 @@ sub onSessionCard()
     m.progress.width = 0
     m.name.text = ""
     m.kind.text = ""
+    m.focusTitle.text = ""
+    m.focusTitle.opacity = 0
+    m.captionShade.opacity = 0
     m.pending = ""
     if item = invalid
         m.image.opacity = 0
@@ -24,6 +29,7 @@ sub onSessionCard()
     end if
     m.name.text = item.title
     if Left(item.metaId, 2) <> "tt" then m.name.text = sessionDisplayTitle(item.title)
+    m.focusTitle.text = m.name.text
     if item.metaType = "movie" then m.kind.text = "FILME"
     if item.metaType = "series" then m.kind.text = "SÉRIE"
     if item.progress > 0.01
@@ -57,7 +63,9 @@ sub onSessionCardFocus()
         end if
     end if
     s = 1.0
-    if not m.reduced then s = 1.0 + 0.025*amount
+    if not m.reduced then s = 1.0 + 0.045*amount
     m.tile.scale = [s,s]
     m.stroke.opacity = amount
+    m.captionShade.opacity = amount
+    m.focusTitle.opacity = amount
 end sub

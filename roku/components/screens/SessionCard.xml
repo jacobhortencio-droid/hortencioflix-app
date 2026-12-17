@@ -18,6 +18,8 @@
             <Label id="type" translation="[20,62]" width="162" height="31" vertAlign="center" font="font:SmallerBoldSystemFont" color="0xEFD4B7FF" />
             <Label id="name" translation="[20,103]" width="162" height="137" wrap="true" maxLines="4" font="font:SmallestBoldSystemFont" color="0xFAF1E9FF" />
             <Poster id="image" width="202" height="300" loadWidth="202" loadHeight="300" loadDisplayMode="scaleToZoom" opacity="0" />
+            <Rectangle id="captionShade" translation="[0,228]" width="202" height="72" color="0x101216F2" opacity="0" />
+            <Label id="focusTitle" translation="[10,236]" width="182" height="54" wrap="true" maxLines="2" font="font:SmallestBoldSystemFont" color="0xFFFFFFFF" opacity="0" />
             <Rectangle id="progress" translation="[0,295]" width="0" height="5" color="0xEFC394FF" />
         </Group>
     </children>

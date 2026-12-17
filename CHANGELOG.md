@@ -1,5 +1,10 @@
 # Changelog — registo histórico parcial para fusão
 
+## Cinema Experience — primeira revisão visual (Roku 0.22.30)
+
+- Home mobile: palco maior, tipografia editorial e contraste ajustado. TV: destaque e hierarquia tipográfica. Roku: palco neutro, navegação menos ornamental, resposta de foco mais rápida e título contextual sobre poster focado, respeitando redução de movimento.
+- Mantém IDs, fontes, seleção e reprodução. Expansão de largura de cartões e validação visual física ainda pendentes. CI pendente.
+
 ### Correções de integração do lote de episódios
 
 - Kotlin: adaptador privado preserva o modelo interno (erro de compilação do SHA c95400a). Rejeita cliques/prefetch da página anterior durante DiffUtil e confirma perfil na reprodução.
