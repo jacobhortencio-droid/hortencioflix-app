@@ -572,7 +572,7 @@ class XtreamActivity : BaseActivity() {
         val stream = account.streamFor(ep.id) ?: return
         val profile = initialProfile
         val identity = account.accountId
-        Session.vod(m, ep.id, listOf(stream), 0, found?.takeIf { it.type == "series" }?.subs ?: emptyList(), all, Prefs.resumeFor(ep.id, ""))
+        Session.vod(m, ep.id, listOf(stream), 0, found?.takeIf { it.type == "series" }?.subs ?: emptyList(), all, Prefs.resumeFor(ep.id, m.id))
         Session.directStream = { id ->
             if (Prefs.profileId != profile || !Addons.allowsVod("series", "xtream")) null
             else Addons.xtreamSources().asSequence().map { it.second }.firstOrNull { it.accountId == identity }?.streamFor(id)

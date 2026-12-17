@@ -44,7 +44,7 @@ object Prefs {
         private set
 
     /** Chaves que pertencem a cada perfil (o resto — contas, add-ons, listas — é partilhado). */
-    private val PERSONAL = setOf("progress", "watched", "iptvFav", "recentCh", "recentSearch", "hiddenContinue", "libraryFilter", "librarySort", "searchType",
+    private val PERSONAL = setOf("progress", "xtreamHistory", "watched", "iptvFav", "recentCh", "recentSearch", "hiddenContinue", "libraryFilter", "librarySort", "searchType",
         "audioLang", "subLang", "trackMem", "vodSourceMovie", "vodSourceSeries", "vodXtreamAccount", "newEp", "newEpAt", "notifiedEp", "lastChannel")
 
     fun init(ctx: Application) {
@@ -262,7 +262,7 @@ object Prefs {
     private val BACKUP_CONNECTIONS = setOf(
         "traktId", "tmdbKey", "stremioEmail", "cloudSyncId", "curatorUrl", "rokuIp", "rokuSyncCode",
         "addons", "stremioAddons", "disabledAddons", "iptvLists", "epgUrl", "iptvFav",
-        "recentCh", "lastChannel", "progress", "watched", "hiddenContinue", "trackMem",
+        "recentCh", "lastChannel", "progress", "xtreamHistory", "watched", "hiddenContinue", "trackMem",
     )
 
     private fun isPersonal(key: String) = key in PERSONAL || key.startsWith("subDelay:")
@@ -399,7 +399,7 @@ object Prefs {
     fun array(key: String): JSONArray = try { JSONArray(str(key, "[]")) } catch (e: Exception) { JSONArray() }
     fun putArray(key: String, arr: JSONArray) = put(key, arr.toString())
 
-    private val rokuSyncKeys = listOf("rokuIp", "rokuSyncCode", "watched", "progress", "hiddenContinue", "iptvLists",
+    private val rokuSyncKeys = listOf("rokuIp", "rokuSyncCode", "watched", "progress", "xtreamHistory", "hiddenContinue", "iptvLists",
         "iptvFav", "addons", "subLang", "dubPref", "rangePref", "curatorUrl", "curatorOn", "tmdbKey", "cloudSyncId", "cloudSync")
 
     private val cloudSyncKeys = listOf("progress", "watched", "doneRecent", "hiddenContinue", "curatorUrl", "cloudSyncId", "cloudSync")
@@ -442,12 +442,18 @@ object Prefs {
 
     /** Compare-and-commit: never replace Android edits made while a LAN request was pending. */
     @Synchronized internal fun applyRokuSync(expected: Map<String, String>, watched: JSONArray,
-        progress: JSONArray, lists: JSONArray, favorites: JSONArray, addons: JSONArray): Boolean {
+        progress: JSONArray, lists: JSONArray, favorites: JSONArray, addons: JSONArray, xtreamHistory: JSONArray? = null): Boolean {
         if (rokuSyncState() != expected) return false
-        val saved = sp.edit().putString("watched", watched.toString())
+        val editor = sp.edit().putString("watched", watched.toString())
             .putString("progress", progress.toString()).putString("iptvLists", lists.toString())
             .putString("iptvFav", favorites.toString()).putString("addons", addons.toString())
-            .putString("rokuLastSync", System.currentTimeMillis().toString()).commit()
+            .putString("rokuLastSync", System.currentTimeMillis().toString())
+        if (xtreamHistory != null) {
+            val accounts = XtreamHistory.accounts(lists)
+            editor.putString(XtreamHistory.KEY, xtreamHistory.toString())
+                .putString("progress", XtreamHistory.pruneTerminal(progress, xtreamHistory, accounts).toString())
+        }
+        val saved = editor.commit()
         watchedCache = null
         return saved
     }
@@ -505,6 +511,30 @@ object Prefs {
 
     fun progressList(): JSONArray = array("progress")
 
+    /** Shared records are virtual; never write them back into the legacy progress list. */
+    @Synchronized fun visibleProgress(): JSONArray = if (profileId == "main" && !isKids)
+        XtreamHistory.overlay(progressList(), array(XtreamHistory.KEY), XtreamHistory.accounts(iptvLists()))
+    else progressList()
+
+    @Synchronized fun completedXtreamVideos(): Set<String> = if (profileId == "main" && !isKids)
+        XtreamHistory.completed(array(XtreamHistory.KEY), XtreamHistory.accounts(iptvLists())) else emptySet()
+
+    @Synchronized fun recordXtreamHistory(profile: String, metaId: String, videoId: String,
+                                          position: Long, duration: Long, done: Boolean, name: String) {
+        if (profile != "main" || profileId != profile || isKids) return
+        val entry = XtreamHistory.make(metaId, videoId, XtreamHistory.accounts(iptvLists()), position,
+            duration, System.currentTimeMillis() / 1000, if (done) "d" else "r", name) ?: return
+        val current = array(XtreamHistory.KEY)
+        val next = XtreamHistory.record(current, entry)
+        if (next !== current) putArray(XtreamHistory.KEY, next)
+    }
+
+    @Synchronized fun hideXtreamHistory(metaId: String? = null) {
+        if (profileId != "main" || isKids) return
+        putArray(XtreamHistory.KEY, XtreamHistory.hide(array(XtreamHistory.KEY), metaId,
+            XtreamHistory.accounts(iptvLists()), System.currentTimeMillis() / 1000))
+    }
+
     @Synchronized fun saveProgress(metaId: String, videoId: String, posSec: Long, durSec: Long, name: String, poster: String, type: String) {
         val hid = array("hiddenContinue")
         val keep = JSONArray()
@@ -534,11 +564,15 @@ object Prefs {
     }
 
     fun resumeFor(videoId: String, metaId: String): Long {
+        if (Session.isDirectId(videoId) && profileId == "main" && !isKids) {
+            XtreamHistory.resume(array(XtreamHistory.KEY), XtreamHistory.accounts(iptvLists()), videoId, metaId, progressList())?.let { return it }
+        }
         val arr = progressList()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("v") == videoId) return o.optLong("t")
         }
+        if (Session.isDirectId(videoId) || Session.isDirectId(metaId)) return 0
         val lib = Stremio.libraryItem(metaId)
         val st = lib?.optJSONObject("state")
         if (st != null) {

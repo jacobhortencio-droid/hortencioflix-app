@@ -1,5 +1,13 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.45 / Android debug — continuidade Xtream
+
+- Extensão de sincronização LAN para a posição e último episódio de uma conta Xtream comum, com conclusão e remoção.
+- Histórico projetado em «Continuar a ver» e na seleção de episódios sem transferir links de vídeo; fallback local para formatos não suportados.
+- Confirmação antes de remover progresso, indicação de compatibilidade e proteção contra gravações atribuídas ao título/perfil errado.
+- Testes de identidade, isolamento, reconciliação, limites e payload. Candidato sem publicação.
+
+
 ## Roku 0.22.44 — pesquisa Xtream progressiva
 
 - A pesquisa em diretório pode consultar categorias adicionais em lotes explícitos de até três, com resultados acumulados, deduplicados e cobertura indicada.

@@ -33,7 +33,8 @@ internal object XtreamEpisodePicker {
         val ctx = activity
         val bySeason = episodes.groupBy { it.season }
         val seasons = bySeason.keys.toList()
-        val saved = Prefs.progressList()
+        val saved = Prefs.visibleProgress()
+        val completed = Prefs.completedXtreamVideos()
         val progress = HashMap<String, Pair<Long, Long>>()
         for (i in 0 until saved.length()) {
             val entry = saved.optJSONObject(i) ?: continue
@@ -45,7 +46,7 @@ internal object XtreamEpisodePicker {
         val rows = bySeason.mapValues { (_, items) ->
             items.map { ep ->
                 val local = progress[ep.id]
-                EpisodePresentation.Row(ep, ep.id == meta.videoId, Prefs.isWatched(ep.id),
+                EpisodePresentation.Row(ep, ep.id == meta.videoId || local != null, Prefs.isWatched(ep.id) || ep.id in completed,
                     local?.first?.coerceAtLeast(0) ?: 0L, local?.second ?: 0L)
             }
         }

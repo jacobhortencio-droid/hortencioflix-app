@@ -176,7 +176,12 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    private var historyProfile = ""
+    private var historyMetaId = ""
+    private var historyVideoId = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        historyProfile = Prefs.profileId
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Vídeo também por baixo do entalhe da câmara (os botões ficam fora dele).
@@ -410,6 +415,7 @@ class PlayerActivity : BaseActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         saveProgress(true)
+        historyProfile = Prefs.profileId
         startPlayback()
     }
 
@@ -423,6 +429,8 @@ class PlayerActivity : BaseActivity() {
     }
 
     private fun startPlayback() {
+        historyMetaId = ""
+        historyVideoId = ""
         pendingResolution?.cancel()
         matchingSubtitles?.cancel()
         racing?.cancel()
@@ -1154,6 +1162,8 @@ class PlayerActivity : BaseActivity() {
         p.trackSelectionParameters = tb.build()
         val where = if (startMs > 0) "\nA retomar em ${formatTime(startMs / 1000)}" else ""
         beginLoad((if (failedSources.isEmpty()) "A preparar o vídeo…" else "A procurar a melhor fonte…") + where)
+        historyMetaId = Session.meta?.id.orEmpty()
+        historyVideoId = Session.videoId
         prepareMedia(p, b, playUrl, s.headers, startMs)
         updateOverlay()
         if (!isTv && index == Session.streamIndex && startMs == Session.startAt * 1000 && Prefs.str("gestureHint") != "1") {
@@ -1682,6 +1692,8 @@ class PlayerActivity : BaseActivity() {
     // ---------- Progresso ----------
 
     private fun saveProgress(push: Boolean) {
+        if (Prefs.profileId != historyProfile || !reachedReady || historyMetaId.isEmpty() ||
+            historyMetaId != Session.meta?.id || historyVideoId != Session.videoId) return
         val p = player ?: return
         if (Session.live || Session.archivedProgramme) return
         val meta = Session.meta ?: return
@@ -1689,9 +1701,11 @@ class PlayerActivity : BaseActivity() {
         val dur = p.duration
         if (dur <= 0 || dur == C.TIME_UNSET) return
         val vid = Session.videoId
+        if (Session.isDirectVod && (pos > 15000 || pos > dur * 0.92))
+            Prefs.recordXtreamHistory(historyProfile, meta.id, vid, pos / 1000, dur / 1000, pos > dur * 0.92, meta.name)
         if (pos > dur * 0.92) {
             Prefs.remove("playSession")
-            com.hortencioflix.tv.data.CloudSync.addDone(meta.id)
+            if (!Session.isDirectId(meta.id) && !Session.isDirectId(vid)) com.hortencioflix.tv.data.CloudSync.addDone(meta.id)
             Prefs.removeProgress(meta.id)
             Prefs.setWatched(listOf(vid), true)
             com.hortencioflix.tv.data.WatchNext.remove(this, meta.id)
@@ -1712,6 +1726,7 @@ class PlayerActivity : BaseActivity() {
     private fun scrobble(action: String) {
         if (Session.archivedProgramme) return
         val m = Session.meta ?: return
+        if (Session.isDirectId(m.id) || Session.isDirectId(Session.videoId)) return
         if (!com.hortencioflix.tv.data.Trakt.linked) return
         val p = player ?: return
         val dur = p.duration
@@ -1781,7 +1796,7 @@ class PlayerActivity : BaseActivity() {
                 showOsd("O próximo episódio ainda não está pronto no teu serviço debrid.", 8000)
                 return@launch
             }
-            Session.vod(meta, next, streams, 0, subs, Session.episodes, Prefs.resumeFor(next, ""))
+            Session.vod(meta, next, streams, 0, subs, Session.episodes, Prefs.resumeFor(next, meta.id))
             Session.directStream = direct
             startPlayback()
         }

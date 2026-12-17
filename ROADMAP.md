@@ -1,5 +1,10 @@
 # Hortêncioflix — lista de afazeres
 
+## Incremento 0.22.45
+
+- Sincronização Xtream LAN opcional por conta comum, limitada aos 12 títulos mais recentes e ao perfil Principal. Retoma por episódio, conclusão, remoção confirmada e proteção do histórico local. Validar cliente antigo, relógios, conflitos e dispositivos físicos.
+
+
 ## Incremento 0.22.44
 
 - Pesquisa Xtream por categorias com continuação explícita, resultados parciais úteis e sem pedidos em cadeia ilimitados. Validação física e medição em listas reais permanecem obrigatórias.

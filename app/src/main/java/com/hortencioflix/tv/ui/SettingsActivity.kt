@@ -1005,7 +1005,7 @@ class SettingsActivity : BaseActivity() {
             "cached" -> { Prefs.cachedOnly = !Prefs.cachedOnly; refresh() }
             "risky" -> { Prefs.hideRisky = !Prefs.hideRisky; refresh() }
             "progress" -> { Prefs.syncProgress = !Prefs.syncProgress; refresh() }
-            "clear" -> dialog().setTitle("Limpar progresso local?").setPositiveButton("Limpar") { _, _ -> Prefs.remove("progress"); toast("Feito") }.setNegativeButton("Cancelar", null).show()
+            "clear" -> dialog().setTitle("Limpar progresso local?").setMessage("Os registos Xtream partilhados serão marcados como removidos na próxima sincronização. O histórico da conta Stremio não será apagado.").setPositiveButton("Limpar") { _, _ -> Prefs.hideXtreamHistory(); Prefs.remove("progress"); toast("Feito") }.setNegativeButton("Cancelar", null).show()
             "about" -> dialog().setTitle("Hortêncioflix").setMessage(
                 "Versão ${BuildConfig.VERSION_NAME}\n\nFilmes e séries através de add-ons do Stremio, TorBox e listas IPTV.\n\n" +
                     (if (packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK))

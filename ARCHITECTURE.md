@@ -1,5 +1,10 @@
 # Arquitetura — baseline e evolução proposta
 
+## Histórico Xtream interoperável v1 (Roku 0.22.45 / Android debug)
+
+`XtreamHistory` e as políticas Roku em `Config.brs` partilham uma gramática ASCII conservadora: endpoint normalizado (scheme/host minúsculos, portas padrão omitidas, caminho literal) + LF + username, prefixados por `hf-xtream-history-v1:` e SHA-256. A palavra-passe não participa na identidade. IDs de fornecedor numéricos, extensão minúscula, tipo filme/série e último vídeo, segundos/duração, timestamp, estado r/d/h e nome limitado compõem o registo. O limite é 12 títulos; estado mais recente ganha, empate prioriza remoção/conclusão/retoma. Apenas contas já configuradas nos dois dispositivos são reconciliadas. O journal tem projeções locais e não aceita URLs de reprodução remotos. O protocolo LAN v2 negoceia `xtreamHistoryV:1`, inclui o journal na lease/revisão e exige confirmação do receptor; clientes anteriores não escrevem a extensão. M3U, URLs ambíguas/credenciais codificadas e perfis não principais mantêm história local. O registo Roku é pequeno e pode limitar persistência; não há transação distribuída entre dispositivos.
+
+
 ## Pesquisa Xtream incremental (0.22.44)
 
 IptvScreen mantém plano, cursor, deduplicação, resultados e cobertura apenas na sessão de pesquisa. A expansão por categorias é explícita (* → Pesquisar mais categorias), com até três pedidos sequenciais por ação, um Task ativo, timeout de 20 s, limite de 80 resultados por categoria/300 agregados e filtragem no worker (até 20 000 registos examinados por resposta). A identidade de fonte, perfil, geração, consulta, filtro e bloqueio parental condiciona cada callback. O diretório incompleto, erros, truncagem e categorias não verificadas são apresentados como cobertura parcial; resultados não são persistidos no cache global.

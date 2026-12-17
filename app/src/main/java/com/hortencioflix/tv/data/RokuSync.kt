@@ -103,6 +103,12 @@ object RokuSync {
             val localProgress = localArray("progress")
             val remoteProgress = remote.optJSONArray("progress") ?: JSONArray()
             val progress = SyncMerge.progress(localProgress, remoteProgress, finished)
+            val supportsXtream = remote.optInt("xtreamHistoryV", 0) == XtreamHistory.VERSION
+            val localXtream = localArray(XtreamHistory.KEY)
+            val commonAccounts = XtreamHistory.accounts(localArray("iptvLists")).values.toSet().intersect(
+                XtreamHistory.accounts(remote.optJSONArray("iptvLists") ?: JSONArray()).values.toSet())
+            val sharedXtream = if (supportsXtream) XtreamHistory.merge(localXtream, remote.optJSONArray(XtreamHistory.KEY) ?: JSONArray(), commonAccounts) else null
+            val mergedXtream = sharedXtream?.let { XtreamHistory.merge(localXtream, it) }
             val lists = SyncMerge.byUrl(localArray("iptvLists"), remote.optJSONArray("iptvLists") ?: JSONArray(), 15)
             val favs = SyncMerge.byUrl(localArray("iptvFav"), remote.optJSONArray("iptvFav") ?: JSONArray(), 40)
             // Add-ons adicionados à mão: junta os dois lados (sem repetidos)
@@ -149,6 +155,7 @@ object RokuSync {
                     .put("tmdbKey", initial.getValue("tmdbKey"))
                     .put("cloudSyncId", if (initial["cloudSync"] == "1" && initial.getValue("curatorUrl").startsWith("https://")) initial.getValue("cloudSyncId") else "")
                     .put("iptvUa", iptvUa))
+            if (sharedXtream != null) body.put("xtreamHistoryV", XtreamHistory.VERSION).put(XtreamHistory.KEY, sharedXtream)
             if (Prefs.rokuSyncState() != initial) return Result(false, "Os dados locais mudaram. Tenta novamente.")
             val ok = try {
                 client.newCall(Request.Builder().url("$base/sync?k=$k&v=2")
@@ -157,15 +164,16 @@ object RokuSync {
                         authFailure(response.code, host, k)?.let { return it }
                         if (!response.isSuccessful) return Result(false, "A Roku recusou os dados (" + response.code + ").")
                         val reply = response.body?.byteStream()?.readBounded(8192)?.toString(Charsets.UTF_8).orEmpty()
-                        accepted(reply, revision)
+                        accepted(reply, revision) && (!supportsXtream || JSONObject(reply).optInt("xtreamHistoryV") == XtreamHistory.VERSION)
                     }
             } catch (e: Exception) { false }
             if (!ok) return Result(false, "A Roku não aceitou os dados. Tenta de novo.")
-            if (!Prefs.applyRokuSync(initial, JSONArray(ids.toList().takeLast(4000)), progress, lists, favs, JSONArray(addons.toList())))
+            if (!Prefs.applyRokuSync(initial, JSONArray(ids.toList().takeLast(4000)), progress, lists, favs, JSONArray(addons.toList()), mergedXtream))
                 return Result(false, "A Roku aceitou os dados, mas o Android mudou ou não conseguiu gravá-los. Tenta novamente.")
             rejectedPairing = null
             blockedHost = null
-            return Result(true, "Sincronizado: ${rokuProgress.length()} títulos compatíveis enviados à Roku, ${ids.size} vistos, ${lists.length()} listas IPTV, ${favs.length()} favoritos, ${addons.size} add-ons e as preferências de legendas, áudio e imagem.")
+            val xtreamStatus = if (supportsXtream) "${sharedXtream?.length() ?: 0} registos Xtream partilhados" else "histórico Xtream indisponível nesta versão da Roku"
+            return Result(true, "Sincronizado: $xtreamStatus, ${rokuProgress.length()} títulos compatíveis enviados à Roku, ${ids.size} vistos, ${lists.length()} listas IPTV, ${favs.length()} favoritos, ${addons.size} add-ons e as preferências de legendas, áudio e imagem.")
         } finally {
             running.set(false)
         }
@@ -177,7 +185,10 @@ object RokuSync {
                 (!data.has("v") || data.optInt("v") in 1..2) &&
                 (data.optInt("v", 1) != 2 || (data.optString("profile") == "main" && validRevision(data.optString("revision")))) &&
                 (!data.has("ok") || data.opt("ok") == true) &&
-                data.optJSONArray("progress") != null && data.optJSONArray("watched") != null
+                data.optJSONArray("progress") != null && data.optJSONArray("watched") != null &&
+                (!data.has("xtreamHistoryV") || (data.opt("xtreamHistoryV") is Number &&
+                    data.optInt("xtreamHistoryV") == XtreamHistory.VERSION &&
+                    (data.optJSONArray(XtreamHistory.KEY)?.let { XtreamHistory.validSnapshot(it, System.currentTimeMillis() / 1000) } == true)))
         }
     } catch (_: org.json.JSONException) { null }
 

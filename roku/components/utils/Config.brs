@@ -63,7 +63,7 @@ sub trimRegistry()
     sec = CreateObject("roRegistrySection", "streambox")
     reg = CreateObject("roRegistry")
     ' do menos importante para o mais importante (as listas pessoais e os lembretes são os últimos)
-    order = ["searchHist", "badSrc", "homeKnown", "subDelays", "doneRecent", "iptvRecent", "trackPrefs", "watched", "vodProgress", "progress", "iptvFav", "reminders", "lists"]
+    order = ["searchHist", "badSrc", "homeKnown", "subDelays", "doneRecent", "iptvRecent", "trackPrefs", "watched", "vodProgress", "xtreamHistory", "progress", "iptvFav", "reminders", "lists"]
     for pass = 1 to 3
         for each base in order
             if reg.GetSpaceAvailable() >= 4000 then return
@@ -1915,7 +1915,22 @@ function directHistoryMerge(rows as dynamic, entry as dynamic) as object
 end function
 
 function directHistoryRows() as object
-    return directHistoryMerge(cfgJsonArray(pkey("vodProgress")), invalid)
+    legacy = directHistoryMerge(cfgJsonArray(pkey("vodProgress")), invalid)
+    if currentProfileId() <> "main" or isKidProfile() then return legacy
+    journal = rokuXtreamHistoryRows()
+    if journal.Count() = 0 then return legacy
+    projected = rokuXtreamProjectRows(journal, getIptvLists())
+    out = []
+    seen = {}
+    for each row in projected
+        key = row.s + ":" + row.g
+        seen[key] = true
+        if not row.hidden and out.Count() < 24 then out.Push(row)
+    end for
+    for each row in legacy
+        if not seen.DoesExist(row.s + ":" + row.g) and out.Count() < 24 then out.Push(row)
+    end for
+    return out
 end function
 
 function directHistoryFind(rows as object, sourceKey as string, groupKey as string) as dynamic
@@ -1939,7 +1954,10 @@ sub directHistorySave(md as object, positionSeconds as float, dur as float, done
     if not done and positionSeconds < 20 then return
     row = directHistoryClean({ s: md.directSourceKey, g: md.directGroupKey, v: md.directVideoKey, t: Int(positionSeconds), d: Int(dur), done: done })
     if row = invalid then return
-    cfgWrite(pkey("vodProgress"), FormatJson(directHistoryMerge(directHistoryRows(), row)))
+    if currentProfileId() = "main"
+        if rokuXtreamRecord(md, row) then return
+    end if
+    cfgWrite(pkey("vodProgress"), FormatJson(directHistoryMerge(cfgJsonArray(pkey("vodProgress")), row)))
 end sub
 
 
@@ -2000,3 +2018,340 @@ sub rokuVodSaveCache(url as string, result as object)
     if revision = "" then return
     m.global.vodLast = { revision: revision, profile: currentProfileId(), at: CreateObject("roDateTime").AsSeconds(), result: result }
 end sub
+
+' ---------- Interoperable LAN Xtream history v1 ----------
+' Conservative URL grammar shared with Android XtreamHistory.identity. Fail closed.
+function rokuXtreamHistoryIdentity(url as string) as string
+    if Len(url) > 4096 or not CreateObject("roRegex", "^[!-~]+$", "").IsMatch(url) then return ""
+    if Instr(1, url, "#") > 0 then return ""
+    lower = LCase(url)
+    at = Instr(1, lower, "/get.php?")
+    if at <= 1 then return ""
+    srv = Left(url, at - 1)
+    schemeEnd = Instr(1, srv, "://")
+    if schemeEnd = 0 then return ""
+    scheme = LCase(Left(srv, schemeEnd - 1))
+    if scheme <> "http" and scheme <> "https" then return ""
+    suffix = Mid(srv, schemeEnd + 3)
+    slash = Instr(1, suffix, "/")
+    path = ""
+    authority = suffix
+    if slash > 0
+        authority = Left(suffix, slash - 1)
+        path = Mid(suffix, slash)
+        if not CreateObject("roRegex", "^(/[A-Za-z0-9_~-]+)+$", "").IsMatch(path) then return ""
+    end if
+    colon = Instr(1, authority, ":")
+    host = LCase(authority)
+    port = ""
+    if colon > 0
+        host = LCase(Left(authority, colon - 1))
+        port = Mid(authority, colon + 1)
+        if not CreateObject("roRegex", "^[0-9]{1,5}$", "").IsMatch(port) then return ""
+        n = Int(Val(port))
+        if n < 1 or n > 65535 or n.ToStr() <> port then return ""
+        if (scheme = "http" and port = "80") or (scheme = "https" and port = "443") then port = ""
+    end if
+    if Len(host) > 253 or not CreateObject("roRegex", "^[a-z0-9.-]+$", "").IsMatch(host) then return ""
+    if Left(host, 1) = "." or Right(host, 1) = "." or Instr(1, host, "..") > 0 then return ""
+    labels = host.Split(".")
+    for each label in labels
+        if Len(label) = 0 or Len(label) > 63 or Left(label, 1) = "-" or Right(label, 1) = "-" then return ""
+    end for
+    if CreateObject("roRegex", "^[0-9]+$", "").IsMatch(labels[labels.Count() - 1])
+        if labels.Count() <> 4 then return ""
+        for each label in labels
+            if not CreateObject("roRegex", "^[0-9]{1,3}$", "").IsMatch(label) then return ""
+            n = Int(Val(label))
+            if n > 255 or n.ToStr() <> label then return ""
+        end for
+    end if
+    query = Mid(url, at + Len("/get.php?"))
+    if query = "" then return ""
+    user = ""
+    pass = ""
+    for each part in query.Split("&")
+        eq = Instr(1, part, "=")
+        key = part
+        value = ""
+        if eq > 0
+            key = Left(part, eq - 1)
+            value = Mid(part, eq + 1)
+        end if
+        if not CreateObject("roRegex", "^[A-Za-z0-9_]+$", "").IsMatch(key) then return ""
+        lowKey = LCase(key)
+        if lowKey = "username" or lowKey = "password"
+            if key <> lowKey or not CreateObject("roRegex", "^[A-Za-z0-9._~-]{1,256}$", "").IsMatch(value) then return ""
+            if key = "username"
+                if user <> "" then return ""
+                user = value
+            else
+                if pass <> "" then return ""
+                pass = value
+            end if
+        end if
+    end for
+    if user = "" or pass = "" then return ""
+    if port <> "" then host = host + ":" + port
+    return "hf-xtream-history-v1:" + scheme + "://" + host + path + Chr(10) + user
+end function
+
+function rokuXtreamHistoryAccount(url as string) as string
+    identity = rokuXtreamHistoryIdentity(url)
+    if identity = "" then return ""
+    return rokuVodDigest(identity)
+end function
+
+function rokuXtreamHistoryAccounts(lists as dynamic) as object
+    out = {}
+    if type(lists) <> "roArray" then return out
+    count = 0
+    for each item in lists
+        count = count + 1
+        if count > 15 then exit for
+        if type(item) = "roAssociativeArray"
+            account = rokuXtreamHistoryAccount(strOr(item.u))
+            if account <> "" then out[account] = true
+        end if
+    end for
+    return out
+end function
+
+function rokuXtreamHistoryName(value as dynamic) as string
+    if not isStrVal(value) then return ""
+    name = Left(value.Trim(), 100)
+    if name = "null" or Instr(1, name, "://") > 0 or Instr(1, name, "@") > 0 or Instr(1, name, "?") > 0 or Instr(1, name, "=") > 0 then return ""
+    for i = 1 to Len(name)
+        if Asc(Mid(name, i, 1)) < 32 then return ""
+    end for
+    return name
+end function
+
+function rokuXtreamHistoryClean(row as dynamic) as dynamic
+    if type(row) <> "roAssociativeArray" then return invalid
+    for each field in ["c", "k", "g", "v", "x", "s"]
+        if not isStrVal(row[field]) then return invalid
+    end for
+    if not CreateObject("roRegex", "^[0-9a-f]{64}$", "").IsMatch(row.c) then return invalid
+    if row.k <> "m" and row.k <> "s" then return invalid
+    ids = CreateObject("roRegex", "^[0-9]{1,32}$", "")
+    if not ids.IsMatch(row.g) or not ids.IsMatch(row.v) then return invalid
+    if row.k = "m" and row.g <> row.v then return invalid
+    if not CreateObject("roRegex", "^[a-z0-9]{1,16}$", "").IsMatch(row.x) then return invalid
+    if row.s <> "r" and row.s <> "d" and row.s <> "h" then return invalid
+    for each field in ["t", "d", "a"]
+        if not isNum(row[field]) then return invalid
+    end for
+    if row.d < 1 or row.d > 172800 or row.t < 0 or row.t > row.d or row.a < 1 or row.a > 2147483647 then return invalid
+    if Int(row.t) <> row.t or Int(row.d) <> row.d or Int(row.a) <> row.a then return invalid
+    if row.s = "r" and (row.t < 15 or row.t >= row.d) then return invalid
+    seconds = Int(row.t)
+    if row.s <> "r" then seconds = 0
+    return { c: row.c, k: row.k, g: row.g, v: row.v, x: row.x, t: seconds, d: Int(row.d), a: Int(row.a), s: row.s, n: rokuXtreamHistoryName(row.n) }
+end function
+
+function rokuXtreamHistoryGroup(row as object) as string
+    return row.c + ":" + row.k + ":" + row.g
+end function
+
+function rokuXtreamHistoryRank(state as string) as integer
+    if state = "h" then return 3
+    if state = "d" then return 2
+    return 1
+end function
+
+function rokuXtreamHistoryNewer(a as object, b as object) as boolean
+    if a.a <> b.a then return a.a > b.a
+    ar = rokuXtreamHistoryRank(a.s)
+    br = rokuXtreamHistoryRank(b.s)
+    if ar <> br then return ar > br
+    if a.v <> b.v then return a.v > b.v
+    if a.x <> b.x then return a.x > b.x
+    if a.t <> b.t then return a.t > b.t
+    if a.d <> b.d then return a.d > b.d
+    return a.n > b.n
+end function
+
+function rokuXtreamHistoryMerge(a as dynamic, b as dynamic, allowed = invalid as dynamic) as object
+    best = {}
+    for each rows in [a, b]
+        if type(rows) = "roArray"
+            count = 0
+            for each raw in rows
+                count = count + 1
+                if count > 24 then exit for
+                row = rokuXtreamHistoryClean(raw)
+                if row <> invalid
+                    if allowed = invalid or allowed.DoesExist(row.c)
+                        key = rokuXtreamHistoryGroup(row)
+                        old = best[key]
+                        if old = invalid or rokuXtreamHistoryNewer(row, old) then best[key] = row
+                    end if
+                end if
+            end for
+        end if
+    end for
+    sorted = []
+    for each key in best
+        row = best[key]
+        row.sortKey = Right("0000000000" + (2147483647 - row.a).ToStr(), 10) + ":" + key
+        sorted.Push(row)
+    end for
+    sorted.SortBy("sortKey")
+    out = []
+    for each row in sorted
+        if out.Count() >= 12 then exit for
+        out.Push(rokuXtreamHistoryClean(row))
+    end for
+    return out
+end function
+
+function rokuXtreamHistoryRows() as object
+    return rokuXtreamHistoryMerge(cfgJsonArray("xtreamHistory"), [])
+end function
+
+' Translate only configured account records to the existing opaque local history keys.
+' No remote URL is accepted. Local provider URL grammar and escaping mirror directAccount.
+function rokuXtreamHistoryProjection(row as object, source as string, knownAccount = "" as string) as dynamic
+    account = knownAccount
+    if account = "" then account = rokuXtreamHistoryAccount(source)
+    if account <> row.c then return invalid
+    at = Instr(1, LCase(source), "/get.php?")
+    if at <= 1 then return invalid
+    esc = CreateObject("roUrlTransfer")
+    kind = "movie"
+    if row.k = "s" then kind = "series"
+    base = Left(source, at - 1) + "/" + kind + "/" + esc.Escape(rokuVodQueryPart(source, "username")) + "/" + esc.Escape(rokuVodQueryPart(source, "password")) + "/"
+    video = Left(rokuVodDigest("video:" + base + row.v + "." + row.x), 32)
+    group = video
+    if row.k = "s" then group = Left(rokuVodDigest("series:" + row.g), 32)
+    sourceKey = Left(rokuVodDigest("source:" + source), 32)
+    if video = "" or group = "" or sourceKey = "" then return invalid
+    return { s: sourceKey, g: group, v: video, t: row.t, d: row.d, done: row.s = "d", hidden: row.s = "h" }
+end function
+
+function rokuXtreamProjectRows(rows as object, lists as object) as object
+    out = []
+    sources = {}
+    seenSources = {}
+    count = 0
+    for each item in lists
+        count = count + 1
+        if count > 15 then exit for
+        if type(item) = "roAssociativeArray"
+            source = strOr(item.u)
+            account = rokuXtreamHistoryAccount(source)
+            if account <> "" and not seenSources.DoesExist(source)
+                seenSources[source] = true
+                if sources[account] = invalid then sources[account] = []
+                sources[account].Push(source)
+            end if
+        end if
+    end for
+    for each row in rows
+        if sources[row.c] <> invalid
+            for each source in sources[row.c]
+                p = rokuXtreamHistoryProjection(row, source, row.c)
+                if p <> invalid then out.Push(p)
+            end for
+        end if
+    end for
+    return out
+end function
+
+sub rokuXtreamPruneLegacy(rows as object, lists as object)
+    projected = rokuXtreamProjectRows(rows, lists)
+    if projected.Count() = 0 then return
+    covered = {}
+    for each row in projected
+        covered[row.s + ":" + row.g] = true
+    end for
+    previous = directHistoryMerge(cfgJsonArray("vodProgress"), invalid)
+    keep = []
+    for each row in previous
+        if not covered.DoesExist(row.s + ":" + row.g) then keep.Push(row)
+    end for
+    if keep.Count() <> previous.Count()
+        sec = CreateObject("roRegistrySection", "streambox")
+        if sec.Write("vodProgress", FormatJson(keep)) then sec.Flush()
+    end if
+end sub
+
+function rokuXtreamHistoryPersist(rows as object) as boolean
+    raw = FormatJson(rows)
+    sec = CreateObject("roRegistrySection", "streambox")
+    if sec.Exists("xtreamHistory") and sec.Read("xtreamHistory") = raw then return true
+    existed = sec.Exists("xtreamHistory")
+    previous = ""
+    if existed then previous = sec.Read("xtreamHistory")
+    if not sec.Write("xtreamHistory", raw) then return false
+    if sec.Flush() and cfgRead("xtreamHistory", "") = raw then return true
+    if existed
+        sec.Write("xtreamHistory", previous)
+    else
+        sec.Delete("xtreamHistory")
+    end if
+    sec.Flush()
+    return false
+end function
+
+function rokuXtreamRecord(md as object, legacy as object) as boolean
+    source = strOr(md.directSource)
+    account = rokuXtreamHistoryAccount(source)
+    if account = "" then return false
+    at = Instr(1, LCase(source), "/get.php?")
+    esc = CreateObject("roUrlTransfer")
+    k = "m"
+    kind = "movie"
+    if strOr(md.metaType) = "series"
+        k = "s"
+        kind = "series"
+    end if
+    base = Left(source, at - 1) + "/" + kind + "/" + esc.Escape(rokuVodQueryPart(source, "username")) + "/" + esc.Escape(rokuVodQueryPart(source, "password")) + "/"
+    url = strOr(md.url)
+    if Left(url, Len(base)) <> base then return false
+    file = Mid(url, Len(base) + 1)
+    match = CreateObject("roRegex", "^([0-9]{1,32})[.]([a-z0-9]{1,16})$", "").Match(file)
+    if match.Count() <> 3 then return false
+    group = match[1]
+    if k = "s" then group = strOr(md.xtreamTitleId)
+    state = "r"
+    if legacy.done then state = "d"
+    name = strOr(md.metaName)
+    if name = "" then name = strOr(md.title)
+    row = rokuXtreamHistoryClean({ c: account, k: k, g: group, v: match[1], x: match[2], t: legacy.t, d: legacy.d, a: nowEpoch(), s: state, n: name })
+    if row = invalid then return false
+    check = rokuXtreamHistoryProjection(row, source)
+    if check = invalid then return false
+    if check.s <> legacy.s or check.g <> legacy.g or check.v <> legacy.v then return false
+    previous = rokuXtreamHistoryRows()
+    for each old in previous
+        if rokuXtreamHistoryGroup(old) = rokuXtreamHistoryGroup(row)
+            if old.v = row.v and old.x = row.x and old.s = row.s and old.t = row.t and old.d = row.d and old.n = row.n then return true
+            if row.a <= old.a then row.a = Min(2147483647, old.a + 1)
+        end if
+    end for
+    merged = rokuXtreamHistoryMerge(previous, [row])
+    if not rokuXtreamHistoryPersist(merged) then return false
+    rokuXtreamPruneLegacy([row], [ { u: source } ])
+    return true
+end function
+
+function rokuXtreamHideHistory() as boolean
+    if currentProfileId() <> "main" or isKidProfile() then return true
+    previous = rokuXtreamHistoryRows()
+    if previous.Count() = 0 then return true
+    changes = []
+    now = nowEpoch()
+    for each row in previous
+        if row.s <> "h"
+            row.s = "h"
+            row.t = 0
+            row.a = Min(2147483647, Max(now, row.a + 1))
+        end if
+        changes.Push(row)
+    end for
+    if not rokuXtreamHistoryPersist(rokuXtreamHistoryMerge(previous, changes)) then return false
+    rokuXtreamPruneLegacy(changes, getIptvLists())
+    return true
+end function

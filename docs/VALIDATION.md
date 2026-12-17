@@ -1,5 +1,10 @@
 # Validação da recuperação em 12/12/2026
 
+## Candidato 0.22.45 — journal Xtream
+
+Novas fixtures Kotlin e BrightScript: identidade normalizada, duplicados/credenciais codificadas rejeitados, isolamento por conta, IDs válidos, progressos e estados terminais, limite 12, timestamps e payloads malformados. Testes adicionais de lease e permissões do conjunto de contas. CI e ensaios reais de SHA final pendentes. Verificar paridade do SHA-256 em firmware Roku, ida/volta, mudança de palavra-passe, retomada de episódio, foco e pressão sobre o registo; não inferir aprovação física do runner.
+
+
 ## Candidato Roku 0.22.44
 
 Novos casos em XtreamVodAccountsTest: procura sem acentos, exclusão de categoria divergente, duplicado e conteúdo bloqueado, resposta sem resultados e recusa de categoria bloqueada. CI deve confirmar os testes e o empacotamento. Testar fisicamente continuidade de lotes, cobertura, cancelamento, mudança de conta, consumo de memória e latência; não confundir limites de engenharia com medições reais.

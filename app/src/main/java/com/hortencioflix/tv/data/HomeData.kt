@@ -7,7 +7,7 @@ import java.io.File
 /** Dados do Início partilhados pela TV e pelo telemóvel. Funções bloqueantes. */
 object HomeData {
     fun localContinue(): List<MetaItem> {
-        val arr = Prefs.progressList()
+        val arr = Prefs.visibleProgress()
         val out = ArrayList<MetaItem>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
@@ -79,6 +79,7 @@ object HomeData {
 
     /** Retira um título de «Continuar a ver» (local e conta Stremio). */
     fun removeContinue(metaId: String) {
+        Prefs.hideXtreamHistory(metaId)
         Prefs.removeProgress(metaId)
         val a = Prefs.array("hiddenContinue")
         a.put(metaId)

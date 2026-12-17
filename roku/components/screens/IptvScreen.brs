@@ -7,6 +7,7 @@ sub init_x()
     m.episodeTask = invalid
     m.episodeTitle = ""
     m.episodeGroupKey = ""
+    m.episodeXtreamId = ""
     m.episodePending = invalid
     m.directSourceKey = ""
     m.vodProfile = currentProfileId()
@@ -239,6 +240,7 @@ sub selectSource(i as integer, aggregate = false as boolean, searchAgain = inval
     m.episodeParentIndex = 0
     m.episodeTitle = ""
     m.episodeGroupKey = ""
+    m.episodeXtreamId = ""
     m.episodePending = invalid
     m.directSourceKey = ""
     m.vodProfile = currentProfileId()
@@ -619,6 +621,7 @@ sub showGroupAt(idx as integer, activate = false as boolean)
     m.episodeParent = []
     m.episodeTitle = ""
     m.episodeGroupKey = ""
+    m.episodeXtreamId = ""
     m.episodePending = invalid
     m.curGroupKey = key
     m.status.text = ""
@@ -1172,6 +1175,7 @@ sub runSearch(q as string)
     cancelDirectEpisodeLookup()
     m.episodeTitle = ""
     m.episodeGroupKey = ""
+    m.episodeXtreamId = ""
     m.episodePending = invalid
     m.curGroupKey = "search"
     showChannels(found)
@@ -1216,6 +1220,7 @@ sub playChannelAt(idx as integer)
             m.episodeParentIndex = idx
             m.episodeTitle = strOr(ch.name)
             m.episodeGroupKey = strOr(ch.directKey)
+            m.episodeXtreamId = strOr(ch.seriesId)
             showChannels(ch.directEpisodes)
             focusDirectEpisode()
             focusOn(m.channelsList)
@@ -1226,7 +1231,8 @@ sub playChannelAt(idx as integer)
             cancelDirectEpisodeLookup()
             m.episodeTitle = ""
             m.episodeGroupKey = ""
-            m.episodePending = { title: strOr(ch.name), key: strOr(ch.directKey) }
+            m.episodeXtreamId = ""
+            m.episodePending = { title: strOr(ch.name), key: strOr(ch.directKey), xtreamId: strOr(ch.seriesId) }
             if m.top.catalogOnly
                 m.cinemaDesc.text = "A carregar episódios desta série…"
             else
@@ -1251,7 +1257,7 @@ sub playChannelAt(idx as integer)
             if mediaType = "" then mediaType = "movie"
             groupKey = strOr(ch.directKey)
             if m.episodeTitle <> "" then groupKey = m.episodeGroupKey
-            m.top.playRequest = { url: ch.url, title: query, format: guessStreamFormat(ch.url, ""), headers: [], kind: "vod", subtitles: [], autoSubFind: true, subQuery: query, metaId: "", videoId: "", metaType: mediaType, metaName: m.episodeTitle, directVod: true, directSource: m.sources[m.cur].u, directProfile: currentProfileId(), directSourceKey: m.directSourceKey, directGroupKey: groupKey, directVideoKey: strOr(ch.directKey), episodes: eps, epIndex: epIndex }
+            m.top.playRequest = { url: ch.url, title: query, format: guessStreamFormat(ch.url, ""), headers: [], kind: "vod", subtitles: [], autoSubFind: true, subQuery: query, metaId: "", videoId: "", metaType: mediaType, metaName: m.episodeTitle, directVod: true, directSource: m.sources[m.cur].u, directProfile: currentProfileId(), directSourceKey: m.directSourceKey, directGroupKey: groupKey, directVideoKey: strOr(ch.directKey), xtreamTitleId: m.episodeXtreamId, episodes: eps, epIndex: epIndex }
         end if
         return
     end if
@@ -1886,6 +1892,7 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         if (key = "back" or (key = "left" and m.top.catalogOnly)) and (m.episodeTitle <> "" or m.episodeTask <> invalid)
             m.episodeTitle = ""
             m.episodeGroupKey = ""
+            m.episodeXtreamId = ""
             cancelDirectEpisodeLookup()
             m.status.text = ""
             showChannels(m.episodeParent, m.episodeParentPage)
@@ -2294,6 +2301,7 @@ sub invalidateDirectView()
     m.episodeParent = []
     m.episodeTitle = ""
     m.episodeGroupKey = ""
+    m.episodeXtreamId = ""
     if m.top.catalogOnly then resetVodCinema()
     m.channelsList.content = invalid
     m.summary.text = ""
@@ -2348,12 +2356,14 @@ sub onDirectEpisodes(event as object)
             if result.partial = true then m.status.text = "Lista parcial de episódios desta conta."
             m.episodeTitle = pending.title
             m.episodeGroupKey = pending.key
+            m.episodeXtreamId = pending.xtreamId
             showChannels(result.channels)
             focusDirectEpisode()
             focusOn(m.channelsList)
         else
             m.episodeTitle = ""
             m.episodeGroupKey = ""
+            m.episodeXtreamId = ""
             message = strOr(result.error)
             if message = "" then message = "Não foi possível carregar os episódios."
             if m.top.catalogOnly and m.vodGrid.visible

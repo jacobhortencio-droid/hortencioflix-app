@@ -338,6 +338,10 @@ function handleSync(method as string, path as string, query as string, buf as st
             d.v = 2
             d.profile = "main"
             d.revision = m.syncRevision
+            if rokuVodDigest("hf-xtream-history-v1") <> ""
+                d.xtreamHistoryV = 1
+                d.xtreamHistory = rokuXtreamHistoryMerge(rokuXtreamHistoryRows(), [], rokuXtreamHistoryAccounts(lists))
+            end if
         end if
         return httpResponse("200 OK", "application/json; charset=utf-8", FormatJson(d), "")
     end if
@@ -352,6 +356,19 @@ function handleSync(method as string, path as string, query as string, buf as st
         if type(d[key]) <> "roArray" then return httpResponse("400 Bad Request", "application/json", FormatJson({ ok: false }), "")
     end for
     if currentProfileId() <> "main" or isKidProfile() then return syncConflict()
+    ' Optional extension; old v2 clients continue without touching the direct journal.
+    shared = invalid
+    if d.xtreamHistoryV <> invalid or d.xtreamHistory <> invalid
+        if not isNum(d.xtreamHistoryV) or d.xtreamHistoryV <> 1 then return httpResponse("400 Bad Request", "application/json", FormatJson({ ok: false }), "")
+        allowed = rokuXtreamHistoryAccounts(getIptvLists())
+        finalAccounts = rokuXtreamHistoryAccounts(d.iptvLists)
+        for each key in allowed.Keys()
+            if not finalAccounts.DoesExist(key) then allowed.Delete(key)
+        end for
+        if not syncXtreamHistoryValid(d.xtreamHistory, allowed, now) then return httpResponse("400 Bad Request", "application/json", FormatJson({ ok: false }), "")
+        shared = rokuXtreamHistoryMerge(rokuXtreamHistoryRows(), d.xtreamHistory)
+    end if
+    if currentProfileId() <> "main" or isKidProfile() or not syncRevisionMatches(strOr(m.syncRevision), m.syncRevisionUntil, strOr(m.syncState), d.revision, now, syncState()) then return syncConflict()
     revision = m.syncRevision
     m.syncRevision = ""
     m.syncState = ""
@@ -413,8 +430,16 @@ function handleSync(method as string, path as string, query as string, buf as st
         end for
         if keep.Count() > 0 or d.addons.Count() = 0 then setUserAddons(keep)
     end if
+    response = { ok: true, v: 2, revision: revision }
+    if shared <> invalid
+        merged = shared
+        if not rokuXtreamHistoryPersist(merged) then return httpResponse("507 Insufficient Storage", "application/json", FormatJson({ ok: false }), "")
+        rokuXtreamPruneLegacy(merged, getIptvLists())
+        if cfgRead("xtreamHistory", "") <> FormatJson(merged) then return httpResponse("507 Insufficient Storage", "application/json", FormatJson({ ok: false }), "")
+        response.xtreamHistoryV = 1
+    end if
     m.top.changed = "sync"
-    return httpResponse("200 OK", "application/json", FormatJson({ ok: true, v: 2, revision: revision }), "")
+    return httpResponse("200 OK", "application/json", FormatJson(response), "")
 end function
 
 function firstN(arr as object, n as integer) as object
@@ -430,7 +455,7 @@ end function
 ' Short-lived compare-and-swap lease, independent of pairing authentication.
 function syncState() as string
     values = []
-    for each key in ["profile", "syncCode", "progress", "watched", "doneRecent", "iptvLists", "iptvFav", "addons", "subLang", "dubPref", "rangePref", "curatorUrl", "curatorOn", "tmdbKey", "cloudSyncId"]
+    for each key in ["profile", "syncCode", "progress", "vodProgress", "xtreamHistory", "watched", "doneRecent", "iptvLists", "iptvFav", "addons", "subLang", "dubPref", "rangePref", "curatorUrl", "curatorOn", "tmdbKey", "cloudSyncId"]
         values.Push(cfgRead(key, ""))
     end for
     return FormatJson(values)
@@ -449,4 +474,20 @@ end function
 
 function syncConflict() as string
     return httpResponse("409 Conflict", "application/json", FormatJson({ ok: false }), "")
+end function
+
+function syncXtreamHistoryValid(rows as dynamic, allowed as object, now = 0 as integer) as boolean
+    if type(rows) <> "roArray" then return false
+    if rows.Count() > 12 then return false
+    seen = {}
+    for each raw in rows
+        row = rokuXtreamHistoryClean(raw)
+        if row = invalid then return false
+        if not allowed.DoesExist(row.c) then return false
+        if now > 0 and row.a > now + 300 then return false
+        key = rokuXtreamHistoryGroup(row)
+        if seen.DoesExist(key) then return false
+        seen[key] = true
+    end for
+    return true
 end function

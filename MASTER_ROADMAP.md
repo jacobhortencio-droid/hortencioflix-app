@@ -1,5 +1,12 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## 0.22.45 — continuidade Xtream entre plataformas
+
+- [x] Implementação inicial do histórico Xtream interoperável (extensão LAN v1 ao protocolo v2): conta estável, IDs numéricos, posição, último episódio, conclusão e remoção explícita.
+- [x] Projeção para os IDs existentes do Android e da Roku, compatibilidade com clientes antigos, confirmação de remoção e testes unitários/fixtures.
+- [ ] Validar CI do novo SHA, ida/volta em aparelhos reais, rotação de palavra-passe, espaço do registo e recuperação após conflitos. Histórico M3U, todos os episódios vistos e URLs Xtream fora da gramática v1 continuam locais. Não marcar HF integralmente concluído.
+
+
 ## Atualização de execução — pesquisa Xtream 0.22.44
 
 - [x] Expansão incremental de uma pesquisa na conta ativa, por categorias e sem importar cada catálogo completo para a interface.

@@ -448,13 +448,18 @@ sub onSelected_x()
         m.removeDialog = dlg
         m.top.getScene().dialog = dlg
     else if action = "clearProgress"
-        cfgDelete(pkey("progress"))
-        m.top.changed = true
-        showMessage("Continuar a ver", "O progresso local foi apagado. (O da conta Stremio mantém-se.)")
+        dlg = CreateObject("roSGNode", "StandardMessageDialog")
+        dlg.title = "Limpar progresso?"
+        dlg.message = ["Remove o progresso local deste perfil. Os registos Xtream partilhados serão removidos na próxima sincronização. A conta Stremio mantém-se."]
+        dlg.buttons = ["Cancelar", "Limpar"]
+        dlg.observeFieldScoped("buttonSelected", "onHistoryClearConfirm")
+        m.historyClearProfile = currentProfileId()
+        m.historyClearDlg = dlg
+        m.top.getScene().dialog = dlg
     else if action = "profile"
         openProfileMenu()
     else if action = "syncInfo"
-        showMessage("Ligar a Roku à app Android", "1. Mantém a Hortêncioflix aberta nesta Roku e usa a mesma rede local." + Chr(10) + Chr(10) + "2. Android: Definições › Roku e sincronização › Ligar a Roku." + Chr(10) + Chr(10) + "3. Endereço: " + localIp() + " · Código: " + cfgRead("syncCode", "") + Chr(10) + Chr(10) + "4. Testa a ligação e escolhe Sincronizar. O código só deve ser partilhado com os teus dispositivos.")
+        showMessage("Ligar a Roku à app Android", "1. Mantém a Hortêncioflix aberta nesta Roku e usa a mesma rede local." + Chr(10) + Chr(10) + "2. Android: Definições › Roku e sincronização › Ligar a Roku." + Chr(10) + Chr(10) + "3. Endereço: " + localIp() + " · Código: " + cfgRead("syncCode", "") + Chr(10) + Chr(10) + "4. Testa a ligação e escolhe Sincronizar. Para o histórico Xtream usa o perfil Principal e a mesma conta nos dois aparelhos. O código só deve ser partilhado com os teus dispositivos.")
     else if action = "phone"
         m.top.action = "phone"
     else if action = "diag"
@@ -1051,4 +1056,25 @@ sub applySettingsSource(index as integer)
         end if
     end for
     showMessage("Fonte indisponível", "A lista foi alterada ou removida. Volta a selecionar.")
+end sub
+
+sub onHistoryClearConfirm()
+    try
+        dlg = m.historyClearDlg
+        if dlg = invalid then return
+        idx = dlg.buttonSelected
+        dlg.close = true
+        m.historyClearDlg = invalid
+        if idx <> 1 or m.historyClearProfile <> currentProfileId() then return
+        if not rokuXtreamHideHistory()
+            showMessage("Continuar a ver", "Não foi possível guardar a remoção do histórico Xtream. Verifica o espaço disponível.")
+            return
+        end if
+        cfgDelete(pkey("progress"))
+        cfgDelete(pkey("vodProgress"))
+        m.top.changed = true
+        showMessage("Continuar a ver", "Progresso local apagado. A conta Stremio mantém-se.")
+    catch e
+        reportCrash("SettingsScreen.onHistoryClearConfirm", e)
+    end try
 end sub

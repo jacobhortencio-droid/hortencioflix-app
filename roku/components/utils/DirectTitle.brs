@@ -72,6 +72,7 @@ function directTitleMedia(selection as object, video as object, playlist as obje
         metaId: "", videoId: "", metaType: kind, metaName: name,
         directVod: true, directSource: strOr(selection.source), directProfile: strOr(selection.profile),
         directSourceKey: strOr(selection.sourceKey), directGroupKey: group, directVideoKey: key,
+        xtreamTitleId: strOr(item.seriesId),
         episodes: episodes, epIndex: epIndex, autoResume: resume
     }
 end function

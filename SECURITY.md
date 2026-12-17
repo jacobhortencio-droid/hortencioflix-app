@@ -1,5 +1,10 @@
 # Segurança — política proposta e pendências
 
+## Extensão de histórico Xtream LAN
+
+Identidade calculada exclusivamente a partir da configuração local; não inferir conta pelo título, não transportar URLs de reprodução nem passwords no novo journal. Esta extensão não altera o transporte LAN v2 já existente (HTTP local e emparelhamento por código); não é uma melhoria de cifragem do canal. Validação de conta, esquema, campos, limites, versão, revisão e timestamps futuros; perfis infantis e não principais excluídos. Remoção exige ação explícita e confirmação nas Definições. O journal não integra a sincronização cloud. A sincronização antiga de listas e progresso mantém as suas regras; testar regressões e avaliar cifragem LAN separadamente.
+
+
 ## Pesquisa incremental por categorias
 
 Apenas a fonte ativa e as categorias autorizadas pelo filtro/perfil são consultadas. O worker valida ID numérico e tipo, filtra títulos e categorias bloqueados, e não devolve a lista completa. Não iniciar novas consultas após resposta de recusa/limitação no plano em curso. A troca de fonte, perfil, consulta ou categoria invalida a pesquisa; não há armazenamento persistente dos resultados nem registo de credenciais.
