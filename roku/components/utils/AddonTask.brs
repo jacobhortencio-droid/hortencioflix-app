@@ -122,7 +122,7 @@ sub run_x()
         for each item in res.channels
             directIndexCatalogItem(item, sOr(req.categoryTitle))
         end for
-        if kind = "directhomecategory" then res.channels = directHomeSample(res.channels, req.resumeKeys, req.locked = true)
+        if kind = "directhomecategory" then res.channels = directHomeSample(res.channels, req.resumeKeys, req.blockedTerms)
     else if kind = "directepisodes" and res.ok
         directIndexEpisodes(res.channels)
     end if
@@ -3045,8 +3045,9 @@ sub directIndexEpisodes(entries as object)
 end sub
 
 ' Sample on the worker side before crossing SceneGraph's task result boundary.
-function directHomeSample(channels as object, resumeKeys as dynamic, locked as boolean) as object
+function directHomeSample(channels as object, resumeKeys as dynamic, blockedTerms as dynamic) as object
     out = []
+    if type(blockedTerms) <> "roArray" then return out
     wanted = {}
     if type(resumeKeys) = "roArray"
         for each id in resumeKeys
@@ -3056,7 +3057,7 @@ function directHomeSample(channels as object, resumeKeys as dynamic, locked as b
     end if
     ordinary = 0
     for each item in channels
-        if not locked or not isAdultText(sOr(item.name))
+        if not directHomeBlocked(sOr(item.name), blockedTerms)
             if ordinary < 20
                 out.Push(item)
                 ordinary = ordinary + 1
@@ -3069,4 +3070,13 @@ function directHomeSample(channels as object, resumeKeys as dynamic, locked as b
         if ordinary >= 20 and wanted.Count() = 0 then exit for
     end for
     return out
+end function
+
+' Terms originate in the existing parental policy; workers do not read the registry.
+function directHomeBlocked(name as string, terms as object) as boolean
+    value = " " + LCase(name) + " "
+    for each term in terms
+        if sOr(term) <> "" and Instr(1, value, sOr(term)) > 0 then return true
+    end for
+    return false
 end function

@@ -12,9 +12,11 @@ sub main()
     for i = 0 to 39
         samples.Push({ name: "Title " + i.ToStr(), directKey: i.ToStr() })
     end for
-    sampled = directHomeSample(samples, ["37", "39"], false)
+    sampled = directHomeSample(samples, ["37", "39"], [])
     if sampled.Count() <> 22 or sampled[20].directKey <> "37" or sampled[21].directKey <> "39" then stop
-    if directHomeSample(samples, [], false).Count() <> 20 then stop
+    if directHomeSample(samples, [], []).Count() <> 20 then stop
+    if directHomeSample(samples, [], invalid).Count() <> 0 then stop
+    if directHomeSample([{name:"XXX test",directKey:"x"},{name:"Safe",directKey:"y"}], ["x"], ["xxx"]).Count() <> 1 then stop
     directory = directDirectoryFields({
         get_vod_categories: { ok: true, data: [{ category_id: "7", category_name: "Drama" }, { category_id: "7", category_name: "Duplicate" }, { category_id: "bad", category_name: "Bad" }] },
         get_series_categories: { ok: true, data: [{ category_id: "7", category_name: "Comédia" }] }

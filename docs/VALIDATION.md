@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Correção de CI 0.22.40
+
+CI 50089889772 identificou a função de controlo parental fora do scope de AddonTask. A lista de termos continua definida em Config e passa explicitamente ao worker; ausência de política válida devolve amostra vazia. Novo teste confirma que uma entrada bloqueada não entra nem por retoma. Novo CI pendente.
+
 ## Roku 0.22.40
 
 Novos testes: seleção alternada e recente de categorias, histórico limitado à fonte/título, amostra com retoma, geometria de palco e previews. Hardware pendente: tempo até primeiro conteúdo, conta Xtream real, mudança de fonte/perfil, retoma após player, navegação durante chegada de novas filas, texto/overscan HD/FHD, memória. Não medir desempenho por número de chamadas ou teste estático.

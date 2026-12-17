@@ -1164,8 +1164,10 @@ sub startNextHomeSeed()
         for each record in directHistoryRows()
             if record.s = m.directSeedKey and not record.done then keys.Push(record.g)
         end for
+        terms = []
+        if adultLocked() then terms = adultTextTerms()
         m.directLoadKind = "directhomecategory"
-        m.directTask = startAddonTask({ kind: "directhomecategory", url: m.directUrl, mediaType: category.mediaType, categoryId: category.directoryId, categoryTitle: category.title, resumeKeys: keys, locked: adultLocked() }, "onDirectHome")
+        m.directTask = startAddonTask({ kind: "directhomecategory", url: m.directUrl, mediaType: category.mediaType, categoryId: category.directoryId, categoryTitle: category.title, resumeKeys: keys, blockedTerms: terms }, "onDirectHome")
         if m.directTask <> invalid
             updateDirectHomeIndicator()
             return

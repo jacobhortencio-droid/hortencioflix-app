@@ -1077,9 +1077,13 @@ function parentalPin() as string
     return cfgRead("pin", "")
 end function
 
+function adultTextTerms() as object
+    return ["xxx", "adult", "adulto", "18+", "+18", "porn", "erotic", "erótic", "playboy", "hustler", "brazzers", "for adults", "xxl hot", " hot ", "sexy", "privat"]
+end function
+
 function isAdultText(s as string) as boolean
     t = " " + LCase(s) + " "
-    for each w in ["xxx", "adult", "adulto", "18+", "+18", "porn", "erotic", "erótic", "playboy", "hustler", "brazzers", "for adults", "xxl hot", " hot ", "sexy", "privat"]
+    for each w in adultTextTerms()
         if Instr(1, t, w) > 0 then return true
     end for
     return false
