@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Roku 0.22.39
+
+Testes adicionados: clipping, lacunas, sobreposições, limites de células, janela temporal, origem Xtream e geometria. Validar em TCL Roku: abrir guia com OK, deslocar horário, navegar página, selecionar canal, pesquisa, ausência de EPG, resposta atrasada, 401/403/429, fecho/minimização, reduced motion e OSD VOD. CI novo pendente; não equivale a teste de reprodução real.
+
 ## Roku 0.22.38 — critérios de validação
 
 Testes offline: diretório deduplica categorias por tipo/ID, recusa conta, categoria não mistura IDs, identidade do filme, temporadas ordenadas (especiais/desconhecidos), mapeamento de episódio e geometria. Em hardware: abertura Filmes/Séries sem leitura global, OK/→, navegação rápida sem pedidos automáticos por cada foco, erros/timeouts/retry, pesquisa subset/índice geral, conta removida, retoma e próximo episódio, regresso à grelha e foco, consumo de memória e duração de abertura. CI novo pendente; não declarar aceitação física.

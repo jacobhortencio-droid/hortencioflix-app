@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.39 — guia temporal dentro do leitor
+
+- Grelha de sete canais com blocos de programação proporcionais aos horários reais, linha de hora atual, janela de 90 minutos e deslocação em passos de 30 minutos.
+- Consulta contextual Xtream para canal selecionado após 650 ms, uma tarefa, cache de 24 entradas, timeout existente e bloqueio após recusa/limitação. Sem segunda reprodução.
+- Navegação por canal/página/horário e confirmação de mudança de emissão com OK; dados inexistentes não geram programas fictícios.
+- OSD VOD pode apresentar-se na zona inferior durante reprodução, sem sobrepor estado de erro ou ações de próximo episódio. Testes offline de geometria, intervalos, limites e origem.
+
 ## Roku 0.22.38 — catálogo a pedido e ficha cinematográfica única
 
 - Xtream: se não houver índice completo em cache, consulta primeiro as categorias, depois só a escolhida por OK/→. O índice geral continua disponível explicitamente; fallback para fornecedores sem endpoint de categorias, exceto recusas/limitação.

@@ -54,27 +54,35 @@ sub init_x()
     m.browsePanel = m.top.findNode("browsePanel")
     m.browseRows = []
     for row = 0 to 6
+        suffix = row.ToStr()
+        cells = []
+        for col = 0 to 5
+            key = suffix + "_" + col.ToStr()
+            cells.Push({ group: m.top.findNode("guideCell" + key), plate: m.top.findNode("guidePlate" + key), title: m.top.findNode("guideName" + key) })
+        end for
         m.browseRows.Push({
-            group: m.top.findNode("browseRow" + row.ToStr())
-            plate: m.top.findNode("browsePlate" + row.ToStr())
-            name: m.top.findNode("browseName" + row.ToStr())
-            programme: m.top.findNode("browseProgramme" + row.ToStr())
+            group: m.top.findNode("browseRow" + suffix)
+            plate: m.top.findNode("browsePlate" + suffix)
+            name: m.top.findNode("browseName" + suffix)
+            programme: m.top.findNode("browseProgramme" + suffix)
+            empty: m.top.findNode("guideEmpty" + suffix)
+            cells: cells
         })
     end for
     m.browseTitle = m.top.findNode("browseTitle")
-    m.timeline = m.top.findNode("browseTimeline")
-    m.timelineTitle = m.top.findNode("timelineTitle")
-    m.timelineHint = m.top.findNode("timelineHint")
-    m.timelineRows = []
-    for row = 0 to 2
-        m.timelineRows.Push({
-            group: m.top.findNode("timelineRow" + row.ToStr())
-            title: m.top.findNode("timelineName" + row.ToStr())
-            hours: m.top.findNode("timelineHours" + row.ToStr())
-            bar: m.top.findNode("timelineBar" + row.ToStr())
-            plate: m.top.findNode("timelinePlate" + row.ToStr())
-        })
+    m.guideTicks = []
+    for i = 0 to 2
+        m.guideTicks.Push(m.top.findNode("guideTick" + i.ToStr()))
     end for
+    m.guideNowLine = m.top.findNode("guideNowLine")
+    m.guideDelay = m.top.findNode("guideDelay")
+    m.guideDelay.observeField("fire", "requestPlayerGuide")
+    m.guideTask = invalid
+    m.guideCache = {}
+    m.guideBlocked = false
+    m.guideOffset = 0
+    m.guideProfile = ""
+    m.guidePending = invalid
     m.browsePosition = m.top.findNode("browsePosition")
     m.browseNext = m.top.findNode("browseNext")
     m.browseNow = m.top.findNode("browseNow")
@@ -217,6 +225,8 @@ sub showOsd(title as string)
     updateMiniLabel()
     if isMini() or m.browsePanel.visible or m.menu.visible or m.postPlay.visible then return
     m.osdTitle.text = title
+    m.osd.translation = [96,56]
+    if not isLive() and m.started and not m.status.visible and not m.skipGroup.visible and not m.nextCard.visible then m.osd.translation = [96,768]
     if isLive()
         m.osdHint.text = "OK: guia   ·   Cima/Baixo: mudar canal   ·   * opções   ·   Voltar: minimizar"
     else
@@ -291,6 +301,8 @@ end sub
 sub onMedia_x()
     closeChannelDialog()
     closeBrowseGuide(false)
+    m.guideCache = {}
+    m.guideBlocked = false
     hideChGuide()
     hideOsd()
     cancelNetWait()
@@ -1871,6 +1883,8 @@ sub openFilteredBrowseGuide(query as string)
     if type(chs) <> "roArray" then return
     if chs.Count() = 0 then return
     m.browseQuery = catalogueSearchText(query)
+    m.guideOffset = 0
+    m.guideProfile = currentProfileId()
     m.browseMap = invalid
     current = Int(numOr(m.md.chIndex, 0))
     if m.browseQuery <> ""
@@ -1886,13 +1900,14 @@ sub openFilteredBrowseGuide(query as string)
     if not m.browsePanel.visible then return
     m.browsePanel.setFocus(true)
     m.browseTimer.control = "start"
+    schedulePlayerGuide()
 end sub
 
 sub closeBrowseGuide(restoreFocus as boolean)
     m.browseTimer.control = "stop"
+    cancelPlayerGuide()
     wasVisible = m.browsePanel.visible
     m.browsePanel.visible = false
-    m.timeline.visible = false
     m.browseIndex = -1
     m.browseMap = invalid
     m.browseQuery = ""
@@ -1908,13 +1923,20 @@ end function
 sub refreshBrowseGuide()
     if not m.browsePanel.visible then return
     chs = m.md.channels
-    if type(chs) <> "roArray" or not isLive() or isMini()
+    if type(chs) <> "roArray" or not isLive() or isMini() or m.guideProfile <> currentProfileId()
         closeBrowseGuide(true)
         return
     end if
     n = browseResultCount()
     m.browseTitle.text = "GUIA EM DIRETO"
     if m.browseQuery <> "" then m.browseTitle.text = "PESQUISA DE CANAIS"
+    now = nowEpoch()
+    startTime = liveGuideWindowTime(now, m.guideOffset)
+    for i = 0 to 2
+        m.guideTicks[i].text = liveGuideClock(startTime + i * 1800)
+    end for
+    m.guideNowLine.visible = now >= startTime and now < startTime + 5400
+    if m.guideNowLine.visible then m.guideNowLine.translation = [446 + Int(CDbl(now - startTime) * 1258 / 5400),158]
     if n = 0
         for each nodes in m.browseRows
             nodes.group.visible = false
@@ -1922,9 +1944,7 @@ sub refreshBrowseGuide()
         m.browsePosition.text = "0 resultados · " + cleanText(m.browseQuery)
         m.browseNow.text = "Nenhum canal corresponde à pesquisa"
         m.browseTrack.visible = false
-        m.browseProgress.width = 0
         m.browseNext.text = "Usa * para pesquisar novamente"
-        m.timeline.visible = false
         return
     end if
     if m.browseIndex < 0 or m.browseIndex >= n
@@ -1933,7 +1953,6 @@ sub refreshBrowseGuide()
     end if
     first = liveGuideWindowStart(n, m.browseIndex, m.browseRows.Count())
     current = Int(numOr(m.md.chIndex, 0))
-    now = nowEpoch()
     for row = 0 to m.browseRows.Count() - 1
         nodes = m.browseRows[row]
         resultIndex = first + row
@@ -1942,20 +1961,28 @@ sub refreshBrowseGuide()
         if i >= 0
             ch = chs[i]
             selected = resultIndex = m.browseIndex
-            nodes.plate.color = "0x19232EFF"
-            nodes.name.color = "0xF5F2EDFF"
-            nodes.programme.color = "0xB8C5D3FF"
-            if selected
-                nodes.plate.color = "0x3B536AFF"
-                nodes.name.color = "0xFFFFFFFF"
-                nodes.programme.color = "0xE1EDF6FF"
-            end if
-            prefix = ""
-            if i = current then prefix = "EM DIRETO  ·  "
-            nodes.name.text = prefix + (i + 1).ToStr() + ". " + cleanText(strOr(ch.name))
-            guide = liveGuideAt(ch.guide, now)
-            nodes.programme.text = "Sem programação confirmada"
-            if guide.current <> invalid then nodes.programme.text = cleanText(strOr(guide.current.t))
+            nodes.plate.color = "0x202B38FF"
+            if selected then nodes.plate.color = "0x405F7DFF"
+            nodes.name.text = (i + 1).ToStr() + ". " + cleanText(strOr(ch.name))
+            nodes.programme.text = "Selecionar canal"
+            if i = current then nodes.programme.text = "EM DIRETO"
+            data = playerGuideItems(i, now)
+            blocks = liveGuideGridBlocks(data, startTime, 5400, 1258, 6)
+            nodes.empty.visible = blocks.Count() = 0
+            for c = 0 to nodes.cells.Count() - 1
+                cell = nodes.cells[c]
+                cell.group.visible = c < blocks.Count()
+                if c < blocks.Count()
+                    b = blocks[c]
+                    cell.group.translation = [422 + b.x,0]
+                    cell.plate.width = b.w
+                    cell.plate.color = "0x233140FF"
+                    if b.s <= now and b.e > now then cell.plate.color = "0x304A59FF"
+                    if selected then cell.plate.color = "0x405F7DFF"
+                    cell.title.width = b.w - 14
+                    cell.title.text = cleanText(b.t)
+                end if
+            end for
         end if
     end for
     m.browsePosition.text = (m.browseIndex + 1).ToStr() + " / " + n.ToStr() + " canais"
@@ -1965,14 +1992,16 @@ sub refreshBrowseGuide()
         closeBrowseGuide(true)
         return
     end if
-    selectedGuide = liveGuideAt(chs[target].guide, now)
-    refreshBrowseTimeline(chs[target], now)
+    selectedGuide = liveGuideAt(playerGuideItems(target, now), now)
     m.browseNow.text = "Agora: sem programação confirmada"
+    if m.guidePending <> invalid
+        if m.guidePending.index = target then m.browseNow.text = "A consultar programação deste canal…"
+    end if
     m.browseTrack.visible = false
     m.browseProgress.width = 0
     if selectedGuide.current <> invalid
-        m.browseNow.text = "Agora · " + liveGuideClock(selectedGuide.current.s) + " – " + liveGuideClock(selectedGuide.current.e)
-        m.browseProgress.width = Int(692 * selectedGuide.progress)
+        m.browseNow.text = "Agora · " + liveGuideClock(selectedGuide.current.s) + " – " + liveGuideClock(selectedGuide.current.e) + "  " + cleanText(selectedGuide.current.t)
+        m.browseProgress.width = Int(1664 * selectedGuide.progress)
         m.browseTrack.visible = true
     end if
     m.browseNext.text = "A seguir: sem informação"
@@ -1981,30 +2010,86 @@ sub refreshBrowseGuide()
     end if
 end sub
 
-' Three known schedule entries, displayed without a second decoder or new network traffic.
-sub refreshBrowseTimeline(ch as object, now as longinteger)
-    m.timeline.visible = true
-    m.timelineTitle.text = cleanText(strOr(ch.name))
-    items = liveGuideTimeline(ch.guide, now)
-    m.timelineHint.text = "Programação disponível · horário local"
-    if items.Count() = 0 then m.timelineHint.text = "Sem programação confirmada"
-    for i = 0 to m.timelineRows.Count() - 1
-        nodes = m.timelineRows[i]
-        nodes.group.visible = i < items.Count()
-        if i < items.Count()
-            entry = items[i]
-            nodes.title.text = cleanText(strOr(entry.t))
-            prefix = "A SEGUIR"
-            if entry.s <= now and entry.e > now then prefix = "AGORA"
-            nodes.hours.text = prefix + "  ·  " + liveGuideClock(entry.s) + " – " + liveGuideClock(entry.e)
-            nodes.plate.color = "0x19232EFF"
-            nodes.bar.width = 0
-            if entry.s <= now and entry.e > now
-                nodes.plate.color = "0x30465DFF"
-                nodes.bar.width = Int(648 * (CDbl(now - entry.s) / (entry.e - entry.s)))
-            end if
+function playerGuideItems(index as integer, now as longinteger) as dynamic
+    if index < 0 or index >= m.md.channels.Count() then return invalid
+    key = index.ToStr()
+    cached = m.guideCache[key]
+    if cached <> invalid
+        if cached.until > now and cached.url = m.md.channels[index].url and cached.ok then return cached.items
+    end if
+    return m.md.channels[index].guide
+end function
+
+sub cancelPlayerGuide()
+    m.guideDelay.control = "stop"
+    if m.guideTask <> invalid
+        m.guideTask.unobserveField("result")
+        m.guideTask.control = "stop"
+        m.guideTask = invalid
+    end if
+    m.guidePending = invalid
+end sub
+
+sub schedulePlayerGuide()
+    cancelPlayerGuide()
+    if m.browsePanel.visible and not m.guideBlocked then m.guideDelay.control = "start"
+end sub
+
+sub requestPlayerGuide()
+    try
+        if not m.browsePanel.visible or not isLive() or isMini() or m.guideBlocked or m.guideProfile <> currentProfileId() then return
+        chs = m.md.channels
+        if type(chs) <> "roArray" then return
+        index = liveGuideResultIndex(chs.Count(), m.browseMap, m.browseIndex)
+        if index < 0 then return
+        url = strOr(chs[index].url)
+        cached = m.guideCache[index.ToStr()]
+        if cached <> invalid
+            if cached.url = url and cached.until > nowEpoch() then return
         end if
-    end for
+        data = liveGuideGridBlocks(chs[index].guide, liveGuideWindowTime(nowEpoch(), m.guideOffset), 5400, 1258, 6)
+        if data.Count() >= 3 and liveGuideAt(chs[index].guide, nowEpoch()).current <> invalid then return
+        xi = liveGuideXtreamParts(url)
+        if xi = invalid then return
+        api = xi.server + "/player_api.php?username=" + urlEnc(xi.user) + "&password=" + urlEnc(xi.pass)
+        api = api + "&action=get_short_epg&stream_id=" + urlEnc(xi.id) + "&limit=8"
+        m.guidePending = { index: index, url: url, profile: m.guideProfile }
+        m.guideTask = startAddonTask({ kind: "epgxtream", url: api }, "onPlayerGuide")
+        if m.guideTask = invalid then m.guidePending = invalid
+        refreshBrowseGuide()
+    catch e
+        reportCrash("PlayerScreen.requestPlayerGuide", e)
+    end try
+end sub
+
+sub onPlayerGuide(event as object)
+    try
+        if m.guideTask = invalid or not event.getRoSGNode().isSameNode(m.guideTask) then return
+        pending = m.guidePending
+        res = event.getData()
+        m.guideTask.unobserveField("result")
+        m.guideTask = invalid
+        m.guidePending = invalid
+        if pending = invalid or not m.browsePanel.visible or not isLive() or isMini() then return
+        if pending.profile <> currentProfileId() or pending.profile <> m.guideProfile then return
+        chs = m.md.channels
+        if type(chs) <> "roArray" then return
+        if pending.index < 0 or pending.index >= chs.Count() then return
+        if pending.url <> chs[pending.index].url then return
+        if type(res) <> "roAssociativeArray" then res = { ok: false }
+        if res.forbidden = true or res.limited = true then m.guideBlocked = true
+        if m.guideCache.Count() >= 24 then m.guideCache = {}
+        entry = { url: pending.url, ok: false, until: nowEpoch() + 60, items: invalid }
+        if res.ok = true and type(res.items) = "roArray"
+            entry.ok = true
+            entry.items = res.items
+            entry.until = nowEpoch() + 300
+        end if
+        m.guideCache[pending.index.ToStr()] = entry
+        refreshBrowseGuide()
+    catch e
+        reportCrash("PlayerScreen.onPlayerGuide", e)
+    end try
 end sub
 
 function browseGuideKey(key as string) as boolean
@@ -2028,13 +2113,31 @@ function browseGuideKey(key as string) as boolean
     delta = 0
     if key = "up" then delta = -1
     if key = "down" then delta = 1
-    if key = "left" then delta = -m.browseRows.Count()
-    if key = "right" then delta = m.browseRows.Count()
+    if key = "left" or key = "right"
+        change = 1
+        if key = "left" then change = -1
+        m.guideOffset = liveGuideTimeOffset(m.guideOffset + change)
+        refreshBrowseGuide()
+        schedulePlayerGuide()
+        return true
+    end if
+    if key = "replay"
+        m.guideOffset = 0
+        refreshBrowseGuide()
+        schedulePlayerGuide()
+        return true
+    end if
+    if key = "rewind" then delta = -m.browseRows.Count()
+    if key = "fastforward" then delta = m.browseRows.Count()
     if delta <> 0
         chs = m.md.channels
         if type(chs) = "roArray"
-            m.browseIndex = liveGuideBrowseIndex(browseResultCount(), m.browseIndex, delta)
-            refreshBrowseGuide()
+            nextIndex = liveGuideBrowseIndex(browseResultCount(), m.browseIndex, delta)
+            if nextIndex <> m.browseIndex
+                m.browseIndex = nextIndex
+                refreshBrowseGuide()
+                schedulePlayerGuide()
+            end if
         else
             closeBrowseGuide(true)
         end if

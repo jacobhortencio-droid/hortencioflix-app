@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Roku — evolução do leitor e EPG (17/12/2026)
+
+PARCIAL: grelha temporal no leitor, consulta EPG de canal selecionado, navegação sem interromper reprodução, cache limitada e OSD VOD inferior. CI novo e desempenho/aparência no equipamento real pendentes; cobertura depende do fornecedor.
+
 ## Roku — evolução estrutural do catálogo e das fichas (17/12/2026)
 
 HF-10-09 / HF-11-03 / HF-12-03 PARCIAL: implementada aquisição de categorias Xtream a pedido, separação entre navegação e índice de pesquisa, encaminhamento para ficha única, temporadas e retoma. Não confundir navegação por categorias com índice global completo; fornecedor pode limitar a categoria. Gates: CI, aparelho real, 15.000+ canais e listas VOD grandes, alternância entre fontes e perda de rede. Aceitação visual continua pendente.

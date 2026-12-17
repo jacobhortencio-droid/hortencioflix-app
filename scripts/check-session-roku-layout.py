@@ -78,8 +78,12 @@ for path in (roku / "components").rglob("*.xml"):
 assert node("PlayerScreen.xml", "statusPlate").tag == "Poster"
 for i in range(7):
     assert node("PlayerScreen.xml", f"browsePlate{i}").tag == "Rectangle"
-for i in range(3):
-    assert node("PlayerScreen.xml", f"timelinePlate{i}").tag == "Rectangle"
+for r in range(7):
+    for c in range(6):
+        assert node("PlayerScreen.xml", f"guidePlate{r}_{c}").tag == "Rectangle"
+    assert xy(node("PlayerScreen.xml", f"browseRow{r}"))[1] + 80 < 790
+assert box("PlayerScreen.xml", "browseNext")[3] < 968
+assert node("PlayerScreen.xml", "guideDelay").get("repeat") == "false"
 home_code = (screens / "HomeScreen.brs").read_text()
 title_code = (screens / "DirectTitleScreen.brs").read_text()
 assert "current.id <> m.heroItem.id or current.type <> m.heroItem.type" in home_code

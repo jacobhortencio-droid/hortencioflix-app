@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Guia temporal no leitor Roku
+
+PlayerScreen reutiliza LiveGuide/GuideSearch, janela de 7×6 células prealocadas. LiveGuideGridBlocks recorta intervalos reais de 90 min e sobreposições apenas para desenho. EPG Xtream de canal focado usa API da origem do URL, debounce 650 ms, uma tarefa, cache por índice/URL e perfil de até 24 entradas; invalidação em mudança de media/fecho. Não introduz decoder adicional nem prefetch de todos os canais.
+
 ## Xtream: diretório e seleção de categoria
 
 AddonTask directcategories pede só get_vod_categories/get_series_categories (máximo 1.000 por tipo); directcategory pede apenas o ID numérico selecionado, valida categoria/tipo e reutiliza normalizador e chaves do índice agregado. IptvScreen conserva no máximo 2 categorias/6.000 títulos e seed parcial até 4.500; o índice geral é explícito, sem fingir pesquisa global. Cancelamento e timeout de 20 s para categoria; guards por task, geração, fonte, perfil, categoria e tipo. O fluxo agregado existente permanece para M3U, cache completa e fallback sem diretório. MainScene despacha títulos da Home e catálogo pelo mesmo DirectTitleScreen; o seletor de temporadas mapeia índices da lista original, sem alterar playlist. Metadados de séries reutilizam get_series_info.

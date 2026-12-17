@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## Roku 0.22.39
+
+EPG temporal dentro do leitor, pesquisa e consulta contextual. Aceitação física e medição de fluidez pendentes.
+
 ## Roku 0.22.38 — evolução funcional
 
 Catálogo Xtream a pedido, ficha única para títulos diretos e temporadas com seleção por identidade. Validação física, tempos de abertura, pesquisa global e desempenho ainda pendentes.

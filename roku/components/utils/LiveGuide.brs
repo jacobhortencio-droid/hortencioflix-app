@@ -81,3 +81,59 @@ end function
 function liveGuideTimeline(programmes as dynamic, now as longinteger) as object
     return liveGuideSlice(programmes, now)
 end function
+
+' A 90-minute window, forward in half-hour steps. Epoch arithmetic stays in double/long range.
+function liveGuideTimeOffset(offset as integer) as integer
+    if offset < 0 then return 0
+    if offset > 4 then return 4
+    return offset
+end function
+
+function liveGuideWindowTime(now as longinteger, offset as integer) as longinteger
+    return now - (now mod 1800) + liveGuideTimeOffset(offset) * 1800
+end function
+
+' Clip only the visual geometry, preserving real programme times. Never synthesize missing intervals.
+function liveGuideGridBlocks(programmes as dynamic, startTime as longinteger, duration as integer, width as integer, limit as integer) as object
+    out = []
+    if type(programmes) <> "roArray" or duration <= 0 or width < 20 or limit <= 0 then return out
+    ordered = []
+    for each p in programmes
+        if liveGuideValid(p)
+            if p.e > startTime and p.s < startTime + duration then ordered.Push(p)
+        end if
+    end for
+    ordered.SortBy("s")
+    cursor = 0
+    for each p in ordered
+        s = p.s
+        e = p.e
+        if s < startTime then s = startTime
+        if e > startTime + duration then e = startTime + duration
+        x = Int(CDbl(s - startTime) * width / duration)
+        right = Int(CDbl(e - startTime) * width / duration)
+        if x < cursor then x = cursor
+        w = right - x - 4
+        if w >= 20
+            out.Push({ x: x, w: w, s: p.s, e: p.e, t: p.t })
+            cursor = right
+            if out.Count() >= limit then exit for
+        end if
+    end for
+    return out
+end function
+
+' Reuse the exact live URL origin; do not accept arbitrary metadata endpoints.
+function liveGuideXtreamParts(url as string) as dynamic
+    lower = LCase(url)
+    if Left(lower, 7) <> "http://" and Left(lower, 8) <> "https://" then return invalid
+    at = Instr(1, url, "/live/")
+    if at <= 8 then return invalid
+    parts = Mid(url, at + 6).Split("/")
+    if parts.Count() <> 3 or parts[0] = "" or parts[1] = "" then return invalid
+    id = parts[2]
+    dot = Instr(1, id, ".")
+    if dot > 0 then id = Left(id, dot - 1)
+    if not CreateObject("roRegex", "^[0-9]{1,32}$", "").IsMatch(id) then return invalid
+    return { server: Left(url, at - 1), user: parts[0], pass: parts[1], id: id }
+end function

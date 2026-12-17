@@ -1480,6 +1480,8 @@ end function
 ' Xtream: get_short_epg (titles may be plain text or base64).
 function loadXtreamEpg(url as string) as object
     r = httpGet(url, 12000)
+    if r.code = 401 or r.code = 403 then return { ok: false, forbidden: true }
+    if r.code = 429 then return { ok: false, limited: true }
     if not r.ok or Len(r.body) > 262144 then return { ok: false }
     return parseXtreamEpg(ParseJson(r.body), CreateObject("roDateTime").AsSeconds())
 end function

@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Roku 0.22.39
+
+Base d38ec80: Roku 0.22.38 e marca aprovados no CI 50085955703. Novo lote introduz grelha temporal, EPG selecionado e OSD inferior. Validar canal sem programação, timeouts/recusas, mudança de perfil, saída do guia, zapping e memória em hardware. Sem publicação.
+
 ## Roku 0.22.38
 
 Base 0197c35 CI 50082761703: Roku, marca e build Android aprovados na consulta. Novo candidato: diretório Xtream com seleção a pedido; índice geral explícito; ficha única Home/grelha/pesquisa, temporadas e metadados de séries. Verificar cache/sem cache, retorno à mesma posição, perfil/conta removida, fallback, lista muito grande, pesquisa parcial, episódios especiais e retoma. Sem release.

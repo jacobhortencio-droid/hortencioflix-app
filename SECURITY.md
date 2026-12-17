@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## EPG no leitor
+
+A consulta contextual de EPG deriva apenas da origem HTTP(S) do canal Xtream já selecionado, com ID numérico, sem divulgar credenciais. Respostas de task, URL e perfil antigos são ignoradas. Após 401/403/429 não efetua novas consultas no mesmo media. Sem serviços ou dependências adicionais.
+
 ## Diretório Xtream e ficha única (0.22.38)
 
 Consultas de categoria usam apenas conta já selecionada e ID numérico validado; nunca tentam outra conta nem continuam automaticamente após 401/403/429 do diretório. Títulos de categorias diferentes são rejeitados; respostas antigas e perfis alterados não podem entrar na grelha. Ficha valida âmbito antes de tocar. Sem novos serviços, segredos, telemetria ou persistência de listas. Limites de memória e timeouts são políticas, não medição em dispositivo.

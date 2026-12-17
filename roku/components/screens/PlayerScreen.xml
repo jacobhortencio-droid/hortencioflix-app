@@ -109,78 +109,234 @@
 
         <!-- Janela de canais: o vídeo continua por trás; só sete linhas são materializadas. -->
         <Group id="browsePanel" translation="[96,56]" visible="false">
-            <Poster width="740" height="968" uri="pkg:/images/home_glass_panel.9.png" />
-            <Rectangle width="740" height="4" color="0xF2C16BFF" />
-            <Label id="browseTitle" text="GUIA EM DIRETO" translation="[24,25]" width="692" height="50" font="font:MediumBoldSystemFont" color="0xF2C16BFF" />
-            <Label id="browsePosition" translation="[24,83]" width="692" height="38" font="font:SmallSystemFont" color="0xB8C5D3FF" />
-            <Group id="browseRow0" translation="[24,130]" visible="false">
-                <Rectangle id="browsePlate0" width="692" height="84" color="0x19232EFF" />
-                <Label id="browseName0" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme0" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
-            </Group>
-            <Group id="browseRow1" translation="[24,221]" visible="false">
-                <Rectangle id="browsePlate1" width="692" height="84" color="0x19232EFF" />
-                <Label id="browseName1" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme1" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
-            </Group>
-            <Group id="browseRow2" translation="[24,312]" visible="false">
-                <Rectangle id="browsePlate2" width="692" height="84" color="0x19232EFF" />
-                <Label id="browseName2" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme2" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
-            </Group>
-            <Group id="browseRow3" translation="[24,403]" visible="false">
-                <Rectangle id="browsePlate3" width="692" height="84" color="0x19232EFF" />
-                <Label id="browseName3" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme3" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
-            </Group>
-            <Group id="browseRow4" translation="[24,494]" visible="false">
-                <Rectangle id="browsePlate4" width="692" height="84" color="0x19232EFF" />
-                <Label id="browseName4" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme4" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
-            </Group>
-            <Group id="browseRow5" translation="[24,585]" visible="false">
-                <Rectangle id="browsePlate5" width="692" height="84" color="0x19232EFF" />
-                <Label id="browseName5" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme5" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
-            </Group>
-            <Group id="browseRow6" translation="[24,676]" visible="false">
-                <Rectangle id="browsePlate6" width="692" height="84" color="0x19232EFF" />
-                <Label id="browseName6" translation="[18,6]" width="656" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="browseProgramme6" translation="[18,42]" width="656" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
-            </Group>
-            <Rectangle translation="[24,775]" width="692" height="1" color="0x43566AFF" />
-            <Label id="browseNow" translation="[24,785]" width="692" height="37" font="font:SmallSystemFont" color="0xF5F2EDFF" />
-            <Group id="browseTrack" translation="[24,828]" visible="false">
-                <Rectangle width="692" height="5" color="0x43566AFF" />
-                <Rectangle id="browseProgress" width="0" height="5" color="0xF2C16BFF" />
-            </Group>
-            <Label id="browseNext" translation="[24,847]" width="692" height="46" font="font:SmallSystemFont" color="0xF5F2EDFF" />
-            <Label text="OK: ver  ·  ←/→: página  ·  Voltar: fechar" translation="[24,917]" width="692" height="40" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
-            <Group id="browseTimeline" translation="[760,0]" visible="false">
-                <Poster width="968" height="400" uri="pkg:/images/home_glass_panel.9.png" />
-                <Rectangle width="968" height="4" color="0xF2C16BFF" />
-                <Label id="timelineTitle" translation="[24,20]" width="920" height="55" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
-                <Label id="timelineHint" translation="[24,78]" width="920" height="36" font="font:SmallSystemFont" color="0xB8C5D3FF" />
-                <Group id="timelineRow0" translation="[24,125]" visible="false">
-                    <Rectangle id="timelinePlate0" width="920" height="79" color="0x19232EFF" />
-                    <Label id="timelineHours0" translation="[16,5]" width="888" height="32" font="font:SmallestSystemFont" color="0xF2C16BFF" />
-                    <Label id="timelineName0" translation="[16,35]" width="888" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                    <Rectangle id="timelineBar0" translation="[16,74]" width="0" height="4" color="0xF2C16BFF" />
+            <Rectangle width="1728" height="968" color="0x0C111AF5" />
+            <Poster width="1728" height="968" uri="pkg:/images/home_glass_panel.9.png" />
+            <Label id="browseTitle" translation="[24,20]" width="960" height="48" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="browsePosition" translation="[24,73]" width="1680" height="36" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
+            <Label translation="[24,116]" width="408" height="36" text="CANAIS" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
+            <Label id="guideTick0" translation="[446,116]" width="240" height="36" font="font:SmallSystemFont" color="0xD5E9FFFF" />
+            <Label id="guideTick1" translation="[865,116]" width="240" height="36" font="font:SmallSystemFont" color="0xD5E9FFFF" />
+            <Label id="guideTick2" translation="[1284,116]" width="240" height="36" font="font:SmallSystemFont" color="0xD5E9FFFF" />
+            <Group id="browseRow0" translation="[24,158]" visible="false">
+                <Rectangle id="browsePlate0" width="408" height="80" color="0x202B38FF" />
+                <Label id="browseName0" translation="[14,8]" width="380" height="36" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+                <Label id="browseProgramme0" translation="[14,45]" width="380" height="27" font="font:SmallestSystemFont" color="0xD5E9FFFF" />
+                <Label id="guideEmpty0" translation="[438,0]" width="1228" height="80" vertAlign="center" text="Sem programação confirmada nesta janela" font="font:SmallestSystemFont" color="0xB8C5D3FF" visible="false" />
+                <Group id="guideCell0_0" visible="false">
+                    <Rectangle id="guidePlate0_0" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName0_0" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
                 </Group>
-                <Group id="timelineRow1" translation="[24,211]" visible="false">
-                    <Rectangle id="timelinePlate1" width="920" height="79" color="0x19232EFF" />
-                    <Label id="timelineHours1" translation="[16,5]" width="888" height="32" font="font:SmallestSystemFont" color="0xF2C16BFF" />
-                    <Label id="timelineName1" translation="[16,35]" width="888" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                    <Rectangle id="timelineBar1" translation="[16,74]" width="0" height="4" color="0xF2C16BFF" />
+                <Group id="guideCell0_1" visible="false">
+                    <Rectangle id="guidePlate0_1" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName0_1" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
                 </Group>
-                <Group id="timelineRow2" translation="[24,297]" visible="false">
-                    <Rectangle id="timelinePlate2" width="920" height="79" color="0x19232EFF" />
-                    <Label id="timelineHours2" translation="[16,5]" width="888" height="32" font="font:SmallestSystemFont" color="0xF2C16BFF" />
-                    <Label id="timelineName2" translation="[16,35]" width="888" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
-                    <Rectangle id="timelineBar2" translation="[16,74]" width="0" height="4" color="0xF2C16BFF" />
+                <Group id="guideCell0_2" visible="false">
+                    <Rectangle id="guidePlate0_2" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName0_2" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell0_3" visible="false">
+                    <Rectangle id="guidePlate0_3" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName0_3" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell0_4" visible="false">
+                    <Rectangle id="guidePlate0_4" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName0_4" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell0_5" visible="false">
+                    <Rectangle id="guidePlate0_5" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName0_5" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
                 </Group>
             </Group>
+            <Group id="browseRow1" translation="[24,247]" visible="false">
+                <Rectangle id="browsePlate1" width="408" height="80" color="0x202B38FF" />
+                <Label id="browseName1" translation="[14,8]" width="380" height="36" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+                <Label id="browseProgramme1" translation="[14,45]" width="380" height="27" font="font:SmallestSystemFont" color="0xD5E9FFFF" />
+                <Label id="guideEmpty1" translation="[438,0]" width="1228" height="80" vertAlign="center" text="Sem programação confirmada nesta janela" font="font:SmallestSystemFont" color="0xB8C5D3FF" visible="false" />
+                <Group id="guideCell1_0" visible="false">
+                    <Rectangle id="guidePlate1_0" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName1_0" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell1_1" visible="false">
+                    <Rectangle id="guidePlate1_1" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName1_1" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell1_2" visible="false">
+                    <Rectangle id="guidePlate1_2" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName1_2" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell1_3" visible="false">
+                    <Rectangle id="guidePlate1_3" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName1_3" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell1_4" visible="false">
+                    <Rectangle id="guidePlate1_4" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName1_4" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell1_5" visible="false">
+                    <Rectangle id="guidePlate1_5" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName1_5" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+            </Group>
+            <Group id="browseRow2" translation="[24,336]" visible="false">
+                <Rectangle id="browsePlate2" width="408" height="80" color="0x202B38FF" />
+                <Label id="browseName2" translation="[14,8]" width="380" height="36" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+                <Label id="browseProgramme2" translation="[14,45]" width="380" height="27" font="font:SmallestSystemFont" color="0xD5E9FFFF" />
+                <Label id="guideEmpty2" translation="[438,0]" width="1228" height="80" vertAlign="center" text="Sem programação confirmada nesta janela" font="font:SmallestSystemFont" color="0xB8C5D3FF" visible="false" />
+                <Group id="guideCell2_0" visible="false">
+                    <Rectangle id="guidePlate2_0" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName2_0" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell2_1" visible="false">
+                    <Rectangle id="guidePlate2_1" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName2_1" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell2_2" visible="false">
+                    <Rectangle id="guidePlate2_2" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName2_2" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell2_3" visible="false">
+                    <Rectangle id="guidePlate2_3" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName2_3" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell2_4" visible="false">
+                    <Rectangle id="guidePlate2_4" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName2_4" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell2_5" visible="false">
+                    <Rectangle id="guidePlate2_5" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName2_5" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+            </Group>
+            <Group id="browseRow3" translation="[24,425]" visible="false">
+                <Rectangle id="browsePlate3" width="408" height="80" color="0x202B38FF" />
+                <Label id="browseName3" translation="[14,8]" width="380" height="36" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+                <Label id="browseProgramme3" translation="[14,45]" width="380" height="27" font="font:SmallestSystemFont" color="0xD5E9FFFF" />
+                <Label id="guideEmpty3" translation="[438,0]" width="1228" height="80" vertAlign="center" text="Sem programação confirmada nesta janela" font="font:SmallestSystemFont" color="0xB8C5D3FF" visible="false" />
+                <Group id="guideCell3_0" visible="false">
+                    <Rectangle id="guidePlate3_0" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName3_0" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell3_1" visible="false">
+                    <Rectangle id="guidePlate3_1" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName3_1" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell3_2" visible="false">
+                    <Rectangle id="guidePlate3_2" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName3_2" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell3_3" visible="false">
+                    <Rectangle id="guidePlate3_3" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName3_3" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell3_4" visible="false">
+                    <Rectangle id="guidePlate3_4" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName3_4" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell3_5" visible="false">
+                    <Rectangle id="guidePlate3_5" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName3_5" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+            </Group>
+            <Group id="browseRow4" translation="[24,514]" visible="false">
+                <Rectangle id="browsePlate4" width="408" height="80" color="0x202B38FF" />
+                <Label id="browseName4" translation="[14,8]" width="380" height="36" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+                <Label id="browseProgramme4" translation="[14,45]" width="380" height="27" font="font:SmallestSystemFont" color="0xD5E9FFFF" />
+                <Label id="guideEmpty4" translation="[438,0]" width="1228" height="80" vertAlign="center" text="Sem programação confirmada nesta janela" font="font:SmallestSystemFont" color="0xB8C5D3FF" visible="false" />
+                <Group id="guideCell4_0" visible="false">
+                    <Rectangle id="guidePlate4_0" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName4_0" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell4_1" visible="false">
+                    <Rectangle id="guidePlate4_1" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName4_1" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell4_2" visible="false">
+                    <Rectangle id="guidePlate4_2" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName4_2" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell4_3" visible="false">
+                    <Rectangle id="guidePlate4_3" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName4_3" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell4_4" visible="false">
+                    <Rectangle id="guidePlate4_4" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName4_4" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell4_5" visible="false">
+                    <Rectangle id="guidePlate4_5" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName4_5" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+            </Group>
+            <Group id="browseRow5" translation="[24,603]" visible="false">
+                <Rectangle id="browsePlate5" width="408" height="80" color="0x202B38FF" />
+                <Label id="browseName5" translation="[14,8]" width="380" height="36" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+                <Label id="browseProgramme5" translation="[14,45]" width="380" height="27" font="font:SmallestSystemFont" color="0xD5E9FFFF" />
+                <Label id="guideEmpty5" translation="[438,0]" width="1228" height="80" vertAlign="center" text="Sem programação confirmada nesta janela" font="font:SmallestSystemFont" color="0xB8C5D3FF" visible="false" />
+                <Group id="guideCell5_0" visible="false">
+                    <Rectangle id="guidePlate5_0" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName5_0" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell5_1" visible="false">
+                    <Rectangle id="guidePlate5_1" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName5_1" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell5_2" visible="false">
+                    <Rectangle id="guidePlate5_2" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName5_2" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell5_3" visible="false">
+                    <Rectangle id="guidePlate5_3" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName5_3" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell5_4" visible="false">
+                    <Rectangle id="guidePlate5_4" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName5_4" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell5_5" visible="false">
+                    <Rectangle id="guidePlate5_5" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName5_5" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+            </Group>
+            <Group id="browseRow6" translation="[24,692]" visible="false">
+                <Rectangle id="browsePlate6" width="408" height="80" color="0x202B38FF" />
+                <Label id="browseName6" translation="[14,8]" width="380" height="36" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+                <Label id="browseProgramme6" translation="[14,45]" width="380" height="27" font="font:SmallestSystemFont" color="0xD5E9FFFF" />
+                <Label id="guideEmpty6" translation="[438,0]" width="1228" height="80" vertAlign="center" text="Sem programação confirmada nesta janela" font="font:SmallestSystemFont" color="0xB8C5D3FF" visible="false" />
+                <Group id="guideCell6_0" visible="false">
+                    <Rectangle id="guidePlate6_0" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName6_0" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell6_1" visible="false">
+                    <Rectangle id="guidePlate6_1" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName6_1" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell6_2" visible="false">
+                    <Rectangle id="guidePlate6_2" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName6_2" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell6_3" visible="false">
+                    <Rectangle id="guidePlate6_3" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName6_3" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell6_4" visible="false">
+                    <Rectangle id="guidePlate6_4" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName6_4" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+                <Group id="guideCell6_5" visible="false">
+                    <Rectangle id="guidePlate6_5" width="100" height="80" color="0x233140FF" />
+                    <Label id="guideName6_5" translation="[7,3]" width="86" height="74" vertAlign="center" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
+                </Group>
+            </Group>
+            <Rectangle id="guideNowLine" translation="[446,158]" width="3" height="614" color="0xD5E9FFCC" visible="false" />
+            <Label id="browseNow" translation="[24,791]" width="1680" height="38" font="font:SmallSystemFont" color="0xF5F2EDFF" />
+            <Group id="browseTrack" translation="[24,836]" visible="false">
+                <Rectangle width="1664" height="5" color="0x43566AFF" />
+                <Rectangle id="browseProgress" width="0" height="5" color="0xD5E9FFFF" />
+            </Group>
+            <Label id="browseNext" translation="[24,850]" width="1680" height="40" font="font:SmallSystemFont" color="0xCED9E7FF" />
+            <Label translation="[24,915]" width="1680" height="40" text="↑ ↓ Canal   ·   ← → Horário   ·   << >> Página   ·   OK Ver   ·   * Opções" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
         </Group>
+        <Timer id="guideDelay" duration="0.65" repeat="false" />
         <Timer id="browseTimer" duration="30" repeat="true" />
 
         <Timer id="osdTimer" duration="5" repeat="false" />

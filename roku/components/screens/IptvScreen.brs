@@ -770,14 +770,7 @@ end function
 
 ' Dados Xtream a partir do URL do canal (/live/utilizador/senha/ID.m3u8)
 function xtreamInfo(url as string) as dynamic
-    p = Instr(1, url, "/live/")
-    if p = 0 then return invalid
-    parts = Mid(url, p + 6).Split("/")
-    if parts.Count() < 3 then return invalid
-    idf = parts[2]
-    d = Instr(1, idf, ".")
-    if d > 0 then idf = Left(idf, d - 1)
-    return { server: Left(url, p - 1), user: parts[0], pass: parts[1], id: idf }
+    return liveGuideXtreamParts(url)
 end function
 
 function programmesFor(ch as object) as dynamic
