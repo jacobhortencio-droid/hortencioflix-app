@@ -1,5 +1,10 @@
 # Segurança — política proposta e pendências
 
+## Pesquisa incremental por categorias
+
+Apenas a fonte ativa e as categorias autorizadas pelo filtro/perfil são consultadas. O worker valida ID numérico e tipo, filtra títulos e categorias bloqueados, e não devolve a lista completa. Não iniciar novas consultas após resposta de recusa/limitação no plano em curso. A troca de fonte, perfil, consulta ou categoria invalida a pesquisa; não há armazenamento persistente dos resultados nem registo de credenciais.
+
+
 ## Catálogo, ficha e sincronização
 
 A escolha de fonte em Definições limita-se a listas existentes compatíveis, valida perfil, modo e configuração atual; não apresenta o URL da lista. A expansão de pesquisa conserva consulta/filtro apenas na nova geração da mesma seleção. Progresso na ficha exige coincidência de fonte, título e vídeo; episódios bloqueados não devem aparecer no painel. A alteração de política parental recarrega episódios. IDs diretos Android continuam excluídos do protocolo Roku; não se introduz tradução de IDs por nome nem novos campos de credenciais.

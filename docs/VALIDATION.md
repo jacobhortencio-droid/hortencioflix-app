@@ -1,5 +1,10 @@
 # Validação da recuperação em 12/12/2026
 
+## Candidato Roku 0.22.44
+
+Novos casos em XtreamVodAccountsTest: procura sem acentos, exclusão de categoria divergente, duplicado e conteúdo bloqueado, resposta sem resultados e recusa de categoria bloqueada. CI deve confirmar os testes e o empacotamento. Testar fisicamente continuidade de lotes, cobertura, cancelamento, mudança de conta, consumo de memória e latência; não confundir limites de engenharia com medições reais.
+
+
 ## Programa Cinema 0.22.43
 
 Testes acrescentados: correspondência exata do histórico de título/vídeo, duração inválida; transporte de pesquisa por geração/perfil; rótulos de fonte sem URL; dimensões de arte Android; limite de sincronização depois do filtro; geometria da ficha e OSD. CI novo pendente. Testar TCL Roku HD/FHD e Android/TV reais, fornecedores autorizados, perfis/PIN, carregamento e erros, recuperação de posição e sincronização LAN. Não há benchmarks de memória ou fluidez nem capturas novas nesta alteração.

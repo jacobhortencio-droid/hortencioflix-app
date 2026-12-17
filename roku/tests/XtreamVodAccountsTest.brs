@@ -108,6 +108,18 @@ sub main()
     if grouped.channels[0].url <> a.srv + "/series/fixtureA/sample/81.mp4" then stop
     if flat.channels[0].url <> b.srv + "/series/fixtureB/sample/81.mp4" then stop
     if directXtreamEpisodes(a, invalid).ok or directXtreamEpisodes(a, []).ok then stop
+    hits = directSearchCategoryFields([
+        { stream_id: 901, category_id: "7", name: "Coração Azul", container_extension: "mp4" }
+        { stream_id: 902, category_id: "7", name: "Outro filme", container_extension: "mp4" }
+        { stream_id: 903, category_id: "8", name: "Coração Azul", container_extension: "mp4" }
+        { stream_id: 904, category_id: "7", name: "Coração adulto", container_extension: "mp4" }
+        { stream_id: 901, category_id: "7", name: "Coração Azul", container_extension: "mp4" }
+    ], a, "movie", "7", "Drama", "coracao", ["adulto"])
+    if not hits.ok or hits.partial <> true or hits.channels.Count() <> 1 then stop
+    if hits.channels[0].vodId <> "901" then stop
+    emptyHits = directSearchCategoryFields([{stream_id: 1, category_id:"7", name:"Outro"}], a, "movie", "7", "Drama", "matrix", [])
+    if not emptyHits.ok or emptyHits.partial = true or emptyHits.channels.Count() <> 0 then stop
+    if directSearchCategoryFields([], a, "movie", "7", "Adulto", "matrix", ["adulto"]).ok then stop
     print "PASS_XTREAM_VOD_ACCOUNTS"
 end sub
 

@@ -1,5 +1,10 @@
 # Hortêncioflix — lista de afazeres
 
+## Incremento 0.22.44
+
+- Pesquisa Xtream por categorias com continuação explícita, resultados parciais úteis e sem pedidos em cadeia ilimitados. Validação física e medição em listas reais permanecem obrigatórias.
+
+
 ## Programa integrado · Roku 0.22.43 / Android
 
 - Home Roku: transição da informação selecionada respeita redução de movimento; validar D-pad e fluidez real.

@@ -1,5 +1,10 @@
 # Handover do Hortêncioflix
 
+## Roku 0.22.44
+
+Pesquisa Xtream no diretório: pesquisar um título, premir * e escolher «Pesquisar mais categorias (até 3)». Repetir a ação para continuar até ao fim do plano; usar «Interromper pesquisa por categorias» para cancelar. Índice geral continua opção independente. Verificar pesquisa parcial, foco, paginação, PIN, troca de fonte, recusa e timeout no equipamento. O Android não muda neste incremento.
+
+
 ## Roku 0.22.43 / Android
 
 Base a93d48d: jobs Roku (incluindo ZIP), Android e marca aprovados no CI 50103638880; emuladores em execução na consulta. Novo candidato integra Home, pesquisa explícita, ficha, OSD, Definições, arte Android e orçamento da sincronização. Validar compilação do SHA final, retomada/reinício/fecho, episódios e PIN, consultas vazias/parciais, troca de fonte/perfil, áudio/legendas, imagens Android e sincronização real. Não declarar sincronização IPTV direta nem aceitação física.

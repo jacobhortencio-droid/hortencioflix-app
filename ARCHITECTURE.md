@@ -1,5 +1,10 @@
 # Arquitetura — baseline e evolução proposta
 
+## Pesquisa Xtream incremental (0.22.44)
+
+IptvScreen mantém plano, cursor, deduplicação, resultados e cobertura apenas na sessão de pesquisa. A expansão por categorias é explícita (* → Pesquisar mais categorias), com até três pedidos sequenciais por ação, um Task ativo, timeout de 20 s, limite de 80 resultados por categoria/300 agregados e filtragem no worker (até 20 000 registos examinados por resposta). A identidade de fonte, perfil, geração, consulta, filtro e bloqueio parental condiciona cada callback. O diretório incompleto, erros, truncagem e categorias não verificadas são apresentados como cobertura parcial; resultados não são persistidos no cache global.
+
+
 ## Evolução integrada Cinema
 
 DirectTitleHistoryPresentation é uma política pura por identidade (fonte, título e vídeo); o painel de ficha usa apenas o histórico existente, sem pedidos adicionais. Reinício é um sinal de despacho de uso único no leitor. IptvScreen transporta query/filter/generation/profile quando o utilizador pede índice geral; callbacks e fonte ativa continuam validados. A Home anima apenas labels do viewport. Android dimensiona pedidos Coil pelos slots reservados e pelo limite de 1080 px; SyncMerge aplica o filtro de compatibilidade antes do limite específico Roku.

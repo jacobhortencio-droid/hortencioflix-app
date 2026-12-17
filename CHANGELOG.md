@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.44 — pesquisa Xtream progressiva
+
+- A pesquisa em diretório pode consultar categorias adicionais em lotes explícitos de até três, com resultados acumulados, deduplicados e cobertura indicada.
+- Normalização de acentos, limites de memória, cancelamento, controlo parental por categoria/título e interrupção perante recusa/limitação do fornecedor.
+- O índice geral continua disponível; pesquisa parcial nunca é apresentada como catálogo global completo.
+
+
 ## Roku 0.22.43 — ficha, catálogo e integração Cinema
 
 - Início: animação curta da informação editorial apenas ao navegar, respeitando movimento reduzido.

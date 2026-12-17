@@ -52,6 +52,8 @@ sub run_x()
         res = loadDirectDirectory(req.url)
     else if kind = "directcategory" or kind = "directhomecategory"
         res = loadDirectCategory(req.url, req.mediaType, req.categoryId, req.categoryTitle)
+    else if kind = "directsearchcategory"
+        res = loadDirectSearchCategory(req.url, req.mediaType, req.categoryId, req.categoryTitle, req.query, req.blockedTerms)
     else if kind = "segments"
         res = loadSegments(req.id, req.type)
     else if kind = "probe"
@@ -123,6 +125,12 @@ sub run_x()
             directIndexCatalogItem(item, sOr(req.categoryTitle))
         end for
         if kind = "directhomecategory" then res.channels = directHomeSample(res.channels, req.resumeKeys, req.blockedTerms)
+    else if kind = "directsearchcategory" and res.ok
+        res.sourceKey = directTaskKey("source:" + sOr(req.url))
+        for each item in res.channels
+            directIndexCatalogItem(item, sOr(req.categoryTitle))
+            item.searchGroup = sOr(req.categoryTitle)
+        end for
     else if kind = "directepisodes" and res.ok
         directIndexEpisodes(res.channels)
     end if
@@ -3079,4 +3087,68 @@ function directHomeBlocked(name as string, terms as object) as boolean
         if sOr(term) <> "" and Instr(1, value, sOr(term)) > 0 then return true
     end for
     return false
+end function
+
+' Search one authorised category in the worker, without transferring its full catalogue.
+function loadDirectSearchCategory(url as string, mt as dynamic, categoryId as dynamic, categoryTitle as dynamic, query as dynamic, blockedTerms as dynamic) as object
+    acc = directAccount(url)
+    cid = directNumericId(categoryId)
+    q = Left(sOr(query).Trim(), 120)
+    if acc = invalid or cid = "" or (mt <> "movie" and mt <> "series") or Len(q) < 2 then return { ok: false, partial: true }
+    if type(blockedTerms) <> "roArray" then return { ok: false, partial: true }
+    if directHomeBlocked(sOr(categoryTitle), blockedTerms) then return { ok: false, partial: true }
+    action = "get_vod_streams"
+    if mt = "series" then action = "get_series"
+    reply = directGet(acc, url, action + "&category_id=" + cid, 12000, 1)
+    if not reply.ok then return reply
+    return directSearchCategoryFields(reply.data, acc, mt, cid, sOr(categoryTitle), q, blockedTerms)
+end function
+
+function directSearchCategoryFields(entries as dynamic, acc as object, mt as string, cid as string, title as string, query as string, blockedTerms as dynamic) as object
+    if type(entries) <> "roArray" or type(blockedTerms) <> "roArray" then return { ok: false, partial: true }
+    if Len(query.Trim()) < 2 or directHomeBlocked(title, blockedTerms) then return { ok: false, partial: true }
+    selected = []
+    seen = {}
+    partial = false
+    tokens = directVodSearchText(query).Split(" ")
+    nonAscii = CreateObject("roRegex", "[^ -~]", "")
+    digits = CreateObject("roRegex", "^[0-9]+$", "")
+    examined = 0
+    for each entry in entries
+        examined = examined + 1
+        if examined > 20000
+            partial = true
+            exit for
+        end if
+        if type(entry) = "roAssociativeArray"
+            actual = directNumericId(entry.category_id, digits)
+            if actual <> "" and actual <> cid
+                partial = true
+            else
+                name = sOr(entry.name)
+                if not directHomeBlocked(name, blockedTerms) and directVodSearchMatches(name, tokens, nonAscii)
+                    id = directNumericId(entry.stream_id, digits)
+                    if mt = "series" then id = directNumericId(entry.series_id, digits)
+                    if id <> "" and not seen.DoesExist(id)
+                        if selected.Count() >= 80
+                            partial = true
+                            exit for
+                        end if
+                        seen[id] = true
+                        selected.Push(entry)
+                    else if id = ""
+                        partial = true
+                    end if
+                end if
+            end if
+        else
+            partial = true
+        end if
+    end for
+    result = directCategoryFields(selected, acc, mt, cid, title)
+    if result.ok
+        result.partial = partial or result.partial = true
+        if result.channels.Count() < selected.Count() then result.partial = true
+    end if
+    return result
 end function

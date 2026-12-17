@@ -279,7 +279,7 @@ jobs:
           grep -Fx 'PASS_SOURCE_PROBE' source-probe-results.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Http.brs components/utils/AddonTask.brs tests/XtreamGuideTest.brs | tee xtream-guide-results.txt
           grep -Fx 'PASS_XTREAM_GUIDE' xtream-guide-results.txt
-          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/SessionEditorial.brs components/utils/AddonTask.brs tests/XtreamVodAccountsTest.brs | tee xtream-vod-accounts.txt
+          npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/SessionEditorial.brs components/utils/SearchPolicy.brs components/utils/AddonTask.brs tests/XtreamVodAccountsTest.brs | tee xtream-vod-accounts.txt
           grep -Fx 'PASS_XTREAM_VOD_ACCOUNTS' xtream-vod-accounts.txt
           npm exec --yes --package=@rokucommunity/brs@0.47.6 -- brs --root "$PWD" components/utils/Config.brs components/utils/LiveGuide.brs tests/LiveGuideTest.brs | tee live-guide-results.txt
           grep -Fx 'PASS_LIVE_GUIDE' live-guide-results.txt

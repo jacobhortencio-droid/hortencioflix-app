@@ -1,5 +1,13 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Atualização de execução — pesquisa Xtream 0.22.44
+
+- [x] Expansão incremental de uma pesquisa na conta ativa, por categorias e sem importar cada catálogo completo para a interface.
+- [x] Deduplicação, filtros, limites, cobertura explícita, cancelamento e testes de normalização/isolamento.
+- [ ] Confirmar cobertura, tempo de resposta e comportamento com vários fornecedores autorizados e Roku físico; validação CI deste candidato pendente na criação.
+- [ ] Histórico IPTV direto interoperável Android/Roku requer protocolo versionado com identidade de conta estável e reconciliação de posições/conclusões; não inferir equivalências entre IDs locais.
+
+
 ## Roku 0.22.43 / Android — programa integrado de evolução
 
 HF-10-09 / HF-12-03: seleção editorial animada sem deslocar o foco e superfícies de cartaz Android com pedidos de imagem limitados. HF-04-03 / HF-04-09: expansão explícita do índice Xtream conserva consulta/filtro e distingue cobertura carregada de parcial. HF-11-03: ficha direta com painel de progresso do filme/episódio exato e reinício explícito. HF-12-06: OSD Roku mostra áudio e legendas; gestão da fonte ativa em Definições. Sincronização Android/Roku: o limite de 12 entradas compatíveis aplica-se após excluir IDs diretos locais. As oito frentes continuam PARCIAIS até CI, ensaios de fornecedores, aceitação visual e execução em dispositivos físicos; a sincronização de IDs IPTV diretos entre plataformas continua por implementar. Base a93d48d: jobs Roku, Android e marca aprovados na consulta 50103638880. Sem publicação.

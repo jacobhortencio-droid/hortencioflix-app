@@ -259,13 +259,14 @@ sub publishVodTitle(index as integer, watch as boolean)
         return
     end if
     item = m.view[index]
-    group = ""
+    group = strOr(item.searchGroup)
     if Left(m.curGroupKey, 1) = "g"
         i = Int(Val(Mid(m.curGroupKey, 2)))
         if i >= 0 and i < m.groups.Count() then group = strOr(m.groups[i].title)
     end if
     selection = { item: item, group: group, profile: currentProfileId(), source: m.loadingUrl, sourceKey: m.directSourceKey, mode: rokuVodMode(), action: directTitleAction(strOr(item.mediaType), watch) }
     if directTitleCurrent(selection)
+        stopSearchScan()
         m.top.directTitleSelected = selection
     else
         m.status.text = "O título ou a fonte já não está disponível."

@@ -28,6 +28,11 @@ sub init_x()
     m.directoryLoaded = []
     m.directoryDeadline = m.top.findNode("directoryDeadline")
     m.directoryDeadline.observeField("fire", "onDirectoryDeadline")
+    m.searchScan = invalid
+    m.searchScanTask = invalid
+    m.searchScanDeadline = m.top.findNode("searchScanDeadline")
+    m.searchScanDeadline.observeField("fire", "onSearchScanDeadline")
+    m.directoryPartial = false
     hdr = m.top.findNode("header")
     if hdr <> invalid then hdr.color = accentColor()
     m.header = m.top.findNode("header")
@@ -224,6 +229,7 @@ sub selectSource(i as integer, aggregate = false as boolean, searchAgain = inval
     m.pendingCatalogueSearch = invalid
     cancelDirectoryCategory()
     m.directoryMode = false
+    m.directoryPartial = false
     m.directorySeed = []
     m.directoryLoaded = []
     m.directoryFallback = invalid
@@ -353,6 +359,7 @@ sub onLoaded_x(event as object)
     if m.loadingKind = "directcategories"
         if res.ok and type(res.groups) = "roArray"
             m.directoryMode = true
+            m.directoryPartial = res.partial = true
             if m.directoryFallback <> invalid
                 if m.directoryFallback.total <= 4500 then m.directorySeed = m.directoryFallback.groups
             end if
@@ -606,6 +613,7 @@ sub showGroupAt(idx as integer, activate = false as boolean)
         end if
         return
     end if
+    resetSearchScan()
     cancelDirectoryCategory()
     cancelDirectEpisodeLookup()
     m.episodeParent = []
@@ -685,7 +693,7 @@ sub showChannels(list as object, page = 0 as integer)
     total = 0
     for each ch in list
         ok = true
-        if locked and isAdultText(strOr(ch.name)) then ok = false
+        if locked and (isAdultText(strOr(ch.name)) or isAdultText(strOr(ch.searchGroup))) then ok = false
         if m.top.catalogOnly and m.episodeTitle = "" and not cinemaDestinationAllows(m.vodSection, ch.mediaType) then ok = false
         if not m.vodMode and hideOff and m.offline.DoesExist(strOr(ch.url)) then ok = false
         if ok
@@ -1126,7 +1134,12 @@ function vodTitlesInScope(query as string, filter as string) as object
                     name = strOr(title.name)
                     if id <> "" and not seen.DoesExist(id) and (not locked or not isAdultText(name)) and directVodSearchMatches(name, tokens, nonAscii)
                         seen[id] = true
-                        matches.Push(title)
+                        item = {}
+                        for each field in title
+                            item[field] = title[field]
+                        end for
+                        item.searchGroup = strOr(group.title)
+                        matches.Push(item)
                     end if
                 end if
             end for
@@ -1136,6 +1149,7 @@ function vodTitlesInScope(query as string, filter as string) as object
 end function
 
 sub runSearch(q as string)
+    resetSearchScan()
     cancelDirectoryCategory()
     if m.vodMode and not directSourceCurrent()
         invalidateDirectView()
@@ -1322,6 +1336,15 @@ sub openListsMenu()
     if m.top.catalogOnly
         if m.cur >= 0
             if m.directoryMode
+                if m.curGroupKey = "search" and Len(m.vodQuery.Trim()) >= 2
+                    if m.searchScanTask <> invalid
+                        items.Push("Interromper pesquisa por categorias")
+                        m.menuActions.Push("scanCancel")
+                    else
+                        items.Push("Pesquisar mais categorias (até 3)")
+                        m.menuActions.Push("scanCategories")
+                    end if
+                end if
                 label = "Consultar índice geral para pesquisa"
                 if m.vodQuery <> "" then label = "Ampliar a pesquisa ao índice geral"
                 items.Push(label)
@@ -1711,6 +1734,13 @@ sub onMenuSelected_x()
             pages = Int((m.vodFiltered.Count() + size - 1) / size)
             m.cinemaPageAnchor = { generation: m.sourceGeneration, section: m.curGroupKey, episode: m.episodeGroupKey }
             askText("Ir para página", "De 1 a " + pages.ToStr(), (m.vodPage + 1).ToStr(), "vodPage")
+        else if action = "scanCategories"
+            closeMenu()
+            startSearchScan()
+        else if action = "scanCancel"
+            closeMenu()
+            stopSearchScan()
+            if m.searchScan <> invalid then paintSearchScan("Pesquisa interrompida")
         else if action = "fullIndex" or action = "directory"
             closeMenu()
             if action = "fullIndex"
@@ -2207,6 +2237,14 @@ end function
 sub onCatalogueWatch()
     try
         if screenIsActive() and m.vodMode and m.cur >= 0 and not directSourceCurrent() then invalidateDirectView()
+        if m.searchScan <> invalid
+            if not scanContextCurrent()
+                resetSearchScan()
+                if m.curGroupKey = "search" and directSourceCurrent() then runSearch(m.vodQuery)
+            else if m.searchScanTask <> invalid and not screenIsActive()
+                stopSearchScan()
+            end if
+        end if
     catch e
         reportCrash("IptvScreen.onCatalogueWatch", e)
     end try
@@ -2221,6 +2259,7 @@ sub onCatalogueDeadline()
 end sub
 
 sub cancelCatalogueTask()
+    resetSearchScan()
     cancelDirectoryCategory()
     m.catalogueDeadline.control = "stop"
     m.catalogueSkeleton.active = false
@@ -2469,4 +2508,190 @@ sub onDirectoryCategory(event as object)
         reportCrash("IptvScreen.onDirectoryCategory", e)
         m.status.text = "Não foi possível abrir a categoria. Premir OK para tentar novamente."
     end try
+end sub
+
+' Explicit, bounded search expansion. At most three sequential requests per user action.
+function scanContextCurrent() as boolean
+    if m.searchScan = invalid or m.top.closing or not m.directoryMode or m.curGroupKey <> "search" then return false
+    if not directSourceCurrent() or m.directSourceKey = "" then return false
+    a = m.searchScan
+    return a.generation = m.sourceGeneration and a.profile = currentProfileId() and a.sourceKey = m.directSourceKey and a.query = m.vodQuery and a.filter = m.vodSearchFilter and a.locked = adultLocked()
+end function
+
+sub stopSearchScan()
+    if m.searchScanDeadline <> invalid then m.searchScanDeadline.control = "stop"
+    if m.searchScanTask <> invalid
+        m.searchScanTask.unobserveField("result")
+        m.searchScanTask.control = "stop"
+        m.searchScanTask = invalid
+    end if
+    if m.searchScan <> invalid then m.searchScan.remaining = 0
+end sub
+
+sub resetSearchScan()
+    stopSearchScan()
+    m.searchScan = invalid
+end sub
+
+sub startSearchScan()
+    if not m.directoryMode or m.curGroupKey <> "search" or Len(m.vodQuery.Trim()) < 2 or m.searchScanTask <> invalid then return
+    if not directSourceCurrent() or m.directSourceKey = "" then return
+    cancelDirectoryCategory()
+    if not scanContextCurrent()
+        resetSearchScan()
+        locked = adultLocked()
+        plan = []
+        for each group in m.groups
+            kind = strOr(group.mediaType)
+            if strOr(group.directoryId) <> "" and cinemaDestinationAllows(m.vodSection, kind) and (m.vodSearchFilter = "all" or m.vodSearchFilter = kind)
+                if not locked or not isAdultText(strOr(group.title))
+                    plan.Push({ id: group.directoryId, title: strOr(group.title), kind: kind })
+                end if
+            end if
+        end for
+        a = { generation: m.sourceGeneration, profile: currentProfileId(), sourceKey: m.directSourceKey, query: m.vodQuery, filter: m.vodSearchFilter, locked: locked, plan: plan, cursor: 0, covered: 0, remaining: 0, hits: [], seen: {}, partial: m.directoryPartial, blocked: false }
+        m.searchScan = a
+        for each item in m.vodFiltered
+            addSearchScanHit(item)
+        end for
+    end if
+    a = m.searchScan
+    if a.blocked
+        paintSearchScan("Fornecedor recusou a consulta. Não será repetida automaticamente.")
+        return
+    end if
+    if a.cursor >= a.plan.Count() or a.hits.Count() >= 300
+        paintSearchScan("")
+        return
+    end if
+    a.remaining = 3
+    nextSearchScan()
+end sub
+
+sub addSearchScanHit(item as object)
+    a = m.searchScan
+    id = directVodSearchIdentity(strOr(item.mediaType), strOr(item.directKey))
+    if id = "" or a.seen.DoesExist(id) then return
+    if a.hits.Count() >= 300
+        a.partial = true
+        return
+    end if
+    a.seen[id] = true
+    a.hits.Push(item)
+end sub
+
+sub nextSearchScan()
+    if not scanContextCurrent() or not screenIsActive()
+        stopSearchScan()
+        return
+    end if
+    a = m.searchScan
+    if a.remaining <= 0 or a.cursor >= a.plan.Count() or a.hits.Count() >= 300 or a.blocked
+        stopSearchScan()
+        paintSearchScan("")
+        return
+    end if
+    g = a.plan[a.cursor]
+    terms = []
+    if a.locked then terms = adultTextTerms()
+    m.searchScanTask = startAddonTask({ kind: "directsearchcategory", url: m.loadingUrl, mediaType: g.kind, categoryId: g.id, categoryTitle: g.title, query: a.query, blockedTerms: terms }, "onSearchScan")
+    if m.searchScanTask = invalid
+        stopSearchScan()
+        paintSearchScan("Não foi possível iniciar a consulta.")
+        return
+    end if
+    m.searchScanDeadline.control = "start"
+    paintSearchScan("A consultar categorias…")
+end sub
+
+sub paintSearchScan(note as string)
+    if not scanContextCurrent() then return
+    a = m.searchScan
+    target = vodResultFocus()
+    idx = target.itemFocused
+    page = m.vodPage
+    showChannels(a.hits, page)
+    if idx >= 0 and idx < m.view.Count() then jumpVodResult(idx)
+    coverage = a.covered.ToStr() + "/" + a.plan.Count().ToStr() + " categorias verificadas"
+    m.summary.text = a.hits.Count().ToStr() + " resultados · " + coverage
+    if a.partial or a.cursor < a.plan.Count() or a.hits.Count() >= 300 then m.summary.text = m.summary.text + " · pesquisa parcial"
+    if note = ""
+        if a.hits.Count() >= 300
+            note = "Limite de 300 resultados. Refina a pesquisa."
+        else if a.cursor < a.plan.Count()
+            note = "Usa * para pesquisar mais categorias."
+        else if a.partial
+            note = "Pesquisa terminada com respostas incompletas."
+        else
+            note = "Todas as categorias disponíveis neste filtro foram verificadas."
+        end if
+    end if
+    if a.hits.Count() = 0
+        m.status.text = note
+    else
+        m.status.text = ""
+        m.top.findNode("hint").text = Left(note, 110) + " · * opções"
+    end if
+end sub
+
+sub onSearchScan(event as object)
+    try
+        if m.searchScanTask = invalid or not event.getRoSGNode().isSameNode(m.searchScanTask) then return
+        m.searchScanTask.unobserveField("result")
+        m.searchScanTask = invalid
+        m.searchScanDeadline.control = "stop"
+        if not scanContextCurrent() or not screenIsActive()
+            stopSearchScan()
+            return
+        end if
+        a = m.searchScan
+        res = event.getData()
+        g = a.plan[a.cursor]
+        a.remaining = a.remaining - 1
+        if type(res) <> "roAssociativeArray"
+            a.partial = true
+            a.cursor = a.cursor + 1
+            stopSearchScan()
+            paintSearchScan("Resposta inválida. Usa * para continuar.")
+            return
+        end if
+        if res.forbidden = true or res.limited = true
+            a.blocked = true
+            a.partial = true
+            stopSearchScan()
+            paintSearchScan("Fornecedor recusou ou limitou a consulta.")
+            return
+        end if
+        a.cursor = a.cursor + 1
+        if res.ok and res.sourceKey = a.sourceKey and res.categoryId = g.id and res.mediaType = g.kind and type(res.channels) = "roArray"
+            if res.partial = true
+                a.partial = true
+            else
+                a.covered = a.covered + 1
+            end if
+            for each item in res.channels
+                if not adultLocked() or (not isAdultText(strOr(item.name)) and not isAdultText(strOr(item.searchGroup))) then addSearchScanHit(item)
+            end for
+        else
+            a.partial = true
+            stopSearchScan()
+            paintSearchScan("Categoria indisponível. Usa * para continuar.")
+            return
+        end if
+        paintSearchScan("A atualizar resultados…")
+        nextSearchScan()
+    catch e
+        stopSearchScan()
+        reportCrash("IptvScreen.onSearchScan", e)
+    end try
+end sub
+
+sub onSearchScanDeadline()
+    if m.searchScanTask = invalid then return
+    stopSearchScan()
+    if scanContextCurrent()
+        m.searchScan.partial = true
+        m.searchScan.cursor = m.searchScan.cursor + 1
+        paintSearchScan("Tempo de consulta excedido. Usa * para continuar.")
+    end if
 end sub

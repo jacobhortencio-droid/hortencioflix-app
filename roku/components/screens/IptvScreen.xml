@@ -27,6 +27,7 @@
         <Timer id="catalogueWatch" duration="2.0" repeat="true" />
         <Timer id="catalogueDeadline" duration="150.0" repeat="false" />
         <Timer id="directoryDeadline" duration="20.0" repeat="false" />
+        <Timer id="searchScanDeadline" duration="20.0" repeat="false" />
         <Rectangle id="liveBackdrop" width="1920" height="1080" color="0x0B1019FF" />
         <Group id="cinemaStage" visible="false">
             <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" opacity="0.20" />
