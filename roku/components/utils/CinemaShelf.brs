@@ -110,20 +110,20 @@ function cinemaGlassMove(counts as object, position as object, key as string) as
     if row < 0 or row >= counts.Count() or counts[row] <= 0 then return invalid
     if column < 0 or column >= counts[row] then return invalid
     if key = "left" or key = "right"
-        step = 1
-        if key = "left" then step = -1
-        candidate = column + step
+        delta = 1
+        if key = "left" then delta = -1
+        candidate = column + delta
         if candidate >= 0 and candidate < counts[row] then return [row,candidate]
     else if key = "up" or key = "down"
-        step = 1
-        if key = "up" then step = -1
-        candidate = row + step
+        delta = 1
+        if key = "up" then delta = -1
+        candidate = row + delta
         while candidate >= 0 and candidate < counts.Count()
             if counts[candidate] > 0
                 if column >= counts[candidate] then column = counts[candidate] - 1
                 return [candidate,column]
             end if
-            candidate = candidate + step
+            candidate = candidate + delta
         end while
     end if
     return position

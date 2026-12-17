@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Correção do CI Cinema Glass
+
+O commit 30c1b0c falhou na compilação Roku porque `step` é uma palavra reservada BrightScript. Renomeada para `delta` na política de navegação, sem desativar verificações. Marca aprovada; aguardar CI do SHA corrigido.
+
 ## Cinema Glass Roku 0.22.35
 
 Base 16f548e: Android, Roku, marca e emulador TV aprovados no CI 50067124927; mobile ainda em execução na consulta. Novo candidato altera apenas Roku/recursos e testes/documentação. Validar Home hero/viewport, navegação horizontal/vertical, conta removida, retoma e retorno das fichas, menu e áudio guia. Sem publicação.
