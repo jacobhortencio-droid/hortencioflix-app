@@ -184,9 +184,9 @@ end sub
 
 sub updateRail()
     expanded = m.menu.isInFocusChain()
+    m.railLayer.visible = expanded
     if m.railExpanded = expanded then return
     m.railExpanded = expanded
-    m.railLayer.visible = expanded
     width = cinemaRailWidth(expanded)
     opacity = 0.0
     if expanded then opacity = 1.0
@@ -210,9 +210,12 @@ sub focusCinema(target as object)
     if target.isSameNode(m.rows) then target = m.browseFocus
     if target.isSameNode(m.browseFocus) and homeFocusedContent() = invalid then target = m.primaryNav
     m.focusTarget = target
-    if target.isSameNode(m.browseFocus)
+    if target.isSameNode(m.menu)
+        ' A hidden ancestor cannot reliably accept D-pad focus.
+        m.railLayer.visible = true
+    else if target.isSameNode(m.browseFocus)
         setGlassBrowse(true)
-    else if not target.isSameNode(m.menu)
+    else
         setGlassBrowse(false)
     end if
     target.setFocus(true)
@@ -887,7 +890,7 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         m.top.menuSelected = "settings"
         return true
     end if
-    if key = "play" and m.browseFocus.hasFocus()
+    if key = "play" and m.browseFocus.isInFocusChain()
         ' Um cartaz é metadado; as fontes são confirmadas no ecrã de detalhes.
         it = homeFocusedItem()
         if it <> invalid
@@ -924,7 +927,7 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         end if
     end if
     if m.menu.isInFocusChain()
-        if key = "right"
+        if key = "right" or key = "back"
             m.autoEnterStage = false
             target = m.railOrigin
             if target <> invalid
@@ -944,7 +947,8 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
                 target = invalid
                 if m.rows.content <> invalid then target = m.rows
             end if
-            if target <> invalid then focusCinema(target)
+            if target = invalid then target = m.primaryNav
+            focusCinema(target)
             return true
         end if
         return false

@@ -1356,6 +1356,11 @@ function glassMode() as boolean
     return cfgRead("uiStyle", "dark") = "glass"
 end function
 
+' Native Cinema surfaces must not be flattened by the legacy recursive white tint.
+function cinemaOwnGlass(screen as string) as boolean
+    return screen = "HomeScreen" or screen = "DetailsScreen" or screen = "DirectTitleScreen" or screen = "SearchScreen" or screen = "LibraryScreen" or screen = "IptvScreen" or screen = "SettingsScreen" or screen = "PlayerScreen"
+end function
+
 ' Torna translúcidos os painéis escuros de um ecrã (o fundo colorido da cena aparece por trás)
 sub glassify(node as object)
     if node = invalid then return

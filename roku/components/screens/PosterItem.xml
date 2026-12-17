@@ -16,14 +16,11 @@
     <script type="text/brightscript" uri="pkg:/components/screens/PosterItem.brs" />
     <children>
         <Group id="g">
-            <Group id="focusStroke" opacity="0">
-                <Rectangle id="border" width="194" height="284" color="0xFFC16BFF" />
-                <Rectangle id="borderInset" width="184" height="274" color="0x0B1019FF" />
-            </Group>
-            <Rectangle id="ph" width="180" height="270" color="0x1D2A3AFF" />
+             <Rectangle id="ph" width="180" height="270" color="0x1D2A3AFF" />
             <Label id="label" translation="[10,10]" width="160" height="250" wrap="true"
                 horizAlign="center" vertAlign="center" font="font:SmallestSystemFont" color="0xC8CAD0FF" />
-            <Poster id="poster" width="180" height="270" loadDisplayMode="scaleToFill" opacity="0" />
+            <Poster id="poster" width="180" height="270" loadDisplayMode="scaleToFit" opacity="0" />
+            <Poster id="focusStroke" width="186" height="276" uri="pkg:/images/home_glass_selected.9.png" opacity="0" />
             <Rectangle id="barBg" width="172" height="10" color="0x000000CC" visible="false">
                 <Rectangle id="bar" width="0" height="10" />
             </Rectangle>

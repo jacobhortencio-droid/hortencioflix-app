@@ -7,11 +7,11 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/screens/StudioSettingRow.brs" />
     <children>
-        <Rectangle id="focusFill" width="1204" height="49" color="0x4D2B3FFF" visible="false" />
+        <Poster id="focusFill" width="1204" height="49" uri="pkg:/images/home_glass_focus.9.png" visible="false" />
         <Rectangle id="marker" translation="[0,4]" width="4" height="41" color="0xFFC486FF" visible="false" />
-        <Rectangle translation="[18,48]" width="1165" height="1" color="0x98788938" />
+        <Rectangle translation="[18,48]" width="1165" height="1" color="0xD5E9FF26" />
         <Label id="name" translation="[21,0]" width="652" height="47" vertAlign="center" font="font:SmallBoldSystemFont" color="0xF8F2F4FF" />
-        <Label id="value" translation="[680,0]" width="466" height="47" horizAlign="right" vertAlign="center" font="font:SmallSystemFont" color="0xE9BCCAFF" />
+        <Label id="value" translation="[680,0]" width="466" height="47" horizAlign="right" vertAlign="center" font="font:SmallSystemFont" color="0xD5E9FFFF" />
         <Label translation="[1158,0]" width="36" height="47" text="›" horizAlign="center" vertAlign="center" font="font:SmallBoldSystemFont" color="0xF4C192FF" />
     </children>
 </component>

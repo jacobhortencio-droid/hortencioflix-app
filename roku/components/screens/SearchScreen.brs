@@ -376,9 +376,13 @@ sub onRowSelected()
 end sub
 
 sub onRowFocused_x()
-    title = focusedTitle(m.rows)
-    if title <> "" then title = title + "   ·   Disponibilidade por confirmar"
-    m.focusTitle.text = title
+    cell = focusedContent(m.rows)
+    m.focusTitle.text = ""
+    if cell = invalid then return
+    title = cleanText(cell.title)
+    kind = "Filme"
+    if cell.metaType = "series" then kind = "Série"
+    if title <> "" then m.focusTitle.text = title + "   ·   " + kind + "   ·   Fontes na ficha"
 end sub
 sub onRowFocused()
     try

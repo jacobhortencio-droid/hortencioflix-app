@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## Cinema Glass Roku 0.22.36
+
+Home, fichas, pesquisa, biblioteca, definições, TV ao vivo, OSD/guia e opções partilham recursos glass originais. A aceitação visual e física mantém-se pendente. Ver MASTER_ROADMAP HF-10-09 / HF-11-03 / HF-12-03.
+
 ## Cinema Glass Roku 0.22.35
 
 Nova composição hero + viewport de navegação, molduras glass portáveis e rail secundário oculto. Testes estáticos e lógica acrescentados; falta certificação em hardware e imagens reais. Ver HF-10-09.

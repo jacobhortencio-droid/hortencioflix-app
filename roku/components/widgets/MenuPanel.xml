@@ -13,15 +13,16 @@
     <script type="text/brightscript" uri="pkg:/components/widgets/MenuPanel.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x00000070" />
-        <Rectangle translation="[1100,56]" width="724" height="968" color="0x101720FA" />
+        <Poster translation="[1100,56]" width="724" height="968" uri="pkg:/images/home_glass_panel.9.png" />
         <Rectangle id="bar" translation="[1100,56]" width="724" height="4" color="0xF2C16BFF" />
         <Label text="OPÇÕES" translation="[1132,80]" width="488" height="36" font="font:SmallBoldSystemFont" color="0xF2C16BFF" />
         <Label id="position" translation="[1632,80]" width="160" height="36" horizAlign="right" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
         <Label id="title" translation="[1132,120]" width="660" height="104" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" wrap="true" maxLines="2" />
         <Rectangle translation="[1132,230]" width="660" height="1" color="0x43566AFF" />
         <LabelList id="list" translation="[1132,252]" itemSize="[660,60]" numRows="11"
-            vertFocusAnimationStyle="floatingFocus" color="0xE6E7EAFF" focusedColor="0x0B1019FF"
-            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
+            vertFocusAnimationStyle="floatingFocus" color="0xE6E7EAFF" focusedColor="0xFFFFFFFF"
+            font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
+            focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
         <Rectangle translation="[1132,932]" width="660" height="1" color="0x43566AFF" />
         <Label text="OK: escolher  ·  Voltar: fechar" translation="[1132,950]" width="660" height="40" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
     </children>

@@ -44,6 +44,10 @@ sub main()
     if rokuVodCacheMatches(cache, "a", "main", 220) or rokuVodCacheMatches(cache, "a", "main", 90) then stop
     cache.result.partial = true
     if rokuVodCacheMatches(cache, "a", "main", 130) or not rokuVodCacheMatches(cache, "a", "main", 120) then stop
+    for each screen in ["HomeScreen", "DetailsScreen", "DirectTitleScreen", "SearchScreen", "LibraryScreen", "IptvScreen", "SettingsScreen", "PlayerScreen"]
+        if not cinemaOwnGlass(screen) then stop
+    end for
+    if cinemaOwnGlass("DiagnosticsScreen") or cinemaOwnGlass("") then stop
     if cinemaRailWidth(false) <> 96 or cinemaRailWidth(true) <> 330 then stop
     if not cinemaRailEntryAllowed("left", true, 0) or cinemaRailEntryAllowed("left", true, 1) then stop
     if not cinemaRailEntryAllowed("left", false, 1) or not cinemaRailEntryAllowed("back", true, 5) then stop

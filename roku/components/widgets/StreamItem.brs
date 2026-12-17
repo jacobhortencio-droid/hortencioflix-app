@@ -48,8 +48,8 @@ end sub
 sub onFocus_x()
     f = m.top.focusPercent > 0.5 and m.top.listHasFocus
     if f
-        m.l1.color = "0x0B1019FF"
-        m.l2.color = "0x273647FF"
+        m.l1.color = "0xFFFFFFFF"
+        m.l2.color = "0xE1EDF6FF"
     else
         m.l1.color = "0xF5F2EDFF"
         m.l2.color = "0xB8C5D3FF"

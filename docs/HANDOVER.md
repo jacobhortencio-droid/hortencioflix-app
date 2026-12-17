@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Cinema Glass Roku 0.22.36
+
+Base 9b1746f: Roku, marca e compilação Android aprovados no CI 50070680319; emuladores pendentes na consulta. ZIP base em artifact 17124224866 (0.22.35). Novo candidato integra superfícies glass, focus rail, poster e estado contextual. Sem publicação. Verificar todos os ecrãs, contraste, retoma, mini-player e perfis antes de promover.
+
 ## Correção do CI Cinema Glass
 
 O commit 30c1b0c falhou na compilação Roku porque `step` é uma palavra reservada BrightScript. Renomeada para `delta` na política de navegação, sem desativar verificações. Marca aprovada; aguardar CI do SHA corrigido.

@@ -65,8 +65,8 @@ end sub
 
 sub onFocus_x()
     if m.top.focusPercent > 0.5 and m.top.listHasFocus
-        m.name.color = "0x0B1019FF"
-        m.now.color = "0x273647FF"
+        m.name.color = "0xFFFFFFFF"
+        m.now.color = "0xE1EDF6FF"
     else
         m.name.color = "0xE6E7EAFF"
         m.now.color = "0xB8C5D3FF"

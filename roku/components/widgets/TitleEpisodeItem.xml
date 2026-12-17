@@ -8,9 +8,10 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/widgets/TitleEpisodeItem.brs" />
     <children>
-        <Rectangle id="surface" width="920" height="55" color="0x241F1DFF" />
+        <Poster id="surface" width="920" height="55" uri="pkg:/images/home_glass_panel.9.png" />
+        <Poster id="focusSurface" width="920" height="55" uri="pkg:/images/home_glass_focus.9.png" visible="false" />
         <Rectangle id="marker" translation="[0,0]" width="4" height="55" color="0xD9A877FF" visible="false" />
-        <Label id="number" translation="[18,0]" width="136" height="55" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xEFD4B7FF" />
+        <Label id="number" translation="[18,0]" width="136" height="55" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
         <Label id="name" translation="[163,0]" width="705" height="55" vertAlign="center" font="font:SmallSystemFont" color="0xFAF1E9FF" />
         <Label id="play" translation="[871,0]" width="36" height="55" vertAlign="center" text="›" font="font:SmallSystemFont" color="0xFAF1E9FF" visible="false" />
     </children>

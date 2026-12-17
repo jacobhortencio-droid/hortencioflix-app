@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Cinema Glass — integração dos ecrãs, 17/12/2026
+
+HF-10-09 / HF-11-03 / HF-12-03 PARCIAL: linguagem visual integrada nos ecrãs principais Roku, foco do rail corrigido, painéis e poster fallback. Aceitação requer CI do SHA final, verificação dos fluxos reais com D-pad/HD/FHD, vídeo, contas e memória. Não marcar concluído por alterações de XML.
+
 ## Cinema Glass Roku — 17/12/2026
 
 HF-10-09 / HF-12-03 PARCIAL: Home de dois modos, navegação superior, viewport panorâmico e superfícies glass implementados. Gate: CI do SHA, D-pad e teste físico FHD/HD, fidelidade visual, fluidez, uso de memória e retorno da ficha. Sem promoção pública.

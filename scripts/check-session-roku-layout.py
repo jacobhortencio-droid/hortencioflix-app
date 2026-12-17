@@ -42,14 +42,32 @@ assert box(title, "title")[3] < box(title, "description")[1]
 assert box(title, "description")[3] < box(title, "status")[1]
 assert box(title, "status")[3] < xy(node(title, "episodes"))[1]
 assert xy(node(title, "episodes"))[1] + 5*55 + 4*7 < box(title, "footer")[1]
-for file in (home, title, "DetailsScreen.xml", "SessionCard.xml", "CinemaGlassPreview.xml"):
-    for el in E.parse(screens / file).getroot().iter():
-        uri = el.get("uri", "")
-        if uri.startswith("pkg:/"):
-            assert (roku / uri[5:]).exists(), (file, uri)
+# Validate the resources and matching focus-text contrast across every migrated surface.
+glass_screens = (home, title, "DetailsScreen.xml", "SearchScreen.xml", "LibraryScreen.xml",
+                 "IptvScreen.xml", "SettingsScreen.xml", "PlayerScreen.xml")
+for file in glass_screens:
+    root = E.parse(screens / file).getroot()
+    assert any(el.get("uri") == "pkg:/images/home_glass_panel.9.png" for el in root.iter()), file
+for path in (roku / "components").rglob("*.xml"):
+    for el in E.parse(path).getroot().iter():
+        for key in ("uri", "focusBitmapUri", "focusFootprintBitmapUri"):
+            uri = el.get(key, "")
+            if uri.startswith("pkg:/images/home_glass_"):
+                assert (roku / uri[5:]).exists(), (path, uri)
+        if el.get("focusBitmapUri") == "pkg:/images/home_glass_focus.9.png":
+            for color in ("focusedColor", "focusedTextColor"):
+                if color in el.attrib:
+                    assert el.get(color) == "0xFFFFFFFF", (path, color)
+assert node("PlayerScreen.xml", "statusPlate").tag == "Poster"
+for i in range(7):
+    assert node("PlayerScreen.xml", f"browsePlate{i}").tag == "Rectangle"
+for i in range(3):
+    assert node("PlayerScreen.xml", f"timelinePlate{i}").tag == "Rectangle"
 home_code = (screens / "HomeScreen.brs").read_text()
 title_code = (screens / "DirectTitleScreen.brs").read_text()
 assert "current.id <> m.heroItem.id or current.type <> m.heroItem.type" in home_code
+assert 'm.railLayer.visible = true' in home_code
+assert 'if key = "right" or key = "back"' in home_code
 assert 'm.heroAction.buttonSelected = 0' in home_code and 'actions.Push("Ver ficha")' in home_code
 assert 'kind: "directepisodes"' in title_code and 'kind: "directvod"' not in title_code
 assert title_code.count("directTitleCurrent(m.pick)") >= 7

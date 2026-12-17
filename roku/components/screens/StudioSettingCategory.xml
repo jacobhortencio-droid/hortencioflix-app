@@ -7,7 +7,7 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/screens/StudioSettingCategory.brs" />
     <children>
-        <Rectangle id="focusFill" width="342" height="68" color="0x5D354CFF" visible="false" />
+        <Poster id="focusFill" width="342" height="68" uri="pkg:/images/home_glass_focus.9.png" visible="false" />
         <Rectangle id="marker" translation="[0,9]" width="4" height="50" color="0xFFC486FF" visible="false" />
         <Poster id="glyph" translation="[18,20]" width="28" height="28" loadDisplayMode="scaleToFit" />
         <Label id="name" translation="[60,0]" width="280" height="68" vertAlign="center" font="font:SmallBoldSystemFont" color="0xF8F2F4FF" />

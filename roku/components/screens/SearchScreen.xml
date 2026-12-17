@@ -17,7 +17,7 @@
     <children>
         <Rectangle width="1920" height="1080" color="0x0B1019FF" />
         <Group id="inputPane">
-            <Rectangle translation="[96,154]" width="516" height="856" color="0x1B2028FF" />
+            <Poster translation="[96,154]" width="516" height="856" uri="pkg:/images/home_glass_panel.9.png" />
             <Rectangle id="inputRail" translation="[96,154]" width="4" height="856" color="0xFFC16BFF" />
             <Label id="keyHint" translation="[112,175]" width="465" font="font:SmallSystemFont" color="0xB8C5D3FF"
                 text="Catálogos de add-ons · * teclado" />
@@ -25,10 +25,11 @@
             <Label id="histTitle" text="Pesquisas recentes" translation="[112,710]" width="465"
                 font="font:SmallBoldSystemFont" color="0xF5F2EDFF" visible="false" />
             <LabelList id="history" translation="[112,756]" itemSize="[462,48]" numRows="5" visible="false"
-                vertFocusAnimationStyle="floatingFocus" color="0xF5F2EDFF" focusedColor="0x0B1019FF"
+                vertFocusAnimationStyle="floatingFocus" color="0xF5F2EDFF" focusedColor="0xFFFFFFFF"
                 font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
-                focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+                focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
         </Group>
+        <Poster translation="[80,44]" width="1760" height="84" uri="pkg:/images/home_glass_panel.9.png" />
         <Poster uri="pkg:/images/wordmark.png" translation="[1504,72]" width="320" height="46" loadDisplayMode="scaleToFit" />
         <Label id="header" text="Pesquisar" translation="[96,54]" width="1320" height="70"
             font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
@@ -41,8 +42,8 @@
             <ButtonGroup id="tools" translation="[0,76]" layoutDirection="horiz" itemSpacings="[12]"
                 buttons='["Todos", "Filmes", "Séries", "Repetir"]' minWidth="168" maxWidth="168" buttonHeight="52"
                 iconUri="" focusedIconUri="" textFont="font:SmallestSystemFont" focusedTextFont="font:SmallestSystemFont"
-                textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
-                focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+                textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF"
+                focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
             <Label id="filterCaption" translation="[745,80]" width="390" height="44" horizAlign="right"
                 font="font:SmallestSystemFont" color="0xFFC16BFF" text="A mostrar: Todos" />
             <Label id="focusTitle" translation="[0,136]" width="1134" height="44" font="font:SmallSystemFont" color="0xFFC16BFF" />

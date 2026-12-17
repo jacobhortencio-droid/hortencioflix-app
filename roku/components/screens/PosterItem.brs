@@ -1,8 +1,7 @@
 sub init_x()
     m.g = m.top.findNode("g")
     m.focusStroke = m.top.findNode("focusStroke")
-    m.border = m.top.findNode("border")
-    m.borderInset = m.top.findNode("borderInset")
+    m.pendingArt = ""
     m.ph = m.top.findNode("ph")
     m.poster = m.top.findNode("poster")
     m.label = m.top.findNode("label")
@@ -30,12 +29,9 @@ sub layout_x()
     h = m.top.height
     if w <= 0 then w = 180
     if h <= 0 then h = 270
-    m.border.translation = [-7, -7]
-    m.border.width = w + 14
-    m.border.height = h + 14
-    m.borderInset.translation = [-2, -2]
-    m.borderInset.width = w + 4
-    m.borderInset.height = h + 4
+    m.focusStroke.translation = [-3, -3]
+    m.focusStroke.width = w + 6
+    m.focusStroke.height = h + 6
     m.ph.width = w
     m.ph.height = h
     m.poster.width = w
@@ -60,6 +56,8 @@ sub onContent_x()
     c = m.top.itemContent
     m.reduceMotion = cfgRead("reduceMotion", "0") = "1"
     m.fade.control = "stop"
+    m.pendingArt = ""
+    m.label.visible = true
     if c = invalid
         m.poster.opacity = 0
         m.poster.uri = ""
@@ -67,14 +65,18 @@ sub onContent_x()
         m.progress = 0.0
         m.barBg.visible = false
         m.bar.width = 0
+        m.focusStroke.opacity = 0
+        m.g.scale = [1,1]
         return
     end if
     m.label.text = c.title
-    if m.poster.uri = c.HDPosterUrl and m.poster.loadStatus = "ready"
+    m.pendingArt = strOr(c.HDPosterUrl)
+    if m.pendingArt <> "" and m.poster.uri = m.pendingArt and m.poster.loadStatus = "ready"
         m.poster.opacity = 1
+        m.label.visible = false
     else
         m.poster.opacity = 0
-        m.poster.uri = c.HDPosterUrl
+        m.poster.uri = m.pendingArt
     end if
     p = 0.0
     if c.hasField("progress") then p = c.progress
@@ -87,6 +89,7 @@ sub onContent_x()
         m.barBg.visible = false
     end if
     m.bar.width = Int(m.barWidth * m.progress)
+    onFocus_x()
 end sub
 sub onContent()
     try
@@ -97,12 +100,17 @@ sub onContent()
 end sub
 
 sub onLoad_x()
-    if m.poster.uri <> "" and m.poster.loadStatus = "ready"
+    if m.pendingArt = "" or m.poster.uri <> m.pendingArt then return
+    if m.poster.loadStatus = "ready"
+        m.label.visible = false
         if m.reduceMotion
             m.poster.opacity = 1
         else
             m.fade.control = "start"
         end if
+    else if m.poster.loadStatus = "failed"
+        m.poster.opacity = 0
+        m.label.visible = true
     end if
 end sub
 sub onLoad()
@@ -115,7 +123,7 @@ end sub
 
 sub onFocus_x()
     f = m.top.focusPercent
-    if not m.top.rowListHasFocus and not m.top.gridHasFocus then f = 0
+    if m.top.itemContent = invalid or (not m.top.rowListHasFocus and not m.top.gridHasFocus) then f = 0
     s = 1.0
     if not m.reduceMotion then s = 1.0 + 0.040 * f
     m.g.scale = [s, s]

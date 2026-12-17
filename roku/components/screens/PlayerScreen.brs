@@ -1946,9 +1946,9 @@ sub refreshBrowseGuide()
             nodes.name.color = "0xF5F2EDFF"
             nodes.programme.color = "0xB8C5D3FF"
             if selected
-                nodes.plate.color = "0xF2C16BFF"
-                nodes.name.color = "0x111820FF"
-                nodes.programme.color = "0x283644FF"
+                nodes.plate.color = "0x3B536AFF"
+                nodes.name.color = "0xFFFFFFFF"
+                nodes.programme.color = "0xE1EDF6FF"
             end if
             prefix = ""
             if i = current then prefix = "EM DIRETO  ·  "

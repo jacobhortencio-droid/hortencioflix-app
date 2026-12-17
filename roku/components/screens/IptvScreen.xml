@@ -26,10 +26,10 @@
         <Group id="cinemaStage" visible="false">
             <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
             <Poster uri="pkg:/images/wordmark.png" translation="[96,69]" width="174" height="44" loadDisplayMode="scaleToFit" />
-            <Rectangle translation="[96,163]" width="364" height="809" color="0x1E1324F7" />
-            <Rectangle translation="[459,163]" width="2" height="809" color="0xF6A7BE38" />
-            <Rectangle translation="[512,152]" width="1300" height="2" color="0xF6A7BE38" />
-            <Rectangle translation="[512,399]" width="1300" height="2" color="0xF6A7BE38" />
+            <Poster translation="[96,163]" width="364" height="809" uri="pkg:/images/home_glass_panel.9.png" />
+            <Rectangle translation="[459,163]" width="2" height="809" color="0xD5E9FF38" />
+            <Rectangle translation="[512,152]" width="1300" height="2" color="0xD5E9FF38" />
+            <Rectangle translation="[512,399]" width="1300" height="2" color="0xD5E9FF38" />
             <Rectangle id="cinemaArtFrame" translation="[1597,163]" width="174" height="224" color="0x5C3955FF" visible="false" />
             <Poster id="cinemaArt" translation="[1601,167]" width="166" height="216" loadWidth="166" loadHeight="216" loadDisplayMode="scaleToZoom" visible="false" />
             <Label id="cinemaTitle" translation="[512,218]" width="1033" height="63" vertAlign="center" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
@@ -39,23 +39,23 @@
         <Group id="liveCinema" visible="false">
             <Poster uri="pkg:/images/cinema_stage.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
             <Poster uri="pkg:/images/wordmark.png" translation="[96,69]" width="174" height="44" loadDisplayMode="scaleToFit" />
-            <Rectangle translation="[96,151]" width="1728" height="2" color="0xF6A7BE38" />
-            <Rectangle translation="[96,165]" width="360" height="807" color="0x1E1324F7" />
-            <Rectangle translation="[479,165]" width="705" height="807" color="0x261929ED" />
-            <Rectangle translation="[1205,165]" width="619" height="807" color="0x321E35F7" />
-            <Rectangle translation="[1205,165]" width="619" height="3" color="0xFFC486FF" />
+            <Rectangle translation="[96,151]" width="1728" height="2" color="0xD5E9FF38" />
+            <Poster translation="[96,165]" width="360" height="807" uri="pkg:/images/home_glass_panel.9.png" />
+            <Poster translation="[479,165]" width="705" height="807" uri="pkg:/images/home_glass_panel.9.png" />
+            <Poster translation="[1205,165]" width="619" height="807" uri="pkg:/images/home_glass_panel.9.png" />
+            <Rectangle translation="[1205,165]" width="619" height="3" color="0xD5E9FFFF" />
             <Group id="livePreview" visible="false">
                 <Rectangle translation="[1253,208]" width="524" height="131" color="0x412847FF" />
                 <Poster uri="pkg:/images/cinema_stage.png" translation="[1253,208]" width="524" height="131" loadDisplayMode="scaleToZoom" />
-                <Rectangle translation="[1253,208]" width="5" height="131" color="0xFFC486FF" />
+                <Rectangle translation="[1253,208]" width="5" height="131" color="0xD5E9FFFF" />
                 <Poster id="livePreviewLogo" translation="[1272,223]" width="486" height="101" loadWidth="486" loadHeight="101" loadDisplayMode="scaleToFit" />
                 <Label id="livePreviewName" translation="[1253,359]" width="500" height="90" wrap="true" maxLines="2" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
-                <Label text="NO AR" translation="[1253,475]" width="505" height="37" font="font:SmallBoldSystemFont" color="0xFFC486FF" />
+                <Label text="NO AR" translation="[1253,475]" width="505" height="37" font="font:SmallBoldSystemFont" color="0xD5E9FFFF" />
                 <Label id="livePreviewNow" translation="[1253,519]" width="508" height="79" wrap="true" maxLines="2" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
                 <Label id="livePreviewTime" translation="[1253,606]" width="496" height="35" font="font:SmallestSystemFont" color="0xE6D7DEFF" />
                 <Rectangle id="liveProgressTrack" translation="[1253,657]" width="480" height="6" color="0x573B55FF" />
-                <Rectangle id="liveProgressFill" translation="[1253,657]" width="0" height="6" color="0xFFC486FF" />
-                <Label text="A SEGUIR" translation="[1253,708]" width="505" height="39" font="font:SmallBoldSystemFont" color="0xFFC486FF" />
+                <Rectangle id="liveProgressFill" translation="[1253,657]" width="0" height="6" color="0xD5E9FFFF" />
+                <Label text="A SEGUIR" translation="[1253,708]" width="505" height="39" font="font:SmallBoldSystemFont" color="0xD5E9FFFF" />
                 <Label id="livePreviewNext" translation="[1253,756]" width="508" height="82" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xF5F2EDFF" />
                 <Label id="livePreviewCaption" translation="[1253,893]" width="508" height="47" font="font:SmallestSystemFont" color="0xE6D7DEFF" />
             </Group>
@@ -63,23 +63,23 @@
         <Rectangle id="liveMarker" translation="[96,57]" width="56" height="4" color="0xFFC16BFF" />
         <Label id="header" text="TV ao vivo" translation="[96,70]" width="1728" height="60" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
         <Label id="summary" translation="[96,132]" width="1728" height="34" font="font:SmallSystemFont" color="0xB8C5D3FF" />
-        <Rectangle id="liveLeftPanel" translation="[96,182]" width="518" height="720" color="0x131D2BFF" />
+        <Poster id="liveLeftPanel" translation="[96,182]" width="518" height="720" uri="pkg:/images/home_glass_panel.9.png" />
         <Rectangle id="liveCategoryRule" translation="[96,182]" width="518" height="3" color="0xFFC16BFF" />
         <Label id="categoryHeading" text="CATEGORIAS" translation="[118,197]" width="474" height="36" font="font:SmallBoldSystemFont" color="0xB8C5D3FF" />
         <LabelList id="groups" translation="[112,240]" itemSize="[486,54]" numRows="12"
-            vertFocusAnimationStyle="floatingFocus" color="0xF5F2EDFF" focusedColor="0x0B1019FF"
+            vertFocusAnimationStyle="floatingFocus" color="0xF5F2EDFF" focusedColor="0xFFFFFFFF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
-        <Rectangle id="liveRightPanel" translation="[638,182]" width="1186" height="720" color="0x131D2BFF" />
+            focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
+        <Poster id="liveRightPanel" translation="[638,182]" width="1186" height="720" uri="pkg:/images/home_glass_panel.9.png" />
         <Label id="viewHeading" text="CANAIS" translation="[658,197]" width="1146" height="36" font="font:SmallBoldSystemFont" color="0xB8C5D3FF" />
         <MarkupList id="channels" translation="[650,240]" itemComponentName="ChannelItem" itemSize="[1162,68]"
             itemSpacing="[0,4]" numRows="9" vertFocusAnimationStyle="floatingFocus"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+            focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
         <MarkupGrid id="vodGrid" translation="[510,421]" itemComponentName="VodCinemaPoster"
             itemSize="[190,266]" itemSpacing="[22,16]" numColumns="6" numRows="2"
             drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
         <Label id="status" translation="[674,400]" width="1114" height="320" wrap="true" maxLines="6" font="font:MediumSystemFont" color="0xDCE5EDFF" />
-        <Rectangle id="liveEpgBackground" translation="[638,916]" width="1186" height="66" color="0x1D2A3AFF" />
+        <Poster id="liveEpgBackground" translation="[638,916]" width="1186" height="66" uri="pkg:/images/home_glass_panel.9.png" />
         <Rectangle id="liveEpgRule" translation="[638,916]" width="4" height="66" color="0xFFC16BFF" />
         <Label id="epg" translation="[658,924]" width="1146" height="50" wrap="true" maxLines="2" font="font:SmallestSystemFont" color="0xF5F2EDFF" />
         <Label id="hint" translation="[96,990]" width="1728" height="34" font="font:SmallestSystemFont" color="0xB8C5D3FF"
@@ -87,20 +87,20 @@
         <Timer id="epgTimer" duration="0.7" repeat="false" />
         <Group id="cinemaDetail" visible="false">
             <Rectangle width="1920" height="1080" color="0x0C0712D8" />
-            <Rectangle translation="[225,158]" width="1470" height="767" color="0x241629FF" />
-            <Rectangle translation="[225,158]" width="1470" height="3" color="0xFFC486FF" />
+            <Poster translation="[225,158]" width="1470" height="767" uri="pkg:/images/home_glass_panel.9.png" />
+            <Rectangle translation="[225,158]" width="1470" height="3" color="0xD5E9FFFF" />
             <Rectangle translation="[1270,215]" width="325" height="488" color="0x422743FF" />
             <Poster uri="pkg:/images/intro_logo.png" translation="[1360,359]" width="144" height="144" opacity="0.32" />
             <Poster id="cinemaDetailArt" translation="[1270,215]" width="325" height="488" loadWidth="325" loadHeight="488" loadDisplayMode="scaleToZoom" visible="false" />
-            <Label text="DETALHES DA LISTA" translation="[296,227]" width="852" height="42" font="font:SmallBoldSystemFont" color="0xFFC486FF" />
+            <Label text="DETALHES DA LISTA" translation="[296,227]" width="852" height="42" font="font:SmallBoldSystemFont" color="0xD5E9FFFF" />
             <Label id="cinemaDetailTitle" translation="[296,288]" width="873" height="146" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
             <Label id="cinemaDetailMeta" translation="[299,463]" width="867" height="45" font="font:SmallBoldSystemFont" color="0xF4C6C4FF" />
             <Label id="cinemaDetailDesc" translation="[299,530]" width="862" height="150" wrap="true" maxLines="4" font="font:SmallSystemFont" color="0xF5F2EDFF" />
-            <Label id="cinemaDetailProgress" translation="[299,694]" width="862" height="38" font="font:SmallestSystemFont" color="0xFFC486FF" />
+            <Label id="cinemaDetailProgress" translation="[299,694]" width="862" height="38" font="font:SmallestSystemFont" color="0xD5E9FFFF" />
             <ButtonGroup id="cinemaDetailButton" translation="[299,758]" buttonHeight="64" minWidth="380" maxWidth="380"
                 iconUri="" focusedIconUri="" textFont="font:SmallBoldSystemFont" focusedTextFont="font:SmallBoldSystemFont"
-                textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF" focusBitmapUri="pkg:/images/home_menu_focus.9.png"
-                focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+                textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF" focusBitmapUri="pkg:/images/home_glass_focus.9.png"
+                focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
             <Label text="Voltar · Catálogo" translation="[299,849]" width="852" height="41" font="font:SmallestSystemFont" color="0xDBC6D0FF" />
         </Group>
         <MenuPanel id="menu" />

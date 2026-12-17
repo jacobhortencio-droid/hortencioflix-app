@@ -100,7 +100,9 @@ sub updateLibraryFeature()
     row = m.libraryRows[position[0]]
     m.section.text = row.title
     m.title.text = cleanText(cell.title)
+    info = strOr(cell.info)
     m.hint.text = "OK para ver detalhes e consultar as fontes."
+    if info <> "" then m.hint.text = cleanText(info) + Chr(10) + m.hint.text
     if not boolOr(row.resume) then return
     progress = numOr(cell.progress, 0)
     if progress > 1 then progress = 1
@@ -113,6 +115,7 @@ sub updateLibraryFeature()
         m.progressCaption.visible = true
     end if
     m.hint.text = "OK para ver detalhes. Usa Play para continuar."
+    if info <> "" then m.hint.text = cleanText(info) + Chr(10) + m.hint.text
 end sub
 
 sub revealLibraryArt()
@@ -133,7 +136,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press or key <> "play" or not m.shelves.hasFocus() then return false
     item = itemFromRowFocus(m.shelves)
     if item = invalid then return false
-    row = m.libraryRows[m.shelves.rowItemFocused[0]]
+    position = m.shelves.rowItemFocused
+    if position = invalid or position.Count() < 2 then return false
+    if position[0] < 0 or position[0] >= m.libraryRows.Count() then return false
+    row = m.libraryRows[position[0]]
     if boolOr(row.resume)
         item.autoPlay = true
         if item.videoId <> "" then item.autoVideo = item.videoId

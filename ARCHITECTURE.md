@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Cinema Glass: superfícies comuns Roku
+
+Os painéis e estados de foco reutilizam os quatro 9-patches gerados em render_assets.py. cinemaOwnGlass preserva o contraste dos oito ecrãs migrados quando uiStyle=glass, sem modificar os ecrãs legados. PosterItem e VodCinemaPoster preservam proporções, reagem ao carregamento e rejeitam URI antiga; o leitor mantém o número limitado de linhas de guia e a lógica de reprodução.
+
 ## Roku Home Glass
 
 HomeScreen conserva o ContentNode e RowList como antevisão; CinemaGlassHome mantém a seleção lógica [fila,coluna] e a superfície focada. CinemaGlassPreview tem no máximo três vizinhos e sete antevisões; CinemaProjection limita textura a 1280×720 ou 420×630 e mantém uma imagem pronta e uma pendente. Os 9-patches originais são reproduzíveis via render_assets.py; efeito glass simulado, não blur dinâmico. O despacho reutiliza DetailsScreen/DirectTitle e valida o âmbito antes de selecionar.

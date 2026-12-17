@@ -21,65 +21,65 @@
         <Poster id="backdrop" width="1920" height="1080" loadWidth="1440" loadHeight="810" loadDisplayMode="scaleToZoom" opacity="0" />
         <Poster uri="pkg:/images/session_veil.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
         <Label translation="[1340,64]" width="482" height="40" horizAlign="right" vertAlign="center" text="FICHA DO TÍTULO"
-            font="font:SmallestBoldSystemFont" color="0xE8C8A7FF" />
+            font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
 
-        <Rectangle translation="[112,65]" width="76" height="4" color="0xEDBE91FF" />
+        <Rectangle translation="[112,65]" width="76" height="4" color="0xD5E9FFFF" />
         <Poster id="logoImg" translation="[112,92]" width="700" height="172" loadDisplayMode="scaleToFit" visible="false" />
         <Label id="title" translation="[112,108]" width="1020" height="152" wrap="true" maxLines="2"
             vertAlign="center" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
-        <Label id="info" translation="[112,278]" width="1060" height="46" font="font:SmallBoldSystemFont" color="0xEDBE91FF" />
+        <Label id="info" translation="[112,278]" width="1060" height="46" font="font:SmallBoldSystemFont" color="0xD5E9FFFF" />
         <Label id="desc" translation="[112,340]" width="966" height="158" wrap="true" maxLines="4"
             font="font:SmallSystemFont" color="0xF5F2EDFF" />
         <Label id="people" translation="[112,514]" width="966" height="78" wrap="true" maxLines="2"
             font="font:SmallSystemFont" color="0xB8C5D3FF" />
 
         <Group id="actionDock">
-            <Rectangle translation="[96,600]" width="1728" height="102" color="0x181D25ED" />
-            <Rectangle translation="[96,600]" width="4" height="102" color="0xEDBE91FF" />
+            <Poster translation="[96,600]" width="1728" height="102" uri="pkg:/images/home_glass_panel.9.png" />
+            <Rectangle translation="[96,600]" width="4" height="102" color="0xD5E9FFFF" />
         </Group>
         <ButtonGroup id="buttons" translation="[112,620]" layoutDirection="horiz" itemSpacings="[12]" minWidth="200" maxWidth="320"
             iconUri="" focusedIconUri="" textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
-            textColor="0xF5F2EDFF" focusedTextColor="0x0B1019FF"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+            textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF"
+            focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
         <RowList id="more" translation="[112,719]" itemComponentName="PosterItem" numRows="1"
             itemSize="[1680,267]" rowItemSize="[[144,216]]" rowItemSpacing="[[20,0]]" showRowLabel="[true]"
             rowLabelOffset="[[0,12]]" drawFocusFeedback="false" rowLabelColor="0xDCE5EDFF"
             rowFocusAnimationStyle="floatingFocus" visible="false" />
 
         <Group id="selectionPane" visible="false">
-            <Rectangle translation="[80,390]" width="1760" height="607" color="0x181D25F6" />
-            <Rectangle translation="[80,390]" width="1760" height="3" color="0xEDBE91FF" />
+            <Poster translation="[80,390]" width="1760" height="607" uri="pkg:/images/home_glass_panel.9.png" />
+            <Rectangle translation="[80,390]" width="1760" height="3" color="0xD5E9FFFF" />
             <Rectangle id="seasonDivider" translation="[428,486]" width="2" height="478" color="0x455C55FF" visible="false" />
         </Group>
         <Label id="section" translation="[112,421]" width="1680" height="48"
             font="font:MediumBoldSystemFont" color="0xF5F2EDFF" visible="false" />
         <LabelList id="seasons" translation="[112,492]" itemSize="[286,54]" numRows="9" visible="false"
-            vertFocusAnimationStyle="floatingFocus" color="0xDCE5EDFF" focusedColor="0x0B1019FF"
+            vertFocusAnimationStyle="floatingFocus" color="0xDCE5EDFF" focusedColor="0xFFFFFFFF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+            focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
         <LabelList id="episodes" translation="[454,492]" itemSize="[742,54]" numRows="9" visible="false"
-            vertFocusAnimationStyle="floatingFocus" color="0xDCE5EDFF" focusedColor="0x0B1019FF"
+            vertFocusAnimationStyle="floatingFocus" color="0xDCE5EDFF" focusedColor="0xFFFFFFFF"
             font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+            focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
         <Group id="episodePane" translation="[1220,486]" visible="false">
-            <Rectangle width="580" height="486" color="0x101720F5" />
-            <Rectangle width="3" height="486" color="0xEDBE91FF" />
+            <Poster width="580" height="486" uri="pkg:/images/home_glass_panel.9.png" />
+            <Rectangle width="3" height="486" color="0xD5E9FFFF" />
             <Label id="episodeSummary" translation="[24,18]" width="532" height="42"
-                font="font:SmallestBoldSystemFont" color="0xEDBE91FF" />
+                font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
             <Label id="episodeName" translation="[24,70]" width="532" height="104" wrap="true" maxLines="2"
                 font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
             <Label id="episodeStatus" translation="[24,184]" width="532" height="40"
                 font="font:SmallSystemFont" color="0xB8C5D3FF" />
             <Group id="episodeTrack" translation="[24,235]" visible="false">
                 <Rectangle width="520" height="5" color="0x43566AFF" />
-                <Rectangle id="episodeProgress" width="0" height="5" color="0xEDBE91FF" />
+                <Rectangle id="episodeProgress" width="0" height="5" color="0xD5E9FFFF" />
             </Group>
             <Label id="episodeOverview" translation="[24,262]" width="532" height="196"
                 wrap="true" maxLines="5" font="font:SmallSystemFont" color="0xDCE5EDFF" />
         </Group>
         <MarkupList id="streams" translation="[112,486]" itemComponentName="StreamItem" itemSize="[1680,90]"
             itemSpacing="[0,8]" numRows="5" visible="false" vertFocusAnimationStyle="floatingFocus"
-            focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png" />
+            focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
 
         <HfLoader id="spinner" translation="[112,498]" visible="false" />
         <Label id="status" translation="[112,512]" width="1590" wrap="true" maxLines="2"

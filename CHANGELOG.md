@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Cinema Glass — integração Roku 0.22.36
+
+- Aplica superfícies arredondadas reutilizáveis às fichas Xtream/add-ons, pesquisa, biblioteca, definições, TV ao vivo, OSD, guia, próximo episódio e menu de opções.
+- Foco claro com contorno, texto de alto contraste e cartões de poster sem distorção; estados de artwork reciclado/falhado; metadados contextuais e verificação de seleção na biblioteca.
+- Corrige abertura/fecho e restauro do foco no rail oculto. Protege os painéis novos contra a antiga tintura recursiva de vidro.
+- Sem novas dependências nem alteração de fontes, assinaturas ou publicação. Validação CI do candidato pendente; base 0.22.35 Roku, marca e Android build aprovados.
+
 ## Cinema Glass — Roku 0.22.35
 
 - Redesign da Home inspirado no vídeo de referência: barra superior de seis destinos, rail oculto, hero cinematográfico e viewport de catálogo com título selecionado em 16:9, três posters vizinhos e antevisão da próxima fila.

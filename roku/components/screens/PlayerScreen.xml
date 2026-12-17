@@ -31,7 +31,7 @@
         <Video id="video" width="1920" height="1080" enableUI="true" />
         <!-- OSD de informação; os controlos nativos de transporte continuam disponíveis. -->
         <Group id="osd" translation="[96,56]" visible="false">
-            <Rectangle width="1728" height="240" color="0x101720F5" />
+            <Poster width="1728" height="240" uri="pkg:/images/home_glass_panel.9.png" />
             <Rectangle width="1728" height="3" color="0xF2C16BFF" />
             <Label id="osdMode" translation="[32,20]" width="1200" height="38" font="font:SmallBoldSystemFont" color="0xF2C16BFF" />
             <Label id="osdState" translation="[1266,20]" width="430" height="38" horizAlign="right" font="font:SmallSystemFont" color="0xB8C5D3FF" />
@@ -47,23 +47,23 @@
         <Animation id="osdReveal" duration="0.18" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="osd.opacity" />
         </Animation>
-        <Rectangle id="statusPlate" translation="[96,928]" width="1728" height="84" color="0x0B1019ED" />
+        <Poster id="statusPlate" translation="[96,928]" width="1728" height="84" uri="pkg:/images/home_glass_panel.9.png" />
         <Label id="status" translation="[112,940]" width="1696" height="60" vertAlign="center" horizAlign="center" font="font:SmallSystemFont"
             color="0xE6E7EAFF" text="A preparar o vídeo…" />
 
         <!-- botão "Saltar introdução" -->
         <Group id="skipGroup" translation="[1420,880]" visible="false">
-            <ButtonGroup id="skipBtn" minWidth="420" iconUri="" focusedIconUri="" />
+            <ButtonGroup id="skipBtn" minWidth="420" iconUri="" focusedIconUri="" textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF" focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
         </Group>
 
         <!-- cartão "Próximo episódio" com contagem -->
         <Group id="nextCard" translation="[1220,690]" visible="false">
-            <Rectangle width="640" height="280" color="0x131D2BF0" />
+            <Poster width="640" height="280" uri="pkg:/images/home_glass_panel.9.png" />
             <Rectangle id="nextBar" width="640" height="6" color="0xFFC16BFF" />
             <Label text="Próximo episódio" translation="[30,26]" width="580" font="font:SmallSystemFont" color="0xB8C5D3FF" />
             <Label id="nextLabel" translation="[30,66]" width="580" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
             <Label id="nextCount" translation="[30,114]" width="580" font="font:SmallSystemFont" color="0xE6E7EAFF" />
-            <ButtonGroup id="nextBtns" translation="[30,170]" layoutDirection="horiz" itemSpacings="[16]" minWidth="270" iconUri="" focusedIconUri="" />
+            <ButtonGroup id="nextBtns" translation="[30,170]" layoutDirection="horiz" itemSpacings="[16]" minWidth="270" iconUri="" focusedIconUri="" textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF" focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
         </Group>
 
         <!-- «A seguir» no fim do filme: o vídeo (créditos) encolhe à esquerda e as sugestões aparecem à direita -->
@@ -72,7 +72,7 @@
             <Label id="postHead" text="A SEGUIR" translation="[840,96]" font="font:SmallBoldSystemFont" color="0xFFC16BFF" />
             <Poster id="postHero" translation="[840,140]" width="960" height="400" loadDisplayMode="scaleToZoom" />
             <Label id="postTitle" translation="[840,560]" width="960" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
-            <ButtonGroup id="postBtns" translation="[840,640]" layoutDirection="horiz" itemSpacings="[18]" minWidth="300" iconUri="" focusedIconUri="" />
+            <ButtonGroup id="postBtns" translation="[840,640]" layoutDirection="horiz" itemSpacings="[18]" minWidth="300" iconUri="" focusedIconUri="" textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF" focusBitmapUri="pkg:/images/home_glass_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" />
             <Label text="Mais para ti" translation="[840,760]" font="font:SmallSystemFont" color="0xB4B7BFFF" />
             <MarkupGrid id="postGrid" translation="[840,800]" itemComponentName="PosterItem" itemSize="[150,225]" itemSpacing="[18,0]" numColumns="6" numRows="1" vertFocusAnimationStyle="fixedFocus" />
             <Label id="postCredits" text="Créditos" translation="[80,600]" font="font:SmallSystemFont" color="0xB8C5D3FF" />
@@ -81,7 +81,7 @@
 
         <!-- mini-guia da TV ao vivo: canal anterior, atual e seguinte com «agora / a seguir» -->
         <Group id="chGuide" translation="[96,754]" visible="false">
-            <Rectangle width="1728" height="252" color="0x131D2BF4" />
+            <Poster width="1728" height="252" uri="pkg:/images/home_glass_panel.9.png" />
             <Rectangle width="1728" height="3" color="0xFFC16BFF" />
             <Label text="Em direto" translation="[32,28]" width="988" font="font:SmallBoldSystemFont" color="0xFFC16BFF" />
             <Label id="cgName" translation="[32,62]" width="988" font="font:LargeBoldSystemFont" color="0xF5F2EDFF" />
@@ -94,10 +94,10 @@
             <Label id="cgFollowing" translation="[32,202]" width="988" height="38"
                 font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             <Group id="cgNeighbours">
-                <Rectangle translation="[1052,24]" width="644" height="94" color="0x1D2A3AF4" />
+                <Poster translation="[1052,24]" width="644" height="94" uri="pkg:/images/home_glass_panel.9.png" />
                 <Label text="▲  Canal anterior" translation="[1076,32]" width="596" font="font:SmallestSystemFont" color="0xFFC16BFF" />
                 <Label id="cgPrev" translation="[1076,65]" width="596" font="font:SmallSystemFont" color="0xF5F2EDFF" />
-                <Rectangle translation="[1052,134]" width="644" height="94" color="0x1D2A3AF4" />
+                <Poster translation="[1052,134]" width="644" height="94" uri="pkg:/images/home_glass_panel.9.png" />
                 <Label text="▼  Canal seguinte" translation="[1076,142]" width="596" font="font:SmallestSystemFont" color="0xFFC16BFF" />
                 <Label id="cgNext" translation="[1076,175]" width="596" font="font:SmallSystemFont" color="0xF5F2EDFF" />
             </Group>
@@ -109,7 +109,7 @@
 
         <!-- Janela de canais: o vídeo continua por trás; só sete linhas são materializadas. -->
         <Group id="browsePanel" translation="[96,56]" visible="false">
-            <Rectangle width="740" height="968" color="0x101720F8" />
+            <Poster width="740" height="968" uri="pkg:/images/home_glass_panel.9.png" />
             <Rectangle width="740" height="4" color="0xF2C16BFF" />
             <Label id="browseTitle" text="GUIA EM DIRETO" translation="[24,25]" width="692" height="50" font="font:MediumBoldSystemFont" color="0xF2C16BFF" />
             <Label id="browsePosition" translation="[24,83]" width="692" height="38" font="font:SmallSystemFont" color="0xB8C5D3FF" />
@@ -157,7 +157,7 @@
             <Label id="browseNext" translation="[24,847]" width="692" height="46" font="font:SmallSystemFont" color="0xF5F2EDFF" />
             <Label text="OK: ver  ·  ←/→: página  ·  Voltar: fechar" translation="[24,917]" width="692" height="40" font="font:SmallestSystemFont" color="0xB8C5D3FF" />
             <Group id="browseTimeline" translation="[760,0]" visible="false">
-                <Rectangle width="968" height="400" color="0x101720F8" />
+                <Poster width="968" height="400" uri="pkg:/images/home_glass_panel.9.png" />
                 <Rectangle width="968" height="4" color="0xF2C16BFF" />
                 <Label id="timelineTitle" translation="[24,20]" width="920" height="55" font="font:MediumBoldSystemFont" color="0xF5F2EDFF" />
                 <Label id="timelineHint" translation="[24,78]" width="920" height="36" font="font:SmallSystemFont" color="0xB8C5D3FF" />
