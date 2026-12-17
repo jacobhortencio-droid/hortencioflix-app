@@ -13,6 +13,7 @@ sub init_x()
     m.vodSearchFilter = "all"
     m.vodSection = ""
     m.vodQuery = ""
+    m.pendingCatalogueSearch = invalid
     m.sourceGeneration = 0
     m.searchDialogGeneration = -1
     m.viewHeading = m.top.findNode("viewHeading")
@@ -218,8 +219,9 @@ sub showEmpty()
     focusOn(m.groupsList)
 end sub
 
-sub selectSource(i as integer, aggregate = false as boolean)
+sub selectSource(i as integer, aggregate = false as boolean, searchAgain = invalid as dynamic)
     cancelCatalogueTask()
+    m.pendingCatalogueSearch = invalid
     cancelDirectoryCategory()
     m.directoryMode = false
     m.directorySeed = []
@@ -246,6 +248,13 @@ sub selectSource(i as integer, aggregate = false as boolean)
     m.sourceGeneration = m.sourceGeneration + 1
     m.vodSearchFilter = "all"
     m.vodQuery = ""
+    if aggregate and m.top.catalogOnly
+        m.pendingCatalogueSearch = directVodSearchCarry(searchAgain, m.sourceGeneration, currentProfileId())
+        if m.pendingCatalogueSearch <> invalid
+            m.vodSearchFilter = m.pendingCatalogueSearch.filter
+            m.vodQuery = m.pendingCatalogueSearch.query
+        end if
+    end if
     m.rawView = []
     m.vodFiltered = []
     m.vodPartial = false
@@ -387,6 +396,7 @@ end sub
 
 sub onParsed(res as object)
     if not res.ok
+        m.pendingCatalogueSearch = invalid
         m.groups = []
         renderGroups(0)
         ' a versão ajuda a perceber se a TV já tem a atualização que corrige o problema
@@ -413,6 +423,13 @@ sub onParsed(res as object)
     updateSummary()
     m.curGroupKey = ""
     renderGroups(0)
+    pending = m.pendingCatalogueSearch
+    m.pendingCatalogueSearch = invalid
+    if m.top.catalogOnly and not m.directoryMode and directSourceCurrent() and directVodSearchCarryCurrent(pending, m.sourceGeneration, currentProfileId())
+        m.vodSearchFilter = pending.filter
+        runSearch(pending.query)
+        return
+    end if
     first = firstGroupIndex()
     if first > 0 then m.groupsList.jumpToItem = first
     showGroupAt(first, m.directoryMode and not m.top.startSearch)
@@ -1087,7 +1104,10 @@ sub openDirectSearchOptions()
     selected = 0
     if m.vodSearchFilter = "movie" then selected = 1
     if m.vodSearchFilter = "series" then selected = 2
-    if m.vodQuery <> "" then labels.Push("Limpar pesquisa")
+    if m.vodQuery <> ""
+        labels.Push("Limpar pesquisa")
+        if m.directoryMode then labels.Push("Ampliar ao índice geral")
+    end if
     openMenu(m.menu, "vodSearch", "Pesquisar nesta fonte", labels, selected)
 end sub
 
@@ -1144,14 +1164,16 @@ sub runSearch(q as string)
     if found.Count() = 0
         m.status.text = "Nenhum canal com «" + q + "» nesta fonte."
         if m.vodMode then m.status.text = "Nenhum título com «" + q + "» nesta fonte."
-        if m.directoryMode then m.status.text = "Nenhum resultado nos títulos carregados. Abre categorias ou usa * para consultar o índice geral."
+        if m.directoryMode then m.status.text = "Nenhum resultado nos títulos carregados. Usa * para ampliar esta pesquisa ao índice geral."
+        if m.vodMode and m.vodPartial and not m.directoryMode then m.status.text = "Nenhum resultado no índice recebido. O fornecedor devolveu um catálogo parcial."
         if m.cur >= 0 and m.sources[m.cur].kind = "addon" then m.status.text = m.status.text + Chr(10) + "(Nos add-ons, só procura nas categorias já abertas.)"
     else
         m.status.text = ""
         unit = " canais encontrados"
         if m.vodMode then unit = " títulos encontrados"
         m.summary.text = found.Count().ToStr() + unit + " para «" + q + "»"
-        if m.vodMode and m.vodPartial then m.summary.text = m.summary.text + " · catálogo parcial"
+        if m.directoryMode then m.summary.text = m.summary.text + " · apenas categorias carregadas"
+        if m.vodMode and m.vodPartial and not m.directoryMode then m.summary.text = m.summary.text + " · índice parcial"
         focusOn(vodResultFocus())
     end if
 end sub
@@ -1300,7 +1322,9 @@ sub openListsMenu()
     if m.top.catalogOnly
         if m.cur >= 0
             if m.directoryMode
-                items.Push("Consultar índice geral para pesquisa")
+                label = "Consultar índice geral para pesquisa"
+                if m.vodQuery <> "" then label = "Ampliar a pesquisa ao índice geral"
+                items.Push(label)
                 m.menuActions.Push("fullIndex")
             else if m.vodPartial and rokuVodMode() = "xtream"
                 items.Push("Navegar por categorias a pedido")
@@ -1600,7 +1624,9 @@ sub onMenuSelected_x()
             invalidateDirectView()
             return
         end if
-        if idx = 3 and m.vodQuery <> ""
+        if idx = 4 and m.directoryMode and m.vodQuery <> ""
+            selectSource(m.cur, true, { query: m.vodQuery, filter: m.vodSearchFilter })
+        else if idx = 3 and m.vodQuery <> ""
             m.vodQuery = ""
             m.vodSearchFilter = "all"
             m.curGroupKey = ""
@@ -1687,7 +1713,11 @@ sub onMenuSelected_x()
             askText("Ir para página", "De 1 a " + pages.ToStr(), (m.vodPage + 1).ToStr(), "vodPage")
         else if action = "fullIndex" or action = "directory"
             closeMenu()
-            selectSource(m.cur, action = "fullIndex")
+            if action = "fullIndex"
+                selectSource(m.cur, true, { query: m.vodQuery, filter: m.vodSearchFilter })
+            else
+                selectSource(m.cur)
+            end if
         else if action = "reload"
             closeMenu()
             if m.vodMode then rokuVodForgetCache()
@@ -2203,6 +2233,7 @@ sub cancelCatalogueTask()
 end sub
 
 sub invalidateDirectView()
+    m.pendingCatalogueSearch = invalid
     m.sourceGeneration = m.sourceGeneration + 1
     m.vodQuery = ""
     m.vodSearchFilter = "all"

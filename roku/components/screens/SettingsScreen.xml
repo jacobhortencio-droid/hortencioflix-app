@@ -24,6 +24,10 @@
         <Rectangle id="sectionKeyline" translation="[110,346]" width="3" height="48" color="0xFFC486C0" />
         <MarkupList id="categories" translation="[109,336]" itemComponentName="StudioSettingCategory" itemSize="[408,68]"
             itemSpacing="[0,9]" numRows="6" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Poster translation="[98,838]" width="430" height="142" uri="pkg:/images/home_glass_panel.9.png" />
+        <Label text="CATÁLOGO ATIVO" translation="[120,852]" width="386" height="32" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
+        <Label id="sourceStatus" translation="[120,890]" width="386" height="36" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+        <Label id="sourceSummary" translation="[120,929]" width="386" height="40" font="font:SmallestSystemFont" color="0xCED9E7FF" />
         <Poster translation="[550,279]" width="1268" height="701" uri="pkg:/images/home_glass_panel.9.png" />
         <Rectangle translation="[550,279]" width="1268" height="2" color="0xE6AA906E" />
         <Label id="categoryTag" translation="[584,295]" width="420" height="34" vertAlign="center" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />

@@ -19,6 +19,13 @@ class CinemaCardLayoutTest {
         assertTrue(portrait.idleWidth < portrait.artHeight)
     }
 
+    @Test fun artworkRequestsAreBoundedWithoutDistortingAspect() {
+        assertEquals(200 to 300, CinemaCardLayout.artworkSize(200, 300))
+        assertEquals(1080 to 540, CinemaCardLayout.artworkSize(4000, 2000))
+        assertEquals(540 to 1080, CinemaCardLayout.artworkSize(2000, 4000))
+        assertEquals(1 to 1, CinemaCardLayout.artworkSize(0, -10))
+    }
+
     @Test fun progressRejectsNonFiniteAndBoundsOutliers() {
         assertEquals(0, CinemaCardLayout.watchedPercent(Float.NaN))
         assertEquals(0, CinemaCardLayout.watchedPercent(Float.POSITIVE_INFINITY))

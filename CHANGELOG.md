@@ -1,5 +1,19 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.43 — ficha, catálogo e integração Cinema
+
+- Início: animação curta da informação editorial apenas ao navegar, respeitando movimento reduzido.
+- Xtream: opção explícita de ampliar pesquisa ao índice geral mantém consulta e filtro; resultados distinguem categorias carregadas e índice parcial.
+- Ficha de filme: progresso da fonte/título exatos, retomar/rever/reiniciar sem apagar histórico antecipadamente; ficha de série: contexto do episódio focado.
+- Leitor: áudio e legendas atuais no OSD VOD.
+- Definições: cartão de catálogo ativo e seleção de listas compatíveis já configuradas por perfil.
+
+## Android — continuidade Cinema e sincronização (candidato)
+
+- Cartazes com gradiente dependente do tema, tipo de conteúdo no mobile e pedido de arte limitado a 1080 px na maior dimensão; expansão TV evita animação redundante.
+- Sync Roku filtra IDs diretos locais antes do limite de 12 títulos compatíveis, evitando que o histórico IPTV recente elimine entradas compatíveis.
+- Versão/assinatura Android mantidas; CI e validação visual/física pendentes.
+
 ## Roku 0.22.42 — Home editorial
 
 - Cartazes adjacentes com nome e tipo legíveis; cabeçalho da fila e contagem com zonas independentes.

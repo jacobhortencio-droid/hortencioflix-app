@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Roku 0.22.43 / Android
+
+Base a93d48d: jobs Roku (incluindo ZIP), Android e marca aprovados no CI 50103638880; emuladores em execução na consulta. Novo candidato integra Home, pesquisa explícita, ficha, OSD, Definições, arte Android e orçamento da sincronização. Validar compilação do SHA final, retomada/reinício/fecho, episódios e PIN, consultas vazias/parciais, troca de fonte/perfil, áudio/legendas, imagens Android e sincronização real. Não declarar sincronização IPTV direta nem aceitação física.
+
 ## Roku 0.22.42
 
 Base f1efe65: suites BrightScript e geometria passaram; empacotamento falhou em 50102627878 por versões divergentes. Manifesto e release/versions.properties passam a 0.22.42; novo gate de coerência. Validar foco e retorno entre Início/Filmes/Séries, mudança de fonte/perfil/PIN, textos e margens em HD/FHD, painel do comando e retoma. Sem publicação.

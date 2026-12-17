@@ -25,6 +25,13 @@ sub init()
     m.watcher.observeField("fire", "checkSource")
     m.action.observeField("buttonSelected", "onAction")
     m.episodeList.observeField("itemSelected", "onEpisodeSelected")
+    m.episodeList.observeField("itemFocused", "onTitleEpisodeFocus")
+    m.context = m.top.findNode("titleContext")
+    m.contextHeading = m.top.findNode("contextHeading")
+    m.contextTitle = m.top.findNode("contextTitle")
+    m.contextState = m.top.findNode("contextState")
+    m.contextTrack = m.top.findNode("contextTrack")
+    m.contextFill = m.top.findNode("contextFill")
     m.top.observeField("focusedChild", "onFocus")
     m.episodes = []
     m.viewPage = 0
@@ -40,7 +47,11 @@ sub titleFocus(node as dynamic)
 end sub
 
 sub onFocus()
-    if m.top.hasFocus() and m.target <> invalid and screenIsActive() then m.target.setFocus(true)
+    if m.top.hasFocus() and m.target <> invalid and screenIsActive()
+        if m.phase = "film" and directTitleCurrent(m.pick) then refreshTitleFilm()
+        if m.phase = "episodes" then showTitleEpisodeContext(m.episodeList.itemFocused)
+        m.target.setFocus(true)
+    end if
 end sub
 
 sub onSelection()
@@ -51,11 +62,16 @@ sub onSelection()
         m.seasonButtons.visible = false
         m.episodeList.visible = false
         m.episodeList.content = invalid
+        m.context.visible = false
+        m.status.text = ""
+        m.footer.text = "Voltar · Início"
+        m.action.visible = false
         m.pick = m.top.selection
         if not directTitleCurrent(m.pick)
             titleUnavailable()
             return
         end if
+        m.titleLocked = adultLocked()
         m.watcher.control = "start"
         title = m.pick.item
         m.title.text = sessionDisplayTitle(cleanText(title.name))
@@ -75,8 +91,7 @@ sub onSelection()
             loadEpisodesForTitle()
         else if directTitleHttp(strOr(title.url))
             m.phase = "film"
-            resume = directHistoryResume(directHistoryRows(), m.pick.sourceKey, title.directKey, title.directKey)
-            m.action.buttons = [cinemaVodPrimaryAction("movie", resume > 30)]
+            refreshTitleFilm()
             m.action.visible = true
             titleFocus(m.action)
         else
@@ -129,7 +144,12 @@ end sub
 sub checkSource()
     try
         if m.top.closing or not screenIsActive() or m.phase = "unavailable" then return
-        if not directTitleCurrent(m.pick) then titleUnavailable()
+        if not directTitleCurrent(m.pick)
+            titleUnavailable()
+        else if m.titleLocked <> adultLocked()
+            m.titleLocked = adultLocked()
+            if m.pick.item.mediaType = "series" then loadEpisodesForTitle()
+        end if
     catch e
         reportCrash("DirectTitle.checkSource", e)
     end try
@@ -139,6 +159,7 @@ sub titleUnavailable()
     stopTitleMetadata()
     stopEpisodesForTitle()
     m.phase = "unavailable"
+    m.context.visible = false
     m.episodes = []
     m.titleArrival.control = "stop"
     m.editorial.translation = [0,0]
@@ -165,6 +186,7 @@ sub loadEpisodesForTitle()
     title = m.pick.item
     stopEpisodesForTitle()
     m.phase = "loading"
+    m.context.visible = false
     m.seasonButtons.visible = false
     m.episodeList.visible = false
     m.action.visible = false
@@ -180,6 +202,7 @@ sub loadEpisodesForTitle()
         return
     end if
     m.task = startAddonTask({ kind: "directepisodes", url: m.pick.source, seriesId: title.seriesId }, "onTitleEpisodes")
+    if m.task = invalid then titleEpisodesFailed("Não foi possível iniciar a consulta. Tenta novamente.")
 end sub
 
 sub onTitleEpisodes(event as object)
@@ -285,6 +308,7 @@ sub renderTitleEpisodes(page as integer, index as integer)
     m.episodeList.content = root
     m.episodeList.visible = true
     m.episodeList.jumpToItem = index
+    showTitleEpisodeContext(index)
     m.footer.text = "OK  Ver episódio   ·   ↑ Temporadas   ·   Voltar"
     if not m.seasonButtons.visible then m.footer.text = "OK  Ver episódio   ·   Voltar"
     if m.episodeIndices.Count() > 50
@@ -296,6 +320,7 @@ end sub
 
 sub titleEpisodesFailed(message as string)
     m.phase = "retry"
+    m.context.visible = false
     m.seasonButtons.visible = false
     m.status.text = message
     m.episodeList.content = invalid
@@ -321,6 +346,7 @@ sub onClosing()
     m.seasons = []
     m.episodeIndices = []
     m.pick = invalid
+    m.context.visible = false
     clearSessionTitleArt()
 end sub
 
@@ -356,8 +382,7 @@ sub onAction()
         if m.phase = "retry"
             loadEpisodesForTitle()
         else if m.phase = "film"
-            req = directTitleMedia(m.pick, m.pick.item, [], true)
-            if req <> invalid then m.top.playRequest = req
+            playTitleFilm(m.action.buttonSelected = 1)
         end if
     catch e
         reportCrash("DirectTitle.onAction", e)
@@ -370,7 +395,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.top.closeRequest = true
         return true
     else if key = "play"
-        if m.phase = "film" then onAction()
+        if m.phase = "film" then playTitleFilm(false)
         if m.phase = "episodes" and m.episodeList.isInFocusChain() then playTitleEpisode(m.episodeList.itemFocused)
         return true
     else if m.phase = "episodes" and key = "up" and m.episodeList.isInFocusChain() and m.episodeList.itemFocused = 0 and m.seasonButtons.visible
@@ -415,4 +440,70 @@ sub applyTitleEditorial(hit as object)
     if m.sessionWide = "" and strOr(hit.backdrop) <> ""
         showSessionTitleArt({ backdrop: hit.backdrop, logo: title.logo })
     end if
+end sub
+
+sub paintTitleContext(heading as string, name as string, record as dynamic, videoKey as string)
+    if not directTitleCurrent(m.pick) then return
+    progress = directTitleHistoryPresentation(record, m.pick.sourceKey, strOr(m.pick.item.directKey), videoKey)
+    m.contextHeading.text = heading
+    m.contextTitle.text = name
+    m.contextState.text = "Sem progresso guardado"
+    if progress.state = "resume" then m.contextState.text = progress.percent.ToStr() + "% visto · Retomar"
+    if progress.state = "finished" then m.contextState.text = "Visto · Podes rever"
+    m.contextTrack.visible = progress.state <> "new"
+    m.contextFill.width = Int(616 * progress.fraction)
+    m.context.visible = true
+end sub
+
+sub refreshTitleFilm()
+    if not directTitleCurrent(m.pick) then return
+    item = m.pick.item
+    record = directHistoryFind(directHistoryRows(), m.pick.sourceKey, item.directKey)
+    progress = directTitleHistoryPresentation(record, m.pick.sourceKey, item.directKey, item.directKey)
+    buttons = ["Ver filme"]
+    if progress.state = "resume" then buttons = ["Retomar filme", "Ver do início"]
+    if progress.state = "finished" then buttons = ["Rever filme"]
+    if m.action.buttons <> invalid
+        current = m.action.buttons
+        if current.Count() <> buttons.Count() or current[0] <> buttons[0] then m.action.buttons = buttons
+    else
+        m.action.buttons = buttons
+    end if
+    m.status.text = "Disponível na fonte selecionada"
+    paintTitleContext("CONTINUIDADE", "O teu progresso", record, item.directKey)
+end sub
+
+sub playTitleFilm(restart as boolean)
+    if m.phase <> "film" or not screenIsActive() or not directTitleCurrent(m.pick) then return
+    req = directTitleMedia(m.pick, m.pick.item, [], not restart)
+    if req = invalid then return
+    req.startFromBeginning = restart
+    m.top.playRequest = req
+end sub
+
+sub onTitleEpisodeFocus()
+    try
+        if m.phase = "episodes" and screenIsActive() then showTitleEpisodeContext(m.episodeList.itemFocused)
+    catch e
+        reportCrash("DirectTitle.episodeFocus", e)
+    end try
+end sub
+
+sub showTitleEpisodeContext(index as integer)
+    if m.phase <> "episodes" or not directTitleCurrent(m.pick) then return
+    if index < 0 then return
+    i = m.viewPage * 50 + index
+    if i >= m.episodeIndices.Count() then return
+    i = m.episodeIndices[i]
+    if i < 0 or i >= m.episodes.Count() then return
+    ep = m.episodes[i]
+    if adultLocked() and isAdultText(strOr(ep.name))
+        m.context.visible = false
+        return
+    end if
+    label = sessionEpisodeLabel(cleanText(ep.name), strOr(ep.marker), cleanText(m.pick.item.name))
+    record = directHistoryFind(directHistoryRows(), m.pick.sourceKey, m.pick.item.directKey)
+    heading = "EPISÓDIO"
+    if strOr(label.badge) <> "" then heading = label.badge
+    paintTitleContext(heading, label.title, record, strOr(ep.directKey))
 end sub

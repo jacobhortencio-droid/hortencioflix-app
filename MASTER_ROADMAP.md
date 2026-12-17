@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Roku 0.22.43 / Android — programa integrado de evolução
+
+HF-10-09 / HF-12-03: seleção editorial animada sem deslocar o foco e superfícies de cartaz Android com pedidos de imagem limitados. HF-04-03 / HF-04-09: expansão explícita do índice Xtream conserva consulta/filtro e distingue cobertura carregada de parcial. HF-11-03: ficha direta com painel de progresso do filme/episódio exato e reinício explícito. HF-12-06: OSD Roku mostra áudio e legendas; gestão da fonte ativa em Definições. Sincronização Android/Roku: o limite de 12 entradas compatíveis aplica-se após excluir IDs diretos locais. As oito frentes continuam PARCIAIS até CI, ensaios de fornecedores, aceitação visual e execução em dispositivos físicos; a sincronização de IDs IPTV diretos entre plataformas continua por implementar. Base a93d48d: jobs Roku, Android e marca aprovados na consulta 50103638880. Sem publicação.
+
 ## Roku 0.22.42 — Home editorial e continuidade entre secções
 
 HF-10-09 / HF-12-03 PARCIAL: barra de navegação identifica a secção efetiva, posição por Início/Filmes/Séries em memória e por âmbito, cartões adjacentes com nome/tipo e painel glass do comando/progresso; ocultação da régua do hero em browsing. Base f1efe65: contratos BrightScript e geometria aprovados, empacotamento falhou por versão central desatualizada (CI 50102627878). Manifesto e versão central sincronizados e verificação antecipada acrescentada. Novo CI e teste físico pendentes; sem release.

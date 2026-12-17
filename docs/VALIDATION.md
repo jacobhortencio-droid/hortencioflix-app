@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Programa Cinema 0.22.43
+
+Testes acrescentados: correspondência exata do histórico de título/vídeo, duração inválida; transporte de pesquisa por geração/perfil; rótulos de fonte sem URL; dimensões de arte Android; limite de sincronização depois do filtro; geometria da ficha e OSD. CI novo pendente. Testar TCL Roku HD/FHD e Android/TV reais, fornecedores autorizados, perfis/PIN, carregamento e erros, recuperação de posição e sincronização LAN. Não há benchmarks de memória ou fluidez nem capturas novas nesta alteração.
+
 ## Roku 0.22.42 — Home editorial
 
 CI anterior 50102627878: PASS_CINEMA_SHELF, PASS_SESSION_EDITORIAL e PASS native geometry; falha final em release/test-evidence.py por manifesto 0.22.41/configuração 0.22.40. Novo teste de coerência no script geométrico, asserções de não sobreposição e contratos de âncora/âmbito. Novo CI pendente; TV física e screenshots continuam obrigatórios.

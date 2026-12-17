@@ -140,6 +140,10 @@
             <Vector2DFieldInterpolator id="railEdgeTravel" key="[0.0, 1.0]" keyValue="[[191,54], [425,54]]" fieldToInterp="railEdge.translation" />
             <FloatFieldInterpolator id="railShadeTravel" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="railScrim.opacity" />
         </Animation>
+        <Animation id="browseSelectionReveal" duration="0.16" easeFunction="outQuad">
+            <FloatFieldInterpolator key="[0.0,1.0]" keyValue="[0.72,1.0]" fieldToInterp="browseTitle.opacity" />
+            <FloatFieldInterpolator key="[0.0,1.0]" keyValue="[0.72,1.0]" fieldToInterp="browseInfo.opacity" />
+        </Animation>
         <Timer id="heroTimer" duration="0.13" repeat="false" />
         <Timer id="directMetaDelay" duration="0.60" repeat="false" />
         <Animation id="glassBrowseReveal" duration="0.20" easeFunction="outQuad">

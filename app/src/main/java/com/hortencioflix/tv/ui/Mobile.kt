@@ -96,7 +96,9 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         fun loadArt(uri: String, landscape: Boolean) {
             if (uri.isBlank() || request != artworkGeneration) return
             image.scaleType = if (panoramic && !landscape) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+            val requested = CinemaCardLayout.artworkSize(itemView.layoutParams.width, frame.layoutParams.height)
             image.load(uri) {
+                size(requested.first, requested.second)
                 crossfade(if (motion) 180 else 0)
                 listener(onSuccess = { _, _ ->
                     if (request == artworkGeneration) fallback.visibility = View.INVISIBLE
@@ -111,13 +113,15 @@ class PosterVH(v: View) : RecyclerView.ViewHolder(v) {
         val watched = m.progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
         progress.progress = (watched * 100).toInt()
         progress.visibility = if (watched > 0f) View.VISIBLE else View.GONE
-        if (watched > 0f) {
-            sub.text = m.info.ifBlank { ctx.getString(R.string.cinema_watched_percent, (watched * 100).toInt()) }
-            sub.visibility = View.VISIBLE
-        } else {
-            sub.text = ""
-            sub.visibility = View.GONE
+        val mediaKind = when (m.type) {
+            "movie" -> ctx.getString(R.string.cinema_card_movie)
+            "series" -> ctx.getString(R.string.cinema_card_series)
+            else -> ""
         }
+        sub.text = if (watched > 0f) {
+            m.info.ifBlank { ctx.getString(R.string.cinema_watched_percent, (watched * 100).toInt()) }
+        } else mediaKind
+        sub.visibility = if (sub.text.isNotBlank()) View.VISIBLE else View.GONE
         itemView.setOnClickListener { onClick(m) }
         if (onLong != null) itemView.setOnLongClickListener { onLong(m); true } else itemView.setOnLongClickListener(null)
     }

@@ -1,7 +1,7 @@
 function settingsSection(action as string) as integer
     groups = [
         ["profile", "phone", "syncInfo", "stremio", "link", "login", "syncProgress", "trakt"]
-        ["vodCatalogMode", "homeLayout", "torbox", "debridPref", "cachedOnly", "ptDesc", "tmdb", "curatorOn", "addAddon", "listAddons"]
+        ["vodCatalogMode", "vodSource", "homeLayout", "torbox", "debridPref", "cachedOnly", "ptDesc", "tmdb", "curatorOn", "addAddon", "listAddons"]
         ["maxQ", "rangePref", "hideRisky", "autoSkip", "qualAuto", "postPlay"]
         ["subLang", "audioLang", "animDub", "dubPref"]
         ["theme", "uiStyle", "reduceMotion", "introAnim", "ambientMin", "trailerAuto", "pin", "adultLock"]
@@ -58,6 +58,7 @@ end function
 function settingsHint(action as string, fallback as string) as string
     hints = {
         vodCatalogMode: "Escolhe entre Xtream, M3U, add-ons ou catálogo combinado. A preferência é por perfil."
+        vodSource: "Seleciona uma lista já configurada para o catálogo deste perfil. Não altera credenciais nem listas."
         reduceMotion: "Desliga transições decorativas na abertura, no catálogo e nestas Definições."
         subLang: "Escolhe, por exemplo, Português de Portugal ou do Brasil. Podes mudar durante a reprodução."
         phone: "Abre o QR para escrever e gerir as ligações no telemóvel."
@@ -75,4 +76,12 @@ end function
 function settingsConfigured(secret as string) as string
     if secret <> "" then return "Configurada"
     return "Por configurar"
+end function
+
+' Never use a source URL or its query string as the displayed name.
+function settingsSourceLabel(raw as string, index as integer) as string
+    label = "Lista " + (index + 1).ToStr()
+    name = raw.Trim()
+    if name = "" or Instr(1, name, "://") > 0 or Instr(1, name, "?") > 0 or Instr(1, name, "=") > 0 or Instr(1, name, "@") > 0 then return label
+    return label + " · " + Left(name, 32)
 end function

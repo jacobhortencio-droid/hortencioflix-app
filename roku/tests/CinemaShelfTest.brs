@@ -179,6 +179,17 @@ sub main()
     if cinemaLiveProgressWidth(0.25, 480) <> 120 or cinemaLiveProgressWidth(0.5, 0) <> 0 then stop
     if directTitleAction("movie", true) <> "play" or directTitleAction("movie", false) <> "details" then stop
     if directTitleAction("series", true) <> "episodes" or directTitleAction("channel", true) <> "" then stop
+    rec = {s:"a",g:"title",v:"episode",t:50,d:100,done:false}
+    presentation = directTitleHistoryPresentation(rec,"a","title","episode")
+    if presentation.state <> "resume" or presentation.percent <> 50 or presentation.fraction <> 0.5 then stop
+    if directTitleHistoryPresentation(rec,"b","title","episode").state <> "new" then stop
+    if directTitleHistoryPresentation(rec,"a","title","other").state <> "new" then stop
+    if directTitleHistoryPresentation(rec,"a","other","episode").state <> "new" then stop
+    rec.done = true
+    if directTitleHistoryPresentation(rec,"a","title","episode").percent <> 100 then stop
+    rec.done = false
+    rec.d = 0
+    if directTitleHistoryPresentation(rec,"a","title","episode").state <> "new" then stop
     if directTitleIndexKey("movie", "same") = directTitleIndexKey("series", "same") then stop
     film = { mediaType: "movie", directKey: "same", name: "A noite", url: "https://alpha.invalid/movie/u/p/42.mp4" }
     serie = { mediaType: "series", directKey: "same", name: "Fronteira", seriesId: "42" }

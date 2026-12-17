@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Catálogo, ficha e sincronização
+
+A escolha de fonte em Definições limita-se a listas existentes compatíveis, valida perfil, modo e configuração atual; não apresenta o URL da lista. A expansão de pesquisa conserva consulta/filtro apenas na nova geração da mesma seleção. Progresso na ficha exige coincidência de fonte, título e vídeo; episódios bloqueados não devem aparecer no painel. A alteração de política parental recarrega episódios. IDs diretos Android continuam excluídos do protocolo Roku; não se introduz tradução de IDs por nome nem novos campos de credenciais.
+
 ## Âncoras locais da Home
 
 Posição por secção é exclusivamente volátil e validada por âmbito; não é sincronizada nem gravada em disco. Alteração de fonte/perfil/estado parental limpa as referências e não muda as verificações de seleção/reprodução existentes.

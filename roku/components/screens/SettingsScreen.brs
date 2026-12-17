@@ -7,6 +7,8 @@ sub init_x()
     m.current = m.top.findNode("current")
     m.page = m.top.findNode("page")
     m.categoryTag = m.top.findNode("categoryTag")
+    m.sourceStatus = m.top.findNode("sourceStatus")
+    m.sourceSummary = m.top.findNode("sourceSummary")
     m.nav = m.top.findNode("categories")
     m.sectionKeyline = m.top.findNode("sectionKeyline")
     m.detail = m.top.findNode("detail")
@@ -150,6 +152,10 @@ sub render_x()
         if not isKidProfile()
             items.Push("Fonte do catálogo: " + rokuVodModeLabel())
             m.actions.Push("vodCatalogMode")
+            if rokuDirectOnly()
+                items.Push("Conta ou lista ativa: " + activeSettingsSourceLabel())
+                m.actions.Push("vodSource")
+            end if
         end if
         items.Push("Organizar o Início: " + hl)
         m.actions.Push("homeLayout")
@@ -254,6 +260,10 @@ sub render_x()
     end if
     if m.actions.Count() > 0 then m.list.jumpToItem = focus
     m.rendering = false
+    m.sourceStatus.text = rokuVodModeLabel()
+    m.sourceSummary.text = "Catálogos de add-ons"
+    if rokuVodMode() = "hybrid" then m.sourceSummary.text = "Add-ons e listas configuradas"
+    if rokuDirectOnly() then m.sourceSummary.text = activeSettingsSourceLabel()
     drawOption(focus, false)
 end sub
 
@@ -390,6 +400,8 @@ sub onSelected_x()
         cycle(pkey("vodCatalogMode"), ["hybrid", "xtream", "m3u", "addons"], "hybrid")
         m.top.changed = true
         render()
+    else if action = "vodSource"
+        openSettingsSources()
     else if action = "curatorOn"
         cycle("curatorOn", ["1", "0"], "1")
         render()
@@ -757,9 +769,14 @@ sub closeMenu()
 end sub
 
 sub onMenuSelected_x()
-    action = m.menuActions[m.menu.selected]
     sel = m.menu.selected
+    if sel < 0 or sel >= m.menuActions.Count() then return
+    action = m.menuActions[sel]
     closeMenu()
+    if action = "vodPick"
+        applySettingsSource(sel)
+        return
+    end if
     if Left(action, 5) = "hrow:"
         toggleHomeRow(Mid(action, 6))
         m.top.changed = true
@@ -972,4 +989,66 @@ sub doReset()
     m.top.changed = true
     render()
     showMessage("Definições", "As definições foram repostas.")
+end sub
+
+function activeSettingsSourceLabel() as string
+    selected = rokuSelectedVodList()
+    if selected = invalid then return "Por selecionar"
+    lists = getIptvLists()
+    for i = 0 to lists.Count() - 1
+        if strOr(lists[i].u) = strOr(selected.u) then return settingsSourceLabel(strOr(lists[i].n), i)
+    end for
+    return "Por selecionar"
+end function
+
+sub openSettingsSources()
+    if isKidProfile() or not rokuDirectOnly() then return
+    m.sourceChoiceProfile = currentProfileId()
+    m.sourceChoiceMode = rokuVodMode()
+    m.sourceChoices = []
+    m.menuActions = []
+    labels = []
+    selected = rokuSelectedVodList()
+    start = 0
+    lists = getIptvLists()
+    for i = 0 to lists.Count() - 1
+        entry = lists[i]
+        url = strOr(entry.u)
+        if rokuVodMatches(url, m.sourceChoiceMode) and rokuVodSelectionKey(url, m.sourceChoiceMode) <> ""
+            label = settingsSourceLabel(strOr(entry.n), i)
+            if selected <> invalid
+                if strOr(selected.u) = url
+                    start = labels.Count()
+                    label = "✓ " + label
+                end if
+            end if
+            labels.Push(label)
+            m.sourceChoices.Push(url)
+            m.menuActions.Push("vodPick")
+        end if
+    end for
+    if labels.Count() = 0
+        showMessage("Fontes do catálogo", "Não há listas compatíveis. Adiciona uma conta em TV ao vivo ou pelo telemóvel.")
+        return
+    end if
+    openMenu(m.menu, "vodSources", "Selecionar conta ou lista", labels, start)
+end sub
+
+sub applySettingsSource(index as integer)
+    if type(m.sourceChoices) <> "roArray" then return
+    if index < 0 or index >= m.sourceChoices.Count() then return
+    url = m.sourceChoices[index]
+    m.sourceChoices = []
+    if isKidProfile() or currentProfileId() <> m.sourceChoiceProfile or rokuVodMode() <> m.sourceChoiceMode then return
+    if not rokuVodMatches(url, m.sourceChoiceMode) then return
+    for each entry in getIptvLists()
+        if strOr(entry.u) = url and rokuVodSelectionKey(url, m.sourceChoiceMode) <> ""
+            rokuRememberVodList(url, m.sourceChoiceMode)
+            rokuVodForgetCache()
+            m.top.changed = true
+            render()
+            return
+        end if
+    end for
+    showMessage("Fonte indisponível", "A lista foi alterada ou removida. Volta a selecionar.")
 end sub

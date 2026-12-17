@@ -1,5 +1,15 @@
 # Hortêncioflix — lista de afazeres
 
+## Programa integrado · Roku 0.22.43 / Android
+
+- Home Roku: transição da informação selecionada respeita redução de movimento; validar D-pad e fluidez real.
+- Xtream: expandir pesquisa mantém consulta/filtro na mesma fonte e geração; testar fornecedor com índice parcial e mudança de perfil.
+- Fichas diretas: progresso exato, reinício de filme e painel de episódio; testar retoma após fechar leitor, temporadas e bloqueio.
+- Leitor: áudio/legendas no OSD VOD; Definições: seleção de conta/lista já configurada.
+- Android: gradiente de cartaz por tema, tipo de conteúdo mobile e dimensionamento de imagens Mobile/TV.
+- Sync: evitar que histórico IPTV local ocupe o limite do histórico compatível Roku; continuar desenho de identidade partilhada para histórico direto.
+- CI e validação física do candidato pendentes; não promover.
+
 ## Roku 0.22.42
 
 Home Cinema Glass com títulos de cartões, comandos/progresso separados, separador ativo e âncoras entre secções. Corrigir regressão de empacotamento por divergência de versão e validar em CI/aparelho.

@@ -125,3 +125,22 @@ function directTitleSeasonPosition(seasons as object, originalIndex as integer) 
     end for
     return { season: 0, index: 0 }
 end function
+
+' Do not infer progress or completion for any other episode, account or title.
+function directTitleHistoryPresentation(record as dynamic, source as string, group as string, video as string) as object
+    out = { state: "new", fraction: 0.0, percent: 0 }
+    if type(record) <> "roAssociativeArray" or source = "" or group = "" or video = "" then return out
+    if record.s <> source or record.g <> group or record.v <> video then return out
+    if record.done = true
+        out.state = "finished"
+        out.fraction = 1.0
+        out.percent = 100
+    else if isNum(record.t) and isNum(record.d)
+        if record.d > 0 and record.t > 30 and record.t < record.d
+            out.state = "resume"
+            out.fraction = CDbl(record.t) / record.d
+            out.percent = Int(out.fraction * 100)
+        end if
+    end if
+    return out
+end function

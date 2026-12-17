@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Evolução integrada Cinema
+
+DirectTitleHistoryPresentation é uma política pura por identidade (fonte, título e vídeo); o painel de ficha usa apenas o histórico existente, sem pedidos adicionais. Reinício é um sinal de despacho de uso único no leitor. IptvScreen transporta query/filter/generation/profile quando o utilizador pede índice geral; callbacks e fonte ativa continuam validados. A Home anima apenas labels do viewport. Android dimensiona pedidos Coil pelos slots reservados e pelo limite de 1080 px; SyncMerge aplica o filtro de compatibilidade antes do limite específico Roku.
+
 ## Home editorial e âncoras de secção
 
 HomeScreen guarda até três âncoras voláteis (scope, shelfKey, título de fila, tipo, ID), restauradas por cinemaHomeAnchorPosition e limpas na alteração de âmbito. Tabs internas atualizam activeIndex; destinos diretos continuam no catálogo existente. O painel de comando é informativo, não duplica controladores de foco ou reprodução. Antevisões mantêm limites existentes e não carregam recursos adicionais além dos posters já pedidos.

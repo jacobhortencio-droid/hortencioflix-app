@@ -18,6 +18,7 @@ sub init_x()
     m.osdHint = m.top.findNode("osdHint")
     m.osdMode = m.top.findNode("osdMode")
     m.osdState = m.top.findNode("osdState")
+    m.osdTracks = m.top.findNode("osdTracks")
     m.osdContext = m.top.findNode("osdContext")
     m.osdTiming = m.top.findNode("osdTiming")
     m.osdTrack = m.top.findNode("osdTrack")
@@ -248,6 +249,10 @@ sub refreshOsd()
     m.osdState.text = playerPresentationState(strOr(m.video.state), m.started)
     m.osdContext.text = ""
     m.osdTiming.text = ""
+    m.osdTracks.text = ""
+    if m.started and not isLive()
+        m.osdTracks.text = "Áudio: " + Left(currentAudioLabel(), 28) + "  ·  Legendas: " + Left(currentSubtitleLabel(), 28)
+    end if
     m.osdTrack.visible = false
     m.osdProgress.width = 0
     if isLive()
@@ -384,7 +389,10 @@ sub onMedia_x()
     else
         resume = findResume(strOr(m.md.videoId), strOr(m.md.metaId))
     end if
-    if resume > 30 and boolOr(m.md.autoResume)
+    if boolOr(m.md.directVod) and boolOr(m.md.startFromBeginning)
+        m.md.startFromBeginning = false
+        prepare(0)
+    else if resume > 30 and boolOr(m.md.autoResume)
         ' a app voltou ao que estavas a ver: continua no mesmo ponto sem perguntar
         m.md.autoResume = false
         prepare(resume)

@@ -108,7 +108,7 @@ internal class CinemaTvCardPresenter(private val panoramic: Boolean = false) : P
             animation = null
             val target = ctx.dp(geometry.width(focused))
             title.setTextColor(ctx.themeColor(if (focused) R.attr.hfFocus else R.attr.hfText))
-            if (!animate || !slot.isAttachedToWindow || !ctx.allowsEditorialMotion()) {
+            if (panel.layoutParams.width == target || !animate || !slot.isAttachedToWindow || !ctx.allowsEditorialMotion()) {
                 setWidth(target)
                 return
             }
@@ -147,7 +147,9 @@ internal class CinemaTvCardPresenter(private val panoramic: Boolean = false) : P
             fun loadArt(uri: String, isWide: Boolean, canFallback: Boolean) {
                 if (uri.isBlank() || request != token) return
                 image.scaleType = if (isWide) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
+                val size = CinemaCardLayout.artworkSize(ctx.dp(geometry.slotWidth), ctx.dp(geometry.artHeight))
                 image.load(uri) {
+                    size(size.first, size.second)
                     crossfade(if (ctx.allowsEditorialMotion()) 180 else 0)
                     listener(onSuccess = { _, _ ->
                         if (request == token) fallback.visibility = View.INVISIBLE

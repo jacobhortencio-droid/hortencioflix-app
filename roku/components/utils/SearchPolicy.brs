@@ -109,3 +109,19 @@ function directVodSearchIdentity(kind as string, id as string) as string
     if id = "" or (kind <> "movie" and kind <> "series") then return ""
     return kind + ":" + id
 end function
+
+' A deliberate index expansion carries only the search and filter, not credentials.
+function directVodSearchCarry(value as dynamic, generation as integer, profile as string) as dynamic
+    if type(value) <> "roAssociativeArray" or generation < 0 or profile = "" then return invalid
+    if type(value.query) <> "roString" and type(value.query) <> "String" then return invalid
+    query = Left(value.query.Trim(), 120)
+    if query = "" then return invalid
+    filter = value.filter
+    if filter <> "movie" and filter <> "series" then filter = "all"
+    return { query: query, filter: filter, generation: generation, profile: profile }
+end function
+
+function directVodSearchCarryCurrent(anchor as dynamic, generation as integer, profile as string) as boolean
+    if type(anchor) <> "roAssociativeArray" or profile = "" then return false
+    return anchor.generation = generation and anchor.profile = profile and anchor.query <> ""
+end function

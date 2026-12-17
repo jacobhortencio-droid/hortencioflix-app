@@ -11,6 +11,7 @@ sub initGlassHome()
     m.railLayer = m.top.findNode("railLayer")
     m.browseFocus = m.top.findNode("browseFocus")
     m.browseReveal = m.top.findNode("glassBrowseReveal")
+    m.browseSelectionReveal = m.top.findNode("browseSelectionReveal")
     m.browseSurface = m.top.findNode("browseSurface")
     m.heroStage = m.top.findNode("heroStage")
     m.heroFinish = m.top.findNode("heroFinish")
@@ -172,6 +173,9 @@ sub setGlassBrowse(browse as boolean)
     browse = browse and homeFocusedContent() <> invalid
     changed = m.browseMode <> browse
     if changed
+        m.browseSelectionReveal.control = "stop"
+        m.browseTitle.opacity = 1
+        m.browseInfo.opacity = 1
         m.browseReveal.control = "stop"
         m.browseFocus.opacity = 1
         m.browseFocus.translation = [0,0]
@@ -232,6 +236,10 @@ sub moveGlassBrowse(key as string)
         m.heroKey = ""
     end if
     refreshGlassBrowse()
+    m.browseSelectionReveal.control = "stop"
+    m.browseTitle.opacity = 1
+    m.browseInfo.opacity = 1
+    if cfgRead("reduceMotion", "0") <> "1" and screenIsActive() then m.browseSelectionReveal.control = "start"
     m.heroTimer.control = "stop"
     m.heroTimer.control = "start"
 end sub

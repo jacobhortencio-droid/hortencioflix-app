@@ -100,7 +100,9 @@ object RokuSync {
             val hidden = localArray("hiddenContinue")
             for (i in 0 until hidden.length()) finished.add(hidden.optString(i))
 
-            val progress = SyncMerge.progress(localArray("progress"), remote.optJSONArray("progress") ?: JSONArray(), finished)
+            val localProgress = localArray("progress")
+            val remoteProgress = remote.optJSONArray("progress") ?: JSONArray()
+            val progress = SyncMerge.progress(localProgress, remoteProgress, finished)
             val lists = SyncMerge.byUrl(localArray("iptvLists"), remote.optJSONArray("iptvLists") ?: JSONArray(), 15)
             val favs = SyncMerge.byUrl(localArray("iptvFav"), remote.optJSONArray("iptvFav") ?: JSONArray(), 40)
             // Add-ons adicionados à mão: junta os dois lados (sem repetidos)
@@ -111,12 +113,10 @@ object RokuSync {
             remote.optJSONArray("addons")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.startsWith("http") }?.let { addons.add(Addons.normalize(it)) } }
 
             // Envia para a Roku (já junto)
-            val rokuProgress = JSONArray()
-            for (i in 0 until progress.length()) {
-                val item = progress.optJSONObject(i) ?: continue
-                if (Session.isDirectId(item.optString("m")) || Session.isDirectId(item.optString("v"))) continue
-                if (rokuProgress.length() >= 12) break
-                rokuProgress.put(item)
+            // Direct IPTV IDs are platform-local. Filter before the 12-item Roku budget,
+            // otherwise a recent Android IPTV history could erase unrelated Roku entries.
+            val rokuProgress = SyncMerge.progress(localProgress, remoteProgress, finished, 12) { item ->
+                !Session.isDirectId(item.optString("m")) && !Session.isDirectId(item.optString("v"))
             }
             val rokuFavs = JSONArray()
             for (i in 0 until minOf(favs.length(), 20)) favs.optJSONObject(i)?.let { f ->
@@ -165,7 +165,7 @@ object RokuSync {
                 return Result(false, "A Roku aceitou os dados, mas o Android mudou ou não conseguiu gravá-los. Tenta novamente.")
             rejectedPairing = null
             blockedHost = null
-            return Result(true, "Sincronizado: ${progress.length()} em «Continuar a ver», ${ids.size} vistos, ${lists.length()} listas IPTV, ${favs.length()} favoritos, ${addons.size} add-ons e as preferências de legendas, áudio e imagem.")
+            return Result(true, "Sincronizado: ${rokuProgress.length()} títulos compatíveis enviados à Roku, ${ids.size} vistos, ${lists.length()} listas IPTV, ${favs.length()} favoritos, ${addons.size} add-ons e as preferências de legendas, áudio e imagem.")
         } finally {
             running.set(false)
         }

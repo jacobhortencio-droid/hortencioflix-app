@@ -21,6 +21,20 @@ class SyncMergeTest {
         assertEquals("tt3", out.getJSONObject(1).getString("m"))
     }
 
+    @Test fun destinationBudgetIsAppliedAfterCompatibilityFilter() {
+        val local = JSONArray()
+        for (i in 1..20) local.put(p("xtv:$i", 100L + i))
+        val remote = JSONArray().put(p("tt1", 10)).put(p("tt2", 20)).put(p("tt3", 30))
+        val all = SyncMerge.progress(local, remote, emptySet())
+        assertEquals(20, all.length())
+        val shared = SyncMerge.progress(local, remote, setOf("tt2"), 12) {
+            !it.optString("m").startsWith("xtv:")
+        }
+        assertEquals(2, shared.length())
+        assertEquals("tt3", shared.getJSONObject(0).getString("m"))
+        assertEquals("tt1", shared.getJSONObject(1).getString("m"))
+    }
+
     @Test fun watchedRoundTrip() {
         val ids = listOf("tt9:1:1", "tt9:1:2", "tt9:1:3", "tt9:2:5", "tt8:1:4")
         val roku = SyncMerge.idsToRoku(ids)

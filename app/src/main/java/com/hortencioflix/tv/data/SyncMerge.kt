@@ -6,12 +6,13 @@ import org.json.JSONObject
 /** Junta os dados do Android e da Roku (funções puras, testadas em SyncMergeTest). */
 object SyncMerge {
     /** «Continuar a ver»: um por título, fica o mais recente; tira o que já foi acabado de ver. */
-    fun progress(a: JSONArray, b: JSONArray, finished: Set<String>, limit: Int = 20): JSONArray {
+    fun progress(a: JSONArray, b: JSONArray, finished: Set<String>, limit: Int = 20,
+                 include: (JSONObject) -> Boolean = { true }): JSONArray {
         val best = LinkedHashMap<String, JSONObject>()
         for (arr in listOf(a, b)) for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             val m = o.optString("m")
-            if (m.isEmpty() || m in finished) continue
+            if (m.isEmpty() || m in finished || !include(o)) continue
             val cur = best[m]
             if (cur == null || o.optLong("a") > cur.optLong("a")) best[m] = o
         }

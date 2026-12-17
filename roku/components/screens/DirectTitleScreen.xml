@@ -18,7 +18,7 @@
         <Poster id="sessionBackdrop" translation="[760,144]" width="1064" height="599" loadWidth="1280" loadHeight="720"
             loadDisplayMode="scaleToZoom" opacity="0" />
         <Poster translation="[100,144]" width="1724" height="599" loadDisplayMode="scaleToFill" uri="pkg:/images/cinema_blend.png" />
-        <Poster id="poster" translation="[1184,168]" width="464" height="696" loadWidth="464" loadHeight="696"
+        <Poster id="poster" translation="[1260,164]" width="388" height="582" loadWidth="388" loadHeight="582"
             loadDisplayMode="scaleToFit" opacity="0" />
         <Poster translation="[80,44]" width="1760" height="84" uri="pkg:/images/home_glass_panel.9.png" />
         <Poster uri="pkg:/images/wordmark.png" translation="[98,64]" width="209" height="46" loadDisplayMode="scaleToFit" />
@@ -31,7 +31,7 @@
             <Label id="description" translation="[100,421]" width="912" height="124" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xE7E9E1FF" />
             <Label id="status" translation="[100,554]" width="912" height="49" wrap="true" maxLines="1" font="font:SmallSystemFont" color="0xD5E9FFFF" />
         </Group>
-        <ButtonGroup id="action" translation="[100,618]" buttonHeight="66" minWidth="382" maxWidth="382"
+        <ButtonGroup id="action" translation="[100,618]" layoutDirection="horiz" itemSpacings="[16]" buttonHeight="66" minWidth="382" maxWidth="382"
             textFont="font:SmallBoldSystemFont" focusedTextFont="font:SmallBoldSystemFont" iconUri="" focusedIconUri=""
             textColor="0xF5F2EDFF" focusedTextColor="0xFFFFFFFF" focusBitmapUri="pkg:/images/home_glass_focus.9.png"
             focusFootprintBitmapUri="pkg:/images/home_glass_panel.9.png" visible="false" />
@@ -42,6 +42,16 @@
         <MarkupList id="episodes" translation="[100,688]" itemComponentName="TitleEpisodeItem" itemSize="[920,55]" drawFocusFeedback="false"
             itemSpacing="[0,7]" numRows="4" vertFocusAnimationStyle="floatingFocus" visible="false"
             />
+        <Group id="titleContext" translation="[1126,766]" visible="false">
+            <Poster width="698" height="184" uri="pkg:/images/home_glass_panel.9.png" />
+            <Label id="contextHeading" translation="[26,12]" width="646" height="34" font="font:SmallestBoldSystemFont" color="0xD5E9FFFF" />
+            <Label id="contextTitle" translation="[26,48]" width="646" height="72" wrap="true" maxLines="2" font="font:SmallBoldSystemFont" color="0xF5F2EDFF" />
+            <Label id="contextState" translation="[26,122]" width="646" height="34" font="font:SmallestSystemFont" color="0xCED9E7FF" />
+            <Group id="contextTrack" translation="[26,165]" visible="false">
+                <Rectangle width="616" height="5" color="0x526576FF" />
+                <Rectangle id="contextFill" width="0" height="5" color="0xD5E9FFFF" />
+            </Group>
+        </Group>
         <Label id="footer" translation="[100,970]" width="1090" height="42" text="Voltar · Início" font="font:SmallestSystemFont" color="0xC0CDC4FF" />
         <Animation id="titleArrival" duration="0.24" easeFunction="outQuad">
             <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,14], [0,0]]" fieldToInterp="titleEditorial.translation" />

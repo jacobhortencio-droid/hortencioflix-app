@@ -46,5 +46,12 @@ sub main()
     if not directVodSearchMatches("Qualquer título", [""]) then stop
     if directVodSearchIdentity("movie", "42") = directVodSearchIdentity("series", "42") then stop
     if directVodSearchIdentity("channel", "42") <> "" or directVodSearchIdentity("series", "") <> "" then stop
+    carried = directVodSearchCarry({query:"  Matrix  ",filter:"movie"}, 7, "main")
+    if carried = invalid then stop
+    if carried.query <> "Matrix" or carried.filter <> "movie" then stop
+    if not directVodSearchCarryCurrent(carried,7,"main") then stop
+    if directVodSearchCarryCurrent(carried,8,"main") or directVodSearchCarryCurrent(carried,7,"other") then stop
+    if directVodSearchCarry({query:" ",filter:"all"},7,"main") <> invalid then stop
+    if directVodSearchCarry({query:"Série",filter:"bad"},7,"main").filter <> "all" then stop
     print "PASS_CATALOGUE_SEARCH"
 end sub
