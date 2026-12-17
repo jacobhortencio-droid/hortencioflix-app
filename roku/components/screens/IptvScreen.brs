@@ -2629,8 +2629,8 @@ sub paintSearchScan(note as string)
         anchor = ""
         if idx >= 0 and idx < m.view.Count() then anchor = directVodSearchIdentity(strOr(m.view[idx].mediaType), strOr(m.view[idx].directKey))
         showChannels(a.hits, page)
-        pos = directVodSearchAnchor(m.view, anchor, idx)
-        if pos >= 0 then jumpVodResult(pos)
+        anchorIndex = directVodSearchAnchor(m.view, anchor, idx)
+        if anchorIndex >= 0 then jumpVodResult(anchorIndex)
         a.paintedCount = a.hits.Count()
     end if
     coverage = a.covered.ToStr() + "/" + a.plan.Count().ToStr() + " categorias verificadas"
