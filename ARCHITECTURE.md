@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Home Xtream: seleção progressiva
+
+HomeScreen reutiliza directcategories/directcategory via directhomecategory, com máximo 4 categorias (2 por tipo) e uma tarefa em sequência. O worker limita a transferência para SceneGraph a 20 itens normais + 12 do histórico correspondente. A seleção local não é guardada em vodLast nem apresentada como índice completo. directHomeIncludeHistory indexa correspondências reais na resposta existente; directHomeContinue deriva apenas progresso incompleto da fonte/perfil. CinemaGlassPreview compacto usa textura 68×102, mantendo poster inteiro.
+
 ## Guia temporal no leitor Roku
 
 PlayerScreen reutiliza LiveGuide/GuideSearch, janela de 7×6 células prealocadas. LiveGuideGridBlocks recorta intervalos reais de 90 min e sobreposições apenas para desenho. EPG Xtream de canal focado usa API da origem do URL, debounce 650 ms, uma tarefa, cache por índice/URL e perfil de até 24 entradas; invalidação em mudança de media/fecho. Não introduz decoder adicional nem prefetch de todos os canais.

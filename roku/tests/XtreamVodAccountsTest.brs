@@ -8,6 +8,13 @@ sub main()
     if aResult.groups[0].title <> "Filmes · Seleção" or aResult.groups[1].title <> "Séries · Seleção" then stop
     if aResult.groups[0].channels[0].name <> "Filme Alpha" then stop
     if aResult.groups[0].channels[0].vodId <> "91" then stop
+    samples = []
+    for i = 0 to 39
+        samples.Push({ name: "Title " + i.ToStr(), directKey: i.ToStr() })
+    end for
+    sampled = directHomeSample(samples, ["37", "39"], false)
+    if sampled.Count() <> 22 or sampled[20].directKey <> "37" or sampled[21].directKey <> "39" then stop
+    if directHomeSample(samples, [], false).Count() <> 20 then stop
     directory = directDirectoryFields({
         get_vod_categories: { ok: true, data: [{ category_id: "7", category_name: "Drama" }, { category_id: "7", category_name: "Duplicate" }, { category_id: "bad", category_name: "Bad" }] },
         get_series_categories: { ok: true, data: [{ category_id: "7", category_name: "Comédia" }] }

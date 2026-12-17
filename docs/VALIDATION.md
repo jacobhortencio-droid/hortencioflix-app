@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Roku 0.22.40
+
+Novos testes: seleção alternada e recente de categorias, histórico limitado à fonte/título, amostra com retoma, geometria de palco e previews. Hardware pendente: tempo até primeiro conteúdo, conta Xtream real, mudança de fonte/perfil, retoma após player, navegação durante chegada de novas filas, texto/overscan HD/FHD, memória. Não medir desempenho por número de chamadas ou teste estático.
+
 ## Correção do CI 0.22.39
 
 CI 50087583297 falhou na validação XML do texto de ajuda (símbolos de retrocesso não escapados); corrigido sem remover os testes. Reforço de isolamento de cache por perfil, atualização periódica sem concorrência e prioridade de mensagem de estado. Novo CI pendente.

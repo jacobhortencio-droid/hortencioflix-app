@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Roku — Início progressivo e retoma (17/12/2026)
+
+HF-10-09 / HF-11-03 / HF-12-03 PARCIAL: Home Xtream progressiva, retoma por identidade no perfil/fonte, geometria e previews compactos. Não declarar cobertura integral da Home nem da pesquisa. CI e validação física da nova versão pendentes.
+
 ## Roku — evolução do leitor e EPG (17/12/2026)
 
 PARCIAL: grelha temporal no leitor, consulta EPG de canal selecionado, navegação sem interromper reprodução, cache limitada e OSD VOD inferior. CI novo e desempenho/aparência no equipamento real pendentes; cobertura depende do fornecedor.

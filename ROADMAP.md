@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## Roku 0.22.40
+
+Início Xtream progressivo, retoma e fila visível. Testar tempo real de abertura, títulos de retoma e navegação em hardware.
+
 ## Roku 0.22.39
 
 EPG temporal dentro do leitor, pesquisa e consulta contextual. Aceitação física e medição de fluidez pendentes.

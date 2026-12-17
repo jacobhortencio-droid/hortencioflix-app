@@ -24,6 +24,10 @@ sub initGlassHome()
     m.browseInfo = m.top.findNode("browseInfo")
     m.browseDesc = m.top.findNode("browseDesc")
     m.browseNext = m.top.findNode("browseNext")
+    m.browseProgress = m.top.findNode("browseProgress")
+    m.browseProgressText = m.top.findNode("browseProgressText")
+    m.browseProgressFill = m.top.findNode("browseProgressFill")
+    m.browseActionHint = m.top.findNode("browseActionHint")
     m.browseNeighbors = []
     m.browsePeeks = []
     for i = 0 to 2
@@ -66,6 +70,7 @@ sub clearGlassPreviews()
     m.browseInfo.text = ""
     m.browseDesc.text = ""
     m.browseNext.text = ""
+    m.browseProgress.visible = false
 end sub
 
 sub refreshGlassBrowse()
@@ -90,6 +95,15 @@ sub refreshGlassBrowse()
     end if
     m.browseInfo.text = info
     m.browseDesc.text = cleanText(c.desc)
+    fraction = CDbl(c.progress)
+    if fraction < 0 then fraction = 0
+    if fraction > 1 then fraction = 1
+    m.browseProgress.visible = fraction > 0 and fraction < 1
+    m.browseProgressFill.width = Int(756*fraction)
+    m.browseProgressText.text = "Visto: " + Int(fraction*100).ToStr() + "%"
+    m.browseActionHint.text = "OK  Ver ficha   ·   Play  Reproduzir"
+    if c.metaType = "series" then m.browseActionHint.text = "OK  Ver episódios   ·   Play  Abrir série"
+    if m.browseProgress.visible then m.browseActionHint.text = "OK  Ver ficha   ·   Play  Retomar"
     art = sessionTitleArt(c.bg, c.HDPosterUrl)
     portrait = art.wide = ""
     if m.projectRequest <> invalid
@@ -142,7 +156,7 @@ sub setGlassBrowse(browse as boolean)
     m.heroCopy.visible = not browse and not m.directNotice.visible
     m.rows.visible = not browse
     m.positionMeter.visible = false
-    m.directPartial.visible = rokuDirectOnly() and m.directState = "partial" and not browse
+    updateDirectHomeIndicator()
     m.projectLight.visible = not browse
     if browse
         m.projectWindow.clippingRect = [104,205,912,512]
@@ -150,7 +164,7 @@ sub setGlassBrowse(browse as boolean)
         syncGlassBrowseCopy()
         if changed and cfgRead("reduceMotion", "0") <> "1" then m.browseReveal.control = "start"
     else
-        m.projectWindow.clippingRect = [104,144,1712,620]
+        m.projectWindow.clippingRect = [104,144,1712,520]
         clearGlassPreviews()
         if homeFocusedContent() <> invalid then m.rows.jumpToRowItem = m.homePosition
     end if
@@ -217,6 +231,7 @@ end sub
 sub layoutGlassEditorial(portrait as boolean)
     frame = cinemaBrowseEditorial(portrait)
     m.browseOutline.width = frame.outlineWidth
+    m.browseSurface.width = frame.outlineWidth
     m.browseShade.visible = not portrait
     m.browseTitle.translation = frame.title
     m.browseTitle.width = frame.width
@@ -287,7 +302,7 @@ sub applyDirectEditorial(hit as object, c as object)
     if strOr(c.desc) = "" and strOr(hit.plot) <> ""
         m.heroDesc.text = cleanText(hit.plot)
         m.heroDesc.visible = true
-        m.heroAction.translation = [150,624]
+        m.heroAction.translation = [150,552]
     end if
     art = sessionTitleArt(c.bg, c.HDPosterUrl)
     if art.wide = "" and strOr(hit.backdrop) <> ""

@@ -23,7 +23,10 @@ rx, ry = xy(node(home, "rows"))
 assert box(home, "heroTitle")[3] < box(home, "heroInfo")[1]
 assert box(home, "heroDesc")[3] < hy and hy+63 < ry
 # The initial Home deliberately peeks into the next shelf rather than forcing a full row.
-assert rx == 104 and ry == 796
+assert rx == 104 and ry == 678
+assert ry + 348 <= 1026
+assert box(home, "browseProgressFill")[3] <= 51
+assert int(node(home, "browseProgressText").get("height")) <= 38
 assert box(home, "browseTitle")[2] <= 1016 and box(home, "browseTitle")[3] <= 717
 assert box(home, "browseInfo")[1] >= 717 and box(home, "browseDesc")[3] < box(home, "browseNext")[1]
 nav = E.parse(roku / "components/widgets/CinemaGlassNav.xml").getroot()
@@ -45,6 +48,8 @@ for index in range(3):
 for index in range(7):
     x, y = xy(node(home, f"glassPeek{index}"))
     assert x >= 96 and x + 236 <= 1824 and y == 922
+    assert node(home, f"glassPeek{index}").get("compact") == "true"
+    assert y + 102 <= 1026
 card = node("SessionCard.xml", "image")
 assert int(card.get("height")) / int(card.get("width")) >= 1.45
 assert "session_veil" not in (screens / home).read_text()

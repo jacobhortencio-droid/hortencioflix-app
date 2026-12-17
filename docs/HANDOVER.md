@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Roku 0.22.40
+
+Base a362d6b: Roku 0.22.39 e marca aprovados (50087896338). Novo candidato Home progressiva, fila Continuar a ver e composição com fila inteira. Testar cache fria/quente, recusa, fornecedor sem categorias, M3U, retomada de filme/série, scope e foco. Sem release.
+
 ## Roku 0.22.39
 
 Base d38ec80: Roku 0.22.38 e marca aprovados no CI 50085955703. Novo lote introduz grelha temporal, EPG selecionado e OSD inferior. Validar canal sem programação, timeouts/recusas, mudança de perfil, saída do guia, zapping e memória em hardware. Sem publicação.

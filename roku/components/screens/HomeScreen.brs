@@ -28,6 +28,7 @@ sub init_x()
     m.directNoticeAction = m.top.findNode("directNoticeAction")
     m.directNoticeAction.observeField("buttonSelected", "onDirectNoticeAction")
     m.directPartial = m.top.findNode("directPartial")
+    m.directPartialLabel = m.top.findNode("directPartialLabel")
     m.account = m.top.findNode("account")
     m.skeleton = m.top.findNode("skeleton")
     initCinemaProjection()
@@ -64,6 +65,11 @@ sub init_x()
     m.directSourceKey = ""
     m.directTitleIndex = {}
     m.directStatus = ""
+    m.directLoadKind = ""
+    m.directSeedPlan = []
+    m.directSeedGroups = []
+    m.directSeedCursor = 0
+    m.directSeedKey = ""
     m.catalogRows = invalid
     m.calRecent = []
     m.calUpcoming = []
@@ -126,6 +132,11 @@ sub load_x()
         m.directTask = invalid
     end if
     direct = rokuDirectOnly()
+    m.directLoadKind = ""
+    m.directSeedPlan = []
+    m.directSeedGroups = []
+    m.directSeedCursor = 0
+    m.directSeedKey = ""
     m.directTitleIndex = {}
     m.directSourceKey = ""
     updateCinemaMenu(direct)
@@ -142,8 +153,14 @@ sub load_x()
                 applyDirectHome(cache)
                 return
             end if
-            m.directStatus = "A ler a conta selecionada. Listas grandes podem demorar."
-            m.directTask = startAddonTask({ kind: "directvod", url: m.directUrl }, "onDirectHome")
+            m.directStatus = "A preparar a seleção inicial da tua conta."
+            m.directLoadKind = "directvod"
+            if rokuVodMode() = "xtream" then m.directLoadKind = "directcategories"
+            m.directTask = startAddonTask({ kind: m.directLoadKind, url: m.directUrl }, "onDirectHome")
+            if m.directTask = invalid
+                m.directState = "incomplete"
+                m.directStatus = "Não foi possível iniciar a consulta. Tenta novamente."
+            end if
         end if
         render()
         return
@@ -243,7 +260,33 @@ sub onDirectHome(event as object)
             return
         end if
         result = event.getData()
-        if type(result) = "roAssociativeArray" and result.ok then rokuVodSaveCache(m.directUrl, result)
+        kind = m.directLoadKind
+        m.directLoadKind = ""
+        if type(result) <> "roAssociativeArray" then result = { ok: false }
+        if kind = "directcategories"
+            if result.ok = true and type(result.groups) = "roArray" and strOr(result.sourceKey) <> ""
+                m.directSeedKey = result.sourceKey
+                m.directSeedPlan = directHomeSeedPlan(result.groups, adultLocked())
+                m.directSeedCursor = 0
+                if m.directSeedPlan.Count() > 0
+                    startNextHomeSeed()
+                else
+                    applyDirectHome({ ok: false, error: "Não há categorias visíveis para este perfil.", partial: true })
+                end if
+            else if result.forbidden = true or result.limited = true
+                applyDirectHome(result)
+            else
+                m.directLoadKind = "directvod"
+                m.directStatus = "A consultar o índice compatível da conta."
+                m.directTask = startAddonTask({ kind: "directvod", url: m.directUrl }, "onDirectHome")
+                if m.directTask = invalid then applyDirectHome({ ok: false, partial: true, error: "Não foi possível iniciar a consulta." })
+            end if
+            return
+        else if kind = "directhomecategory"
+            receiveHomeSeed(result)
+            return
+        end if
+        if result.ok = true then rokuVodSaveCache(m.directUrl, result)
         applyDirectHome(result)
     catch e
         reportCrash("HomeScreen.onDirectHome", e)
@@ -252,6 +295,7 @@ end sub
 
 sub applyDirectHome(result as dynamic)
     m.catalogRows = []
+    m.directTitleIndex = {}
     m.directStatus = "O servidor não devolveu uma resposta utilizável."
     if type(result) <> "roAssociativeArray"
         m.directState = "incomplete"
@@ -260,6 +304,7 @@ sub applyDirectHome(result as dynamic)
         if result.ok and type(result.groups) = "roArray"
             m.directSourceKey = strOr(result.sourceKey)
             m.catalogRows = directHomeShelves(result.groups, adultLocked(), m.directTitleIndex)
+            directHomeIncludeHistory(result.groups, directHistoryRows(), m.directSourceKey, adultLocked(), m.directTitleIndex)
             if m.catalogRows.Count() = 0 then m.directStatus = "Não há títulos visíveis para este perfil."
         end if
         incomplete = result.partial = true or (result.ok <> true and result.empty <> true)
@@ -411,7 +456,11 @@ sub render_x()
     if m.catalogRows = invalid then return
     rows = []
     m.hasContinueRow = false
-    if not rokuDirectOnly()
+    if rokuDirectOnly()
+        cont = directHomeContinue(m.directTitleIndex, directHistoryRows(), m.directSourceKey, adultLocked())
+        m.hasContinueRow = cont.Count() > 0
+        if m.hasContinueRow then rows.Push({ title: "Continuar a ver", shelfKey: "home:continue", items: cont })
+    else
         cont = continueRowItems()
         m.hasContinueRow = cont.Count() > 0
         if m.hasContinueRow then rows.Push({ title: "Continuar a ver", shelfKey: "home:continue", items: cont })
@@ -438,11 +487,12 @@ sub render_x()
     end if
     updateCinemaMenu(rokuDirectOnly())
     updateAccount()
-    m.skeleton.visible = false
-    m.skeleton.active = false
+    loadingPreview = rokuDirectOnly() and rows.Count() = 0 and m.directState = "loading"
+    m.skeleton.visible = loadingPreview
+    m.skeleton.active = loadingPreview and cfgRead("reduceMotion", "0") <> "1"
     m.directNotice.visible = rokuDirectOnly() and rows.Count() = 0
     m.heroCopy.visible = not m.directNotice.visible and not m.browseMode
-    m.directPartial.visible = rokuDirectOnly() and m.directState = "partial" and not m.browseMode
+    updateDirectHomeIndicator()
     keepMenu = m.menu.isInFocusChain()
     keepPrimary = m.primaryNav.isInFocusChain()
     keepAction = m.heroAction.isInFocusChain()
@@ -522,7 +572,7 @@ sub renderDirectNotice()
         m.directNoticeBody.text = "Seleciona uma conta ou lista de filmes e séries."
         m.directNoticeAction.buttons = ["Escolher fonte"]
     else if m.directState = "loading"
-        m.directNoticeHeading.text = "A carregar o catálogo"
+        m.directNoticeHeading.text = "A preparar o Início"
         m.directNoticeBody.text = m.directStatus
     else
         title = "Sem títulos nesta lista"
@@ -685,8 +735,8 @@ sub updateHero_x()
     description = cleanText(c.desc)
     m.heroDesc.text = description
     m.heroDesc.visible = description <> ""
-    m.heroAction.translation = [150,516]
-    if m.heroDesc.visible then m.heroAction.translation = [150,624]
+    m.heroAction.translation = [150,450]
+    if m.heroDesc.visible then m.heroAction.translation = [150,552]
     ' sinopse em português, quando há chave TMDB ou Trakt
     if ptTranslationsOn() and Left(id, 2) = "tt" and (t = "movie" or t = "series")
         pt = ptCacheGet(id)
@@ -1052,7 +1102,7 @@ sub applyHeroMeta(hit as object, c as object)
     if ptTranslationsOn() then pt = ptCacheGet(strOr(c.metaId))
     if pt <> invalid and strOr(pt.desc) <> "" then m.heroDesc.text = cleanText(pt.desc) else m.heroDesc.text = cleanText(hit.desc)
     m.heroDesc.visible = m.heroDesc.text <> ""
-    if m.heroDesc.visible then m.heroAction.translation = [150,624]
+    if m.heroDesc.visible then m.heroAction.translation = [150,552]
     info = hit.info
     if info <> "" then setHeroInfo(info, c)
     if m.browseMode then syncGlassBrowseCopy()
@@ -1081,7 +1131,7 @@ sub onHeroPt(event as object)
             if c <> invalid and strOr(c.metaId) = id and strOr(res.desc) <> ""
                 m.heroDesc.text = cleanText(res.desc)
                 m.heroDesc.visible = true
-                m.heroAction.translation = [150,624]
+                m.heroAction.translation = [150,552]
                 if m.browseMode then syncGlassBrowseCopy()
             end if
         else
@@ -1102,4 +1152,53 @@ sub onNewRow(event as object)
     catch e
         reportCrash("HomeScreen.onNewRow", e)
     end try
+end sub
+
+' Home-only editorial seeds. Never save these samples as the full VOD cache.
+sub startNextHomeSeed()
+    if m.scopeKey <> homeSourceScope() or not rokuDirectOnly() then return
+    while m.directSeedCursor < m.directSeedPlan.Count()
+        category = m.directSeedPlan[m.directSeedCursor]
+        m.directSeedCursor = m.directSeedCursor + 1
+        keys = []
+        for each record in directHistoryRows()
+            if record.s = m.directSeedKey and not record.done then keys.Push(record.g)
+        end for
+        m.directLoadKind = "directhomecategory"
+        m.directTask = startAddonTask({ kind: "directhomecategory", url: m.directUrl, mediaType: category.mediaType, categoryId: category.directoryId, categoryTitle: category.title, resumeKeys: keys, locked: adultLocked() }, "onDirectHome")
+        if m.directTask <> invalid
+            updateDirectHomeIndicator()
+            return
+        end if
+    end while
+    m.directLoadKind = ""
+    if m.directSeedGroups.Count() = 0
+        applyDirectHome({ ok: false, partial: true, error: "A seleção inicial não recebeu títulos. Abre o catálogo por categoria." })
+    else
+        updateDirectHomeIndicator()
+    end if
+end sub
+
+sub receiveHomeSeed(result as object)
+    if m.directSeedCursor <= 0 or m.directSeedCursor > m.directSeedPlan.Count() then return
+    selected = m.directSeedPlan[m.directSeedCursor - 1]
+    if result.ok = true and result.sourceKey = m.directSeedKey and result.categoryId = selected.directoryId and result.mediaType = selected.mediaType and type(result.channels) = "roArray"
+        if result.channels.Count() > 0
+            m.directSeedGroups.Push({ title: selected.title, channels: result.channels })
+            applyDirectHome({ ok: true, sourceKey: m.directSeedKey, groups: m.directSeedGroups, partial: true })
+        end if
+    end if
+    if result.forbidden = true or result.limited = true
+        m.directSeedCursor = m.directSeedPlan.Count()
+        if m.directSeedGroups.Count() = 0 then applyDirectHome(result)
+        updateDirectHomeIndicator()
+        return
+    end if
+    startNextHomeSeed()
+end sub
+
+sub updateDirectHomeIndicator()
+    m.directPartial.visible = rokuDirectOnly() and m.directState = "partial" and not m.browseMode
+    m.directPartialLabel.text = "Explora o Catálogo"
+    if m.directLoadKind = "directhomecategory" and m.directTask <> invalid then m.directPartialLabel.text = "A ampliar seleção…"
 end sub

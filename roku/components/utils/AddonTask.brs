@@ -50,7 +50,7 @@ sub run_x()
         res = loadDirectFilmMeta(req.url, req.vodId)
     else if kind = "directcategories"
         res = loadDirectDirectory(req.url)
-    else if kind = "directcategory"
+    else if kind = "directcategory" or kind = "directhomecategory"
         res = loadDirectCategory(req.url, req.mediaType, req.categoryId, req.categoryTitle)
     else if kind = "segments"
         res = loadSegments(req.id, req.type)
@@ -117,11 +117,12 @@ sub run_x()
         res.cacheEstimate = estimate
     else if kind = "directcategories" and res.ok
         res.sourceKey = directTaskKey("source:" + sOr(req.url))
-    else if kind = "directcategory" and res.ok
+    else if (kind = "directcategory" or kind = "directhomecategory") and res.ok
         res.sourceKey = directTaskKey("source:" + sOr(req.url))
         for each item in res.channels
             directIndexCatalogItem(item, sOr(req.categoryTitle))
         end for
+        if kind = "directhomecategory" then res.channels = directHomeSample(res.channels, req.resumeKeys, req.locked = true)
     else if kind = "directepisodes" and res.ok
         directIndexEpisodes(res.channels)
     end if
@@ -3042,3 +3043,30 @@ sub directIndexEpisodes(entries as object)
         item.directKey = directTaskKey("video:" + sOr(item.url))
     end for
 end sub
+
+' Sample on the worker side before crossing SceneGraph's task result boundary.
+function directHomeSample(channels as object, resumeKeys as dynamic, locked as boolean) as object
+    out = []
+    wanted = {}
+    if type(resumeKeys) = "roArray"
+        for each id in resumeKeys
+            if wanted.Count() >= 12 then exit for
+            if type(id) = "roString" or type(id) = "String" then wanted[id] = true
+        end for
+    end if
+    ordinary = 0
+    for each item in channels
+        if not locked or not isAdultText(sOr(item.name))
+            if ordinary < 20
+                out.Push(item)
+                ordinary = ordinary + 1
+                wanted.Delete(sOr(item.directKey))
+            else if wanted.DoesExist(sOr(item.directKey))
+                out.Push(item)
+                wanted.Delete(sOr(item.directKey))
+            end if
+        end if
+        if ordinary >= 20 and wanted.Count() = 0 then exit for
+    end for
+    return out
+end function

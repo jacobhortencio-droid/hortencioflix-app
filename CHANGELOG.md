@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.40 — Início progressivo e continuidade
+
+- Home Xtream sem índice em cache obtém diretório e até quatro categorias alternadas, priorizando designações recentes do próprio fornecedor; apresenta resultados logo após cada resposta. Amostra limitada no worker a 20 títulos + até 12 correspondências de retoma por categoria; nunca substitui o índice geral.
+- Fila Continuar a ver para títulos diretos que correspondem ao histórico do perfil e à fonte atualmente selecionada, incluindo títulos fora dos primeiros 20 quando disponíveis. Sem inventar títulos, sem histórico de outras contas.
+- Palco inicial mais baixo para deixar uma fila completa visível em 1080p; poster sem distorção, antevisões compactas com nome legível e progresso contextual no cartão selecionado.
+- Guardas de origem, categoria/tipo, cancelamento e limite de pedidos. Não insistir após recusa/limitação. M3U e índice em cache preservados; sem dependências novas.
+
 ## Roku 0.22.39 — guia temporal dentro do leitor
 
 - Grelha de sete canais com blocos de programação proporcionais aos horários reais, linha de hora atual, janela de 90 minutos e deslocação em passos de 30 minutos.

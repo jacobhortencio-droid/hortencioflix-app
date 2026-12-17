@@ -1,5 +1,9 @@
 # Segurança — política proposta e pendências
 
+## Home progressiva e retoma
+
+Consultas ficam na conta selecionada; perfil/fonte, ID/tipo de categoria e sourceKey são validados antes de aceitar respostas. Adult lock filtra categorias e títulos; histórico de outras fontes e itens concluídos ficam de fora. Nenhum novo armazenamento de credenciais/títulos. Amostras são voláteis, sem prefetch global e sem novos pedidos após 401/403/429 na sequência.
+
 ## EPG no leitor
 
 A consulta contextual de EPG deriva apenas da origem HTTP(S) do canal Xtream já selecionado, com ID numérico, sem divulgar credenciais. Respostas de task, URL e perfil antigos são ignoradas. Após 401/403/429 não efetua novas consultas no mesmo media. Sem serviços ou dependências adicionais.

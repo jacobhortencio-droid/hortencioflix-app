@@ -2,7 +2,11 @@ sub init()
     m.art = m.top.findNode("art")
     m.fallback = m.top.findNode("fallback")
     m.progress = m.top.findNode("progress")
+    m.surface = m.top.findNode("surface")
+    m.outline = m.top.findNode("outline")
+    m.compactTitle = m.top.findNode("compactTitle")
     m.pending = ""
+    layoutGlassPreview()
     m.top.visible = false
     m.art.observeField("loadStatus", "onGlassPreviewArt")
 end sub
@@ -13,9 +17,11 @@ sub bindGlassPreviewItem()
     m.top.visible = item <> invalid
     m.pending = ""
     m.art.opacity = 0
-    m.fallback.visible = true
+    m.fallback.visible = not m.top.compact
     m.fallback.text = ""
+    m.compactTitle.text = ""
     m.progress.width = 0
+    layoutGlassPreview()
     if item = invalid
         m.art.uri = ""
         return
@@ -23,6 +29,7 @@ sub bindGlassPreviewItem()
     name = item.title
     if Left(item.metaId, 2) <> "tt" then name = sessionDisplayTitle(name)
     m.fallback.text = name
+    m.compactTitle.text = name
     if item.hasField("progress")
         p = item.progress
         if p < 0 then p = 0
@@ -43,5 +50,25 @@ sub onGlassPreviewArt()
     ready = m.art.loadStatus = "ready"
     m.art.opacity = 0
     if ready then m.art.opacity = 1
-    m.fallback.visible = not ready
+    m.fallback.visible = not ready and not m.top.compact
+end sub
+
+sub layoutGlassPreview()
+    if m.surface = invalid then return
+    compact = m.top.compact
+    h = 354
+    w = 236
+    if compact
+        h = 102
+        w = 68
+    end if
+    m.surface.height = h
+    m.outline.height = h
+    m.art.width = w
+    m.art.height = h
+    m.art.loadWidth = w
+    m.art.loadHeight = h
+    m.compactTitle.visible = compact
+    m.progress.translation = [10,h - 6]
+    m.fallback.visible = not compact and m.art.opacity = 0
 end sub

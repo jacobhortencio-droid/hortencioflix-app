@@ -134,8 +134,8 @@ function cinemaGlassStage(poster as boolean, browse as boolean) as object
         if poster then return { xy: [104,205], width: 342, height: 512, mode: "scaleToFit" }
         return { xy: [104,205], width: 912, height: 512, mode: "scaleToZoom" }
     end if
-    if poster then return { xy: [1098,152], width: 404, height: 606, mode: "scaleToFit" }
-    return { xy: [376,100], width: 1440, height: 810, mode: "scaleToZoom" }
+    if poster then return { xy: [1122,152], width: 336, height: 504, mode: "scaleToFit" }
+    return { xy: [440,70], width: 1376, height: 774, mode: "scaleToZoom" }
 end function
 
 function cinemaBrowseEditorial(portrait as boolean) as object
@@ -298,4 +298,85 @@ end function
 function cinemaProjectionAccepts(request as dynamic, focusedKey as string, currentScope as string, receivedUri as string) as boolean
     if type(request) <> "roAssociativeArray" then return false
     return focusedKey <> "" and currentScope <> "" and receivedUri <> "" and request.key = focusedKey and request.scope = currentScope and request.active = receivedUri
+end function
+
+' Choose a bounded, alternating set of real provider categories. Prefer recently added
+' when named by the provider; never infer popularity or change the underlying catalogue.
+function directHomeSeedPlan(groups as object, locked as boolean) as object
+    byKind = { movie: [], series: [] }
+    recent = { movie: [], series: [] }
+    seen = {}
+    rx = CreateObject("roRegex", "(recent|new added|rec[eé]m|novidades|adicionados)", "i")
+    for each g in groups
+        kind = strOr(g.mediaType)
+        id = strOr(g.directoryId)
+        title = strOr(g.title)
+        if (kind = "movie" or kind = "series") and id <> "" and title <> "" and (not locked or not isAdultText(title))
+            key = kind + ":" + id
+            if not seen.DoesExist(key)
+                seen[key] = true
+                if rx.IsMatch(title)
+                    if recent[kind].Count() < 2 then recent[kind].Push(g)
+                else
+                    if byKind[kind].Count() < 2 then byKind[kind].Push(g)
+                end if
+            end if
+        end if
+    end for
+    for each kind in ["movie", "series"]
+        recent[kind].Append(byKind[kind])
+    end for
+    out = []
+    for i = 0 to 1
+        for each kind in ["movie", "series"]
+            if i < recent[kind].Count() then out.Push(recent[kind][i])
+        end for
+    end for
+    return out
+end function
+
+' Include only history matches that exist in the selected account's actual response.
+sub directHomeIncludeHistory(groups as object, history as object, sourceKey as string, locked as boolean, targetIndex as object)
+    if sourceKey = "" then return
+    wanted = {}
+    for each h in history
+        if h.s = sourceKey and h.done <> true and strOr(h.g) <> "" then wanted[h.g] = true
+    end for
+    if wanted.Count() = 0 then return
+    for each g in groups
+        if type(g.channels) = "roArray" and (not locked or not isAdultText(strOr(g.title)))
+            for each entry in g.channels
+                id = strOr(entry.directKey)
+                key = strOr(entry.mediaType) + ":" + id
+                if wanted.DoesExist(id) and (entry.mediaType = "movie" or entry.mediaType = "series") and (not locked or not isAdultText(strOr(entry.name)))
+                    if not targetIndex.DoesExist(key) then targetIndex[key] = { item: entry, group: strOr(g.title) }
+                end if
+            end for
+        end if
+    end for
+end sub
+
+function directHomeContinue(index as object, history as object, sourceKey as string, locked as boolean) as object
+    out = []
+    if sourceKey = "" then return out
+    for each h in history
+        if h.s = sourceKey and h.done <> true and isNum(h.t) and isNum(h.d)
+            if h.t >= 20 and h.d > h.t and h.d > 0
+                for each kind in ["movie", "series"]
+                    key = kind + ":" + strOr(h.g)
+                    hit = index[key]
+                    if hit <> invalid
+                        it = hit.item
+                        if (not locked or (not isAdultText(strOr(it.name)) and not isAdultText(strOr(hit.group)))) and (kind <> "movie" or h.v = h.g)
+                            progress = CDbl(h.t) / h.d
+                            out.Push({ id: strOr(it.directKey), type: kind, name: strOr(it.name), poster: strOr(it.logo), bg: strOr(it.backdrop), desc: strOr(it.plot), info: "Retomar · " + Int(progress*100).ToStr() + "%", progress: progress })
+                            exit for
+                        end if
+                    end if
+                end for
+            end if
+        end if
+        if out.Count() >= 12 then exit for
+    end for
+    return out
 end function

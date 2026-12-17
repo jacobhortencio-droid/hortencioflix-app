@@ -105,6 +105,8 @@ sub main()
     if moved[0] <> 3 or moved[1] <> 7 then stop
     if cinemaGlassMove([], [0,0],"right") <> invalid then stop
     if cinemaGlassMove(counts,[1,0],"down") <> invalid then stop
+    initialPortrait = cinemaGlassStage(true,false)
+    if initialPortrait.xy[1]+initialPortrait.height > 664 or initialPortrait.height <> 504 then stop
     active = cinemaGlassStage(false,true)
     if active.xy[0] <> 104 or active.width <> 912 or active.height <> 512 then stop
     portraitActive = cinemaGlassStage(true,true)
@@ -162,6 +164,19 @@ sub main()
     if shelves.Count() <> 2 or index.Count() <> 2 then stop
     if shelves[0].items[0].url <> invalid or shelves[1].items[0].seriesId <> invalid then stop
     if index["movie:same"].item.url <> film.url or index["series:same"].item.seriesId <> "42" then stop
+    plan = directHomeSeedPlan([{ title:"Filmes · Drama", mediaType:"movie", directoryId:"1" }, {title:"Filmes · New added",mediaType:"movie",directoryId:"2"}, {title:"Séries · Recent",mediaType:"series",directoryId:"2"}, {title:"XXX",mediaType:"series",directoryId:"3"}], true)
+    if plan.Count() <> 3 or plan[0].directoryId <> "2" or plan[0].mediaType <> "movie" or plan[1].mediaType <> "series" or plan[2].directoryId <> "1" then stop
+    history = [{s:"a",g:"same",v:"same",t:50,d:100,done:false}, {s:"other",g:"same",v:"same",t:30,d:100,done:false}]
+    resume = directHomeContinue(index, history, "a", false)
+    if resume.Count() <> 1 or resume[0].type <> "movie" or resume[0].progress <> 0.5 then stop
+    history[0].done = true
+    if directHomeContinue(index, history, "a", false).Count() <> 0 then stop
+    history[0].done = false
+    extra = {mediaType:"movie",directKey:"extra",name:"Outro"}
+    extraIndex = {}
+    directHomeIncludeHistory([{title:"Drama",channels:[extra]}],[{s:"a",g:"extra",done:false}],"a",false,extraIndex)
+    if not extraIndex.DoesExist("movie:extra") then stop
+    if directHomeContinue(extraIndex, history, "a", false).Count() <> 0 then stop
     selection = { item: film, group: "Seleção", mode: "xtream", profile: "main", source: "https://alpha.invalid/get.php", sourceKey: "a" }
     if not directTitleScopeMatches(selection, "xtream", "main", selection.source, false, false) then stop
     if directTitleScopeMatches(selection, "m3u", "main", selection.source, false, false) then stop
