@@ -1,5 +1,9 @@
 # Hortêncioflix — Master Roadmap de Engenharia e Produto
 
+## Roku 0.22.41 — continuidade contextual da Home
+
+HF-10-09 / HF-12-03 / HF-11-03 PARCIAL: vizinhos limitados sem vazio artificial no fim da fila; antevisão vertical corresponde ao destino D-pad (incluindo fila curta e última fila); identidade da categoria Xtream por tipo/ID, independente do nome; âmbito direto inclui estado parental. Base 8048662: Platform CI 50090279460 aprovado. Novo CI e aceitação visual/física pendentes; sem publicação.
+
 ## Roku — Início progressivo e retoma (17/12/2026)
 
 HF-10-09 / HF-11-03 / HF-12-03 PARCIAL: Home Xtream progressiva, retoma por identidade no perfil/fonte, geometria e previews compactos. Não declarar cobertura integral da Home nem da pesquisa. CI e validação física da nova versão pendentes.

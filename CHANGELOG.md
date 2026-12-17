@@ -1,5 +1,12 @@
 # Changelog — registo histórico parcial para fusão
 
+## Roku 0.22.41 — navegação contextual
+
+- Fim de fila mantém até três títulos adjacentes sem duplicar o selecionado; o texto distingue fila de título único.
+- Faixa compacta antecipa o destino real acima/abaixo, com moldura do destino, mesmo em filas curtas ou na última fila.
+- Categorias progressivas Xtream mantêm chave por tipo/ID, não pelo nome apresentado; âmbito direto considera bloqueio parental.
+- Testes de contrato para limites, filas vazias/curtas, última fila, nomes iguais e renomeação. Sem dependências ou novas consultas por movimento.
+
 ## Roku 0.22.40 — Início progressivo e continuidade
 
 - Home Xtream sem índice em cache obtém diretório e até quatro categorias alternadas, priorizando designações recentes do próprio fornecedor; apresenta resultados logo após cada resposta. Amostra limitada no worker a 20 títulos + até 12 correspondências de retoma por categoria; nunca substitui o índice geral.

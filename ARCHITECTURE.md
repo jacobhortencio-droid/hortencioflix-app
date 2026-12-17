@@ -1,5 +1,9 @@
 # Arquitetura — baseline e evolução proposta
 
+## Home Roku: contexto de navegação
+
+CinemaGlassNeighborIndices e cinemaGlassPeek são políticas puras sobre contagens e seleção; o viewport continua limitado a três vizinhos e sete previews, sem pedidos adicionais. O destaque compacto representa o destino previsto, não o foco atual. Seeds transportam directoryId/mediaType para chave de fila estável; agrupamento legado por nome mantém-se quando o ID não existe.
+
 ## Home Xtream: seleção progressiva
 
 HomeScreen reutiliza directcategories/directcategory via directhomecategory, com máximo 4 categorias (2 por tipo) e uma tarefa em sequência. O worker limita a transferência para SceneGraph a 20 itens normais + 12 do histórico correspondente. A seleção local não é guardada em vodLast nem apresentada como índice completo. directHomeIncludeHistory indexa correspondências reais na resposta existente; directHomeContinue deriva apenas progresso incompleto da fonte/perfil. CinemaGlassPreview compacto usa textura 68×102, mantendo poster inteiro.

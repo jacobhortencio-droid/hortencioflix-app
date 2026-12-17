@@ -129,6 +129,38 @@ function cinemaGlassMove(counts as object, position as object, key as string) as
     return position
 end function
 
+' Keep context at the end of a shelf without wrapping or duplicating the focused title.
+function cinemaGlassNeighborIndices(column as integer, count as integer, limit as integer) as object
+    indices = []
+    if column < 0 or column >= count or limit <= 0 then return indices
+    first = column + 1
+    if count - first < limit then first = count - limit - 1
+    if first < 0 then first = 0
+    for i = first to count - 1
+        if i <> column then indices.Push(i)
+        if indices.Count() >= limit then exit for
+    end for
+    return indices
+end function
+
+' The compact strip predicts the same destination as D-pad, even in a shorter shelf.
+function cinemaGlassPeek(counts as object, position as object, limit as integer) as dynamic
+    if limit <= 0 then return invalid
+    target = cinemaGlassMove(counts, position, "down")
+    if target = invalid then return invalid
+    direction = "down"
+    if target[0] = position[0]
+        target = cinemaGlassMove(counts, position, "up")
+        direction = "up"
+    end if
+    if target = invalid then return invalid
+    if target[0] = position[0] then return invalid
+    first = target[1]
+    if counts[target[0]] - first < limit then first = counts[target[0]] - limit
+    if first < 0 then first = 0
+    return { position: target, direction: direction, first: first }
+end function
+
 function cinemaGlassStage(poster as boolean, browse as boolean) as object
     if browse
         if poster then return { xy: [104,205], width: 342, height: 512, mode: "scaleToFit" }
@@ -189,7 +221,11 @@ function directHomeShelves(groups as object, locked as boolean, targetIndex = in
                         if kind = "series" then suffix = "Séries"
                         title = label + " · " + suffix
                     end if
-                    out.Push({ title: title, shelfKey: kind + ":" + label, items: itemsByType[kind] })
+                    shelfKey = kind + ":" + label
+                    if strOr(group.directoryId) <> "" and strOr(group.mediaType) = kind
+                        shelfKey = kind + ":category:" + strOr(group.directoryId)
+                    end if
+                    out.Push({ title: title, shelfKey: shelfKey, items: itemsByType[kind] })
                 end if
             end for
         end if

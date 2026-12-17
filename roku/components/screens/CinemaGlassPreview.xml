@@ -3,6 +3,7 @@
     <interface>
         <field id="itemContent" type="node" onChange="bindGlassPreviewItem" />
         <field id="compact" type="boolean" onChange="layoutGlassPreview" />
+        <field id="landing" type="boolean" onChange="styleGlassLanding" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/utils/SessionEditorial.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/CinemaGlassPreview.brs" />

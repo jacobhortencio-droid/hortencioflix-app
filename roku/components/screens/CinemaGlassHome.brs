@@ -18,6 +18,7 @@ sub initGlassHome()
     m.projectWindow = m.top.findNode("projectionWindow")
     m.browseShelf = m.top.findNode("browseShelf")
     m.browseCount = m.top.findNode("browseCount")
+    m.browseNeighborLabel = m.top.findNode("browseNeighborLabel")
     m.browseTitle = m.top.findNode("browseTitle")
     m.browseOutline = m.top.findNode("browseOutline")
     m.browseShade = m.top.findNode("browseShade")
@@ -63,9 +64,11 @@ sub clearGlassPreviews()
     end for
     for each tile in m.browsePeeks
         bindGlassPreview(tile, invalid)
+        tile.landing = false
     end for
     m.browseShelf.text = ""
     m.browseCount.text = ""
+    m.browseNeighborLabel.text = ""
     m.browseTitle.text = ""
     m.browseInfo.text = ""
     m.browseDesc.text = ""
@@ -112,22 +115,39 @@ sub refreshGlassBrowse()
         end if
     end if
     layoutGlassEditorial(portrait)
+    neighbors = cinemaGlassNeighborIndices(column, shelf.getChildCount(), m.browseNeighbors.Count())
+    m.browseNeighborLabel.text = "Outros títulos nesta fila"
+    if neighbors.Count() = 0 then m.browseNeighborLabel.text = "Único título nesta fila"
     for i = 0 to m.browseNeighbors.Count() - 1
-        target = column + i + 1
         item = invalid
-        if target < shelf.getChildCount() then item = shelf.getChild(target)
+        if i < neighbors.Count() then item = shelf.getChild(neighbors[i])
         bindGlassPreview(m.browseNeighbors[i], item)
     end for
+    counts = []
+    for i = 0 to m.rows.content.getChildCount() - 1
+        counts.Push(m.rows.content.getChild(i).getChildCount())
+    end for
+    peek = cinemaGlassPeek(counts, m.homePosition, m.browsePeeks.Count())
     nextShelf = invalid
-    if row+1 < m.rows.content.getChildCount() then nextShelf = m.rows.content.getChild(row+1)
     m.browseNext.text = ""
-    if nextShelf <> invalid then m.browseNext.text = nextShelf.title
+    if peek <> invalid
+        nextShelf = m.rows.content.getChild(peek.position[0])
+        prefix = "↓  "
+        if peek.direction = "up" then prefix = "↑  "
+        m.browseNext.text = prefix + nextShelf.title
+    end if
     for i = 0 to m.browsePeeks.Count() - 1
         item = invalid
+        landing = false
         if nextShelf <> invalid
-            if i < nextShelf.getChildCount() then item = nextShelf.getChild(i)
+            target = peek.first + i
+            if target < nextShelf.getChildCount()
+                item = nextShelf.getChild(target)
+                landing = target = peek.position[1]
+            end if
         end if
         bindGlassPreview(m.browsePeeks[i], item)
+        m.browsePeeks[i].landing = landing
     end for
 end sub
 

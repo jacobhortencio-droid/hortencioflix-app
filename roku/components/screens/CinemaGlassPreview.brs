@@ -7,6 +7,7 @@ sub init()
     m.compactTitle = m.top.findNode("compactTitle")
     m.pending = ""
     layoutGlassPreview()
+    styleGlassLanding()
     m.top.visible = false
     m.art.observeField("loadStatus", "onGlassPreviewArt")
 end sub
@@ -71,4 +72,13 @@ sub layoutGlassPreview()
     m.compactTitle.visible = compact
     m.progress.translation = [10,h - 6]
     m.fallback.visible = not compact and m.art.opacity = 0
+    styleGlassLanding()
+end sub
+
+' The border indicates the predicted vertical destination, not the current focus.
+sub styleGlassLanding()
+    if m.outline = invalid then return
+    uri = "pkg:/images/home_glass_outline.9.png"
+    if m.top.compact and m.top.landing then uri = "pkg:/images/home_glass_selected.9.png"
+    m.outline.uri = uri
 end sub

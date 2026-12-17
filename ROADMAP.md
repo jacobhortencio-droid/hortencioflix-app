@@ -1,5 +1,9 @@
 # Hortêncioflix — lista de afazeres
 
+## Roku 0.22.41
+
+Contexto de navegação na Home, previsão do destino vertical, identidade estável de categorias e invalidação em mudança de bloqueio parental. Validar D-pad, mudança de perfil/PIN, categorias homónimas, captura HD/FHD e CI.
+
 ## Roku 0.22.40
 
 Início Xtream progressivo, retoma e fila visível. Testar tempo real de abertura, títulos de retoma e navegação em hardware.

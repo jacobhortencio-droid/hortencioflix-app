@@ -1,5 +1,9 @@
 # Handover do Hortêncioflix
 
+## Roku 0.22.41
+
+Base 8048662: [Platform CI aprovado](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/50090279460). Novo candidato: validar previsão do destino em filas curtas/última, categorias iguais e renomeadas, bloqueio/desbloqueio PIN durante carregamento, recarga e navegação em TCL Roku. Sem publicação.
+
 ## Roku 0.22.40
 
 Base a362d6b: Roku 0.22.39 e marca aprovados (50087896338). Novo candidato Home progressiva, fila Continuar a ver e composição com fila inteira. Testar cache fria/quente, recusa, fornecedor sem categorias, M3U, retomada de filme/série, scope e foco. Sem release.

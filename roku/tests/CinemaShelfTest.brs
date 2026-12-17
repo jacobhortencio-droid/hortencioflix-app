@@ -105,6 +105,21 @@ sub main()
     if moved[0] <> 3 or moved[1] <> 7 then stop
     if cinemaGlassMove([], [0,0],"right") <> invalid then stop
     if cinemaGlassMove(counts,[1,0],"down") <> invalid then stop
+    neighbors = cinemaGlassNeighborIndices(0,10,3)
+    if neighbors.Count() <> 3 or neighbors[0] <> 1 or neighbors[2] <> 3 then stop
+    neighbors = cinemaGlassNeighborIndices(9,10,3)
+    if neighbors.Count() <> 3 or neighbors[0] <> 6 or neighbors[2] <> 8 then stop
+    neighbors = cinemaGlassNeighborIndices(8,10,3)
+    if neighbors.Count() <> 3 or neighbors[0] <> 6 or neighbors[2] <> 9 then stop
+    if cinemaGlassNeighborIndices(0,1,3).Count() <> 0 or cinemaGlassNeighborIndices(-1,10,3).Count() <> 0 then stop
+    peek = cinemaGlassPeek([20,0,3,20],[0,17],7)
+    if peek.position[0] <> 2 or peek.position[1] <> 2 or peek.first <> 0 or peek.direction <> "down" then stop
+    peek = cinemaGlassPeek([20,20],[0,18],7)
+    if peek.position[1] <> 18 or peek.first <> 13 then stop
+    peek = cinemaGlassPeek([20,20],[1,18],7)
+    if peek.position[0] <> 0 or peek.direction <> "up" then stop
+    if cinemaGlassPeek([20],[0,5],7) <> invalid then stop
+    if cinemaGlassPeek([20,20],[0,5],0) <> invalid then stop
     initialPortrait = cinemaGlassStage(true,false)
     if initialPortrait.xy[1]+initialPortrait.height > 664 or initialPortrait.height <> 504 then stop
     active = cinemaGlassStage(false,true)
@@ -236,6 +251,14 @@ sub main()
     if shelves.Count() <> 2 or shelves[0].items.Count() <> 1 then stop
     if shelves[0].items[0].id <> "a" or shelves[1].items[0].id <> "b" then stop
     if shelves[0].items[0].url <> invalid then stop
+    named = [{title:"Drama",directoryId:"7",mediaType:"movie",channels:[{directKey:"one",name:"Um",mediaType:"movie"}]}, {title:"Drama",directoryId:"8",mediaType:"movie",channels:[{directKey:"two",name:"Dois",mediaType:"movie"}]}]
+    stable = directHomeShelves(named,false)
+    if stable.Count() <> 2 or stable[0].shelfKey = stable[1].shelfKey then stop
+    named[1].title = "Drama renovado"
+    stable = directHomeShelves(named,false)
+    restored = cinemaShelfPosition(stable,"Drama","movie","two","movie:category:8")
+    if restored = invalid then stop
+    if restored[0] <> 1 or restored[1] <> 0 then stop
     mixed = [{ title: "Categoria mista", channels: [{directKey:"film", name:"Filme", mediaType:"movie"}, {directKey:"show", name:"Série", mediaType:"series"}] }]
     classified = directHomeShelves(mixed, false)
     if classified.Count() <> 2 then stop

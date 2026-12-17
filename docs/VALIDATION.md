@@ -1,5 +1,9 @@
 # Validação da recuperação em 12/12/2026
 
+## Roku 0.22.41 — navegação contextual
+
+Contratos acrescentados a CinemaShelfTest: vizinhos no início/fim, fila única, índices inválidos, destino vertical em fila curta/vazia, viewport perto do fim, retorno acima e identidade por ID perante categorias homónimas/renomeadas. CI do novo SHA pendente; testar visualmente 720p/1080p, overscan, D-pad, perfis e alteração de PIN durante tarefas. Sem alegação de medição de desempenho.
+
 ## Correção de CI 0.22.40
 
 CI 50089889772 identificou a função de controlo parental fora do scope de AddonTask. A lista de termos continua definida em Config e passa explicitamente ao worker; ausência de política válida devolve amostra vazia. Novo teste confirma que uma entrada bloqueada não entra nem por retoma. Novo CI pendente.

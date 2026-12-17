@@ -101,7 +101,9 @@ function homeSourceScope() as string
     source = rokuSelectedVodList()
     key = ""
     if source <> invalid then key = rokuVodKey(strOr(source.u))
-    return currentProfileId() + ":" + rokuVodMode() + ":" + key
+    policy = "open"
+    if rokuDirectOnly() and adultLocked() then policy = "locked"
+    return currentProfileId() + ":" + rokuVodMode() + ":" + key + ":" + policy
 end function
 
 sub load_x()
@@ -1186,7 +1188,7 @@ sub receiveHomeSeed(result as object)
     selected = m.directSeedPlan[m.directSeedCursor - 1]
     if result.ok = true and result.sourceKey = m.directSeedKey and result.categoryId = selected.directoryId and result.mediaType = selected.mediaType and type(result.channels) = "roArray"
         if result.channels.Count() > 0
-            m.directSeedGroups.Push({ title: selected.title, channels: result.channels })
+            m.directSeedGroups.Push({ title: selected.title, directoryId: selected.directoryId, mediaType: selected.mediaType, channels: result.channels })
             applyDirectHome({ ok: true, sourceKey: m.directSeedKey, groups: m.directSeedGroups, partial: true })
         end if
     end if
