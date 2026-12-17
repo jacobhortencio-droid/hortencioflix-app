@@ -50,5 +50,9 @@ sub main()
     end for
     top = rokuXtreamHistoryMerge(many, [])
     if top.Count() <> 12 or top[0].a <> 20 then stop
+    if rokuXtreamNextTimestamp(102, 101) <> 102 then stop
+    if rokuXtreamNextTimestamp(100, 101) <> 102 then stop
+    if rokuXtreamNextTimestamp(101, 101) <> 102 then stop
+    if rokuXtreamNextTimestamp(100, 2147483647) <> 2147483647 then stop
     print "PASS_DIRECT_HISTORY"
 end sub

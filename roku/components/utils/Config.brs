@@ -2295,6 +2295,13 @@ function rokuXtreamHistoryPersist(rows as object) as boolean
     return false
 end function
 
+' Saturate before addition to avoid integer overflow and avoid unavailable Min/Max builtins.
+function rokuXtreamNextTimestamp(now as integer, previous as integer) as integer
+    if now > previous then return now
+    if previous >= 2147483647 then return 2147483647
+    return previous + 1
+end function
+
 function rokuXtreamRecord(md as object, legacy as object) as boolean
     source = strOr(md.directSource)
     account = rokuXtreamHistoryAccount(source)
@@ -2328,7 +2335,7 @@ function rokuXtreamRecord(md as object, legacy as object) as boolean
     for each old in previous
         if rokuXtreamHistoryGroup(old) = rokuXtreamHistoryGroup(row)
             if old.v = row.v and old.x = row.x and old.s = row.s and old.t = row.t and old.d = row.d and old.n = row.n then return true
-            if row.a <= old.a then row.a = Min(2147483647, old.a + 1)
+            row.a = rokuXtreamNextTimestamp(row.a, old.a)
         end if
     end for
     merged = rokuXtreamHistoryMerge(previous, [row])
@@ -2347,7 +2354,7 @@ function rokuXtreamHideHistory() as boolean
         if row.s <> "h"
             row.s = "h"
             row.t = 0
-            row.a = Min(2147483647, Max(now, row.a + 1))
+            row.a = rokuXtreamNextTimestamp(now, row.a)
         end if
         changes.Push(row)
     end for
