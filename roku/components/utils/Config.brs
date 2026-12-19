@@ -1240,6 +1240,66 @@ sub markEpisodeWatched(videoId as string)
     end if
 end sub
 
+
+' ---------- Selecao persistente e exclusiva de fonte ativa (Lote 7) ----------
+
+function getActiveSourceKey() as string
+    return strOr(cfgRead(pkey("activeSource"))).Trim()
+end function
+
+sub setActiveSourceKey(key as string)
+    cfgWrite(pkey("activeSource"), key.Trim())
+end sub
+
+function parseXtreamAccountUrl(name as string, rawUrl as string) as dynamic
+    u = rawUrl.Trim()
+    if u = "" then return invalid
+    low = LCase(u)
+    if Instr(1, low, "get.php") = 0 then return invalid
+    qPos = Instr(1, u, "?")
+    if qPos <= 0 then return invalid
+    base = Left(u, qPos - 1)
+    pIdx = Instr(1, LCase(base), "/get.php")
+    if pIdx <= 0 then return invalid
+    server = Left(base, pIdx - 1)
+    query = Mid(u, qPos + 1)
+    user = ""
+    pass = ""
+    for each pair in query.Split("&")
+        eq = Instr(1, pair, "=")
+        if eq > 1
+            k = LCase(Left(pair, eq - 1).Trim())
+            v = Mid(pair, eq + 1).Trim()
+            if k = "username" then user = v
+            if k = "password" then pass = v
+        end if
+    end for
+    if server = "" or user = "" or pass = "" then return invalid
+    acctKey = Left(mediaIdOpaqueDigest(LCase(server) + Chr(10) + user), 12)
+    label = name.Trim()
+    if label = "" then label = server
+    return { key: acctKey, name: label, server: server, user: user, pass: pass }
+end function
+
+function getXtreamAccounts() as object
+    out = []
+    seen = {}
+    for each item in getIptvLists()
+        if type(item) = "roAssociativeArray"
+            u = strOr(item.u)
+            if u = "" then u = strOr(item.url)
+            n = strOr(item.n)
+            if n = "" then n = strOr(item.name)
+            acct = parseXtreamAccountUrl(n, u)
+            if acct <> invalid and not seen.DoesExist(acct.key)
+                seen[acct.key] = true
+                out.Push(acct)
+            end if
+        end if
+    end for
+    return out
+end function
+
 ' ---------- Histórico de pesquisa ----------
 
 function getSearchHistory() as object

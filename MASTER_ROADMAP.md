@@ -472,3 +472,17 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 - **Interface de recuperação do Keystore** (`SettingsActivity.kt`): linha «Recuperar cofre de credenciais» em *Segurança e dados* quando `!Prefs.secretHealth().ok`, com diálogo para restaurar backup cifrado (`BackupCrypto`).
 - **Smoke test ADB** (`scripts/android-catalog-smoke.py`): preserva `stderr` e distingue ficheiro ausente transitório de erro permanente de ADB.
 - **Critérios objetivos pendentes para encerrar o Lote 6**: Gradle/lint + todos os testes JVM verdes no PR #9 (`MediaIdTest`, `SyncMergeV2Test`, `SecretsPolicyTest`, `XtreamIsolationTest`), `bsc` no CI, emuladores Android Mobile/TV e Roku física.
+
+### Lote 6.2 — Frente A (`PARCIAL`)
+
+- A correção de compilação em `SyncMerge.kt` já está no commit `13d0c3e`. O CI do PR #9 (50455977661, 50455977660, 50455977658) aprovou todos os jobs incluindo os emuladores Mobile/TV.
+- O patch cumulativo da Frente A não foi recebido. Não declarar integrados `Prefs.putChecked`, a chamada de migração no arranque, resolução Xtream estrita ou retenção equilibrada do histórico Roku. Mantém-se a implementação anterior de `setWatchedV2` e o teste que a acompanha.
+
+### Lote 7 — Motor Xtream VOD Roku e contrato Cinema Glass (`PARCIAL`)
+
+- **Roku `Config.brs`**: seleção persistente e exclusiva de fonte ativa por perfil (`getActiveSourceKey`, `setActiveSourceKey` via `pkey("activeSource")`) e `getXtreamAccounts()` usando digest SHA-256 sem palavra-passe na chave.
+- **Roku `AddonTask.brs`**: endpoints nativos Xtream VOD (`xtvodcats`, `xtseriescats`, `xtvod`, `xtseries`, `xtseriesinfo`) com IDs scoped opacos (`xtv:`, `xts:`, `xte:`), pesquisa por categoria e paginação progressiva (`offset`/`limit`).
+- **Contrato visual multiplataforma**: criado `docs/CINEMA_GLASS_CONTRACT.md` (paleta oficial, proporções 2:3 e 16:9, anel de foco TV/Roku, tempos de transição, estados de carregamento/vazio/erro e modo infantil).
+- **Validação pendente**: Gradle/lint/JVM no PR, `bsc` no CI, emuladores Android Mobile/TV e Roku física.
+
+- Integração independente do patch `hortencioflix-lote7-only.patch` sobre `13d0c3e`; `Config.brs` reaplicado pelo contexto, sem a dependência de retenção do Lote 6.2. Não inclui ainda a ligação da Home, fichas, leitor ou seleção exclusiva efetiva no UI.
