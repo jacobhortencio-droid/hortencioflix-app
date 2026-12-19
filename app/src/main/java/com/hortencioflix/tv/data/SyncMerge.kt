@@ -150,7 +150,7 @@ object SyncMerge {
         if (remoteSupportsV2 && remoteV2 != null) {
             all.addAll(watchedV2ToIds(remoteV2))
         }
-        val legacyOut = idsToRoku(all.takeLast(2000), legacyLimit)
+        val legacyOut = idsToRoku(all.toList().takeLast(2000), legacyLimit)
         val v2Out = if (remoteSupportsV2) idsToWatchedV2(all, v2Limit) else null
         return WatchedMergeResult(all, legacyOut, v2Out)
     }
