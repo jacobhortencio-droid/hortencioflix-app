@@ -30,8 +30,15 @@ sub init_x()
     m.becauseRow = invalid
     m.newRow = invalid
     m.heroKey = ""
+    m.loadGen = 0
+    m.activeLoadGen = 0
+    m.xtRows = []
+    m.xtPending = 0
+    m.xtSourceMissing = false
+    m.xtFailed = false
+    applyCinemaGlassHome()
     ' arranque rápido: mostra os catálogos guardados da última vez enquanto atualiza
-    cached = ReadAsciiFile("cachefs:/home_rows.json")
+    cached = ReadAsciiFile(homeRowsCachePath())
     if cached <> ""
         rows = ParseJson(cached)
         if rows <> invalid and type(rows) = "roArray" and rows.Count() > 0
@@ -49,6 +56,70 @@ sub init()
     end try
 end sub
 
+sub applyCinemaGlassHome()
+    bg = m.top.findNode("bg")
+    if bg <> invalid then bg.color = "0x0F1014FF"
+    if m.heroInfo <> invalid then m.heroInfo.color = "0xFFC55AFF"
+    if m.heroDesc <> invalid then m.heroDesc.color = "0x9CA3B8FF"
+    if m.account <> invalid then m.account.color = "0x9CA3B8FF"
+end sub
+
+function findActiveXtreamAccount() as dynamic
+    if isKidProfile() then return invalid
+    src = getActiveSourceKey()
+    if Left(src, 3) <> "xt:" then return invalid
+    targetKey = Mid(src, 4)
+    for each acct in getXtreamAccounts()
+        if strOr(acct.key) = targetKey then return acct
+    end for
+    return invalid
+end function
+
+function activeSourceLabel() as string
+    src = getActiveSourceKey()
+    if src = "addons" then return "Add-ons"
+    acct = findActiveXtreamAccount()
+    if acct <> invalid then return strOr(acct.name)
+    if Left(src, 3) = "xt:" then return "Xtream indisponível"
+    return "Todas"
+end function
+
+function homeSourcesSignature() as string
+    addons = getAddons()
+    iptv = cfgJsonArray("iptvLists")
+    parts = ["src:" + getActiveSourceKey()]
+    for each a in addons
+        parts.Push("a:" + strOr(a))
+    end for
+    for each l in iptv
+        if type(l) = "roAssociativeArray"
+            nm = strOr(l.n)
+            if nm = "" then nm = strOr(l.name)
+            ur = strOr(l.u)
+            if ur = "" then ur = strOr(l.url)
+            parts.Push("i:" + nm + "|" + ur)
+        else
+            parts.Push("i:" + strOr(l))
+        end if
+    end for
+    raw = parts.Join(Chr(10))
+    d = CreateObject("roEVPDigest")
+    d.Setup("sha256")
+    ba = CreateObject("roByteArray")
+    ba.FromAsciiString(raw)
+    hex = d.Process(ba)
+    if hex = invalid or hex = "" then return "0"
+    return Left(LCase(hex), 12)
+end function
+
+function homeRowsCachePath() as string
+    prof = strOr(currentProfile().id)
+    if prof = "" then prof = "main"
+    mode = "std"
+    if isKidProfile() then mode = "kids"
+    return "cachefs:/home_rows_" + prof + "_" + mode + "_" + homeSourcesSignature() + ".json"
+end function
+
 sub load_x()
     updateAccount()
     if m.catalogRows = invalid
@@ -58,8 +129,142 @@ sub load_x()
     if m.global.hasField("syncState") and m.global.syncState = "running"
         return
     end if
-    m.task = startAddonTask({ kind: "home" }, "onHomeLoaded")
+    if m.loadGen = invalid then m.loadGen = 0
+    m.loadGen = m.loadGen + 1
+    m.activeLoadGen = m.loadGen
+    m.loadCacheKey = homeRowsCachePath()
+    m.xtSourceMissing = false
+    m.xtFailed = false
+    selectedHomeSourceKey = getActiveSourceKey()
+    if Left(selectedHomeSourceKey, 3) = "xt:"
+        activeXt = findActiveXtreamAccount()
+        if activeXt = invalid
+            ' Nunca faz fallback silencioso para Stremio quando a conta Xtream ativa foi removida ou bloqueada (Infantil).
+            m.xtSourceMissing = true
+            m.catalogRows = []
+            render()
+            return
+        end if
+        ' Modo fonte exclusiva Xtream: nunca mistura filas de outras contas nem de add-ons Stremio.
+        m.calRecent = []
+        m.calUpcoming = []
+        m.traktRows = []
+        m.becauseRow = invalid
+        m.newRow = invalid
+        m.xtRows = []
+        m.xtPending = 2
+        m.xtVodTask = startAddonTask({ kind: "xtvod", account: activeXt, categoryId: "", query: "", offset: 0, limit: 60, gen: m.activeLoadGen }, "onXtHomeLoaded")
+        m.xtSeriesTask = startAddonTask({ kind: "xtseries", account: activeXt, categoryId: "", query: "", offset: 0, limit: 60, gen: m.activeLoadGen }, "onXtHomeLoaded")
+        return
+    end if
+    m.task = startAddonTask({ kind: "home", gen: m.activeLoadGen }, "onHomeLoaded")
     loadExtras()
+end sub
+
+sub onXtHomeLoaded_x(event as object)
+    node = event.getRoSGNode()
+    if node = invalid or node.request = invalid then return
+    isVod = false
+    isSeries = false
+    if m.xtVodTask <> invalid then isVod = node.isSameNode(m.xtVodTask)
+    if m.xtSeriesTask <> invalid then isSeries = node.isSameNode(m.xtSeriesTask)
+    if not isVod and not isSeries then return
+    if findActiveXtreamAccount() = invalid then return
+    if node.request.gen <> invalid and m.loadGen <> invalid and node.request.gen <> m.loadGen then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
+    if isVod then m.xtVodTask = invalid
+    if isSeries then m.xtSeriesTask = invalid
+    res = event.getData()
+    if res = invalid or res.ok <> true or res.failed = true
+        m.xtFailed = true
+    else if res.items <> invalid and res.items.Count() > 0
+        title = "Xtream · Filmes"
+        if strOr(res.kind) = "xtseries" then title = "Xtream · Séries"
+        m.xtRows.Push({ title: title, items: res.items })
+    end if
+    m.xtPending = m.xtPending - 1
+    if m.xtPending <= 0
+        m.catalogRows = m.xtRows
+        if m.catalogRows.Count() > 0
+            WriteAsciiFile(homeRowsCachePath(), FormatJson(m.catalogRows))
+        else if m.xtFailed
+            logEvent("Início Xtream: falha de rede/API ao carregar catálogo")
+        else
+            logEvent("Início Xtream: catálogo vazio")
+        end if
+        render()
+    end if
+end sub
+sub onXtHomeLoaded(event as object)
+    try
+        onXtHomeLoaded_x(event)
+    catch e
+        reportCrash("HomeScreen.onXtHomeLoaded", e)
+    end try
+end sub
+
+sub openSourceSwitcher()
+    labels = ["Todas as fontes", "Apenas Add-ons Stremio"]
+    keys = ["", "addons"]
+    if not isKidProfile()
+        for each acct in getXtreamAccounts()
+            labels.Push("Xtream · " + strOr(acct.name))
+            keys.Push("xt:" + strOr(acct.key))
+        end for
+    end if
+    cur = getActiveSourceKey()
+    dlg = CreateObject("roSGNode", "Dialog")
+    dlg.title = "Fonte ativa · atual: " + activeSourceLabel()
+    dlg.buttons = labels
+    m.sourceKeys = keys
+    m.sourceDlg = dlg
+    dlg.observeField("buttonSelected", "onSourcePicked")
+    m.top.getScene().dialog = dlg
+end sub
+
+sub onSourcePicked()
+    if m.sourceDlg = invalid or m.sourceKeys = invalid then return
+    idx = m.sourceDlg.buttonSelected
+    m.sourceDlg.close = true
+    if idx >= 0 and idx < m.sourceKeys.Count()
+        setActiveSourceKey(m.sourceKeys[idx])
+        m.rows.content = invalid
+        m.task = invalid
+        m.xtVodTask = invalid
+        m.xtSeriesTask = invalid
+        m.calTask = invalid
+        m.newTask = invalid
+        m.becauseTask = invalid
+        m.traktTask = invalid
+        m.heroMetaTask = invalid
+        m.ptTask = invalid
+        ' Invalida tarefas pendentes, destaques e filas de fontes anteriores.
+        m.loadGen = m.loadGen + 1
+        m.catalogRows = invalid
+        m.xtRows = []
+        m.calRecent = []
+        m.calUpcoming = []
+        m.traktRows = []
+        m.becauseRow = invalid
+        m.newRow = invalid
+        m.xtSourceMissing = false
+        m.xtFailed = false
+        m.heroKey = ""
+        if m.heroTitle <> invalid then m.heroTitle.text = ""
+        if m.heroInfo <> invalid then m.heroInfo.text = ""
+        if m.heroDesc <> invalid then m.heroDesc.text = ""
+        if m.heroBg <> invalid then m.heroBg.uri = ""
+        if m.heroLogo <> invalid then m.heroLogo.uri = "" 
+        cached = ReadAsciiFile(homeRowsCachePath())
+        if cached <> ""
+            rows = ParseJson(cached)
+            if rows <> invalid and type(rows) = "roArray" and rows.Count() > 0
+                m.catalogRows = rows
+                render()
+            end if
+        end if
+        load()
+    end if
 end sub
 sub load()
     try
@@ -83,7 +288,17 @@ sub updateAccount()
         m.top.findNode("avatarLetter").text = UCase(Left(pn, 1))
     end if
     account = "Perfil: " + pn
-    if stremioLinked() then account = account + "   ·   Stremio ligado"
+    if isKidProfile() then account = account + " (Infantil)"
+    account = account + " · Fonte: " + activeSourceLabel()
+    iptvCount = cfgJsonArray("iptvLists").Count()
+    addonCount = getAddons().Count()
+    if iptvCount > 0 and addonCount = 0
+        account = account + "   ·   " + iptvCount.ToStr() + " IPTV"
+    else if stremioLinked()
+        account = account + "   ·   Stremio ligado"
+    else if addonCount > 0
+        account = account + "   ·   " + addonCount.ToStr() + " fonte(s)"
+    end if
     m.account.text = account + "   ·   v" + appVersion()
 end sub
 
@@ -126,6 +341,9 @@ sub loadExtras()
 end sub
 
 sub onBecause_x(event as object)
+    if m.becauseTask = invalid or not event.getRoSGNode().isSameNode(m.becauseTask) then return
+    if Left(getActiveSourceKey(), 3) = "xt:" then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
     if res = invalid or res.items = invalid or res.items.Count() = 0 then return
     items = []
@@ -144,6 +362,9 @@ sub onBecause(event as object)
 end sub
 
 sub onCalendar_x(event as object)
+    if m.calTask = invalid or not event.getRoSGNode().isSameNode(m.calTask) then return
+    if Left(getActiveSourceKey(), 3) = "xt:" then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
     if res.recent <> invalid then m.calRecent = res.recent
     if res.upcoming <> invalid then m.calUpcoming = res.upcoming
@@ -158,6 +379,9 @@ sub onCalendar(event as object)
 end sub
 
 sub onTrakt_x(event as object)
+    if m.traktTask = invalid or not event.getRoSGNode().isSameNode(m.traktTask) then return
+    if Left(getActiveSourceKey(), 3) = "xt:" then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
     if res.ok and res.rows <> invalid then m.traktRows = res.rows
     render()
@@ -171,11 +395,15 @@ sub onTrakt(event as object)
 end sub
 
 sub onHomeLoaded_x(event as object)
+    if m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
+    if m.task.request <> invalid and m.task.request.gen <> invalid and m.loadGen <> invalid and m.task.request.gen <> m.loadGen then return
+    if m.activeLoadGen <> invalid and m.loadGen <> invalid and m.activeLoadGen <> m.loadGen then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
     storeManifests(res)
     if res.rows <> invalid and res.rows.Count() > 0
         m.catalogRows = res.rows
-        WriteAsciiFile("cachefs:/home_rows.json", FormatJson(res.rows))
+        WriteAsciiFile(homeRowsCachePath(), FormatJson(res.rows))
     else if m.catalogRows = invalid
         m.catalogRows = []
         logEvent("Início: nenhum catálogo carregou")
@@ -193,21 +421,47 @@ end sub
 sub render_x()
     if m.catalogRows = invalid then return
     rows = []
-    cont = continueRowItems()
-    m.hasContinueRow = cont.Count() > 0
-    if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: cont })
-    if m.calRecent.Count() > 0 then rows.Push({ title: "Novos episódios das tuas séries", items: m.calRecent })
-    if m.newRow <> invalid then rows.Push(m.newRow)
-    if not isKidProfile()
-        lib = libraryRowItems()
-        if lib.Count() > 0 then rows.Push({ title: "A minha biblioteca (Stremio)", items: lib })
-        rows.Append(m.traktRows)
-        if m.becauseRow <> invalid then rows.Push(m.becauseRow)
-        rows.Append(listRows())
+    isXtOnly = (Left(getActiveSourceKey(), 3) = "xt:")
+    if isXtOnly
+        ' Filtra «Continuar a ver» apenas para a conta Xtream ativa.
+        acctPrefix = "xtv:" + Mid(getActiveSourceKey(), 4) + ":"
+        epPrefix = "xte:" + Mid(getActiveSourceKey(), 4) + ":"
+        serPrefix = "xts:" + Mid(getActiveSourceKey(), 4) + ":"
+        xtCont = []
+        for each ci in continueRowItems()
+            cid = strOr(ci.id)
+            if findActiveXtreamAccount() <> invalid and (Left(cid, Len(acctPrefix)) = acctPrefix or Left(cid, Len(epPrefix)) = epPrefix or Left(cid, Len(serPrefix)) = serPrefix)
+                xtCont.Push(ci)
+            end if
+        end for
+        m.hasContinueRow = xtCont.Count() > 0
+        if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: xtCont })
+    else
+        cont = continueRowItems()
+        m.hasContinueRow = cont.Count() > 0
+        if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: cont })
+        if m.calRecent.Count() > 0 then rows.Push({ title: "Novos episódios das tuas séries", items: m.calRecent })
+        if m.newRow <> invalid then rows.Push(m.newRow)
+        if not isKidProfile()
+            lib = libraryRowItems()
+            if lib.Count() > 0 then rows.Push({ title: "A minha biblioteca (Stremio)", items: lib })
+            rows.Append(m.traktRows)
+            if m.becauseRow <> invalid then rows.Push(m.becauseRow)
+            rows.Append(listRows())
+        end if
+        if m.calUpcoming.Count() > 0 then rows.Push({ title: "Em breve nas tuas séries", items: m.calUpcoming })
     end if
-    if m.calUpcoming.Count() > 0 then rows.Push({ title: "Em breve nas tuas séries", items: m.calUpcoming })
     for each r in m.catalogRows
-        rows.Push({ title: ptRowTitle(strOr(r.title)), items: r.items })
+        items = []
+        for each item in r.items
+            if isXtOnly
+                p = mediaIdParse(strOr(item.id))
+                if findActiveXtreamAccount() <> invalid and strOr(p.a) = Mid(getActiveSourceKey(), 4) then items.Push(item)
+            else
+                items.Push(item)
+            end if
+        end for
+        if items.Count() > 0 then rows.Push({ title: ptRowTitle(strOr(r.title)), items: items })
     end for
     ' Início personalizado (Definições › Organizar o Início)
     rows = applyHomeLayout(rows)
@@ -223,7 +477,21 @@ sub render_x()
         m.heroTimer.control = "start"
     else
         m.status.visible = true
-        m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou os add-ons em Definições."
+        hasIptv = (cfgJsonArray("iptvLists").Count() > 0)
+        hasAddons = (getAddons().Count() > 0)
+        if m.xtSourceMissing = true
+            m.status.text = "A conta Xtream selecionada foi removida ou não está disponível neste perfil. Carrega Rewind (⏪) para escolher outra fonte."
+        else if Left(getActiveSourceKey(), 3) = "xt:" and m.xtFailed = true
+            m.status.text = "Falha de rede ou API ao carregar o catálogo Xtream. Tenta novamente ou troca de fonte (Rewind)."
+        else if Left(getActiveSourceKey(), 3) = "xt:"
+            m.status.text = "Esta conta Xtream não devolveu filmes nem séries."
+        else if not hasAddons and not hasIptv and not isKidProfile()
+            m.status.text = "Nenhuma fonte configurada. Abre Definições para adicionar uma lista ou add-on autorizado."
+        else if not hasAddons and hasIptv
+            m.status.text = "Tens listas IPTV configuradas. Abre TV ao vivo no menu para navegar nos teus canais e conteúdos."
+        else
+            m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou as tuas fontes em Definições."
+        end if
         m.rows.content = invalid
         m.focusTarget = m.menu
         if m.top.isInFocusChain() then m.menu.setFocus(true)
@@ -366,9 +634,14 @@ sub onFocusedChild()
 end sub
 
 sub onMenu_x()
-    names = ["explore", "search", "iptv", "torbox", "settings"]
+    names = ["explore", "search", "iptv", "torbox", "sources", "settings"]
     idx = m.menu.buttonSelected
-    if idx >= 0 and idx < names.Count() then m.top.menuSelected = names[idx]
+    if idx < 0 or idx >= names.Count() then return
+    if names[idx] = "sources"
+        openSourceSwitcher()
+    else
+        m.top.menuSelected = names[idx]
+    end if
 end sub
 sub onMenu()
     try
@@ -394,6 +667,10 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
     if not press then return false
     if key = "options"
         m.top.menuSelected = "settings"
+        return true
+    end if
+    if key = "rewind"
+        openSourceSwitcher()
         return true
     end if
     if key = "play" and m.rows.hasFocus()
@@ -431,6 +708,9 @@ end function
 
 sub onHeroMeta(event as object)
     try
+        if m.heroMetaTask = invalid or not event.getRoSGNode().isSameNode(m.heroMetaTask) then return
+        if Left(getActiveSourceKey(), 3) = "xt:" then return
+        if m.loadCacheKey <> homeRowsCachePath() then return
         res = event.getData()
         if res = invalid or not res.ok or res.meta = invalid then return
         mt = res.meta
@@ -495,6 +775,9 @@ end sub
 
 sub onHeroPt(event as object)
     try
+        if m.ptTask = invalid or not event.getRoSGNode().isSameNode(m.ptTask) then return
+        if Left(getActiveSourceKey(), 3) = "xt:" then return
+        if m.loadCacheKey <> homeRowsCachePath() then return
         res = event.getData()
         id = strOr(m.ptFor)
         if id = "" then return
@@ -512,6 +795,9 @@ end sub
 
 sub onNewRow(event as object)
     try
+        if m.newTask = invalid or not event.getRoSGNode().isSameNode(m.newTask) then return
+        if Left(getActiveSourceKey(), 3) = "xt:" then return
+        if m.loadCacheKey <> homeRowsCachePath() then return
         res = event.getData()
         if res = invalid or res.items = invalid or res.items.Count() = 0 then return
         m.newRow = { title: m.newTitle, items: res.items }

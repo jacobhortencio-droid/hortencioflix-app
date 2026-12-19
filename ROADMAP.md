@@ -52,3 +52,8 @@ As verificações por plataforma e os artefactos estão no [registo de validaç�
 A separação dos canais e os resultados de cada frente estão registados nos [critérios de validação do lote](docs/VALIDATION.md#versionamento-e-integração-do-lote-seguinte). As funções de produção continuam sujeitas a ensaios com o certificado original e em aparelhos.
 
 O novo lote integrou a validação de publicação e migração, a recuperação dos leitores, os estados de disponibilidade do catálogo e a primeira direção visual. As evidências e os bloqueios constam do [registo de validação](docs/VALIDATION.md).
+
+
+### Continuação Lote 7 (base 13d0c3e)
+
+Motor Xtream Roku e contrato Cinema Glass: PARCIAL. CI do Lote 6.1 aprovado; Frente A Lote 6.2 reconciliada do patch cumulativo, CI e integração funcional pendentes. Prioridades: integração Home/Details/Player, seleção exclusiva efetiva, retoma, paridade de conta em runtime, desempenho e Roku física. Ver MASTER_ROADMAP.md.

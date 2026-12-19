@@ -38,8 +38,8 @@ object IptvVod {
                 ch.url.contains("/movie/") -> "movie"
                 else -> null
             }
-            val found = withContext(Dispatchers.IO) {
-                try { withTimeoutOrNull(7000) { SubFinder.find(ch.name, hint) } } catch (e: Exception) { null }
+            val found = if (Prefs.subLang == "off") null else withContext(Dispatchers.IO) {
+                try { withTimeoutOrNull(3500) { SubFinder.find(ch.name, hint) } } catch (e: Exception) { null }
             }
             busy(false)
             val id = idFor(ch.url)
