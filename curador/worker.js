@@ -92,7 +92,7 @@ export default {
       return cors(await route(request, ctx, env));
     } catch (e) {
       // nunca devolver erro ao leitor: lista vazia (a app volta a pedir diretamente aos add-ons)
-      return cors(json({ streams: [], error: "erro interno" }));
+      return cors(privateResponse(json({ streams: [], error: "erro interno" })));
     }
   },
 };

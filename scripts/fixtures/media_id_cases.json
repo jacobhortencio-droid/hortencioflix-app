@@ -1,0 +1,93 @@
+{
+  "version": 2,
+  "cases": [
+    {
+      "raw": "tt1234567",
+      "kind": "stremio_movie",
+      "isEpisode": false,
+      "isFinishedMovieId": true,
+      "episodeLabel": "",
+      "v2": { "k": "stremio_movie", "id": "tt1234567" }
+    },
+    {
+      "raw": "tt1234567:2:5",
+      "kind": "stremio_episode",
+      "isEpisode": true,
+      "isFinishedMovieId": false,
+      "episodeLabel": "T2 E5",
+      "v2": { "k": "stremio_episode", "id": "tt1234567", "s": 2, "e": 5 }
+    },
+    {
+      "raw": "xtv:42:mp4",
+      "kind": "xtream_movie",
+      "isEpisode": false,
+      "isFinishedMovieId": true,
+      "episodeLabel": "",
+      "v2": { "k": "xtream_movie", "id": "42", "ext": "mp4" }
+    },
+    {
+      "raw": "xtv:a1b2c3d4e5f6:42:mp4",
+      "kind": "xtream_movie",
+      "isEpisode": false,
+      "isFinishedMovieId": true,
+      "episodeLabel": "",
+      "v2": { "k": "xtream_movie", "a": "a1b2c3d4e5f6", "id": "42", "ext": "mp4" }
+    },
+    {
+      "raw": "xts:99",
+      "kind": "xtream_series",
+      "isEpisode": false,
+      "isFinishedMovieId": false,
+      "episodeLabel": "",
+      "v2": { "k": "xtream_series", "id": "99" }
+    },
+    {
+      "raw": "xts:a1b2c3d4e5f6:99",
+      "kind": "xtream_series",
+      "isEpisode": false,
+      "isFinishedMovieId": false,
+      "episodeLabel": "",
+      "v2": { "k": "xtream_series", "a": "a1b2c3d4e5f6", "id": "99" }
+    },
+    {
+      "raw": "xte:555:mkv",
+      "kind": "xtream_episode",
+      "isEpisode": true,
+      "isFinishedMovieId": false,
+      "episodeLabel": "",
+      "v2": { "k": "xtream_episode", "id": "555", "ext": "mkv" }
+    },
+    {
+      "raw": "xte:a1b2c3d4e5f6:555:mkv",
+      "kind": "xtream_episode",
+      "isEpisode": true,
+      "isFinishedMovieId": false,
+      "episodeLabel": "",
+      "v2": { "k": "xtream_episode", "a": "a1b2c3d4e5f6", "id": "555", "ext": "mkv" }
+    },
+    {
+      "raw": "iptv:3f9a1c",
+      "kind": "m3u",
+      "isEpisode": false,
+      "isFinishedMovieId": false,
+      "episodeLabel": "",
+      "v2": { "k": "m3u", "h": "3f9a1c" }
+    },
+    {
+      "raw": "https://example.com/get.php?username=u&password=p",
+      "kind": "m3u",
+      "isEpisode": false,
+      "isFinishedMovieId": false,
+      "episodeLabel": "",
+      "v2OpaqueDigest": true
+    },
+    {
+      "raw": "xtv:bad:account:mp4",
+      "kind": "unknown",
+      "isEpisode": false,
+      "isFinishedMovieId": false,
+      "episodeLabel": "",
+      "v2": null
+    }
+  ]
+}

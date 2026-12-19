@@ -287,6 +287,7 @@ sub onItemSelected_x(event as object)
     if item = invalid or item.id = invalid then return
     details = CreateObject("roSGNode", "DetailsScreen")
     details.observeField("playRequest", "onPlayRequest")
+    details.observeField("closeRequest", "onCloseRequest")
     details.observeField("pushJson", "onPushJson")
     details.observeField("itemSelected", "onItemSelected")
     details.observeField("personSelected", "onPersonSelected")
@@ -914,6 +915,7 @@ sub onLaunchArgs_x()
     if m.player <> invalid and m.player.visible then m.player.command = "close"
     details = CreateObject("roSGNode", "DetailsScreen")
     details.observeField("playRequest", "onPlayRequest")
+    details.observeField("closeRequest", "onCloseRequest")
     details.observeField("pushJson", "onPushJson")
     details.observeField("itemSelected", "onItemSelected")
     details.observeField("personSelected", "onPersonSelected")
@@ -1102,6 +1104,7 @@ function restoreNav() as boolean
                 if strOr(it.type) = "" then it.type = "movie"
                 details = CreateObject("roSGNode", "DetailsScreen")
                 details.observeField("playRequest", "onPlayRequest")
+                details.observeField("closeRequest", "onCloseRequest")
                 details.observeField("pushJson", "onPushJson")
                 details.observeField("itemSelected", "onItemSelected")
                 details.observeField("personSelected", "onPersonSelected")
