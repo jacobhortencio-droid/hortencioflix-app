@@ -19,7 +19,7 @@ class TestLote7RokuXtreamAndCinemaGlass(unittest.TestCase):
 
     def test_addon_task_dispatches_native_xtream_vod_actions(self):
         task = ADDON_TASK_BRS.read_text(encoding="utf-8")
-        for kind in ("xtvodcats", "xtseriescats", "xtvod", "xtseries", "xtseriesinfo"):
+        for kind in ("xtvodcats", "xtseriescats", "xtvod", "xtseries", "xtseriesinfo", "xtstream"):
             self.assertIn(f'kind = "{kind}"', task)
         self.assertIn("function loadXtreamVodCategories(", task)
         self.assertIn("function loadXtreamVodList(", task)
@@ -28,6 +28,20 @@ class TestLote7RokuXtreamAndCinemaGlass(unittest.TestCase):
         self.assertIn('"xtv:" + acctKey + ":"', task)
         self.assertIn('"xts:" + acctKey + ":"', task)
         self.assertIn('"xte:" + acctKey + ":"', task)
+
+    def test_account_contract_and_credential_free_catalogue_structure(self):
+        cfg = CONFIG_BRS.read_text(encoding="utf-8")
+        task = ADDON_TASK_BRS.read_text(encoding="utf-8")
+        self.assertIn('scheme + "://" + host + ":" + port.ToStr() + path + "|" + user', cfg)
+        self.assertIn('cfgRead(pkey("activeSource"), "")', cfg)
+        self.assertIn("if isKidProfile() then return out", cfg)
+        engine = task[task.index("function xtNumericId("):]
+        self.assertNotIn("urlEnc(", engine)
+        self.assertIn("xtNumericId(c.category_id)", engine)
+        self.assertIn("xtNumericId(e.id)", engine)
+        self.assertIn('if p[1] <> sOr(acct.key)', engine)
+        self.assertNotIn("streamUrl:", engine[engine.index("function loadXtreamVodList("):])
+        self.assertNotIn("filtered = []", engine)
 
     def test_cinema_glass_contract_matches_brand_tokens(self):
         md = CONTRACT_MD.read_text(encoding="utf-8")

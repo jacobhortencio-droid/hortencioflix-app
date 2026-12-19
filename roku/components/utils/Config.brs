@@ -1244,38 +1244,105 @@ end sub
 ' ---------- Selecao persistente e exclusiva de fonte ativa (Lote 7) ----------
 
 function getActiveSourceKey() as string
-    return strOr(cfgRead(pkey("activeSource"))).Trim()
+    return cfgRead(pkey("activeSource"), "").Trim()
 end function
 
 sub setActiveSourceKey(key as string)
     cfgWrite(pkey("activeSource"), key.Trim())
 end sub
 
+' Query form decoding without roUrlTransfer (Config also runs on the render thread).
+function xtreamDecodeFormPart(value as string) as dynamic
+    input = CreateObject("roByteArray")
+    input.FromAsciiString(value)
+    output = CreateObject("roByteArray")
+    hex = "0123456789ABCDEF"
+    i = 0
+    while i < input.Count()
+        byteValue = input[i]
+        if byteValue = 37
+            if i + 2 >= input.Count() then return invalid
+            hi = Instr(1, hex, UCase(Chr(input[i + 1]))) - 1
+            lo = Instr(1, hex, UCase(Chr(input[i + 2]))) - 1
+            if hi < 0 or lo < 0 then return invalid
+            output.Push(hi * 16 + lo)
+            i = i + 3
+        else
+            if byteValue = 43 then byteValue = 32
+            output.Push(byteValue)
+            i = i + 1
+        end if
+    end while
+    return output.ToAsciiString()
+end function
+
+' Preserve the Android Xtream.accountKey contract; do not change existing Android IDs.
+function xtreamAccountDigest(scheme as string, host as string, port as integer, path as string, user as string) as string
+    identity = scheme + "://" + host + ":" + port.ToStr() + path + "|" + user
+    ba = CreateObject("roByteArray")
+    ba.FromAsciiString(identity)
+    dig = CreateObject("roEVPDigest")
+    dig.Setup("sha256")
+    return Left(LCase(dig.Process(ba)), 12)
+end function
+
 function parseXtreamAccountUrl(name as string, rawUrl as string) as dynamic
     u = rawUrl.Trim()
-    if u = "" then return invalid
-    low = LCase(u)
-    if Instr(1, low, "get.php") = 0 then return invalid
+    fragment = Instr(1, u, "#")
+    if fragment > 0 then u = Left(u, fragment - 1)
     qPos = Instr(1, u, "?")
     if qPos <= 0 then return invalid
     base = Left(u, qPos - 1)
-    pIdx = Instr(1, LCase(base), "/get.php")
-    if pIdx <= 0 then return invalid
-    server = Left(base, pIdx - 1)
-    query = Mid(u, qPos + 1)
-    user = ""
-    pass = ""
-    for each pair in query.Split("&")
+    ' Only accept the HTTP(S) DNS/IPv4 subset that we can normalize consistently
+    ' with OkHttp. Unsupported authorities/paths must not generate divergent IDs.
+    rx = CreateObject("roRegex", "^(https?)://([A-Za-z0-9.-]+)(:([0-9]+))?(/[^?#]*)$", "i")
+    parts = rx.Match(base)
+    if parts.Count() <> 6 then return invalid
+    scheme = LCase(parts[1])
+    host = LCase(parts[2])
+    fullPath = parts[5]
+    if LCase(Right(fullPath, 8)) <> "/get.php" then return invalid
+    pathRx = CreateObject("roRegex", "^/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$", "")
+    if not pathRx.IsMatch(fullPath) then return invalid
+    for each segment in fullPath.Split("/")
+        decoded = xtreamDecodeFormPart(segment)
+        if decoded = invalid then return invalid
+        if decoded = "." or decoded = ".." then return invalid
+    end for
+    port = 80
+    if scheme = "https" then port = 443
+    defaultPort = port
+    if parts[4] <> ""
+        if Len(parts[4]) > 5 then return invalid
+        port = Int(Val(parts[4]))
+    end if
+    if port < 1 or port > 65535 then return invalid
+    basePath = Left(fullPath, Len(fullPath) - 8)
+    identityPath = basePath
+    if identityPath = "" then identityPath = "/"
+    authority = scheme + "://" + host
+    if port <> defaultPort then authority = authority + ":" + port.ToStr()
+    endpointPath = basePath
+    if Right(endpointPath, 1) = "/" then endpointPath = Left(endpointPath, Len(endpointPath) - 1)
+    server = authority + endpointPath
+    user = invalid
+    pass = invalid
+    for each pair in Mid(u, qPos + 1).Split("&")
         eq = Instr(1, pair, "=")
         if eq > 1
-            k = LCase(Left(pair, eq - 1).Trim())
-            v = Mid(pair, eq + 1).Trim()
-            if k = "username" then user = v
-            if k = "password" then pass = v
+            paramName = xtreamDecodeFormPart(Left(pair, eq - 1))
+            if paramName = "username" and user = invalid
+                user = xtreamDecodeFormPart(Mid(pair, eq + 1))
+                if user = invalid then return invalid
+            else if paramName = "password" and pass = invalid
+                pass = xtreamDecodeFormPart(Mid(pair, eq + 1))
+                if pass = invalid then return invalid
+            end if
         end if
     end for
-    if server = "" or user = "" or pass = "" then return invalid
-    acctKey = Left(mediaIdOpaqueDigest(LCase(server) + Chr(10) + user), 12)
+    if user = invalid or pass = invalid then return invalid
+    if user = "" or pass = "" then return invalid
+    acctKey = xtreamAccountDigest(scheme, host, port, identityPath, user)
     label = name.Trim()
     if label = "" then label = server
     return { key: acctKey, name: label, server: server, user: user, pass: pass }
@@ -1283,6 +1350,7 @@ end function
 
 function getXtreamAccounts() as object
     out = []
+    if isKidProfile() then return out
     seen = {}
     for each item in getIptvLists()
         if type(item) = "roAssociativeArray"

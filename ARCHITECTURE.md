@@ -52,3 +52,8 @@ A execução manual no ramo principal valida um candidato assinado. A publicaç�
 O workflow permite gerar um candidato sem publicar na branch de recuperação. Um ensaio separado sem acesso ao keystore instala o APK sobre uma referência com o certificado original e verifica os dados de dois perfis, a recusa de uma assinatura de teste e a rejeição de downgrade. Só depois do ensaio o job de publicação fica elegível em `main`. A verificação histórica 134 para 135 tem um job próprio sem segredos.
 
 O catálogo distingue os metadados da disponibilidade da fonte. Home e pesquisa encaminham para os detalhes. O ecrã de detalhes pode indicar uma consulta em curso, uma fonte elegível ou um resultado inconclusivo ou vazio. Os leitores mantêm a ordem dos candidatos e recuperam também fontes que ficaram antes do índice atual.
+
+
+### Lote 7 — Motor Xtream Roku (parcial)
+
+Config resolve contas e guarda seleção por perfil; AddonTask expõe categorias, janela de filmes/séries, episódios e resolução explícita xtstream. A identidade mantém o formato de Xtream.accountKey Android. O catálogo não recebe URL de reprodução com credenciais. Falta ligar Home/Details/Player e garantir isolamento de pedidos e seleção efetiva, cache/indexação e retoma. Ver docs/CINEMA_GLASS_CONTRACT.md.

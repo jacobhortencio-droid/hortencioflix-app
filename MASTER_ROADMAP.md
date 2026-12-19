@@ -486,3 +486,5 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 - **Validação pendente**: Gradle/lint/JVM no PR, `bsc` no CI, emuladores Android Mobile/TV e Roku física.
 
 - Integração independente do patch `hortencioflix-lote7-only.patch` sobre `13d0c3e`; `Config.brs` reaplicado pelo contexto, sem a dependência de retenção do Lote 6.2. Não inclui ainda a ligação da Home, fichas, leitor ou seleção exclusiva efetiva no UI.
+
+- **Revisão de integração do motor Roku (HF-04/HF-08, sobre 13d0c3e)**: corrige argumento de cfgRead e usa urlEscape disponível na Task; IDs numéricos aceites e validados; chave de conta segue o contrato Android sem alterar IDs existentes; URLs de reprodução resolvidas apenas por xtstream com validação de conta; janela de resultados calculada numa única passagem. URLs de catálogo ainda monolíticas, sem cache/indexação incremental. Normalização limitada a HTTP(S) DNS/IPv4 e caminhos suportados; outras autoridades exigem revisão, não associação por aproximação. Testes de contrato estáticos e vetores JVM adicionados; paridade em runtime Roku e ligação UI ainda pendentes.

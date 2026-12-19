@@ -20,6 +20,18 @@ class XtreamIsolationTest {
         assertNotEquals(accountA.accountKey, accountB.accountKey)
     }
 
+    @Test fun accountIdentityContractForRokuPreservesExistingAndroidKeys() {
+        val vectors = mapOf(
+            "https://provider-a.example/get.php?username=alice&password=one" to "ba2bc1114c78",
+            "https://PROVIDER-A.example:443/Portal/get.php?username=alice%2B1&password=two" to "e8c3a8750500",
+            "http://provider-a.example:8080/Portal//get.php?username=alice+1&password=three" to "ed4d6e40f19a",
+            "https://provider-a.example/get.php?username=alice%20&password=four" to "8f07278bdde6"
+        )
+        for ((url, expected) in vectors) {
+            assertEquals(expected, Xtream.fromListUrl(url)?.accountKey)
+        }
+    }
+
     @Test fun streamForRejectsCrossAccountIdsAndKeepsLegacyCompatibility() {
         val scopedA = "xtv:${accountA.accountKey}:12345:mp4"
         assertNotNull(accountA.streamFor(scopedA))

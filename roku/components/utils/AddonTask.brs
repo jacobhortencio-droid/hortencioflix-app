@@ -91,11 +91,13 @@ sub run_x()
     else if kind = "xtseriescats"
         res = loadXtreamVodCategories(req.account, "get_series_categories")
     else if kind = "xtvod"
-        res = loadXtreamVodList(req.account, "movie", sOr(req.categoryId), sOr(req.query), req.offset, req.limit)
+        res = loadXtreamVodList(req.account, "movie", axStr(req.categoryId), sOr(req.query), req.offset, req.limit)
     else if kind = "xtseries"
-        res = loadXtreamVodList(req.account, "series", sOr(req.categoryId), sOr(req.query), req.offset, req.limit)
+        res = loadXtreamVodList(req.account, "series", axStr(req.categoryId), sOr(req.query), req.offset, req.limit)
     else if kind = "xtseriesinfo"
-        res = loadXtreamSeriesInfo(req.account, sOr(req.seriesId))
+        res = loadXtreamSeriesInfo(req.account, axStr(req.seriesId))
+    else if kind = "xtstream"
+        res = resolveXtreamVodStream(req.account, sOr(req.id))
     end if
     res.kind = kind
     res.manifests = m.manifests
@@ -2237,26 +2239,70 @@ end function
 
 ' ---------- Xtream VOD nativo (Lote 7): categorias, filmes, series, episodios ----------
 
+function xtNumericId(value as dynamic) as string
+    s = axStr(value)
+    if s = "" or Len(s) > 32 then return ""
+    for i = 1 to Len(s)
+        ch = Asc(Mid(s, i, 1))
+        if ch < 48 or ch > 57 then return ""
+    end for
+    return s
+end function
+
+function xtSafeExt(value as dynamic) as string
+    s = LCase(sOr(value).Trim())
+    if s = "" then s = "mp4"
+    if Len(s) > 8 then return ""
+    for i = 1 to Len(s)
+        ch = Asc(Mid(s, i, 1))
+        if not ((ch >= 48 and ch <= 57) or (ch >= 97 and ch <= 122)) then return ""
+    end for
+    return s
+end function
+
+function xtAccountValid(acct as dynamic) as boolean
+    if acct = invalid or type(acct) <> "roAssociativeArray" then return false
+    keyRx = CreateObject("roRegex", "^[0-9a-f]{12}$", "")
+    if not keyRx.IsMatch(sOr(acct.key)) then return false
+    server = LCase(sOr(acct.server))
+    if Left(server, 7) <> "http://" and Left(server, 8) <> "https://" then return false
+    return sOr(acct.user) <> "" and sOr(acct.pass) <> ""
+end function
+
 function xtApiUrl(acct as object, action as string, extraKey as string, extraVal as string) as string
-    u = sOr(acct.server) + "/player_api.php?username=" + urlEnc(sOr(acct.user)) + "&password=" + urlEnc(sOr(acct.pass)) + "&action=" + action
-    if extraKey <> "" and extraVal <> "" then u = u + "&" + extraKey + "=" + urlEnc(extraVal)
+    u = sOr(acct.server) + "/player_api.php?username=" + urlEscape(sOr(acct.user)) + "&password=" + urlEscape(sOr(acct.pass)) + "&action=" + action
+    if extraKey <> "" and extraVal <> "" then u = u + "&" + extraKey + "=" + urlEscape(extraVal)
     return u
 end function
 
 function xtStreamUrl(acct as object, kind as string, rawId as string, ext as string) as string
-    cleanExt = ext.Trim()
-    if cleanExt = "" then cleanExt = "mp4"
-    return sOr(acct.server) + "/" + kind + "/" + urlEnc(sOr(acct.user)) + "/" + urlEnc(sOr(acct.pass)) + "/" + rawId + "." + cleanExt
+    return sOr(acct.server) + "/" + kind + "/" + urlEscape(sOr(acct.user)) + "/" + urlEscape(sOr(acct.pass)) + "/" + rawId + "." + ext
 end function
 
-function loadXtreamVodCategories(acct as object, action as string) as object
-    if acct = invalid or sOr(acct.server) = "" then return { ok: false, failed: true, items: [] }
+' Resolve only on explicit playback request; never put credential-bearing
+' playback URLs into catalogue items that can be cached by a screen.
+function resolveXtreamVodStream(acct as dynamic, scopedId as string) as object
+    if not xtAccountValid(acct) then return { ok: false }
+    p = scopedId.Split(":")
+    if p.Count() <> 4 then return { ok: false }
+    if p[1] <> sOr(acct.key) then return { ok: false }
+    kind = ""
+    if p[0] = "xtv" then kind = "movie"
+    if p[0] = "xte" then kind = "series"
+    rawId = xtNumericId(p[2])
+    ext = xtSafeExt(p[3])
+    if kind = "" or rawId = "" or ext = "" or p[3] = "" then return { ok: false }
+    return { ok: true, streamUrl: xtStreamUrl(acct, kind, rawId, ext) }
+end function
+
+function loadXtreamVodCategories(acct as dynamic, action as string) as object
+    if not xtAccountValid(acct) then return { ok: false, failed: true, items: [] }
     d = httpJson(xtApiUrl(acct, action, "", ""))
     if d = invalid or type(d) <> "roArray" then return { ok: false, failed: true, items: [] }
     out = []
     for each c in d
         if type(c) = "roAssociativeArray"
-            cid = sOr(c.category_id)
+            cid = xtNumericId(c.category_id)
             cname = sOr(c.category_name)
             if cid <> "" and cname <> "" then out.Push({ id: cid, name: cname })
         end if
@@ -2264,8 +2310,9 @@ function loadXtreamVodCategories(acct as object, action as string) as object
     return { ok: true, failed: false, items: out }
 end function
 
-function loadXtreamVodList(acct as object, mtype as string, categoryId as string, query as string, offsetVal as dynamic, limitVal as dynamic) as object
-    if acct = invalid or sOr(acct.server) = "" then return { ok: false, failed: true, items: [], total: 0 }
+function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as string, query as string, offsetVal as dynamic, limitVal as dynamic) as object
+    if not xtAccountValid(acct) then return { ok: false, failed: true, items: [], total: 0 }
+    if categoryId <> "" and xtNumericId(categoryId) = "" then return { ok: false, failed: true, items: [], total: 0 }
     acctKey = sOr(acct.key)
     action = "get_vod_streams"
     if mtype = "series" then action = "get_series"
@@ -2275,100 +2322,87 @@ function loadXtreamVodList(acct as object, mtype as string, categoryId as string
     if d = invalid or type(d) <> "roArray" then return { ok: false, failed: true, items: [], total: 0 }
 
     offset = 0
-    if offsetVal <> invalid then offset = Int(offsetVal)
+    if offsetVal <> invalid then offset = Int(Val(axStr(offsetVal)))
     if offset < 0 then offset = 0
     limit = 120
-    if limitVal <> invalid then limit = Int(limitVal)
+    if limitVal <> invalid then limit = Int(Val(axStr(limitVal)))
     if limit <= 0 or limit > 500 then limit = 120
     q = LCase(query.Trim())
 
-    filtered = []
+    ' Count and materialize a single page in one traversal. Xtream still returns
+    ' a monolithic response; this is local windowing, not server pagination.
+    total = 0
+    out = []
     for each o in d
         if type(o) = "roAssociativeArray"
             name = sOr(o.name)
-            if q = "" or Instr(1, LCase(name), q) > 0
-                filtered.Push(o)
+            if name <> "" and (q = "" or Instr(1, LCase(name), q) > 0)
+                rawId = xtNumericId(o.stream_id)
+                if mtype = "series" then rawId = xtNumericId(o.series_id)
+                ext = xtSafeExt(o.container_extension)
+                if rawId <> "" and (mtype = "series" or ext <> "")
+                    if total >= offset and out.Count() < limit
+                        rating = axStr(o.rating)
+                        info = ""
+                        if rating <> "" and rating <> "0" then info = "IMDb " + rating
+                        if mtype = "series"
+                            out.Push({
+                                id: "xts:" + acctKey + ":" + rawId,
+                                rawId: rawId,
+                                accountKey: acctKey,
+                                type: "series",
+                                name: name,
+                                poster: sOr(o.cover),
+                                description: sOr(o.plot),
+                                info: info
+                            })
+                        else
+                            out.Push({
+                                id: "xtv:" + acctKey + ":" + rawId + ":" + ext,
+                                rawId: rawId,
+                                ext: ext,
+                                accountKey: acctKey,
+                                type: "movie",
+                                name: name,
+                                poster: sOr(o.stream_icon),
+                                info: info
+                            })
+                        end if
+                    end if
+                    total = total + 1
+                end if
             end if
         end if
     end for
-
-    total = filtered.Count()
-    out = []
-    endIdx = offset + limit - 1
-    if endIdx >= total then endIdx = total - 1
-    if offset <= endIdx
-        for i = offset to endIdx
-            o = filtered[i]
-            if mtype = "series"
-                sid = sOr(o.series_id)
-                if sid <> ""
-                    rating = sOr(o.rating)
-                    info = ""
-                    if rating <> "" and rating <> "0" then info = "IMDb " + rating
-                    out.Push({
-                        id: "xts:" + acctKey + ":" + sid,
-                        rawId: sid,
-                        accountKey: acctKey,
-                        type: "series",
-                        name: sOr(o.name),
-                        poster: sOr(o.cover),
-                        description: sOr(o.plot),
-                        info: info
-                    })
-                end if
-            else
-                vid = sOr(o.stream_id)
-                ext = sOr(o.container_extension)
-                if ext = "" then ext = "mp4"
-                if vid <> ""
-                    rating = sOr(o.rating)
-                    info = ""
-                    if rating <> "" and rating <> "0" then info = "IMDb " + rating
-                    out.Push({
-                        id: "xtv:" + acctKey + ":" + vid + ":" + ext,
-                        rawId: vid,
-                        ext: ext,
-                        accountKey: acctKey,
-                        type: "movie",
-                        name: sOr(o.name),
-                        poster: sOr(o.stream_icon),
-                        streamUrl: xtStreamUrl(acct, "movie", vid, ext),
-                        info: info
-                    })
-                end if
-            end if
-        end for
-    end if
     return { ok: true, failed: false, items: out, total: total, offset: offset, hasMore: (offset + out.Count() < total) }
 end function
 
-function loadXtreamSeriesInfo(acct as object, seriesId as string) as object
-    if acct = invalid or sOr(acct.server) = "" or seriesId = "" then return { ok: false, failed: true, episodes: [] }
+function loadXtreamSeriesInfo(acct as dynamic, seriesId as string) as object
+    if not xtAccountValid(acct) or xtNumericId(seriesId) = "" then return { ok: false, failed: true, episodes: [] }
     acctKey = sOr(acct.key)
     d = httpJson(xtApiUrl(acct, "get_series_info", "series_id", seriesId))
     if d = invalid or type(d) <> "roAssociativeArray" then return { ok: false, failed: true, episodes: [] }
     epsObj = d.episodes
-    if epsObj = invalid or type(epsObj) <> "roAssociativeArray" then return { ok: true, failed: false, episodes: [] }
+    if epsObj = invalid or type(epsObj) <> "roAssociativeArray" then return { ok: false, failed: true, episodes: [] }
     out = []
     for each sKey in epsObj
         arr = epsObj[sKey]
         if type(arr) = "roArray"
             for each e in arr
                 if type(e) = "roAssociativeArray"
-                    eid = sOr(e.id)
-                    ext = sOr(e.container_extension)
-                    if ext = "" then ext = "mp4"
+                    eid = xtNumericId(e.id)
+                    ext = xtSafeExt(e.container_extension)
                     sn = Int(Val(sKey))
-                    if e.season <> invalid then sn = Int(e.season)
+                    if e.season <> invalid then sn = Int(Val(axStr(e.season)))
                     en = 0
-                    if e.episode_num <> invalid then en = Int(e.episode_num)
+                    if e.episode_num <> invalid then en = Int(Val(axStr(e.episode_num)))
                     thumb = ""
                     plot = ""
                     if e.info <> invalid and type(e.info) = "roAssociativeArray"
                         thumb = sOr(e.info.movie_image)
                         plot = sOr(e.info.plot)
                     end if
-                    if eid <> ""
+                    if eid <> "" and ext <> ""
                         out.Push({
                             id: "xte:" + acctKey + ":" + eid + ":" + ext,
                             rawId: eid,
@@ -2378,8 +2412,7 @@ function loadXtreamSeriesInfo(acct as object, seriesId as string) as object
                             episode: en,
                             title: sOr(e.title),
                             thumbnail: thumb,
-                            description: plot,
-                            streamUrl: xtStreamUrl(acct, "series", eid, ext)
+                            description: plot
                         })
                     end if
                 end if

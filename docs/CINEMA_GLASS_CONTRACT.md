@@ -37,3 +37,7 @@ Este contrato define a identidade visual partilhada do **Hortêncioflix** para o
   - *Fonte exclusiva sem resultados:* mensagem neutra indicando a fonte ativa e atalho para trocar de fonte.
   - *Falha de rede/API:* mensagem em `error` com ação **Tentar novamente** (nunca exibir "Catálogo vazio" numa falha).
 - **Modo Infantil (`isKids`):** oculta atalhos Xtream VOD e conteúdos adultos em todas as plataformas e isola a cache de Home por perfil e modo.
+
+## 5. Gate de integração
+
+O contrato visual é uma especificação, não evidência de redesign executado. O motor Xtream em Task recebe conta temporária, não deve gravar credenciais ou URL de reprodução em ContentNode persistido/cache; deve pedir xtstream apenas no início da reprodução após verificar perfil, fonte ativa e geração. A chave é SHA-256 truncado do contrato Android (scheme://host:port/path|user, UTF-8), não um novo hash independente. A janela local não equivale a paginação de servidor. Validar em Roku física as transições, foco e o percurso de reprodução antes de fechar o lote.
