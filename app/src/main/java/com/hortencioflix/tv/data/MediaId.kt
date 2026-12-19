@@ -1,6 +1,7 @@
 package com.hortencioflix.tv.data
 
 import org.json.JSONObject
+import java.security.MessageDigest
 
 /**
  * Contrato tipado de identidade de media partilhado entre Android e Roku.
@@ -47,8 +48,12 @@ sealed class MediaId {
             if (accountKey.isNullOrEmpty()) "xte:$episodeId:$ext" else "xte:$accountKey:$episodeId:$ext"
     }
 
-    data class M3u(val url: String) : MediaId() {
-        override fun canonical(): String = if (url.startsWith("m3u:", ignoreCase = true)) url else "m3u:$url"
+    /**
+     * Identificador opaco para entradas M3U / `iptv:<hex>`.
+     * Nunca expõe URLs com credenciais (`?username=...&password=...`) na sincronização.
+     */
+    data class IptvOpaque(val digestHex: String) : MediaId() {
+        override fun canonical(): String = "iptv:$digestHex"
     }
 
     data class Unknown(val raw: String) : MediaId() {
@@ -77,14 +82,14 @@ sealed class MediaId {
             .put("id", episodeId)
             .put("ext", ext)
             .apply { if (!accountKey.isNullOrEmpty()) put("a", accountKey) }
-        is M3u -> JSONObject().put("k", KIND_M3U).put("u", url.removePrefix("m3u:"))
+        is IptvOpaque -> JSONObject().put("k", KIND_M3U).put("h", digestHex)
         is Unknown -> null
     }
 
     sealed class MigrationResult {
         data class Migrated(val newId: MediaId) : MigrationResult()
         data class Unchanged(val id: MediaId) : MigrationResult()
-        data class Ambiguous(val raw: String, val reason: String) : MigrationResult()
+        data class UnprovenOrigin(val raw: String, val reason: String) : MigrationResult()
     }
 
     companion object {
@@ -97,25 +102,43 @@ sealed class MediaId {
 
         private fun isNumericId(s: String): Boolean = s.isNotEmpty() && s.all { it in '0'..'9' }
         private fun isExt(s: String): Boolean = s.isNotEmpty() && s.length <= 8 && s.all { it.isLetterOrDigit() }
-        private fun isAccountKey(s: String): Boolean = s.length >= 6 && s.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+        private fun isHex(s: String, minLen: Int = 6): Boolean =
+            s.length >= minLen && s.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+
+        /** Converte um URL M3U/IPTV num digest SHA-256 curto e opaco (sem credenciais). */
+        fun opaqueM3uDigest(rawUrl: String): String {
+            val md = MessageDigest.getInstance("SHA-256")
+            val bytes = md.digest(rawUrl.trim().toByteArray(Charsets.UTF_8))
+            val sb = StringBuilder(16)
+            for (i in 0 until 8) {
+                val v = bytes[i].toInt() and 0xff
+                sb.append("0123456789abcdef"[v shr 4]).append("0123456789abcdef"[v and 15])
+            }
+            return sb.toString()
+        }
 
         fun parse(rawInput: String?): MediaId {
             val raw = rawInput?.trim().orEmpty()
             if (raw.isEmpty()) return Unknown("")
+
+            if (raw.startsWith("iptv:", ignoreCase = true)) {
+                val id = raw.substring(5).trim().lowercase()
+                return if (isHex(id, minLen = 1) && id.length <= 64) IptvOpaque(id) else Unknown(raw)
+            }
 
             if (raw.startsWith("http://", ignoreCase = true) ||
                 raw.startsWith("https://", ignoreCase = true) ||
                 raw.startsWith("m3u:", ignoreCase = true)
             ) {
                 val u = if (raw.startsWith("m3u:", ignoreCase = true)) raw.substring(4).trim() else raw
-                return if (u.isEmpty()) Unknown(raw) else M3u(u)
+                return if (u.isEmpty()) Unknown(raw) else IptvOpaque(opaqueM3uDigest(u))
             }
 
             if (raw.startsWith("xtv:")) {
                 val p = raw.split(':')
                 return when (p.size) {
                     3 -> if (isNumericId(p[1]) && isExt(p[2])) XtreamMovie(null, p[1], p[2]) else Unknown(raw)
-                    4 -> if (isAccountKey(p[1]) && isNumericId(p[2]) && isExt(p[3])) XtreamMovie(p[1].lowercase(), p[2], p[3]) else Unknown(raw)
+                    4 -> if (isHex(p[1]) && isNumericId(p[2]) && isExt(p[3])) XtreamMovie(p[1].lowercase(), p[2], p[3]) else Unknown(raw)
                     else -> Unknown(raw)
                 }
             }
@@ -124,7 +147,7 @@ sealed class MediaId {
                 val p = raw.split(':')
                 return when (p.size) {
                     2 -> if (isNumericId(p[1])) XtreamSeries(null, p[1]) else Unknown(raw)
-                    3 -> if (isAccountKey(p[1]) && isNumericId(p[2])) XtreamSeries(p[1].lowercase(), p[2]) else Unknown(raw)
+                    3 -> if (isHex(p[1]) && isNumericId(p[2])) XtreamSeries(p[1].lowercase(), p[2]) else Unknown(raw)
                     else -> Unknown(raw)
                 }
             }
@@ -133,7 +156,7 @@ sealed class MediaId {
                 val p = raw.split(':')
                 return when (p.size) {
                     3 -> if (isNumericId(p[1]) && isExt(p[2])) XtreamEpisode(null, p[1], p[2]) else Unknown(raw)
-                    4 -> if (isAccountKey(p[1]) && isNumericId(p[2]) && isExt(p[3])) XtreamEpisode(p[1].lowercase(), p[2], p[3]) else Unknown(raw)
+                    4 -> if (isHex(p[1]) && isNumericId(p[2]) && isExt(p[3])) XtreamEpisode(p[1].lowercase(), p[2], p[3]) else Unknown(raw)
                     else -> Unknown(raw)
                 }
             }
@@ -168,48 +191,52 @@ sealed class MediaId {
                     val id = o.optString("id")
                     val ext = o.optString("ext")
                     val acct = o.optString("a").takeIf { it.isNotEmpty() }?.lowercase()
-                    if (isNumericId(id) && isExt(ext) && (acct == null || isAccountKey(acct))) XtreamMovie(acct, id, ext) else null
+                    if (isNumericId(id) && isExt(ext) && (acct == null || isHex(acct))) XtreamMovie(acct, id, ext) else null
                 }
                 KIND_XTREAM_SERIES -> {
                     val id = o.optString("id")
                     val acct = o.optString("a").takeIf { it.isNotEmpty() }?.lowercase()
-                    if (isNumericId(id) && (acct == null || isAccountKey(acct))) XtreamSeries(acct, id) else null
+                    if (isNumericId(id) && (acct == null || isHex(acct))) XtreamSeries(acct, id) else null
                 }
                 KIND_XTREAM_EPISODE -> {
                     val id = o.optString("id")
                     val ext = o.optString("ext")
                     val acct = o.optString("a").takeIf { it.isNotEmpty() }?.lowercase()
-                    if (isNumericId(id) && isExt(ext) && (acct == null || isAccountKey(acct))) XtreamEpisode(acct, id, ext) else null
+                    if (isNumericId(id) && isExt(ext) && (acct == null || isHex(acct))) XtreamEpisode(acct, id, ext) else null
                 }
-                KIND_M3U -> o.optString("u").trim().takeIf { it.isNotEmpty() }?.let { M3u(it) }
+                KIND_M3U -> {
+                    // Aceita exclusivamente hash opaco `h` (nunca URLs cruas com potenciais credenciais).
+                    val h = o.optString("h").trim().lowercase()
+                    if (isHex(h, minLen = 1) && h.length <= 64) IptvOpaque(h) else null
+                }
                 else -> null
             }
         }
 
         /**
-         * Migração idempotente de IDs Xtream legados (sem accountKey).
-         * - Se já tiver accountKey (ou não for Xtream legado), devolve Unchanged.
-         * - Se houver exatamente 1 conta Xtream ativa, migra de forma segura para essa conta.
-         * - Se houver 0 ou 2+ contas Xtream ativas, devolve Ambiguous (nunca associa à conta errada).
+         * Migração idempotente e conservadora de IDs Xtream legados (sem accountKey).
+         * Nunca assume que uma única conta atualmente ativa é proprietária do histórico antigo:
+         * exige prova explícita de proveniência (`verifiedOwnerAccountKey`). Sem essa prova,
+         * devolve `UnprovenOrigin` e preserva o registo legado intacto.
          */
-        fun migrateLegacyXtream(raw: String, activeAccountKeys: Set<String>): MigrationResult {
+        fun migrateLegacyXtream(raw: String, verifiedOwnerAccountKey: String?): MigrationResult {
             val parsed = parse(raw)
-            val validKeys = activeAccountKeys.map { it.lowercase() }.filter { isAccountKey(it) }.toSet()
+            val owner = verifiedOwnerAccountKey?.trim()?.lowercase()?.takeIf { isHex(it) }
             return when (parsed) {
                 is XtreamMovie -> when {
                     !parsed.accountKey.isNullOrEmpty() -> MigrationResult.Unchanged(parsed)
-                    validKeys.size == 1 -> MigrationResult.Migrated(parsed.copy(accountKey = validKeys.first()))
-                    else -> MigrationResult.Ambiguous(raw, if (validKeys.isEmpty()) "no_active_account" else "multiple_accounts")
+                    owner != null -> MigrationResult.Migrated(parsed.copy(accountKey = owner))
+                    else -> MigrationResult.UnprovenOrigin(raw, "unproven_historical_owner")
                 }
                 is XtreamSeries -> when {
                     !parsed.accountKey.isNullOrEmpty() -> MigrationResult.Unchanged(parsed)
-                    validKeys.size == 1 -> MigrationResult.Migrated(parsed.copy(accountKey = validKeys.first()))
-                    else -> MigrationResult.Ambiguous(raw, if (validKeys.isEmpty()) "no_active_account" else "multiple_accounts")
+                    owner != null -> MigrationResult.Migrated(parsed.copy(accountKey = owner))
+                    else -> MigrationResult.UnprovenOrigin(raw, "unproven_historical_owner")
                 }
                 is XtreamEpisode -> when {
                     !parsed.accountKey.isNullOrEmpty() -> MigrationResult.Unchanged(parsed)
-                    validKeys.size == 1 -> MigrationResult.Migrated(parsed.copy(accountKey = validKeys.first()))
-                    else -> MigrationResult.Ambiguous(raw, if (validKeys.isEmpty()) "no_active_account" else "multiple_accounts")
+                    owner != null -> MigrationResult.Migrated(parsed.copy(accountKey = owner))
+                    else -> MigrationResult.UnprovenOrigin(raw, "unproven_historical_owner")
                 }
                 else -> MigrationResult.Unchanged(parsed)
             }

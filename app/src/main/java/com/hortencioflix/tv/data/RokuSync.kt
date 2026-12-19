@@ -140,7 +140,7 @@ object RokuSync {
     internal fun parseSnapshot(text: String): JSONObject? = try {
         JSONObject(text).takeIf { data ->
             (!data.has("app") || data.optString("app") == "hortencioflix-roku") &&
-                (!data.has("v") || data.optInt("v") == 1) &&
+                (!data.has("v") || data.optInt("v", -1) in 1..2) &&
                 (!data.has("ok") || data.opt("ok") == true) &&
                 data.optJSONArray("progress") != null && data.optJSONArray("watched") != null
         }

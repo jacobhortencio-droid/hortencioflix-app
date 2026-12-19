@@ -460,3 +460,15 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore` (sobre `1c7486c` / `2596
 - **Smoke test Android** (`scripts/android-catalog-smoke.py`): tolera `CalledProcessError` transitório ao consultar `shared_prefs/hortencioflix.xml` dentro do ciclo de 45 s (troca atómica de `apply()`), mantendo falha estrita no timeout.
 - **Testes adicionados**: `MediaIdTest.kt`, `SyncMergeV2Test.kt`, `SecretsPolicyTest.kt`, `scripts/fixtures/media_id_cases.json` e `scripts/tests/test_media_id_contract.py`.
 - **Validação pendente**: Gradle/lint/testes JVM novos, `bsc` no CI, emuladores Android Mobile/TV e Roku física.
+
+### Lote 6.1 — Consolidação P0/P1 sobre `0b7aa17` (`IMPLEMENTADO-NÃO-VALIDADO`)
+
+Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
+
+- **Negociação de protocolo RokuSync corrigida** (`RokuSync.parseSnapshot()`): aceita `v: 1` e `v: 2` (rejeita `0`, `3+`, `app` errado e arrays ausentes).
+- **M3U opaco e suporte a `iptv:<hex>`** (`MediaId.kt`, `Config.brs`): URLs M3U/IPTV nunca são exportadas em claro no `watchedV2` — são convertidas em digest SHA-256 opaco de 16 hex (`h`), evitando fuga de credenciais.
+- **Fusão aditiva de `watchedV2` na Roku** (`Config.brs`): `setWatchedV2()` funde entradas recebidas com o histórico local da Roku (limite 500, sem apagar registos exclusivos da TV).
+- **Migração conservadora com prova de proveniência** (`MediaId.migrateLegacyXtream`, `Prefs.auditWatchedHistory`): nunca assume que uma única conta ativa é proprietária de histórico legado; preserva registos sem prova como `UnprovenOrigin`.
+- **Interface de recuperação do Keystore** (`SettingsActivity.kt`): linha «Recuperar cofre de credenciais» em *Segurança e dados* quando `!Prefs.secretHealth().ok`, com diálogo para restaurar backup cifrado (`BackupCrypto`).
+- **Smoke test ADB** (`scripts/android-catalog-smoke.py`): preserva `stderr` e distingue ficheiro ausente transitório de erro permanente de ADB.
+- **Critérios objetivos pendentes para encerrar o Lote 6**: Gradle/lint + todos os testes JVM verdes no PR #9 (`MediaIdTest`, `SyncMergeV2Test`, `SecretsPolicyTest`, `XtreamIsolationTest`), `bsc` no CI, emuladores Android Mobile/TV e Roku física.

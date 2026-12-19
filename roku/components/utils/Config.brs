@@ -1028,14 +1028,27 @@ function mediaIdIsDigits(s as string) as boolean
     return true
 end function
 
-function mediaIdIsHex(s as string) as boolean
-    if Len(s) < 6 then return false
+function mediaIdIsHexAny(s as string) as boolean
+    if s = "" then return false
     low = LCase(s)
     for i = 1 to Len(low)
         ch = Asc(Mid(low, i, 1))
         if not ((ch >= 48 and ch <= 57) or (ch >= 97 and ch <= 102)) then return false
     end for
     return true
+end function
+
+function mediaIdIsHex(s as string) as boolean
+    if Len(s) < 6 then return false
+    return mediaIdIsHexAny(s)
+end function
+
+function mediaIdOpaqueDigest(s as string) as string
+    ba = CreateObject("roByteArray")
+    ba.FromAsciiString(s.Trim())
+    dig = CreateObject("roEVPDigest")
+    dig.Setup("sha256")
+    return Left(LCase(dig.Process(ba)), 16)
 end function
 
 function mediaIdIsExt(s as string) as boolean
@@ -1053,11 +1066,19 @@ function mediaIdParse(rawInput as string) as object
     if raw = "" then return { k: "unknown", raw: "" }
 
     low = LCase(raw)
+    if Left(low, 5) = "iptv:"
+        hv = LCase(Mid(raw, 6).Trim())
+        if hv <> "" and Len(hv) <= 64 and mediaIdIsHexAny(hv)
+            return { k: "m3u", h: hv, raw: raw }
+        end if
+        return { k: "unknown", raw: raw }
+    end if
+
     if Left(low, 7) = "http://" or Left(low, 8) = "https://" or Left(low, 4) = "m3u:"
         u = raw
         if Left(low, 4) = "m3u:" then u = Mid(raw, 5).Trim()
         if u = "" then return { k: "unknown", raw: raw }
-        return { k: "m3u", u: u, raw: raw }
+        return { k: "m3u", h: mediaIdOpaqueDigest(u), raw: "iptv:" + mediaIdOpaqueDigest(u) }
     end if
 
     if Left(raw, 4) = "xtv:"
@@ -1130,7 +1151,7 @@ function mediaIdToV2(raw as string) as object
         if m.a <> "" then o.a = m.a
         return o
     end if
-    if m.k = "m3u" then return { k: "m3u", u: m.u }
+    if m.k = "m3u" then return { k: "m3u", h: m.h }
     return invalid
 end function
 
@@ -1169,8 +1190,8 @@ function mediaIdFromV2(o as object) as string
             return "xte:" + id + ":" + ext
         end if
     else if k = "m3u"
-        u = strOr(o.u).Trim()
-        if u <> "" then return "m3u:" + u
+        hv = LCase(strOr(o.h).Trim())
+        if hv <> "" and Len(hv) <= 64 and mediaIdIsHexAny(hv) then return "iptv:" + hv
     end if
     return ""
 end function
@@ -1180,17 +1201,20 @@ function getWatchedV2() as object
     return cfgJsonArray(pkey("watchedV2"))
 end function
 
+' Funde watchedV2 recebido com o historico local (nunca apaga registos exclusivos da Roku).
 sub setWatchedV2(arr as object)
     if arr = invalid or type(arr) <> "roArray" then return
     out = []
     seen = {}
-    for each x in arr
-        raw = mediaIdFromV2(x)
-        if raw <> "" and not seen.DoesExist(raw)
-            seen[raw] = true
-            v2 = mediaIdToV2(raw)
-            if v2 <> invalid and out.Count() < 500 then out.Push(v2)
-        end if
+    for each src in [arr, getWatchedV2()]
+        for each x in src
+            raw = mediaIdFromV2(x)
+            if raw <> "" and not seen.DoesExist(raw)
+                seen[raw] = true
+                v2 = mediaIdToV2(raw)
+                if v2 <> invalid and out.Count() < 500 then out.Push(v2)
+            end if
+        end for
     end for
     cfgWrite(pkey("watchedV2"), FormatJson(out))
 end sub

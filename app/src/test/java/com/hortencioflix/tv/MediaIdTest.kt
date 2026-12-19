@@ -1,6 +1,7 @@
 package com.hortencioflix.tv
 
 import com.hortencioflix.tv.data.MediaId
+import com.hortencioflix.tv.data.RokuSync
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -58,6 +59,26 @@ class MediaIdTest {
     }
 
     @Test
+    fun m3uAndIptvIdsAreOpaqueAndNeverLeakCredentials() {
+        val secretUrl = "https://provider.example/get.php?username=alice&password=supersecret&stream=99"
+        val parsedUrl = MediaId.parse(secretUrl)
+        assertTrue(parsedUrl is MediaId.IptvOpaque)
+        val json = parsedUrl.toWatchedV2Json()!!
+        val serialized = json.toString()
+        assertFalse("Must never leak URL scheme", serialized.contains("://"))
+        assertFalse("Must never leak username", serialized.contains("alice"))
+        assertFalse("Must never leak password", serialized.contains("supersecret"))
+        assertEquals("m3u", json.getString("k"))
+        assertEquals(16, json.getString("h").length)
+
+        // Existing Android iptv:<hex> format is preserved verbatim
+        val existing = MediaId.parse("iptv:3f9a1c")
+        assertTrue(existing is MediaId.IptvOpaque)
+        assertEquals("iptv:3f9a1c", existing.canonical())
+        assertEquals("3f9a1c", existing.toWatchedV2Json()!!.getString("h"))
+    }
+
+    @Test
     fun rejectsMalformedAndRoundTripsWatchedV2() {
         val bad = MediaId.parse("xtv:bad:account:mp4")
         assertTrue(bad is MediaId.Unknown)
@@ -70,7 +91,7 @@ class MediaIdTest {
             "xtv:$acctA:42:mp4",
             "xts:$acctA:99",
             "xte:$acctA:555:mkv",
-            "https://example.com/live/ch1.m3u8"
+            "iptv:3f9a1c"
         )
         for (raw in samples) {
             val parsed = MediaId.parse(raw)
@@ -83,26 +104,31 @@ class MediaIdTest {
     }
 
     @Test
-    fun legacyMigrationIsIdempotentAndRejectsAmbiguity() {
+    fun legacyMigrationRequiresProvenOwnerAndIsIdempotent() {
         // Already scoped -> Unchanged (idempotent)
-        val already = MediaId.migrateLegacyXtream("xtv:$acctA:42:mp4", setOf(acctA, acctB))
+        val already = MediaId.migrateLegacyXtream("xtv:$acctA:42:mp4", acctB)
         assertTrue(already is MediaId.MigrationResult.Unchanged)
 
-        // Single active account -> Migrated safely
-        val migrated = MediaId.migrateLegacyXtream("xtv:42:mp4", setOf(acctA))
+        // Proven owner -> Migrated safely
+        val migrated = MediaId.migrateLegacyXtream("xtv:42:mp4", acctA)
         assertTrue(migrated is MediaId.MigrationResult.Migrated)
         assertEquals("xtv:$acctA:42:mp4", (migrated as MediaId.MigrationResult.Migrated).newId.canonical())
 
         // Re-running on migrated ID -> Unchanged (idempotent)
-        val secondPass = MediaId.migrateLegacyXtream(migrated.newId.canonical(), setOf(acctA))
+        val secondPass = MediaId.migrateLegacyXtream(migrated.newId.canonical(), acctA)
         assertTrue(secondPass is MediaId.MigrationResult.Unchanged)
 
-        // Multiple accounts -> Ambiguous (never guesses)
-        val ambiguous = MediaId.migrateLegacyXtream("xtv:42:mp4", setOf(acctA, acctB))
-        assertTrue(ambiguous is MediaId.MigrationResult.Ambiguous)
+        // Without proven historical owner -> UnprovenOrigin (never guesses even with 1 active account)
+        val unproven = MediaId.migrateLegacyXtream("xtv:42:mp4", null)
+        assertTrue(unproven is MediaId.MigrationResult.UnprovenOrigin)
+    }
 
-        // Zero accounts -> Ambiguous
-        val noAcct = MediaId.migrateLegacyXtream("xte:555:mkv", emptySet())
-        assertTrue(noAcct is MediaId.MigrationResult.Ambiguous)
+    @Test
+    fun rokuSyncParseSnapshotAcceptsV1AndV2Only() {
+        assertNotNull(RokuSync.parseSnapshot("""{"app":"hortencioflix-roku","v":1,"ok":true,"progress":[],"watched":[]}"""))
+        assertNotNull(RokuSync.parseSnapshot("""{"app":"hortencioflix-roku","v":2,"syncCaps":["watchedV2"],"ok":true,"progress":[],"watched":[],"watchedV2":[]}"""))
+        assertNotNull(RokuSync.parseSnapshot("""{"progress":[],"watched":[]}"""))
+        assertNull(RokuSync.parseSnapshot("""{"app":"hortencioflix-roku","v":0,"ok":true,"progress":[],"watched":[]}"""))
+        assertNull(RokuSync.parseSnapshot("""{"app":"hortencioflix-roku","v":3,"ok":true,"progress":[],"watched":[]}"""))
     }
 }

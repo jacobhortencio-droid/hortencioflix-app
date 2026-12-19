@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "cases": [
     {
       "raw": "tt1234567",
@@ -66,12 +66,20 @@
       "v2": { "k": "xtream_episode", "a": "a1b2c3d4e5f6", "id": "555", "ext": "mkv" }
     },
     {
-      "raw": "https://example.com/live/ch1.m3u8",
+      "raw": "iptv:3f9a1c",
       "kind": "m3u",
       "isEpisode": false,
       "isFinishedMovieId": false,
       "episodeLabel": "",
-      "v2": { "k": "m3u", "u": "https://example.com/live/ch1.m3u8" }
+      "v2": { "k": "m3u", "h": "3f9a1c" }
+    },
+    {
+      "raw": "https://example.com/get.php?username=u&password=p",
+      "kind": "m3u",
+      "isEpisode": false,
+      "isFinishedMovieId": false,
+      "episodeLabel": "",
+      "v2OpaqueDigest": true
     },
     {
       "raw": "xtv:bad:account:mp4",

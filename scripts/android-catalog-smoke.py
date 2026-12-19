@@ -435,17 +435,23 @@ class MobileEmulator:
         self.tap(self.await_node(None, "Atraso", contains=True, evidence="subtitle-tracks"))
         self.tap(self.await_node(None, "-1,00 s", prefix=True))
         deadline = time.monotonic() + 45
+        last_poll_err = ""
         while time.monotonic() < deadline:
             try:
                 prefs = self.run_as_app(f"cat {PREFS_FILE}")
-            except subprocess.CalledProcessError:
+            except subprocess.CalledProcessError as exc:
+                err_text = (exc.stderr or b"").decode("utf-8", errors="replace") if isinstance(exc.stderr, (bytes, bytearray)) else str(exc.stderr or "")
+                last_poll_err = f"rc={exc.returncode} stderr={err_text.strip()}"
+                transient = ("No such file or directory" in err_text) or (exc.returncode == 1 and err_text.strip() == "")
+                if not transient:
+                    raise RuntimeError(f"Permanent ADB failure reading {PREFS_FILE}: {last_poll_err}") from exc
                 time.sleep(0.5)
                 continue
             if b'name="subDelay:hf-test-playable">-1000<' in prefs:
                 break
             time.sleep(0.5)
         else:
-            raise RuntimeError("The requested external subtitle shift was not recorded.")
+            raise RuntimeError(f"The requested external subtitle shift was not recorded. Last poll: {last_poll_err or 'ok'}")
         files = self.run_as_app('cat cache/subs-*/s*.vtt cache/subs-*/s*.srt')
         for expected in (b"00:00:00.000 --> 00:01:29.000 align:center", b"00:00:00,000 --> 00:01:29,000"):
             if expected not in files:

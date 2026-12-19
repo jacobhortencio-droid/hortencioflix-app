@@ -147,6 +147,33 @@ object Prefs {
 
     private var watchedCache: HashSet<String>? = null
 
+    /**
+     * Verifica o histórico `watched` sem eliminar nem reatribuir entradas legadas
+     * cuja proveniência de conta não está comprovada.
+     */
+    fun auditWatchedHistory(verifiedOwnerByLegacyId: Map<String, String> = emptyMap()): Int {
+        val a = array("watched")
+        var migrated = 0
+        val out = JSONArray()
+        val seen = LinkedHashSet<String>()
+        for (i in 0 until a.length()) {
+            val raw = a.optString(i)
+            if (raw.isEmpty()) continue
+            val owner = verifiedOwnerByLegacyId[raw]
+            val finalId = when (val r = MediaId.migrateLegacyXtream(raw, owner)) {
+                is MediaId.MigrationResult.Migrated -> { migrated++; r.newId.canonical() }
+                is MediaId.MigrationResult.Unchanged -> r.id.canonical()
+                is MediaId.MigrationResult.UnprovenOrigin -> raw
+            }
+            if (seen.add(finalId)) out.put(finalId)
+        }
+        if (migrated > 0) {
+            watchedCache = null
+            putArray("watched", out)
+        }
+        return migrated
+    }
+
     private fun watchedSet(): HashSet<String> {
         watchedCache?.let { return it }
         val a = array("watched")
