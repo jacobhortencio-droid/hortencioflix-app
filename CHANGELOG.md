@@ -54,3 +54,8 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 
 - Motor Xtream VOD Roku com categorias, pesquisa e janela local, contas por perfil e resolução de reprodução explícita.
 - Contrato visual Cinema Glass e testes de identidade Android. UI de VOD e validação em Roku física pendentes.
+
+### Em desenvolvimento — Lote 9 (não publicado)
+
+- Fichas e OSD Cinema Glass em Android/Roku; barra editorial, carregamento mais legível, mini-guia e sugestões com margens revistas.
+- Preservação da seleção de fontes, cache e protocolo de reprodução existentes. CI e hardware pendentes.

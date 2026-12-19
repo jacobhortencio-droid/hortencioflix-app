@@ -44,3 +44,7 @@ A publicação revalida a assinatura do manifesto com o certificado público, ve
 ### Lote 7 — Segurança do motor Xtream (pendente de CI/runtime)
 
 Identificadores de conta sem palavra-passe; rejeição de IDs de outra conta e de IDs legados na resolução xtstream. Credenciais ficam em memória na conta/pedido e só a resposta explícita de reprodução recebe o URL. Não incluir pedidos/respostas sensíveis em logs, cache ou snapshots. getXtreamAccounts oculta contas em perfil infantil; a barreira UI e validação de perfil em cada callback continuam pendentes. O digest não é cifragem e não protege contra enumeração de identidade.
+
+### Lote 9 — revisão de escopo
+
+Alterações de apresentação e navegação do OSD não modificam contas, URLs de reprodução, permissões, cache Xtream ou validação do callback. QA físico e CI do candidato pendentes.

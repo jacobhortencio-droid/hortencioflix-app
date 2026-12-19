@@ -57,3 +57,7 @@ O novo lote integrou a validação de publicação e migração, a recuperação
 ### Continuação Lote 7 (base 13d0c3e)
 
 Motor Xtream Roku e contrato Cinema Glass: PARCIAL. CI do Lote 6.1 aprovado; Frente A Lote 6.2 reconciliada do patch cumulativo, CI e integração funcional pendentes. Prioridades: integração Home/Details/Player, seleção exclusiva efetiva, retoma, paridade de conta em runtime, desempenho e Roku física. Ver MASTER_ROADMAP.md.
+
+### Lote 9 (parcial)
+
+Fichas e OSD Cinema Glass: integração visual e revisão de limites da grelha; CI, inspeção visual e funcionalidades comportamentais do leitor ainda pendentes.

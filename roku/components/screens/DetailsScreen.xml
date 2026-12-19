@@ -24,6 +24,7 @@
         <!-- Painel editorial translúcido Cinema Glass com separador hairline -->
         <Rectangle translation="[72,64]" width="1368" height="624" color="0x171922B8" />
         <Rectangle translation="[72,64]" width="1368" height="1" color="0xFFFFFF14" />
+        <Rectangle translation="[72,64]" width="4" height="624" color="0xFFC55AFF" />
         <Rectangle translation="[72,687]" width="1368" height="1" color="0xFFFFFF14" />
 
         <Poster id="logoImg" translation="[100,88]" width="700" height="180" loadDisplayMode="scaleToFit" visible="false" />

@@ -506,3 +506,9 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 
 - Base 24339d7: PR #11 aprovado nos três workflows. Lotes 8/8.1 reconciliados em dc696ca: seis layouts Android, recursos temáticos, Home/Details Roku, pesquisa e exploração exclusiva com guardas de contexto. CI e revisão visual do novo candidato pendentes.
 - Lote 8.2: revisão do patch SHA-256 6578cdcbc10fa17b09ee796f7a27451adbe6923d612fdaf25e4ba0012c8e66d4. Alternativa conservadora: snapshot normalizado único por ecrã/categoria de Explorar, TTL 180 s, até 600 registos e orçamento conservador de 512 KiB de serialização. Reutiliza páginas sem nova Task; não usa escrita concorrente em m.global. Invalidação ao mudar categoria/contexto. Mantém validação de IDs numéricos e resolver de reprodução. Catálogos maiores e pesquisas repetidas ainda requerem pedidos de rede. Limites de heap e desempenho físico não medidos. Não equivale à cache global proposta nem a validação funcional completa.
+
+### Lote 9 — Fichas e OSD Cinema Glass (PARCIAL; CI pendente)
+
+- Patch SHA-256 2aaee421439d50781bb13cf30aa68428d2a0618e9f19e19503c171d382e85dfd reconciliado sobre 60c95a8 (PR #12: Android, Roku, Curador e backup aprovados; emuladores em execução na consulta).
+- Aplicação visual nas fichas e leitor Android/Roku; corrigida a grelha A seguir de 6 para 5 colunas visíveis 176x264, mantendo os seis itens e permitindo subir da segunda fila pelo comportamento nativo. OSD de carregamento escuro com opacidade reforçada, margem horizontal, barra editorial temática e superfícies de recuperação coerentes com os quatro temas. Preservados IDs, timers, cache, motor Xtream e callback de reprodução. Testes de contrato/limites adicionados; não demonstram renderização ou comportamento em hardware.
+- Pendentes: lista premium de episódios, diagnóstico/velocidade, seleção exclusiva Android, validação real de navegação e visibilidade em Roku e emuladores. Não declarar redesign funcional completo nem versão publicada.

@@ -57,3 +57,7 @@ O catálogo distingue os metadados da disponibilidade da fonte. Home e pesquisa 
 ### Lote 7 — Motor Xtream Roku (parcial)
 
 Config resolve contas e guarda seleção por perfil; AddonTask expõe categorias, janela de filmes/séries, episódios e resolução explícita xtstream. A identidade mantém o formato de Xtream.accountKey Android. O catálogo não recebe URL de reprodução com credenciais. Falta ligar Home/Details/Player e garantir isolamento de pedidos e seleção efetiva, cache/indexação e retoma. Ver docs/CINEMA_GLASS_CONTRACT.md.
+
+### Lote 9 — camada visual
+
+Layouts existentes preservam IDs e timers. A ficha Android usa atributos temáticos; o OSD de vídeo usa fundo escuro independente do tema para contraste. Roku mantém a lista de sugestões existente e uma grelha de cinco colunas visíveis. Cache e resolução Xtream inalteradas.

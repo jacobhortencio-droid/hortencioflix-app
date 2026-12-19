@@ -254,10 +254,10 @@ class DetailsActivity : BaseActivity() {
         if (!isTv) {
             bg.setBackgroundResource(R.drawable.hero_projection)
             findViewById<View>(R.id.details_editorial_header).apply {
-                setBackgroundResource(R.drawable.hero_editorial_surface)
+                setBackgroundResource(R.drawable.bg_cinema_glass_card)
                 setPadding(dp(16), dp(12), dp(16), dp(16))
             }
-            info.setTextColor(ContextCompat.getColor(this, R.color.hf_brand_amber))
+            info.setTextColor(themeColor(R.attr.hfText))
             btnPlay.setBackgroundResource(R.drawable.hero_primary)
             btnPlay.setTextColor(0xFF201016.toInt())
         }

@@ -2156,7 +2156,7 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         if key = "down" and m.postBtns.isInFocusChain() and m.postGrid.visible
             m.postGrid.setFocus(true)
             return true
-        else if key = "up" and m.postGrid.isInFocusChain()
+        else if key = "up" and m.postGrid.isInFocusChain() and m.postGrid.itemFocused < 5
             m.postBtns.setFocus(true)
             return true
         end if
