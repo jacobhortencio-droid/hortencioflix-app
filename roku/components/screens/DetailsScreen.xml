@@ -3,6 +3,7 @@
     <interface>
         <field id="item" type="assocarray" onChange="onItem" />
         <field id="playRequest" type="assocarray" alwaysNotify="true" />
+        <field id="closeRequest" type="boolean" alwaysNotify="true" />
         <field id="pushJson" type="string" alwaysNotify="true" />
         <field id="itemSelected" type="assocarray" alwaysNotify="true" />
         <field id="personSelected" type="string" alwaysNotify="true" />

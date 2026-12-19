@@ -1036,7 +1036,7 @@ sub saveLocal(done as boolean)
     if done or curPos / dur > 0.92
         removeProgress(md.metaId)
         setLastSeen(strOr(md.metaId), strOr(md.metaType), strOr(md.metaName))
-        if strOr(md.metaType) = "series" then markEpisodeWatched(strOr(md.videoId))
+        if strOr(md.metaType) = "series" or mediaIdParse(strOr(md.videoId)).k = "xtream_movie" then markEpisodeWatched(strOr(md.videoId))
         addDone(strOr(md.metaId))
         scrobble(100.0)
     else if curPos > 20

@@ -11,6 +11,7 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
     <children>
+        <Rectangle id="bg" width="1920" height="1080" color="0x0F1014FF" />
         <!-- O destaque ocupa uma faixa própria, separada da navegação e dos cartazes. -->
         <Group translation="[738,155]">
             <Poster id="heroBg" width="1078" height="364" loadWidth="1078" loadHeight="364" loadDisplayMode="scaleToZoom" opacity="0" />
@@ -19,11 +20,11 @@
         </Group>
         <Poster uri="pkg:/images/wordmark.png" translation="[104,62]" width="270" height="53" loadDisplayMode="scaleToFit" />
         <ButtonGroup id="menu" translation="[421,55]" layoutDirection="horiz" itemSpacings="[10]"
-            buttonHeight="62" minWidth="169" maxWidth="220" iconUri="" focusedIconUri=""
+            buttonHeight="62" minWidth="145" maxWidth="190" iconUri="" focusedIconUri=""
             textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
             textColor="0xF6EFE4FF" focusedTextColor="0x0F1014FF"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
-            buttons="[&quot;Explorar&quot;, &quot;Pesquisar&quot;, &quot;TV ao vivo&quot;, &quot;TorBox&quot;, &quot;Definições&quot;]" />
+            buttons="[&quot;Explorar&quot;, &quot;Pesquisar&quot;, &quot;TV ao vivo&quot;, &quot;TorBox&quot;, &quot;Fontes&quot;, &quot;Definições&quot;]" />
         <Rectangle id="avatar" translation="[1756,56]" width="60" height="60" color="0x9F2146FF" />
         <Label id="avatarLetter" translation="[1756,56]" width="60" height="60" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
         <Label id="account" translation="[964,123]" width="852" height="28" horizAlign="right" font="font:SmallestSystemFont" color="0xAFB0B9FF" />

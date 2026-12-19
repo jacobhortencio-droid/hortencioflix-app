@@ -80,6 +80,7 @@ function activeSourceLabel() as string
     if src = "addons" then return "Add-ons"
     acct = findActiveXtreamAccount()
     if acct <> invalid then return strOr(acct.name)
+    if Left(src, 3) = "xt:" then return "Xtream indisponível"
     return "Todas"
 end function
 
@@ -163,8 +164,16 @@ end sub
 sub onXtHomeLoaded_x(event as object)
     node = event.getRoSGNode()
     if node = invalid or node.request = invalid then return
+    isVod = false
+    isSeries = false
+    if m.xtVodTask <> invalid then isVod = node.isSameNode(m.xtVodTask)
+    if m.xtSeriesTask <> invalid then isSeries = node.isSameNode(m.xtSeriesTask)
+    if not isVod and not isSeries then return
+    if findActiveXtreamAccount() = invalid then return
     if node.request.gen <> invalid and m.loadGen <> invalid and node.request.gen <> m.loadGen then return
     if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
+    if isVod then m.xtVodTask = invalid
+    if isSeries then m.xtSeriesTask = invalid
     res = event.getData()
     if res = invalid or res.ok <> true or res.failed = true
         m.xtFailed = true
@@ -219,6 +228,16 @@ sub onSourcePicked()
     m.sourceDlg.close = true
     if idx >= 0 and idx < m.sourceKeys.Count()
         setActiveSourceKey(m.sourceKeys[idx])
+        m.rows.content = invalid
+        m.task = invalid
+        m.xtVodTask = invalid
+        m.xtSeriesTask = invalid
+        m.calTask = invalid
+        m.newTask = invalid
+        m.becauseTask = invalid
+        m.traktTask = invalid
+        m.heroMetaTask = invalid
+        m.ptTask = invalid
         ' Invalida tarefas pendentes, destaques e filas de fontes anteriores.
         m.loadGen = m.loadGen + 1
         m.catalogRows = invalid
@@ -322,6 +341,7 @@ sub loadExtras()
 end sub
 
 sub onBecause_x(event as object)
+    if m.becauseTask = invalid or not event.getRoSGNode().isSameNode(m.becauseTask) then return
     if Left(getActiveSourceKey(), 3) = "xt:" then return
     if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
@@ -342,6 +362,7 @@ sub onBecause(event as object)
 end sub
 
 sub onCalendar_x(event as object)
+    if m.calTask = invalid or not event.getRoSGNode().isSameNode(m.calTask) then return
     if Left(getActiveSourceKey(), 3) = "xt:" then return
     if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
@@ -358,6 +379,7 @@ sub onCalendar(event as object)
 end sub
 
 sub onTrakt_x(event as object)
+    if m.traktTask = invalid or not event.getRoSGNode().isSameNode(m.traktTask) then return
     if Left(getActiveSourceKey(), 3) = "xt:" then return
     if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
@@ -408,7 +430,7 @@ sub render_x()
         xtCont = []
         for each ci in continueRowItems()
             cid = strOr(ci.id)
-            if Left(cid, Len(acctPrefix)) = acctPrefix or Left(cid, Len(epPrefix)) = epPrefix or Left(cid, Len(serPrefix)) = serPrefix
+            if findActiveXtreamAccount() <> invalid and (Left(cid, Len(acctPrefix)) = acctPrefix or Left(cid, Len(epPrefix)) = epPrefix or Left(cid, Len(serPrefix)) = serPrefix)
                 xtCont.Push(ci)
             end if
         end for
@@ -430,7 +452,16 @@ sub render_x()
         if m.calUpcoming.Count() > 0 then rows.Push({ title: "Em breve nas tuas séries", items: m.calUpcoming })
     end if
     for each r in m.catalogRows
-        rows.Push({ title: ptRowTitle(strOr(r.title)), items: r.items })
+        items = []
+        for each item in r.items
+            if isXtOnly
+                p = mediaIdParse(strOr(item.id))
+                if findActiveXtreamAccount() <> invalid and strOr(p.a) = Mid(getActiveSourceKey(), 4) then items.Push(item)
+            else
+                items.Push(item)
+            end if
+        end for
+        if items.Count() > 0 then rows.Push({ title: ptRowTitle(strOr(r.title)), items: items })
     end for
     ' Início personalizado (Definições › Organizar o Início)
     rows = applyHomeLayout(rows)
@@ -603,9 +634,14 @@ sub onFocusedChild()
 end sub
 
 sub onMenu_x()
-    names = ["explore", "search", "iptv", "torbox", "settings"]
+    names = ["explore", "search", "iptv", "torbox", "sources", "settings"]
     idx = m.menu.buttonSelected
-    if idx >= 0 and idx < names.Count() then m.top.menuSelected = names[idx]
+    if idx < 0 or idx >= names.Count() then return
+    if names[idx] = "sources"
+        openSourceSwitcher()
+    else
+        m.top.menuSelected = names[idx]
+    end if
 end sub
 sub onMenu()
     try
@@ -672,6 +708,9 @@ end function
 
 sub onHeroMeta(event as object)
     try
+        if m.heroMetaTask = invalid or not event.getRoSGNode().isSameNode(m.heroMetaTask) then return
+        if Left(getActiveSourceKey(), 3) = "xt:" then return
+        if m.loadCacheKey <> homeRowsCachePath() then return
         res = event.getData()
         if res = invalid or not res.ok or res.meta = invalid then return
         mt = res.meta
@@ -736,6 +775,9 @@ end sub
 
 sub onHeroPt(event as object)
     try
+        if m.ptTask = invalid or not event.getRoSGNode().isSameNode(m.ptTask) then return
+        if Left(getActiveSourceKey(), 3) = "xt:" then return
+        if m.loadCacheKey <> homeRowsCachePath() then return
         res = event.getData()
         id = strOr(m.ptFor)
         if id = "" then return
@@ -753,6 +795,9 @@ end sub
 
 sub onNewRow(event as object)
     try
+        if m.newTask = invalid or not event.getRoSGNode().isSameNode(m.newTask) then return
+        if Left(getActiveSourceKey(), 3) = "xt:" then return
+        if m.loadCacheKey <> homeRowsCachePath() then return
         res = event.getData()
         if res = invalid or res.items = invalid or res.items.Count() = 0 then return
         m.newRow = { title: m.newTitle, items: res.items }

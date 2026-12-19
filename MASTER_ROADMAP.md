@@ -497,3 +497,5 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 ### Lote 7.2 — Isolamento Home e fichas Xtream Roku (PARCIAL)
 
 - Patch recebido SHA-256 52e6a6cff49db92aaae62835494cd185b4ed8404d56ea3b82382eb4efe6ff2a1. Reconciliado sobre 5ff73bd; preservado o motor AddonTask revisto em b544382 e os testes adicionais. A integração exige alinhar a resposta xtstream com streamUrl e o contrato PlayerScreen, revalidar contexto/perfil no callback, impedir fallback e tornar os episódios efetivamente navegáveis. CI, hardware e catálogos/pesquisa completos pendentes.
+
+- Revisão: contrato streamUrl/VOD, revalidação no callback, temporadas e episódios existentes, botão Fontes e conclusão de filmes Xtream. CI e validação física pendentes; pesquisa e navegação exclusiva fora da Home ainda abertas.

@@ -76,6 +76,10 @@ class TestLote7RokuXtreamAndCinemaGlass(unittest.TestCase):
         task = ADDON_TASK_BRS.read_text(encoding="utf-8")
         self.assertIn('kind = "xtstream"', task)
         self.assertIn("function resolveXtreamVodStream(", task)
+        self.assertIn("res.streamUrl", ds)
+        self.assertIn('kind: "vod"', ds)
+        self.assertIn("xtAccountForDetails", ds)
+        self.assertIn("buildSeasons(validEps)", ds)
 
 
 if __name__ == "__main__":
