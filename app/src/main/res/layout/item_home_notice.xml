@@ -6,7 +6,7 @@
     android:layout_marginTop="14dp"
     android:layout_marginEnd="16dp"
     android:layout_marginBottom="4dp"
-    android:background="@drawable/home_notice_panel"
+    android:background="@drawable/bg_cinema_glass_card"
     android:orientation="vertical"
     android:padding="20dp">
 
@@ -32,7 +32,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:background="@drawable/home_notice_action"
+        android:background="@drawable/bg_cinema_glass_pill"
         android:minHeight="48dp"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"

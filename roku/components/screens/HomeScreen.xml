@@ -11,41 +11,48 @@
     <script type="text/brightscript" uri="pkg:/components/utils/Ui.brs" />
     <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
     <children>
+        <!-- Cinema Glass: base profunda e faixa editorial separada da navegação -->
         <Rectangle id="bg" width="1920" height="1080" color="0x0F1014FF" />
-        <!-- O destaque ocupa uma faixa própria, separada da navegação e dos cartazes. -->
-        <Group translation="[738,155]">
-            <Poster id="heroBg" width="1078" height="364" loadWidth="1078" loadHeight="364" loadDisplayMode="scaleToZoom" opacity="0" />
-            <Poster uri="pkg:/images/grad_left.png" width="1078" height="364" />
-            <Poster uri="pkg:/images/grad_bottom.png" width="1078" height="364" />
+        <Group translation="[640,148]">
+            <Poster id="heroBg" width="1200" height="392" loadWidth="1200" loadHeight="392" loadDisplayMode="scaleToZoom" opacity="0" />
+            <Poster uri="pkg:/images/grad_left.png" width="1200" height="392" />
+            <Poster uri="pkg:/images/grad_bottom.png" width="1200" height="392" />
         </Group>
-        <Poster uri="pkg:/images/wordmark.png" translation="[104,62]" width="270" height="53" loadDisplayMode="scaleToFit" />
-        <ButtonGroup id="menu" translation="[421,55]" layoutDirection="horiz" itemSpacings="[10]"
-            buttonHeight="62" minWidth="145" maxWidth="190" iconUri="" focusedIconUri=""
+
+        <!-- Barra de navegação translúcida Cinema Glass com separador hairline -->
+        <Rectangle translation="[0,0]" width="1920" height="140" color="0x171922CC" />
+        <Rectangle translation="[104,139]" width="1712" height="1" color="0xFFFFFF14" />
+
+        <Poster uri="pkg:/images/wordmark.png" translation="[104,48]" width="248" height="49" loadDisplayMode="scaleToFit" />
+        <ButtonGroup id="menu" translation="[380,42]" layoutDirection="horiz" itemSpacings="[8]"
+            buttonHeight="58" minWidth="148" maxWidth="198" iconUri="" focusedIconUri=""
             textFont="font:SmallSystemFont" focusedTextFont="font:SmallBoldSystemFont"
-            textColor="0xF6EFE4FF" focusedTextColor="0x0F1014FF"
+            textColor="0xF4F5F7FF" focusedTextColor="0x0F1014FF"
             focusBitmapUri="pkg:/images/home_menu_focus.9.png" focusFootprintBitmapUri="pkg:/images/home_menu_footprint.9.png"
-            buttons="[&quot;Explorar&quot;, &quot;Pesquisar&quot;, &quot;TV ao vivo&quot;, &quot;TorBox&quot;, &quot;Fontes&quot;, &quot;Definições&quot;]" />
-        <Rectangle id="avatar" translation="[1756,56]" width="60" height="60" color="0x9F2146FF" />
-        <Label id="avatarLetter" translation="[1756,56]" width="60" height="60" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
-        <Label id="account" translation="[964,123]" width="852" height="28" horizAlign="right" font="font:SmallestSystemFont" color="0xAFB0B9FF" />
+            buttons="[&quot;Fontes&quot;, &quot;Explorar&quot;, &quot;Pesquisar&quot;, &quot;TV ao vivo&quot;, &quot;TorBox&quot;, &quot;Definições&quot;]" />
+        <Rectangle id="avatar" translation="[1756,42]" width="56" height="56" color="0x9F2146FF" />
+        <Label id="avatarLetter" translation="[1756,42]" width="56" height="56" horizAlign="center" vertAlign="center" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" />
+        <Label id="account" translation="[920,106]" width="896" height="26" horizAlign="right" font="font:SmallestSystemFont" color="0x9CA3B8FF" />
 
-        <Poster id="heroLogo" translation="[104,192]" width="582" height="122" loadDisplayMode="scaleToFit" />
-        <Label id="heroTitle" translation="[104,186]" width="682" height="132" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF6EFE4FF" />
-        <Rectangle translation="[104,328]" width="44" height="3" color="0xFFC55AFF" />
-        <Label id="heroInfo" translation="[104,346]" width="690" height="34" font="font:SmallSystemFont" color="0xFFC55AFF" />
-        <Label id="heroDesc" translation="[104,390]" width="678" height="116" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0xE1DADEFF" />
+        <!-- Destaque editorial -->
+        <Poster id="heroLogo" translation="[104,186]" width="582" height="122" loadDisplayMode="scaleToFit" />
+        <Label id="heroTitle" translation="[104,180]" width="682" height="132" wrap="true" maxLines="2" vertAlign="center" font="font:LargeBoldSystemFont" color="0xF4F5F7FF" />
+        <Rectangle translation="[104,324]" width="56" height="3" color="0xFFC55AFF" />
+        <Label id="heroInfo" translation="[104,344]" width="690" height="34" font="font:SmallSystemFont" color="0xFFC55AFF" />
+        <Label id="heroDesc" translation="[104,390]" width="678" height="118" wrap="true" maxLines="3" font="font:SmallSystemFont" color="0x9CA3B8FF" />
 
-        <SkeletonRows id="skeleton" translation="[104,554]" rows="1" itemWidth="164" itemHeight="246" />
-        <RowList id="rows" translation="[104,547]" itemComponentName="PosterItem"
-            numRows="2" itemSize="[1712,308]" rowItemSize="[[164,246]]" rowItemSpacing="[[26,0]]"
-            itemSpacing="[0,20]" showRowLabel="[true]" rowLabelOffset="[[0,14]]" drawFocusFeedback="false"
-            rowLabelColor="0xF6EFE4FF" rowLabelFont="font:SmallBoldSystemFont" rowFocusAnimationStyle="floatingFocus"
+        <!-- Catálogo com cartazes 2:3 ampliados e foco elevado -->
+        <SkeletonRows id="skeleton" translation="[104,556]" rows="1" itemWidth="176" itemHeight="264" />
+        <RowList id="rows" translation="[104,548]" itemComponentName="PosterItem"
+            numRows="2" itemSize="[1712,326]" rowItemSize="[[176,264]]" rowItemSpacing="[[28,0]]"
+            itemSpacing="[0,22]" showRowLabel="[true]" rowLabelOffset="[[0,14]]" drawFocusFeedback="false"
+            rowLabelColor="0xF4F5F7FF" rowLabelFont="font:SmallBoldSystemFont" rowFocusAnimationStyle="floatingFocus"
             vertFocusAnimationStyle="fixedFocus" />
-        <Label id="status" translation="[104,590]" width="1130" height="104" wrap="true" maxLines="2" font="font:MediumSystemFont"
-            color="0xE1DADEFF" visible="false" />
+        <Label id="status" translation="[104,598]" width="1160" height="112" wrap="true" maxLines="3" font="font:MediumSystemFont"
+            color="0xF4F5F7FF" visible="false" />
 
-        <Timer id="heroTimer" duration="0.35" repeat="false" />
-        <Animation id="heroFade" duration="0.25" easeFunction="outQuad">
+        <Timer id="heroTimer" duration="0.28" repeat="false" />
+        <Animation id="heroFade" duration="0.22" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroBg.opacity" />
         </Animation>
     </children>
