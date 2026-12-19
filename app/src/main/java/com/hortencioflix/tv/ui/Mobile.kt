@@ -508,7 +508,7 @@ class MobileHomeFragment : Fragment() {
                     val arr = Prefs.iptvLists()
                     (0 until arr.length()).asSequence()
                         .mapNotNull { arr.optJSONObject(it) }
-                        .filter { com.hortencioflix.tv.data.Xtream.fromListUrl(it.optString("url")) != null }
+                        .filter { com.hortencioflix.tv.data.Xtream.fromListUrl(it.optString("u").ifEmpty { it.optString("url") }) != null }
                         .toList()
                 }
                 val chips = arrayListOf(Row("Explorar", tag = "movie", icon = R.drawable.ic_explore), Row("Filmes", tag = "movie", icon = R.drawable.ic_movie), Row("Séries", tag = "series", icon = R.drawable.ic_tv))
@@ -518,10 +518,18 @@ class MobileHomeFragment : Fragment() {
                     when (r.tag) {
                         "torbox" -> parent.context.startActivity(Intent(parent.context, TorboxActivity::class.java))
                         "xtream" -> when (xtreamLists.size) {
-                            1 -> XtreamActivity.open(parent.context, xtreamLists[0].optString("url"), xtreamLists[0].optString("name").ifEmpty { "Xtream" })
+                            1 -> XtreamActivity.open(
+                                parent.context,
+                                xtreamLists[0].optString("u").ifEmpty { xtreamLists[0].optString("url") },
+                                xtreamLists[0].optString("n").ifEmpty { xtreamLists[0].optString("name").ifEmpty { "Xtream" } }
+                            )
                             else -> parent.context.dialog().setTitle("Escolher conta Xtream")
-                                .setItems(xtreamLists.map { it.optString("name").ifEmpty { "Xtream" } }.toTypedArray()) { _, i ->
-                                    XtreamActivity.open(parent.context, xtreamLists[i].optString("url"), xtreamLists[i].optString("name").ifEmpty { "Xtream" })
+                                .setItems(xtreamLists.map { it.optString("n").ifEmpty { it.optString("name").ifEmpty { "Xtream" } } }.toTypedArray()) { _, i ->
+                                    XtreamActivity.open(
+                                        parent.context,
+                                        xtreamLists[i].optString("u").ifEmpty { xtreamLists[i].optString("url") },
+                                        xtreamLists[i].optString("n").ifEmpty { xtreamLists[i].optString("name").ifEmpty { "Xtream" } }
+                                    )
                                 }.show()
                         }
                         else -> CatalogActivity.explore(parent.context, r.tag as String)

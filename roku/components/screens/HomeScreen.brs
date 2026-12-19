@@ -60,7 +60,11 @@ function homeSourcesSignature() as string
     end for
     for each l in iptv
         if type(l) = "roAssociativeArray"
-            parts.Push("i:" + strOr(l.name) + "|" + strOr(l.url))
+            nm = strOr(l.n)
+            if nm = "" then nm = strOr(l.name)
+            ur = strOr(l.u)
+            if ur = "" then ur = strOr(l.url)
+            parts.Push("i:" + nm + "|" + ur)
         else
             parts.Push("i:" + strOr(l))
         end if
@@ -219,6 +223,7 @@ end sub
 
 sub onHomeLoaded_x(event as object)
     if m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
+    if m.task.request <> invalid and m.task.request.gen <> invalid and m.loadGen <> invalid and m.task.request.gen <> m.loadGen then return
     if m.activeLoadGen <> invalid and m.loadGen <> invalid and m.activeLoadGen <> m.loadGen then return
     if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()

@@ -113,9 +113,9 @@ class HomeFragment : BrowseSupportFragment() {
         val out = ArrayList<Pair<String, String>>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val url = o.optString("url")
+            val url = o.optString("u").ifEmpty { o.optString("url") }
             if (com.hortencioflix.tv.data.Xtream.fromListUrl(url) != null) {
-                out.add(o.optString("name").ifEmpty { "Xtream" } to url)
+                out.add(o.optString("n").ifEmpty { o.optString("name").ifEmpty { "Xtream" } } to url)
             }
         }
         return out
@@ -142,7 +142,7 @@ class HomeFragment : BrowseSupportFragment() {
 
     private fun showRows(rows: List<Pair<String, List<MetaItem>>>, lib: List<MetaItem>) {
         val prevRow = selectedPosition
-        val prevItem = rowsAdapter.get(prevRow) as? ListRow
+        val prevItem = if (prevRow in 0 until rowsAdapter.size()) rowsAdapter.get(prevRow) as? ListRow else null
         val prevRowId = prevItem?.headerItem?.id
         val prevHeader = prevItem?.headerItem?.name
         while (rowsAdapter.size() > 1) rowsAdapter.removeItems(1, rowsAdapter.size() - 1)

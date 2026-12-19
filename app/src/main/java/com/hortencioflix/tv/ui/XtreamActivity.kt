@@ -40,6 +40,7 @@ class XtreamActivity : BaseActivity() {
     private var visibleCount = pageSize
     private var loadingMore = false
     private var job: Job? = null
+    private var searchJob: Job? = null
     private lateinit var adapter: MetaGridAdapter
     private lateinit var typesAdapter: RowAdapter
     private lateinit var catAdapter: RowAdapter
@@ -174,19 +175,28 @@ class XtreamActivity : BaseActivity() {
 
     private fun applySearch(raw: String) {
         searchQuery = raw.trim()
-        filteredItems = if (searchQuery.isEmpty()) {
-            allItems
-        } else {
-            val q = searchQuery.lowercase()
-            allItems.filter { it.name.lowercase().contains(q) }
-        }
-        visibleCount = minOf(pageSize, filteredItems.size)
-        adapter.entries = ArrayList<Any>(filteredItems.take(visibleCount))
+        searchJob?.cancel()
+        val snapshot = allItems
+        val query = searchQuery
         val baseName = intent.getStringExtra("name") ?: "Xtream"
-        findViewById<TextView>(R.id.cat_title).text = when {
-            allItems.isEmpty() -> baseName
-            searchQuery.isNotEmpty() -> "$baseName · ${filteredItems.size}/${allItems.size}"
-            else -> "$baseName · ${allItems.size}"
+        if (query.isEmpty()) {
+            filteredItems = snapshot
+            visibleCount = minOf(pageSize, snapshot.size)
+            adapter.entries = ArrayList<Any>(snapshot.take(visibleCount))
+            findViewById<TextView>(R.id.cat_title).text = if (snapshot.isEmpty()) baseName else "$baseName · ${snapshot.size}"
+            return
+        }
+        searchJob = lifecycleScope.launch {
+            kotlinx.coroutines.delay(150)
+            val matches = withContext(Dispatchers.Default) {
+                val q = query.lowercase()
+                snapshot.filter { it.name.lowercase().contains(q) }
+            }
+            if (searchQuery != query || allItems !== snapshot) return@launch
+            filteredItems = matches
+            visibleCount = minOf(pageSize, matches.size)
+            adapter.entries = ArrayList<Any>(matches.take(visibleCount))
+            findViewById<TextView>(R.id.cat_title).text = "$baseName · ${matches.size}/${snapshot.size}"
         }
     }
 
@@ -224,7 +234,9 @@ class XtreamActivity : BaseActivity() {
             val s = xt.streamFor(ep.id) ?: return@choiceDialog
             progress.visibility = View.VISIBLE
             lifecycleScope.launch {
-                val found = withContext(Dispatchers.IO) { try { kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "series", ep.season, ep.episode) } } catch (e: Exception) { null } }
+                val found = if (Prefs.subLang == "off") null else withContext(Dispatchers.IO) {
+                    try { kotlinx.coroutines.withTimeoutOrNull(3500) { SubFinder.find(m.name, "series", ep.season, ep.episode) } } catch (e: Exception) { null }
+                }
                 progress.visibility = View.GONE
                 Session.vod(m, ep.id, listOf(s), 0, found?.subs ?: emptyList(), all, Prefs.resumeFor(ep.id, ""))
                 Session.directStream = { id -> xt.streamFor(id) }

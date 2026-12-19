@@ -43,7 +43,11 @@ function collect() as object
     end for
     for each l in cfgJsonArray("iptvLists")
         if type(l) = "roAssociativeArray"
-            parts.Push("i:" + strOr(l.name) + "|" + strOr(l.url))
+            nm = strOr(l.n)
+            if nm = "" then nm = strOr(l.name)
+            ur = strOr(l.u)
+            if ur = "" then ur = strOr(l.url)
+            parts.Push("i:" + nm + "|" + ur)
         else
             parts.Push("i:" + strOr(l))
         end if
