@@ -501,3 +501,8 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 - Revisão: contrato streamUrl/VOD, revalidação no callback, temporadas e episódios existentes, botão Fontes e conclusão de filmes Xtream. CI e validação física pendentes; pesquisa e navegação exclusiva fora da Home ainda abertas.
 
 - CI PR #10 (3c8958d): Platform, Curador e Android Roku backup runtime aprovados, incluindo emuladores Mobile/TV. CI PR #11 (d1df999): Android, emuladores, Curador e backup aprovados; Roku falhou BS1104 em HomeScreen.brs:138 por colisão da variável local srcKey com função de Config.brs. Corrigido o nome local para selectedHomeSourceKey, sem alteração de comportamento. Revalidação Roku pendente; não equivale a teste em hardware.
+
+### Lotes 8–8.2 — Cinema Glass e exploração Xtream (PARCIAL)
+
+- Base 24339d7: PR #11 aprovado nos três workflows. Lotes 8/8.1 reconciliados em dc696ca: seis layouts Android, recursos temáticos, Home/Details Roku, pesquisa e exploração exclusiva com guardas de contexto. CI e revisão visual do novo candidato pendentes.
+- Lote 8.2: revisão do patch SHA-256 6578cdcbc10fa17b09ee796f7a27451adbe6923d612fdaf25e4ba0012c8e66d4. Alternativa conservadora: snapshot normalizado único por ecrã/categoria de Explorar, TTL 180 s, até 600 registos e orçamento conservador de 512 KiB de serialização. Reutiliza páginas sem nova Task; não usa escrita concorrente em m.global. Invalidação ao mudar categoria/contexto. Mantém validação de IDs numéricos e resolver de reprodução. Catálogos maiores e pesquisas repetidas ainda requerem pedidos de rede. Limites de heap e desempenho físico não medidos. Não equivale à cache global proposta nem a validação funcional completa.

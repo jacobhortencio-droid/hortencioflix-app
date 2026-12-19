@@ -91,9 +91,9 @@ sub run_x()
     else if kind = "xtseriescats"
         res = loadXtreamVodCategories(req.account, "get_series_categories")
     else if kind = "xtvod"
-        res = loadXtreamVodList(req.account, "movie", axStr(req.categoryId), sOr(req.query), req.offset, req.limit)
+        res = loadXtreamVodList(req.account, "movie", axStr(req.categoryId), sOr(req.query), req.offset, req.limit, req.snapshot = true)
     else if kind = "xtseries"
-        res = loadXtreamVodList(req.account, "series", axStr(req.categoryId), sOr(req.query), req.offset, req.limit)
+        res = loadXtreamVodList(req.account, "series", axStr(req.categoryId), sOr(req.query), req.offset, req.limit, req.snapshot = true)
     else if kind = "xtseriesinfo"
         res = loadXtreamSeriesInfo(req.account, axStr(req.seriesId))
     else if kind = "xtstream"
@@ -2310,7 +2310,7 @@ function loadXtreamVodCategories(acct as dynamic, action as string) as object
     return { ok: true, failed: false, items: out }
 end function
 
-function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as string, query as string, offsetVal as dynamic, limitVal as dynamic) as object
+function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as string, query as string, offsetVal as dynamic, limitVal as dynamic, wantSnapshot as boolean) as object
     if not xtAccountValid(acct) then return { ok: false, failed: true, items: [], total: 0 }
     if categoryId <> "" and xtNumericId(categoryId) = "" then return { ok: false, failed: true, items: [], total: 0 }
     acctKey = sOr(acct.key)
@@ -2333,6 +2333,9 @@ function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as strin
     ' a monolithic response; this is local windowing, not server pagination.
     total = 0
     out = []
+    collectSnapshot = wantSnapshot and q = "" and offset = 0 and d.Count() <= 600
+    snapshot = []
+    snapshotBudget = 0
     for each o in d
         if type(o) = "roAssociativeArray"
             name = sOr(o.name)
@@ -2341,12 +2344,13 @@ function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as strin
                 if mtype = "series" then rawId = xtNumericId(o.series_id)
                 ext = xtSafeExt(o.container_extension)
                 if rawId <> "" and (mtype = "series" or ext <> "")
-                    if total >= offset and out.Count() < limit
+                    inPage = total >= offset and out.Count() < limit
+                    if inPage or collectSnapshot
                         rating = axStr(o.rating)
                         info = ""
                         if rating <> "" and rating <> "0" then info = "IMDb " + rating
                         if mtype = "series"
-                            out.Push({
+                            catalogEntry = {
                                 id: "xts:" + acctKey + ":" + rawId,
                                 rawId: rawId,
                                 accountKey: acctKey,
@@ -2355,9 +2359,9 @@ function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as strin
                                 poster: sOr(o.cover),
                                 description: sOr(o.plot),
                                 info: info
-                            })
+                            }
                         else
-                            out.Push({
+                            catalogEntry = {
                                 id: "xtv:" + acctKey + ":" + rawId + ":" + ext,
                                 rawId: rawId,
                                 ext: ext,
@@ -2366,7 +2370,18 @@ function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as strin
                                 name: name,
                                 poster: sOr(o.stream_icon),
                                 info: info
-                            })
+                            }
+                        end if
+                        if inPage then out.Push(catalogEntry)
+                        if collectSnapshot
+                            serializedEntry = FormatJson(catalogEntry)
+                            snapshotBudget = snapshotBudget + Len(serializedEntry) * 4 + 4
+                            if snapshotBudget <= 524288
+                                snapshot.Push(catalogEntry)
+                            else
+                                collectSnapshot = false
+                                snapshot = []
+                            end if
                         end if
                     end if
                     total = total + 1
@@ -2374,7 +2389,9 @@ function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as strin
             end if
         end if
     end for
-    return { ok: true, failed: false, items: out, total: total, offset: offset, hasMore: (offset + out.Count() < total) }
+    result = { ok: true, failed: false, items: out, total: total, offset: offset, hasMore: (offset + out.Count() < total) }
+    if collectSnapshot and snapshot.Count() = total then result.snapshot = snapshot
+    return result
 end function
 
 function loadXtreamSeriesInfo(acct as dynamic, seriesId as string) as object

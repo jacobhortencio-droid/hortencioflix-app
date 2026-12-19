@@ -16,6 +16,8 @@ sub init_x()
     m.loading = false
     m.hasMore = true
     m.nextOffset = 0
+    m.xtSnapshot = invalid
+    m.xtSnapshotAt = 0
     buildCategories()
 end sub
 sub init()
@@ -48,6 +50,7 @@ function exploreContextValid() as boolean
 end function
 
 sub invalidateExploreView()
+    m.xtSnapshot = invalid
     m.task = invalid
     m.xtVodCatsTask = invalid
     m.xtSerCatsTask = invalid
@@ -209,6 +212,8 @@ sub loadCategory(idx as integer)
     m.status.text = ""
     m.skipped = 0
     m.nextOffset = 0
+    m.xtSnapshot = invalid
+    m.xtSnapshotAt = 0
     m.focusTitle.text = m.catList[idx].label
     fetch(0)
 end sub
@@ -226,9 +231,23 @@ sub fetch(skip as integer)
             invalidateExploreView()
             return
         end if
+        xtSnapshotNow = CreateObject("roDateTime").AsSeconds()
+        if m.xtSnapshot <> invalid
+            xtSnapshotAge = xtSnapshotNow - m.xtSnapshotAt
+            if xtSnapshotAge >= 0 and xtSnapshotAge <= 180
+                cachedPage = []
+                for xtIndex = skip to m.xtSnapshot.Count() - 1
+                    if cachedPage.Count() >= 60 then exit for
+                    cachedPage.Push(m.xtSnapshot[xtIndex])
+                end for
+                renderExplorePage({ ok: true, items: cachedPage, offset: skip, hasMore: (skip + cachedPage.Count() < m.xtSnapshot.Count()) })
+                return
+            end if
+            m.xtSnapshot = invalid
+        end if
         kind = "xtvod"
         if strOr(cat.type) = "series" then kind = "xtseries"
-        m.task = startAddonTask({ kind: kind, account: m.xtAccount, categoryId: strOr(cat.cat), query: "", offset: skip, limit: 60 }, "onLoaded")
+        m.task = startAddonTask({ kind: kind, account: m.xtAccount, categoryId: strOr(cat.cat), query: "", offset: skip, limit: 60, snapshot: (skip = 0) }, "onLoaded")
         return
     end if
     m.task = startAddonTask({ kind: "catalogurl", url: catUrl(cat, skip), exclude: "" }, "onLoaded")
@@ -242,6 +261,12 @@ sub onLoaded_x(event as object)
     end if
     res = event.getData()
     m.task = invalid
+    if Left(m.exploreSource, 3) = "xt:" and res <> invalid and res.snapshot <> invalid
+        if type(res.snapshot) = "roArray" and res.snapshot.Count() <= 600
+            m.xtSnapshot = res.snapshot
+            m.xtSnapshotAt = CreateObject("roDateTime").AsSeconds()
+        end if
+    end if
     renderExplorePage(res)
 end sub
 
