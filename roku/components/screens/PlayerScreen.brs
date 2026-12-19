@@ -222,6 +222,7 @@ sub onMedia_x()
     m.started = false
     m.autoSubDone = false
     m.autoAudioDone = false
+    m.userSubsOff = (subLangPref() = "off")
     m.forceTrack = ""
     m.subOffset = 0
     m.subBaseIdx = -1
@@ -385,6 +386,7 @@ sub onSubsReady_x(event as object)
         ' chegaram depois de o vídeo começar: recarrega no mesmo ponto já com as legendas
         if m.lateSubs and tracks.Count() > 0
             m.lateSubs = false
+            if m.userSubsOff = true or subLangPref() = "off" then return
             curPos = m.startPos
             if m.started then curPos = Int(m.video.position)
             startPlayback(curPos, tracks)
@@ -1034,7 +1036,7 @@ sub saveLocal(done as boolean)
     if done or curPos / dur > 0.92
         removeProgress(md.metaId)
         setLastSeen(strOr(md.metaId), strOr(md.metaType), strOr(md.metaName))
-        if strOr(md.metaType) = "series" then markEpisodeWatched(strOr(md.videoId))
+        if strOr(md.metaType) = "series" or mediaIdParse(strOr(md.videoId)).k = "xtream_movie" then markEpisodeWatched(strOr(md.videoId))
         addDone(strOr(md.metaId))
         scrobble(100.0)
     else if curPos > 20
@@ -2084,9 +2086,12 @@ sub onMenuSelected_x()
         closeMenu()
         isSeries = strOr(m.md.metaType) = "series"
         if idx = 0
+            m.userSubsOff = true
+            m.lateSubs = false
             m.video.globalCaptionMode = "Off"
             if isSeries then setTrackPref(strOr(m.md.metaId), "s", "off")
         else
+            m.userSubsOff = false
             t = m.subTracks[idx - 1]
             m.video.subtitleTrack = t.TrackName
             m.video.globalCaptionMode = "On"
@@ -2151,7 +2156,7 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
         if key = "down" and m.postBtns.isInFocusChain() and m.postGrid.visible
             m.postGrid.setFocus(true)
             return true
-        else if key = "up" and m.postGrid.isInFocusChain()
+        else if key = "up" and m.postGrid.isInFocusChain() and m.postGrid.itemFocused < 5
             m.postBtns.setFocus(true)
             return true
         end if

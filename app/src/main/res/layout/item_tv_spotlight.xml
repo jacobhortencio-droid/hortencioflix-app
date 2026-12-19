@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="248dp"
-    android:background="@color/hf_brand_ink"
+    android:layout_height="272dp"
+    android:background="?attr/hfBgSolid"
     android:clickable="true"
     android:focusable="true"
     android:foreground="@drawable/tv_spotlight_frame">
@@ -17,7 +17,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/tv_spotlight_scrim"
+        android:background="@drawable/bg_cinema_glass_hero_tv"
         android:importantForAccessibility="no" />
 
     <LinearLayout
@@ -35,7 +35,7 @@
             android:ellipsize="end"
             android:fontFamily="@font/hf_display"
             android:maxLines="2"
-            android:textColor="#FFF8EE"
+            android:textColor="?attr/hfText"
             android:textSize="27sp" />
 
         <TextView
@@ -45,7 +45,7 @@
             android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="#E5DDE0"
+            android:textColor="?attr/hfMuted"
             android:textSize="15sp" />
 
         <TextView
@@ -54,7 +54,7 @@
             android:layout_marginTop="15dp"
             android:fontFamily="@font/hf_display"
             android:text="@string/availability_open_details"
-            android:textColor="@color/hf_brand_amber"
+            android:textColor="?attr/hfFocus"
             android:textSize="16sp" />
     </LinearLayout>
 </FrameLayout>

@@ -152,7 +152,156 @@ sub onItem_x()
     setMode("overview")
     m.buttons.buttons = ["A carregar…"]
     focusOn(m.buttons)
+    m.xtAccount = invalid
+    m.xtParsed = invalid
+    m.btnActions = []
+    m.xtProfile = currentProfileId()
+    m.xtSource = getActiveSourceKey()
+    parsed = mediaIdParse(strOr(it.id))
+    if parsed.k = "xtream_movie" or parsed.k = "xtream_series"
+        if isKidProfile()
+            setStatus("Conteúdo Xtream indisponível no perfil Infantil.")
+            m.buttons.buttons = ["Voltar"]
+            m.btnActions = ["back"]
+            m.mode = "xt_blocked"
+            return
+        end if
+        acct = xtAccountForDetails(strOr(parsed.a))
+        if acct = invalid
+            setStatus("A conta Xtream deste conteúdo não está disponível.")
+            m.buttons.buttons = ["Voltar"]
+            m.btnActions = ["back"]
+            m.mode = "xt_blocked"
+            return
+        end if
+        m.xtAccount = acct
+        m.xtParsed = parsed
+        m.desc.text = strOr(it.desc)
+        m.info.text = strOr(it.info)
+        if parsed.k = "xtream_movie"
+            m.buttons.buttons = ["Reproduzir"]
+            m.btnActions = ["xt_play"]
+            m.mode = "xt_movie"
+            focusOn(m.buttons)
+            return
+        end if
+        m.mode = "xt_series"
+        m.buttons.buttons = ["A carregar episódios…"]
+        m.btnActions = ["noop"]
+        m.xtInfoTask = startAddonTask({ kind: "xtseriesinfo", account: acct, seriesId: strOr(parsed.id) }, "onXtSeriesInfo")
+        return
+    end if
+    m.xtAccount = invalid
+    m.xtParsed = invalid
     m.metaTask = startAddonTask({ kind: "meta", type: it.type, id: it.id }, "onMeta")
+end sub
+
+function xtAccountForDetails(key as string) as dynamic
+    if isKidProfile() or currentProfileId() <> m.xtProfile or getActiveSourceKey() <> m.xtSource then return invalid
+    if m.xtSource <> "" and m.xtSource <> "xt:" + key then return invalid
+    return findXtreamAccountByKey(key)
+end function
+
+sub onXtSeriesInfo_x(event as object)
+    if m.xtInfoTask = invalid or not event.getRoSGNode().isSameNode(m.xtInfoTask) then return
+    m.xtInfoTask = invalid
+    if not m.top.visible or m.xtParsed = invalid then return
+    if xtAccountForDetails(strOr(m.xtParsed.a)) = invalid then return
+    res = event.getData()
+    if res = invalid or res.ok <> true or res.episodes = invalid
+        setStatus(xtCatalogDiagnostic(res))
+        m.buttons.buttons = ["Tentar novamente", "Voltar"]
+        m.btnActions = ["xt_retry", "back"]
+        return
+    end if
+    validEps = []
+    for each ep in res.episodes
+        p = mediaIdParse(strOr(ep.id))
+        if p.k = "xtream_episode" and p.a = m.xtParsed.a then validEps.Push(ep)
+    end for
+    buildSeasons(validEps)
+    if m.seasons.Count() = 0
+        setStatus("Esta série Xtream não devolveu episódios.")
+        m.buttons.buttons = ["Voltar"]
+        m.btnActions = ["back"]
+        return
+    end if
+    m.targetEp = m.seasons[0].eps[0]
+    for each season in m.seasons
+        for each ep in season.eps
+            if findResume(ep.id, strOr(m.top.item.id)) > 30 then m.targetEp = ep
+        end for
+    end for
+    m.buttons.buttons = ["Reproduzir / Continuar", "Episódios", "Voltar"]
+    m.btnActions = ["xt_ep_play", "xt_episodes", "back"]
+    m.mode = "xt_series_ready"
+    focusOn(m.buttons)
+end sub
+sub onXtSeriesInfo(event as object)
+    try
+        onXtSeriesInfo_x(event)
+    catch e
+        reportCrash("DetailsScreen.onXtSeriesInfo", e)
+    end try
+end sub
+
+sub resolveAndPlayXtream(itemId as string, title as string, mtype as string)
+    if isKidProfile()
+        setStatus("Reprodução Xtream bloqueada no perfil Infantil.")
+        return
+    end if
+    p = mediaIdParse(itemId)
+    if p.k <> "xtream_movie" and p.k <> "xtream_episode" then return
+    acct = xtAccountForDetails(strOr(p.a))
+    if acct = invalid
+        setStatus("Conta Xtream indisponível ou removida.")
+        return
+    end if
+    showSpinner(true, "A preparar reprodução segura…")
+    if m.xtStreamTask <> invalid then m.xtStreamTask.unobserveField("result")
+    m.xtPlayMeta = { id: itemId, title: title, mtype: mtype, metaId: strOr(m.top.item.id), account: acct }
+    m.xtStreamTask = startAddonTask({ kind: "xtstream", account: acct, id: itemId }, "onXtStreamResolved")
+end sub
+
+sub onXtStreamResolved_x(event as object)
+    if m.xtStreamTask = invalid or not event.getRoSGNode().isSameNode(m.xtStreamTask) then return
+    m.xtStreamTask = invalid
+    showSpinner(false, "")
+    pm = m.xtPlayMeta
+    if not m.top.visible or pm = invalid or strOr(m.top.item.id) <> pm.metaId then return
+    acct = xtAccountForDetails(strOr(mediaIdParse(pm.id).a))
+    if acct = invalid then return
+    if acct.server <> pm.account.server or acct.user <> pm.account.user or acct.pass <> pm.account.pass then return
+    res = event.getData()
+    if res = invalid or res.ok <> true or strOr(res.streamUrl) = ""
+        setStatus("Não foi possível resolver o link de reprodução Xtream.")
+        return
+    end if
+    m.xtPlayMeta = invalid
+    m.top.playRequest = {
+        url: strOr(res.streamUrl),
+        format: guessStreamFormat(strOr(res.streamUrl), ""),
+        kind: "vod",
+        headers: {},
+        subtitles: [],
+        metaName: m.metaName,
+        streamName: "Xtream",
+        title: strOr(pm.title),
+        metaId: strOr(m.top.item.id),
+        videoId: strOr(pm.id),
+        metaType: strOr(pm.mtype),
+        poster: m.posterUrl,
+        resume: findResume(strOr(pm.id), strOr(m.top.item.id)),
+        episodes: [],
+        epIndex: -1
+    }
+end sub
+sub onXtStreamResolved(event as object)
+    try
+        onXtStreamResolved_x(event)
+    catch e
+        reportCrash("DetailsScreen.onXtStreamResolved", e)
+    end try
 end sub
 sub onItem()
     try
@@ -518,7 +667,23 @@ sub onButton_x()
     if selected < 0 or selected >= m.btnActions.Count() then return
     action = m.btnActions[selected]
     it = m.top.item
-    if action = "play"
+    if action = "xt_play"
+        resolveAndPlayXtream(strOr(it.id), m.metaName, "movie")
+        return
+    else if action = "xt_ep_play" and m.targetEp <> invalid
+        ep = m.targetEp
+        resolveAndPlayXtream(strOr(ep.id), m.metaName + epLabel(ep), "series")
+        return
+    else if action = "xt_episodes"
+        showEpisodes()
+        return
+    else if action = "xt_retry"
+        onItem_x()
+        return
+    else if action = "back"
+        m.top.closeRequest = true
+        return
+    else if action = "play"
         startQuick(m.targetEp)
     else if action = "episodes"
         showEpisodes()
@@ -716,6 +881,10 @@ end function
 sub onEpisodeSelected_x()
     ep = focusedEpisode()
     if ep = invalid then return
+    if m.xtParsed <> invalid
+        resolveAndPlayXtream(strOr(ep.id), m.metaName + epLabel(ep), "series")
+        return
+    end if
     m.fromEpisodes = true
     loadStreams(ep)
 end sub
@@ -1362,6 +1531,11 @@ end sub
 sub cancelLoading()
     if m.streamTask <> invalid then m.streamTask.unobserveField("result")
     if m.subTask <> invalid then m.subTask.unobserveField("result")
+    if m.xtInfoTask <> invalid then m.xtInfoTask.unobserveField("result")
+    if m.xtStreamTask <> invalid then m.xtStreamTask.unobserveField("result")
+    m.xtInfoTask = invalid
+    m.xtStreamTask = invalid
+    m.xtPlayMeta = invalid
     m.streamTask = invalid
     m.subTask = invalid
     m.quick = false
@@ -1370,6 +1544,27 @@ end sub
 
 function onKeyEvent_x(key as string, press as boolean) as boolean
     if not press then return false
+    if m.xtParsed <> invalid or Left(m.mode, 3) = "xt_"
+        if key = "options" then return true
+        if key = "back" and m.mode = "episodes"
+            cancelLoading()
+            setMode("overview")
+            m.mode = "xt_series_ready"
+            focusOn(m.buttons)
+            return true
+        end if
+        if key = "play"
+            if m.mode = "episodes"
+                ep = focusedEpisode()
+                if ep <> invalid then resolveAndPlayXtream(strOr(ep.id), m.metaName + epLabel(ep), "series")
+            else if m.mode = "xt_movie"
+                resolveAndPlayXtream(strOr(m.top.item.id), m.metaName, "movie")
+            else if m.mode = "xt_series_ready" and m.targetEp <> invalid
+                resolveAndPlayXtream(strOr(m.targetEp.id), m.metaName + epLabel(m.targetEp), "series")
+            end if
+            return true
+        end if
+    end if
     if key = "options"
         openOptions()
         return true

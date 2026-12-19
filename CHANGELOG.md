@@ -48,3 +48,20 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 - Home Android TV com destaque panorâmico, ação direta para os detalhes e contorno visível quando recebe foco.
 - O menu do leitor em direto alterna entre o canal atual e o último sintonizado nesta sessão. Android cancela consultas antigas ao avançar rapidamente.
 - A atualização Android retoma transferências interrompidas se a origem aceitar o intervalo. O APK completo mantém a verificação de integridade, versão e assinante.
+
+
+### Em desenvolvimento — Lote 7 (não publicado)
+
+- Motor Xtream VOD Roku com categorias, pesquisa e janela local, contas por perfil e resolução de reprodução explícita.
+- Contrato visual Cinema Glass e testes de identidade Android. UI de VOD e validação em Roku física pendentes.
+
+### Em desenvolvimento — Lote 9 (não publicado)
+
+- Fichas e OSD Cinema Glass em Android/Roku; barra editorial, carregamento mais legível, mini-guia e sugestões com margens revistas.
+- Preservação da seleção de fontes, cache e protocolo de reprodução existentes. CI e hardware pendentes.
+
+### Em desenvolvimento — Lote 9.3
+
+- Proteção contra falha na limpeza/restauro de navegação Roku.
+- Diagnóstico Xtream com códigos HTTP/JSON e repetição de categoria falhada.
+- Validação física e CI pendentes. Sem alteração de versão ou assinatura.

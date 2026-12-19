@@ -39,3 +39,16 @@ A edição anterior pode ler o manifesto antigo de texto durante a transição. 
 No lote seguinte, o Curador passou a devolver HTTP 503 para registos de sincronização estruturalmente inválidos, preservando o KV. Reenvios idênticos deixam de reescrever a data de atualização. O endpoint de reprodução descarta URLs fora da política HTTPS, incluindo ligações em cache, e propaga o primeiro 429 TorBox com `Retry-After` validado. Os testes foram executados com respostas simuladas e com workerd/KV local. Autorização por aparelho, revogação, resolução DNS vinculada a uma política de egress e concorrência entre escritores continuam abertas.
 
 A publicação revalida a assinatura do manifesto com o certificado público, verifica os ficheiros e as versões atómicas e exige a prova de migração Android num emulador descartável. A branch de recuperação pode gerar apenas um candidato com `publish=false`. O ensaio de assinatura encontrou `KEYSTORE_PASS` indisponível. [Execução do candidato](https://github.com/jacobhortencio-droid/hortencioflix-app/actions/runs/48973371860)
+
+
+### Lote 7 — Segurança do motor Xtream (pendente de CI/runtime)
+
+Identificadores de conta sem palavra-passe; rejeição de IDs de outra conta e de IDs legados na resolução xtstream. Credenciais ficam em memória na conta/pedido e só a resposta explícita de reprodução recebe o URL. Não incluir pedidos/respostas sensíveis em logs, cache ou snapshots. getXtreamAccounts oculta contas em perfil infantil; a barreira UI e validação de perfil em cada callback continuam pendentes. O digest não é cifragem e não protege contra enumeração de identidade.
+
+### Lote 9 — revisão de escopo
+
+Alterações de apresentação e navegação do OSD não modificam contas, URLs de reprodução, permissões, cache Xtream ou validação do callback. QA físico e CI do candidato pendentes.
+
+### Lote 9.3 — diagnóstico redigido
+
+Os novos erros Xtream não incluem URL, host, conta, palavra-passe, corpo da resposta ou mensagem arbitrária do servidor. A persistência histórica de media em nav_state.json não foi redesenhada; rever isolamento de perfil e armazenamento de URLs numa intervenção dedicada.

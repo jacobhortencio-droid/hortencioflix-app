@@ -422,6 +422,24 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    private fun secretRecoveryDialog() {
+        val health = Prefs.secretHealth()
+        val detail = when (val st = health.state) {
+            is com.hortencioflix.tv.data.Secrets.CryptoState.Ok -> "O cofre de credenciais está saudável."
+            is com.hortencioflix.tv.data.Secrets.CryptoState.Unavailable -> "O Android Keystore está indisponível neste aparelho. Novas gravações em texto simples foram bloqueadas e os dados cifrados existentes foram preservados."
+            is com.hortencioflix.tv.data.Secrets.CryptoState.CryptoError -> "Erro criptográfico (${st.reason}). Os dados cifrados existentes foram preservados para evitar perda silenciosa."
+        }
+        choiceDialog(
+            "Cofre de credenciais",
+            listOf(
+                "📂  Restaurar cópia de segurança cifrada",
+                "ℹ️  Ver detalhes: $detail"
+            )
+        ) { w ->
+            if (w == 0) backup() else toast(detail)
+        }
+    }
+
     private fun backup() {
         choiceDialog("Cópia de segurança", listOf("💾  Guardar num ficheiro", "📂  Restaurar de um ficheiro", "↗  Partilhar (texto)", "📋  Colar texto para restaurar")) { w ->
             try {
@@ -646,6 +664,11 @@ class SettingsActivity : BaseActivity() {
         rows.add(Row("Guia de programação (EPG)", if (Prefs.epgUrl.isNotEmpty()) Prefs.epgUrl else "Automático — usa o guia indicado pela lista ou pela conta Xtream", tag = "epg"))
 
         rows.add(header("Segurança e dados"))
+        val secretHealth = Prefs.secretHealth()
+        if (!secretHealth.ok) {
+            val keysSummary = secretHealth.affectedKeys.joinToString(", ").ifEmpty { "credenciais cifradas" }
+            rows.add(Row("Recuperar cofre de credenciais", "Falha no Android Keystore ($keysSummary) — os dados antigos foram preservados; toca para recuperar", tag = "secretRecovery"))
+        }
         rows.add(Row("PIN", if (Prefs.pin.isNotEmpty()) "Ativo — protege Definições e canais para adultos" else "Desativado", tag = "pin"))
         rows.add(Row("Cópia de segurança", "Guardar ou restaurar todas as definições (contas, listas, favoritos…)", tag = "backup"))
         rows.add(Row("Diagnóstico", "Testar Internet, add-ons, TorBox, conta e atualizações", tag = "diag"))
@@ -686,6 +709,7 @@ class SettingsActivity : BaseActivity() {
             "torboxList" -> startActivity(android.content.Intent(this, TorboxActivity::class.java))
             "diag" -> startActivity(android.content.Intent(this, DiagnosticsActivity::class.java))
             "backup" -> backup()
+            "secretRecovery" -> secretRecoveryDialog()
             "pin" -> pinMenu()
             "profile" -> Profiles.pick(this)
             "theme" -> choiceDialog("Tema", listOf("Escuro (padrão)", "AMOLED (preto puro)", "Claro", "Vidro (liquid glass)").mapIndexed { i, n ->
@@ -953,12 +977,20 @@ class SettingsActivity : BaseActivity() {
             lifecycleScope.launch {
                 val me = withContext(Dispatchers.IO) { Http.getJsonAuth("https://api.torbox.app/v1/api/user/me", mapOf("Authorization" to "Bearer $key")) }
                 if (me != null && me.optBoolean("success")) {
-                    Prefs.torboxKey = key
-                    withContext(Dispatchers.IO) { com.hortencioflix.tv.data.TorboxApi.account(fresh = true) }
-                    toast("TorBox ligado: ${me.optJSONObject("data")?.optString("email") ?: "conta válida"}")
+                    val saved = Prefs.putChecked("torboxKey", key.trim())
+                    if (!saved) {
+                        toast("Erro no cofre de credenciais (Keystore): a chave não foi gravada em texto simples.")
+                    } else {
+                        withContext(Dispatchers.IO) { com.hortencioflix.tv.data.TorboxApi.account(fresh = true) }
+                        toast("TorBox ligado: ${me.optJSONObject("data")?.optString("email") ?: "conta válida"}")
+                    }
                 } else {
-                    Prefs.torboxKey = key
-                    toast("Chave guardada, mas não foi possível confirmá-la agora.")
+                    val saved = Prefs.putChecked("torboxKey", key.trim())
+                    if (!saved) {
+                        toast("Erro no cofre de credenciais (Keystore): a chave não foi gravada em texto simples.")
+                    } else {
+                        toast("Chave guardada, mas não foi possível confirmá-la agora.")
+                    }
                 }
                 refresh()
             }

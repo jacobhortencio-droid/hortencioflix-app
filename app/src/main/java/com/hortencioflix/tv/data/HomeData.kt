@@ -18,7 +18,8 @@ object HomeData {
             if (id.isEmpty()) continue
             val info = listOf(epLabel(v), remaining(o.optLong("t"), d)).filter { it.isNotEmpty() }.joinToString(" · ")
             // entradas vindas da Roku podem chegar sem nome/tipo: nunca mostrar «null»
-            val type = o.str("y").ifEmpty { if (v.count { it == ':' } >= 2) "series" else "movie" }
+            val parsedId = MediaId.parse(v)
+            val type = o.str("y").ifEmpty { if (parsedId.isEpisode) "series" else "movie" }
             out.add(MetaItem(id, type, o.str("n"), o.str("p"), info = info, videoId = v, progress = prog))
         }
         return out
@@ -29,10 +30,7 @@ object HomeData {
         return if (durSec <= 0) "" else if (left >= 60) "faltam ${left / 60} h ${left % 60} min" else "faltam ${maxOf(1, left)} min"
     }
 
-    private fun epLabel(videoId: String): String {
-        val p = videoId.split(":")
-        return if (p.size >= 3) "T${p[1]} E${p[2]}" else ""
-    }
+    private fun epLabel(videoId: String): String = MediaId.parse(videoId).episodeLabel
 
     fun continueItems(includeStremio: Boolean = true): List<MetaItem> {
         val seen = HashSet<String>()
