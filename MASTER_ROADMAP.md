@@ -493,3 +493,7 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 
 - Reconciliado o patch SHA-256 18ead095f8eed8292b722b2f3413b8ae874d223f211c6d6269a03eb11cf3854c sobre 3c8958d. Helpers e testes de retenção anteriores preservados; não duplicados.
 - Android: resolução Xtream estrita em XtreamActivity e confirmação de gravação TorBox em SettingsActivity. Roku: seletor de fonte, filas iniciais Xtream e tokens da Home. Revisão de isolamento, integração de fichas, categorias, pesquisa, reprodução, retoma e CI pendentes.
+
+### Lote 7.2 — Isolamento Home e fichas Xtream Roku (PARCIAL)
+
+- Patch recebido SHA-256 52e6a6cff49db92aaae62835494cd185b4ed8404d56ea3b82382eb4efe6ff2a1. Reconciliado sobre 5ff73bd; preservado o motor AddonTask revisto em b544382 e os testes adicionais. A integração exige alinhar a resposta xtstream com streamUrl e o contrato PlayerScreen, revalidar contexto/perfil no callback, impedir fallback e tornar os episódios efetivamente navegáveis. CI, hardware e catálogos/pesquisa completos pendentes.

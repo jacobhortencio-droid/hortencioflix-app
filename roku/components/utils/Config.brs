@@ -1397,6 +1397,15 @@ function getXtreamAccounts() as object
     return out
 end function
 
+function findXtreamAccountByKey(acctKey as string) as dynamic
+    if acctKey = "" or isKidProfile() then return invalid
+    target = LCase(acctKey.Trim())
+    for each acct in getXtreamAccounts()
+        if LCase(strOr(acct.key)) = target then return acct
+    end for
+    return invalid
+end function
+
 ' ---------- Histórico de pesquisa ----------
 
 function getSearchHistory() as object

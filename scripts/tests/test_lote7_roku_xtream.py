@@ -62,5 +62,21 @@ class TestLote7RokuXtreamAndCinemaGlass(unittest.TestCase):
         self.assertIn("0xFFC55AFF", hs)
 
 
+
+    def test_lote7_2_home_strict_isolation_and_details_xtstream(self):
+        hs = (ROOT / "roku" / "components" / "screens" / "HomeScreen.brs").read_text(encoding="utf-8")
+        self.assertIn("isXtOnly", hs)
+        self.assertIn("m.xtSourceMissing", hs)
+        self.assertIn("m.xtFailed", hs)
+        self.assertIn('if Left(getActiveSourceKey(), 3) = "xt:" then return', hs)
+        ds = (ROOT / "roku" / "components" / "screens" / "DetailsScreen.brs").read_text(encoding="utf-8")
+        self.assertIn("onXtSeriesInfo", ds)
+        self.assertIn("resolveAndPlayXtream", ds)
+        self.assertIn('kind: "xtstream"', ds)
+        task = ADDON_TASK_BRS.read_text(encoding="utf-8")
+        self.assertIn('kind = "xtstream"', task)
+        self.assertIn("function resolveXtreamVodStream(", task)
+
+
 if __name__ == "__main__":
     unittest.main()

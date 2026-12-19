@@ -34,6 +34,8 @@ sub init_x()
     m.activeLoadGen = 0
     m.xtRows = []
     m.xtPending = 0
+    m.xtSourceMissing = false
+    m.xtFailed = false
     applyCinemaGlassHome()
     ' arranque rápido: mostra os catálogos guardados da última vez enquanto atualiza
     cached = ReadAsciiFile(homeRowsCachePath())
@@ -130,9 +132,24 @@ sub load_x()
     m.loadGen = m.loadGen + 1
     m.activeLoadGen = m.loadGen
     m.loadCacheKey = homeRowsCachePath()
-    activeXt = findActiveXtreamAccount()
-    if activeXt <> invalid
+    m.xtSourceMissing = false
+    m.xtFailed = false
+    srcKey = getActiveSourceKey()
+    if Left(srcKey, 3) = "xt:"
+        activeXt = findActiveXtreamAccount()
+        if activeXt = invalid
+            ' Nunca faz fallback silencioso para Stremio quando a conta Xtream ativa foi removida ou bloqueada (Infantil).
+            m.xtSourceMissing = true
+            m.catalogRows = []
+            render()
+            return
+        end if
         ' Modo fonte exclusiva Xtream: nunca mistura filas de outras contas nem de add-ons Stremio.
+        m.calRecent = []
+        m.calUpcoming = []
+        m.traktRows = []
+        m.becauseRow = invalid
+        m.newRow = invalid
         m.xtRows = []
         m.xtPending = 2
         m.xtVodTask = startAddonTask({ kind: "xtvod", account: activeXt, categoryId: "", query: "", offset: 0, limit: 60, gen: m.activeLoadGen }, "onXtHomeLoaded")
@@ -149,7 +166,9 @@ sub onXtHomeLoaded_x(event as object)
     if node.request.gen <> invalid and m.loadGen <> invalid and node.request.gen <> m.loadGen then return
     if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
-    if res <> invalid and res.ok = true and res.items <> invalid and res.items.Count() > 0
+    if res = invalid or res.ok <> true or res.failed = true
+        m.xtFailed = true
+    else if res.items <> invalid and res.items.Count() > 0
         title = "Xtream · Filmes"
         if strOr(res.kind) = "xtseries" then title = "Xtream · Séries"
         m.xtRows.Push({ title: title, items: res.items })
@@ -159,8 +178,10 @@ sub onXtHomeLoaded_x(event as object)
         m.catalogRows = m.xtRows
         if m.catalogRows.Count() > 0
             WriteAsciiFile(homeRowsCachePath(), FormatJson(m.catalogRows))
+        else if m.xtFailed
+            logEvent("Início Xtream: falha de rede/API ao carregar catálogo")
         else
-            logEvent("Início Xtream: nenhum título devolvido ou falha de rede")
+            logEvent("Início Xtream: catálogo vazio")
         end if
         render()
     end if
@@ -198,8 +219,23 @@ sub onSourcePicked()
     m.sourceDlg.close = true
     if idx >= 0 and idx < m.sourceKeys.Count()
         setActiveSourceKey(m.sourceKeys[idx])
+        ' Invalida tarefas pendentes, destaques e filas de fontes anteriores.
+        m.loadGen = m.loadGen + 1
         m.catalogRows = invalid
         m.xtRows = []
+        m.calRecent = []
+        m.calUpcoming = []
+        m.traktRows = []
+        m.becauseRow = invalid
+        m.newRow = invalid
+        m.xtSourceMissing = false
+        m.xtFailed = false
+        m.heroKey = ""
+        if m.heroTitle <> invalid then m.heroTitle.text = ""
+        if m.heroInfo <> invalid then m.heroInfo.text = ""
+        if m.heroDesc <> invalid then m.heroDesc.text = ""
+        if m.heroBg <> invalid then m.heroBg.uri = ""
+        if m.heroLogo <> invalid then m.heroLogo.uri = "" 
         cached = ReadAsciiFile(homeRowsCachePath())
         if cached <> ""
             rows = ParseJson(cached)
@@ -286,6 +322,8 @@ sub loadExtras()
 end sub
 
 sub onBecause_x(event as object)
+    if Left(getActiveSourceKey(), 3) = "xt:" then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
     if res = invalid or res.items = invalid or res.items.Count() = 0 then return
     items = []
@@ -304,6 +342,8 @@ sub onBecause(event as object)
 end sub
 
 sub onCalendar_x(event as object)
+    if Left(getActiveSourceKey(), 3) = "xt:" then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
     if res.recent <> invalid then m.calRecent = res.recent
     if res.upcoming <> invalid then m.calUpcoming = res.upcoming
@@ -318,6 +358,8 @@ sub onCalendar(event as object)
 end sub
 
 sub onTrakt_x(event as object)
+    if Left(getActiveSourceKey(), 3) = "xt:" then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
     if res.ok and res.rows <> invalid then m.traktRows = res.rows
     render()
@@ -357,19 +399,36 @@ end sub
 sub render_x()
     if m.catalogRows = invalid then return
     rows = []
-    cont = continueRowItems()
-    m.hasContinueRow = cont.Count() > 0
-    if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: cont })
-    if m.calRecent.Count() > 0 then rows.Push({ title: "Novos episódios das tuas séries", items: m.calRecent })
-    if m.newRow <> invalid then rows.Push(m.newRow)
-    if not isKidProfile()
-        lib = libraryRowItems()
-        if lib.Count() > 0 then rows.Push({ title: "A minha biblioteca (Stremio)", items: lib })
-        rows.Append(m.traktRows)
-        if m.becauseRow <> invalid then rows.Push(m.becauseRow)
-        rows.Append(listRows())
+    isXtOnly = (Left(getActiveSourceKey(), 3) = "xt:")
+    if isXtOnly
+        ' Filtra «Continuar a ver» apenas para a conta Xtream ativa.
+        acctPrefix = "xtv:" + Mid(getActiveSourceKey(), 4) + ":"
+        epPrefix = "xte:" + Mid(getActiveSourceKey(), 4) + ":"
+        serPrefix = "xts:" + Mid(getActiveSourceKey(), 4) + ":"
+        xtCont = []
+        for each ci in continueRowItems()
+            cid = strOr(ci.id)
+            if Left(cid, Len(acctPrefix)) = acctPrefix or Left(cid, Len(epPrefix)) = epPrefix or Left(cid, Len(serPrefix)) = serPrefix
+                xtCont.Push(ci)
+            end if
+        end for
+        m.hasContinueRow = xtCont.Count() > 0
+        if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: xtCont })
+    else
+        cont = continueRowItems()
+        m.hasContinueRow = cont.Count() > 0
+        if m.hasContinueRow then rows.Push({ title: "Continuar a ver", items: cont })
+        if m.calRecent.Count() > 0 then rows.Push({ title: "Novos episódios das tuas séries", items: m.calRecent })
+        if m.newRow <> invalid then rows.Push(m.newRow)
+        if not isKidProfile()
+            lib = libraryRowItems()
+            if lib.Count() > 0 then rows.Push({ title: "A minha biblioteca (Stremio)", items: lib })
+            rows.Append(m.traktRows)
+            if m.becauseRow <> invalid then rows.Push(m.becauseRow)
+            rows.Append(listRows())
+        end if
+        if m.calUpcoming.Count() > 0 then rows.Push({ title: "Em breve nas tuas séries", items: m.calUpcoming })
     end if
-    if m.calUpcoming.Count() > 0 then rows.Push({ title: "Em breve nas tuas séries", items: m.calUpcoming })
     for each r in m.catalogRows
         rows.Push({ title: ptRowTitle(strOr(r.title)), items: r.items })
     end for
@@ -389,7 +448,13 @@ sub render_x()
         m.status.visible = true
         hasIptv = (cfgJsonArray("iptvLists").Count() > 0)
         hasAddons = (getAddons().Count() > 0)
-        if not hasAddons and not hasIptv and not isKidProfile()
+        if m.xtSourceMissing = true
+            m.status.text = "A conta Xtream selecionada foi removida ou não está disponível neste perfil. Carrega Rewind (⏪) para escolher outra fonte."
+        else if Left(getActiveSourceKey(), 3) = "xt:" and m.xtFailed = true
+            m.status.text = "Falha de rede ou API ao carregar o catálogo Xtream. Tenta novamente ou troca de fonte (Rewind)."
+        else if Left(getActiveSourceKey(), 3) = "xt:"
+            m.status.text = "Esta conta Xtream não devolveu filmes nem séries."
+        else if not hasAddons and not hasIptv and not isKidProfile()
             m.status.text = "Nenhuma fonte configurada. Abre Definições para adicionar uma lista ou add-on autorizado."
         else if not hasAddons and hasIptv
             m.status.text = "Tens listas IPTV configuradas. Abre TV ao vivo no menu para navegar nos teus canais e conteúdos."
