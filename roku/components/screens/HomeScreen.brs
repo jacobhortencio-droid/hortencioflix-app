@@ -135,6 +135,7 @@ sub load_x()
     m.loadCacheKey = homeRowsCachePath()
     m.xtSourceMissing = false
     m.xtFailed = false
+    m.xtFailureText = ""
     selectedHomeSourceKey = getActiveSourceKey()
     if Left(selectedHomeSourceKey, 3) = "xt:"
         activeXt = findActiveXtreamAccount()
@@ -177,6 +178,11 @@ sub onXtHomeLoaded_x(event as object)
     res = event.getData()
     if res = invalid or res.ok <> true or res.failed = true
         m.xtFailed = true
+        catalogName = "Filmes"
+        if isSeries then catalogName = "Séries"
+        diagnosticText = catalogName + ": " + xtCatalogDiagnostic(res)
+        if m.xtFailureText = "" then m.xtFailureText = diagnosticText
+        logEvent("Início Xtream · " + diagnosticText)
     else if res.items <> invalid and res.items.Count() > 0
         title = "Xtream · Filmes"
         if strOr(res.kind) = "xtseries" then title = "Xtream · Séries"
@@ -482,7 +488,7 @@ sub render_x()
         if m.xtSourceMissing = true
             m.status.text = "A conta Xtream selecionada foi removida ou não está disponível neste perfil. Carrega Rewind (⏪) para escolher outra fonte."
         else if Left(getActiveSourceKey(), 3) = "xt:" and m.xtFailed = true
-            m.status.text = "Falha de rede ou API ao carregar o catálogo Xtream. Tenta novamente ou troca de fonte (Rewind)."
+            m.status.text = strOr(m.xtFailureText) + Chr(10) + "Volta a selecionar Fontes para tentar novamente."
         else if Left(getActiveSourceKey(), 3) = "xt:"
             m.status.text = "Esta conta Xtream não devolveu filmes nem séries."
         else if not hasAddons and not hasIptv and not isKidProfile()

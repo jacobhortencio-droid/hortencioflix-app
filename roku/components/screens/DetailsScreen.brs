@@ -209,7 +209,7 @@ sub onXtSeriesInfo_x(event as object)
     if xtAccountForDetails(strOr(m.xtParsed.a)) = invalid then return
     res = event.getData()
     if res = invalid or res.ok <> true or res.episodes = invalid
-        setStatus("Não foi possível carregar os episódios Xtream.")
+        setStatus(xtCatalogDiagnostic(res))
         m.buttons.buttons = ["Tentar novamente", "Voltar"]
         m.btnActions = ["xt_retry", "back"]
         return

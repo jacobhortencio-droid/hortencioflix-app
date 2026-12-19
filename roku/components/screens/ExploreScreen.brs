@@ -94,6 +94,9 @@ sub onXtCatsLoaded_x(event as object)
         for each c in res.items
             m.catList.Push({ label: prefix + strOr(c.name), type: mtype, cat: strOr(c.id), genre: "", xtream: true })
         end for
+    else
+        logEvent("Categorias Xtream · " + prefix + xtCatalogDiagnostic(res))
+        if m.curCat < 0 and not m.loading then m.status.text = xtCatalogDiagnostic(res)
     end if
     labels = []
     for each c in m.catList
@@ -275,9 +278,16 @@ sub renderExplorePage(res as dynamic)
     m.skeleton.visible = false
     if res = invalid or (Left(m.exploreSource, 3) = "xt:" and res.ok <> true)
         m.hasMore = false
-        m.status.text = "Não foi possível carregar esta categoria. Escolhe outra categoria ou volta a abrir Explorar."
+        if Left(m.exploreSource, 3) = "xt:"
+            m.status.text = xtCatalogDiagnostic(res) + Chr(10) + "Seleciona a categoria novamente."
+            logEvent("Explorar Xtream · " + xtCatalogDiagnostic(res))
+            m.curCat = -1
+        else
+            m.status.text = "Não foi possível carregar esta categoria. Escolhe outra categoria ou volta a abrir Explorar."
+        end if
         return
     end if
+    m.status.text = ""
     newItems = res.items
     if newItems = invalid then newItems = []
     xtExploreMode = Left(m.exploreSource, 3) = "xt:"

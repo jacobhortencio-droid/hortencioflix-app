@@ -61,3 +61,7 @@ Motor Xtream Roku e contrato Cinema Glass: PARCIAL. CI do Lote 6.1 aprovado; Fre
 ### Lote 9 (parcial)
 
 Fichas e OSD Cinema Glass: integração visual e revisão de limites da grelha; CI, inspeção visual e funcionalidades comportamentais do leitor ainda pendentes.
+
+### Lote 9.3 — estabilização Roku física
+
+Prioridade P0: recuperar arranque e diagnosticar API Xtream; só considerar concluído após teste TCL. Redesign funcional suspenso para esta intervenção.

@@ -318,6 +318,28 @@ function isVodUrl(url as string) as boolean
     return rx.IsMatch(u)
 end function
 
+' Localized, allowlisted errors. Never display provider body/error text or URLs.
+function xtCatalogDiagnostic(res as dynamic) as string
+    if res = invalid or type(res) <> "roAssociativeArray" then return "XT-INTERNAL: resposta da tarefa indisponível."
+    code = strOr(res.diagnostic)
+    status = Int(numOr(res.httpCode, 0))
+    message = "XT-INTERNAL: erro interno do pedido."
+    if code = "XT-NET" then message = "XT-NET: sem resposta (rede, TLS, endereço ou tempo limite)."
+    if code = "XT-AUTH" then message = "XT-AUTH: acesso recusado ou conta inativa."
+    if code = "XT-RATE" then message = "XT-RATE: limite de pedidos do fornecedor."
+    if code = "XT-SERVER" then message = "XT-SERVER: erro do servidor."
+    if code = "XT-HTTP" then message = "XT-HTTP: pedido recusado pelo servidor."
+    if code = "XT-BODY" then message = "XT-BODY: resposta sem conteúdo."
+    if code = "XT-HTML" then message = "XT-HTML: o fornecedor devolveu uma página web, não o catálogo."
+    if code = "XT-JSON" then message = "XT-JSON: resposta JSON inválida."
+    if code = "XT-SHAPE" then message = "XT-SHAPE: formato da API inesperado."
+    if code = "XT-ACCOUNT" then message = "XT-ACCOUNT: configuração da conta inválida."
+    if code = "XT-ID" then message = "XT-ID: identificador inválido."
+    if code = "XT-ITEMS" then message = "XT-ITEMS: catálogo recebido sem registos compatíveis."
+    if status >= 100 and status <= 999 then message = message + " (HTTP " + status.ToStr() + ")"
+    return message
+end function
+
 function startAddonTask(req as object, callback as string) as object
     req.addons = getAddons()
     if m.global.hasField("manifests") then req.manifests = m.global.manifests

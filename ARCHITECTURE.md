@@ -61,3 +61,7 @@ Config resolve contas e guarda seleção por perfil; AddonTask expõe categorias
 ### Lote 9 — camada visual
 
 Layouts existentes preservam IDs e timers. A ficha Android usa atributos temáticos; o OSD de vídeo usa fundo escuro independente do tema para contraste. Roku mantém a lista de sugestões existente e uma grelha de cinco colunas visíveis. Cache e resolução Xtream inalteradas.
+
+### Lote 9.3 — diagnóstico Roku
+
+A recuperação de navegação é opcional e o marcador vazio evita dependência de roFileSystem na cena. O I/O de navegação ainda deve migrar para uma Task dedicada. O motor Xtream devolve códigos de diagnóstico estruturados; o UI traduz localmente sem usar mensagens do fornecedor. Cache e resolver preservados.

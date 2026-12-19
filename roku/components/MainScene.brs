@@ -53,7 +53,14 @@ sub init_x()
         pushScreen(w)
     else
         ' voltar exatamente onde estavas (ecrãs abertos e o vídeo no mesmo ponto)
-        m.restored = restoreNav()
+        ' Optional navigation recovery must never abort the rest of init_x.
+        m.restored = false
+        try
+            m.restored = restoreNav()
+        catch e
+            m.restoring = false
+            logEvent("Navegação anterior indisponível; arranque continua.")
+        end try
     end if
     m.navReady = true
     if boolOr(m.restored) then saveNav()
@@ -1077,12 +1084,23 @@ sub saveNav()
         st.player = { url: md.url, title: md.title, format: md.format, kind: md.kind, metaId: md.metaId, metaType: md.metaType, metaName: md.metaName, poster: md.poster, videoId: md.videoId, streamName: md.streamName, subsId: md.videoId }
         js = FormatJson(st)
     end if
-    if js <> "" then WriteAsciiFile(navPath(), js)
+    if js <> ""
+        try
+            if not WriteAsciiFile(navPath(), js) then logEvent("Não foi possível guardar a navegação.")
+        catch e
+            logEvent("Não foi possível guardar a navegação.")
+        end try
+    end if
 end sub
 
 sub clearNav()
-    fs = CreateObject("roFileSystem")
-    if fs.Exists(navPath()) then fs.Delete(navPath())
+    ' Use the same file API as saveNav. A zero-length state is already treated
+    ' as no navigation to restore; no roFileSystem instance is needed here.
+    try
+        if not WriteAsciiFile(navPath(), "") then logEvent("Não foi possível limpar a navegação.")
+    catch e
+        logEvent("Não foi possível limpar a navegação.")
+    end try
 end sub
 
 function restoreNav() as boolean

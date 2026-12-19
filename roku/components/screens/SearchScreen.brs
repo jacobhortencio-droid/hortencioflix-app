@@ -202,6 +202,7 @@ sub runSearch(text as string, save as boolean)
         m.xtSearchRows = []
         m.xtSearchPending = 2
         m.xtSearchFailed = false
+        m.xtSearchFailureText = ""
         m.xtSearchHasMore = false
         m.xtVodSearchTask = startAddonTask({ kind: "xtvod", account: acct, categoryId: "", query: text, offset: 0, limit: 60, gen: m.searchGen }, "onXtSearchResults")
         m.xtSeriesSearchTask = startAddonTask({ kind: "xtseries", account: acct, categoryId: "", query: text, offset: 0, limit: 60, gen: m.searchGen }, "onXtSearchResults")
@@ -225,6 +226,8 @@ sub onXtSearchResults_x(event as object)
     res = event.getData()
     if res = invalid or res.ok <> true or res.items = invalid
         m.xtSearchFailed = true
+        if m.xtSearchFailureText = "" then m.xtSearchFailureText = xtCatalogDiagnostic(res)
+        logEvent("Pesquisa Xtream · " + xtCatalogDiagnostic(res))
     else
         if boolOr(res.hasMore) then m.xtSearchHasMore = true
         xtSearchItems = []
@@ -243,7 +246,7 @@ sub onXtSearchResults_x(event as object)
         m.skeleton.visible = false
         if m.xtSearchRows.Count() = 0
             m.status.text = "Sem resultados na conta Xtream para " + Chr(34) + m.lastQuery + Chr(34) + "."
-            if m.xtSearchFailed then m.status.text = "Não foi possível concluir a pesquisa Xtream. Tenta novamente."
+            if m.xtSearchFailed then m.status.text = m.xtSearchFailureText + Chr(10) + "Tenta novamente."
             m.status.visible = true
             return
         end if

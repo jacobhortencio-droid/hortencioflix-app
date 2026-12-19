@@ -59,3 +59,9 @@ Ver `docs/HANDOVER.md` para SHAs e runs. Não confundir este registo com release
 
 - Fichas e OSD Cinema Glass em Android/Roku; barra editorial, carregamento mais legível, mini-guia e sugestões com margens revistas.
 - Preservação da seleção de fontes, cache e protocolo de reprodução existentes. CI e hardware pendentes.
+
+### Em desenvolvimento — Lote 9.3
+
+- Proteção contra falha na limpeza/restauro de navegação Roku.
+- Diagnóstico Xtream com códigos HTTP/JSON e repetição de categoria falhada.
+- Validação física e CI pendentes. Sem alteração de versão ou assinatura.

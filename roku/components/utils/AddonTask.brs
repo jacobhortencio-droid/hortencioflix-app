@@ -2295,10 +2295,42 @@ function resolveXtreamVodStream(acct as dynamic, scopedId as string) as object
     return { ok: true, streamUrl: xtStreamUrl(acct, kind, rawId, ext) }
 end function
 
+' Return fixed diagnostic codes only; never expose request URLs, credentials,
+' response bodies, provider messages or raw transport error descriptions.
+function xtFetchJson(acct as object, action as string, extraKey as string, extraVal as string, expectedType as string, timeoutMs as integer) as object
+    response = httpGet(xtApiUrl(acct, action, extraKey, extraVal), timeoutMs)
+    httpStatus = response.code
+    if not response.ok
+        failureCode = "XT-HTTP"
+        if httpStatus <= 0 then failureCode = "XT-NET"
+        if httpStatus = 401 or httpStatus = 403 then failureCode = "XT-AUTH"
+        if httpStatus = 429 then failureCode = "XT-RATE"
+        if httpStatus >= 500 and httpStatus <= 599 then failureCode = "XT-SERVER"
+        return { ok: false, failed: true, diagnostic: failureCode, httpCode: httpStatus }
+    end if
+    if response.body.Trim() = "" then return { ok: false, failed: true, diagnostic: "XT-BODY", httpCode: httpStatus }
+    if Left(response.body.Trim(), 1) = "<" then return { ok: false, failed: true, diagnostic: "XT-HTML", httpCode: httpStatus }
+    parsedBody = ParseJson(response.body)
+    if parsedBody = invalid then return { ok: false, failed: true, diagnostic: "XT-JSON", httpCode: httpStatus }
+    if type(parsedBody) = "roAssociativeArray"
+        userInfo = parsedBody.user_info
+        if type(userInfo) = "roAssociativeArray"
+            accountStatus = LCase(sOr(userInfo.status))
+            if axStr(userInfo.auth) = "0" or (accountStatus <> "" and accountStatus <> "active") then return { ok: false, failed: true, diagnostic: "XT-AUTH", httpCode: httpStatus }
+        end if
+    end if
+    if type(parsedBody) <> expectedType then return { ok: false, failed: true, diagnostic: "XT-SHAPE", httpCode: httpStatus }
+    return { ok: true, data: parsedBody, httpCode: httpStatus }
+end function
+
 function loadXtreamVodCategories(acct as dynamic, action as string) as object
-    if not xtAccountValid(acct) then return { ok: false, failed: true, items: [] }
-    d = httpJson(xtApiUrl(acct, action, "", ""))
-    if d = invalid or type(d) <> "roArray" then return { ok: false, failed: true, items: [] }
+    if not xtAccountValid(acct) then return { ok: false, failed: true, diagnostic: "XT-ACCOUNT", items: [] }
+    response = xtFetchJson(acct, action, "", "", "roArray", 30000)
+    if not response.ok
+        response.items = []
+        return response
+    end if
+    d = response.data
     out = []
     for each c in d
         if type(c) = "roAssociativeArray"
@@ -2307,19 +2339,25 @@ function loadXtreamVodCategories(acct as dynamic, action as string) as object
             if cid <> "" and cname <> "" then out.Push({ id: cid, name: cname })
         end if
     end for
+    if d.Count() > 0 and out.Count() = 0 then return { ok: false, failed: true, diagnostic: "XT-ITEMS", items: [] }
     return { ok: true, failed: false, items: out }
 end function
 
 function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as string, query as string, offsetVal as dynamic, limitVal as dynamic, wantSnapshot as boolean) as object
-    if not xtAccountValid(acct) then return { ok: false, failed: true, items: [], total: 0 }
-    if categoryId <> "" and xtNumericId(categoryId) = "" then return { ok: false, failed: true, items: [], total: 0 }
+    if not xtAccountValid(acct) then return { ok: false, failed: true, diagnostic: "XT-ACCOUNT", items: [], total: 0 }
+    if categoryId <> "" and xtNumericId(categoryId) = "" then return { ok: false, failed: true, diagnostic: "XT-ID", items: [], total: 0 }
     acctKey = sOr(acct.key)
     action = "get_vod_streams"
     if mtype = "series" then action = "get_series"
     extraKey = ""
     if categoryId <> "" then extraKey = "category_id"
-    d = httpJson(xtApiUrl(acct, action, extraKey, categoryId))
-    if d = invalid or type(d) <> "roArray" then return { ok: false, failed: true, items: [], total: 0 }
+    response = xtFetchJson(acct, action, extraKey, categoryId, "roArray", 60000)
+    if not response.ok
+        response.items = []
+        response.total = 0
+        return response
+    end if
+    d = response.data
 
     offset = 0
     if offsetVal <> invalid then offset = Int(Val(axStr(offsetVal)))
@@ -2389,18 +2427,24 @@ function loadXtreamVodList(acct as dynamic, mtype as string, categoryId as strin
             end if
         end if
     end for
+    if q = "" and d.Count() > 0 and total = 0 then return { ok: false, failed: true, diagnostic: "XT-ITEMS", items: [], total: 0 }
     result = { ok: true, failed: false, items: out, total: total, offset: offset, hasMore: (offset + out.Count() < total) }
     if collectSnapshot and snapshot.Count() = total then result.snapshot = snapshot
     return result
 end function
 
 function loadXtreamSeriesInfo(acct as dynamic, seriesId as string) as object
-    if not xtAccountValid(acct) or xtNumericId(seriesId) = "" then return { ok: false, failed: true, episodes: [] }
+    if not xtAccountValid(acct) then return { ok: false, failed: true, diagnostic: "XT-ACCOUNT", episodes: [] }
+    if xtNumericId(seriesId) = "" then return { ok: false, failed: true, diagnostic: "XT-ID", episodes: [] }
     acctKey = sOr(acct.key)
-    d = httpJson(xtApiUrl(acct, "get_series_info", "series_id", seriesId))
-    if d = invalid or type(d) <> "roAssociativeArray" then return { ok: false, failed: true, episodes: [] }
+    response = xtFetchJson(acct, "get_series_info", "series_id", seriesId, "roAssociativeArray", 30000)
+    if not response.ok
+        response.episodes = []
+        return response
+    end if
+    d = response.data
     epsObj = d.episodes
-    if epsObj = invalid or type(epsObj) <> "roAssociativeArray" then return { ok: false, failed: true, episodes: [] }
+    if type(epsObj) <> "roAssociativeArray" then return { ok: false, failed: true, diagnostic: "XT-SHAPE", episodes: [] }
     out = []
     for each sKey in epsObj
         arr = epsObj[sKey]

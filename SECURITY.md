@@ -48,3 +48,7 @@ Identificadores de conta sem palavra-passe; rejeição de IDs de outra conta e d
 ### Lote 9 — revisão de escopo
 
 Alterações de apresentação e navegação do OSD não modificam contas, URLs de reprodução, permissões, cache Xtream ou validação do callback. QA físico e CI do candidato pendentes.
+
+### Lote 9.3 — diagnóstico redigido
+
+Os novos erros Xtream não incluem URL, host, conta, palavra-passe, corpo da resposta ou mensagem arbitrária do servidor. A persistência histórica de media em nav_state.json não foi redesenhada; rever isolamento de perfil e armazenamento de URLs numa intervenção dedicada.
