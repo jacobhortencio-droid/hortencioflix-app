@@ -9,7 +9,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="?attr/hfCardStroke" />
+        android:background="?attr/hfStroke" />
 
     <FrameLayout
         android:layout_width="match_parent"

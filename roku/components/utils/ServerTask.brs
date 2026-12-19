@@ -277,7 +277,7 @@ function handleSync(method as string, path as string, query as string, buf as st
     end if
     m.syncBad = 0
     if path = "/sync.json"
-        d = { ok: true, v: 1, app: "hortencioflix-roku", version: appVersion(), progress: getProgress(), watched: cfgJsonArray(pkey("watched")), done: cfgJsonArray(pkey("doneRecent")), iptvLists: getIptvLists(), iptvFav: getFavs(), addons: getUserAddons() }
+        d = { ok: true, v: 2, syncCaps: ["watchedV2"], app: "hortencioflix-roku", version: appVersion(), progress: getProgress(), watched: cfgJsonArray(pkey("watched")), watchedV2: getWatchedV2(), done: cfgJsonArray(pkey("doneRecent")), iptvLists: getIptvLists(), iptvFav: getFavs(), addons: getUserAddons() }
         return httpResponse("200 OK", "application/json; charset=utf-8", FormatJson(d), "")
     end if
     if method <> "POST" then return httpResponse("405 Method Not Allowed", "text/plain", "", "")
@@ -286,6 +286,7 @@ function handleSync(method as string, path as string, query as string, buf as st
     if d = invalid then return httpResponse("400 Bad Request", "application/json", "{" + Chr(34) + "ok" + Chr(34) + ":false}", "")
     if d.progress <> invalid and type(d.progress) = "roArray" then cfgWrite(pkey("progress"), FormatJson(firstN(d.progress, 12)))
     if d.watched <> invalid and type(d.watched) = "roArray" then cfgWrite(pkey("watched"), FormatJson(firstN(d.watched, 25)))
+    if d.watchedV2 <> invalid and type(d.watchedV2) = "roArray" then setWatchedV2(d.watchedV2)
     if d.iptvLists <> invalid and type(d.iptvLists) = "roArray" then cfgWrite("iptvLists", FormatJson(firstN(d.iptvLists, 15)))
     if d.iptvFav <> invalid and type(d.iptvFav) = "roArray" then cfgWrite(pkey("iptvFav"), FormatJson(firstN(d.iptvFav, 20)))
     ' preferências de reprodução vindas do telemóvel (só valores curtos e conhecidos)
