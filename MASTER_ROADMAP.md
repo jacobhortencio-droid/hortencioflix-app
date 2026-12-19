@@ -499,3 +499,5 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 - Patch recebido SHA-256 52e6a6cff49db92aaae62835494cd185b4ed8404d56ea3b82382eb4efe6ff2a1. Reconciliado sobre 5ff73bd; preservado o motor AddonTask revisto em b544382 e os testes adicionais. A integração exige alinhar a resposta xtstream com streamUrl e o contrato PlayerScreen, revalidar contexto/perfil no callback, impedir fallback e tornar os episódios efetivamente navegáveis. CI, hardware e catálogos/pesquisa completos pendentes.
 
 - Revisão: contrato streamUrl/VOD, revalidação no callback, temporadas e episódios existentes, botão Fontes e conclusão de filmes Xtream. CI e validação física pendentes; pesquisa e navegação exclusiva fora da Home ainda abertas.
+
+- CI PR #10 (3c8958d): Platform, Curador e Android Roku backup runtime aprovados, incluindo emuladores Mobile/TV. CI PR #11 (d1df999): Android, emuladores, Curador e backup aprovados; Roku falhou BS1104 em HomeScreen.brs:138 por colisão da variável local srcKey com função de Config.brs. Corrigido o nome local para selectedHomeSourceKey, sem alteração de comportamento. Revalidação Roku pendente; não equivale a teste em hardware.

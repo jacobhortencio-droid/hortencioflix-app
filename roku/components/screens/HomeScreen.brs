@@ -135,8 +135,8 @@ sub load_x()
     m.loadCacheKey = homeRowsCachePath()
     m.xtSourceMissing = false
     m.xtFailed = false
-    srcKey = getActiveSourceKey()
-    if Left(srcKey, 3) = "xt:"
+    selectedHomeSourceKey = getActiveSourceKey()
+    if Left(selectedHomeSourceKey, 3) = "xt:"
         activeXt = findActiveXtreamAccount()
         if activeXt = invalid
             ' Nunca faz fallback silencioso para Stremio quando a conta Xtream ativa foi removida ou bloqueada (Infantil).
