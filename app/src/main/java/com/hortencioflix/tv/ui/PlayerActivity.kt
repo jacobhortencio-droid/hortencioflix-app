@@ -544,7 +544,8 @@ class PlayerActivity : BaseActivity() {
     private fun startWithMatchedSubs(idx: Int, ms: Long) {
         val s = Session.streams.getOrNull(idx)
         val meta = Session.meta
-        if (s == null || meta == null || Prefs.subLang == "off" || s.filename.length < 8) { playStream(idx, ms); return }
+        val effectiveSubPref = if (Session.archivedProgramme) Prefs.subLang else TrackMemory.get(meta?.id)?.sub.orEmpty().ifEmpty { Prefs.subLang }
+        if (s == null || meta == null || effectiveSubPref == "off" || s.filename.length < 8) { playStream(idx, ms); return }
         val vid = Session.videoId
         matchingSubtitles?.cancel()
         matchingSubtitles = lifecycleScope.launch {
@@ -1025,7 +1026,7 @@ class PlayerActivity : BaseActivity() {
         if (hasHlsPlaylistPath(playUrl)) b.setMimeType(MimeTypes.APPLICATION_M3U8)
         val mem = if (Session.archivedProgramme) null else TrackMemory.get(Session.meta?.id)
         val subtitlePreference = mem?.sub.orEmpty().ifEmpty { Prefs.subLang }
-        if (Prefs.subLang != "off" || subtitlePreference != "off") {
+        if (subtitlePreference != "off") {
             b.setSubtitleConfigurations(Session.subtitles.mapIndexed { i, sub ->
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(sub.url))
                     .setMimeType(if (subtitleUrlIsVtt(sub.url)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP)

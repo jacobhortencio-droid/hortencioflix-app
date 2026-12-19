@@ -24,7 +24,8 @@ object WatchNext {
         if (!supported(ctx)) return
         try {
             remove(ctx, meta.id)
-            val episode = videoId.count { it == ':' } >= 2
+            val parsedId = MediaId.parse(videoId)
+            val episode = parsedId.isEpisode
             val open = Intent(ctx, com.hortencioflix.tv.ui.OpenActivity::class.java)
                 .putExtra("id", meta.id).putExtra("type", meta.type).putExtra("name", meta.name)
                 .putExtra("poster", meta.poster).putExtra("bg", meta.background)
@@ -37,9 +38,8 @@ object WatchNext {
                 .setTitle(meta.name)
                 .setInternalProviderId(meta.id)
                 .setIntent(open)
-            if (episode) {
-                val parts = videoId.split(':')
-                b.setEpisodeTitle("T${parts.getOrNull(1)} E${parts.getOrNull(2)}")
+            if (episode && parsedId.episodeLabel.isNotEmpty()) {
+                b.setEpisodeTitle(parsedId.episodeLabel)
             }
             val art = meta.background.ifEmpty { meta.poster }
             if (art.isNotEmpty()) b.setPosterArtUri(Uri.parse(art))

@@ -222,6 +222,7 @@ sub onMedia_x()
     m.started = false
     m.autoSubDone = false
     m.autoAudioDone = false
+    m.userSubsOff = (subLangPref() = "off")
     m.forceTrack = ""
     m.subOffset = 0
     m.subBaseIdx = -1
@@ -385,6 +386,7 @@ sub onSubsReady_x(event as object)
         ' chegaram depois de o vídeo começar: recarrega no mesmo ponto já com as legendas
         if m.lateSubs and tracks.Count() > 0
             m.lateSubs = false
+            if m.userSubsOff = true or subLangPref() = "off" then return
             curPos = m.startPos
             if m.started then curPos = Int(m.video.position)
             startPlayback(curPos, tracks)
@@ -2084,9 +2086,12 @@ sub onMenuSelected_x()
         closeMenu()
         isSeries = strOr(m.md.metaType) = "series"
         if idx = 0
+            m.userSubsOff = true
+            m.lateSubs = false
             m.video.globalCaptionMode = "Off"
             if isSeries then setTrackPref(strOr(m.md.metaId), "s", "off")
         else
+            m.userSubsOff = false
             t = m.subTracks[idx - 1]
             m.video.subtitleTrack = t.TrackName
             m.video.globalCaptionMode = "On"

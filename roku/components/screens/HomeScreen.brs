@@ -30,8 +30,10 @@ sub init_x()
     m.becauseRow = invalid
     m.newRow = invalid
     m.heroKey = ""
+    m.loadGen = 0
+    m.activeLoadGen = 0
     ' arranque rápido: mostra os catálogos guardados da última vez enquanto atualiza
-    cached = ReadAsciiFile("cachefs:/home_rows.json")
+    cached = ReadAsciiFile(homeRowsCachePath())
     if cached <> ""
         rows = ParseJson(cached)
         if rows <> invalid and type(rows) = "roArray" and rows.Count() > 0
@@ -49,6 +51,42 @@ sub init()
     end try
 end sub
 
+function homeSourcesSignature() as string
+    addons = getAddons()
+    iptv = cfgJsonArray("iptvLists")
+    parts = []
+    for each a in addons
+        parts.Push("a:" + strOr(a))
+    end for
+    for each l in iptv
+        if type(l) = "roAssociativeArray"
+            nm = strOr(l.n)
+            if nm = "" then nm = strOr(l.name)
+            ur = strOr(l.u)
+            if ur = "" then ur = strOr(l.url)
+            parts.Push("i:" + nm + "|" + ur)
+        else
+            parts.Push("i:" + strOr(l))
+        end if
+    end for
+    raw = parts.Join(Chr(10))
+    d = CreateObject("roEVPDigest")
+    d.Setup("sha256")
+    ba = CreateObject("roByteArray")
+    ba.FromAsciiString(raw)
+    hex = d.Process(ba)
+    if hex = invalid or hex = "" then return "0"
+    return Left(LCase(hex), 12)
+end function
+
+function homeRowsCachePath() as string
+    prof = strOr(currentProfile().id)
+    if prof = "" then prof = "main"
+    mode = "std"
+    if isKidProfile() then mode = "kids"
+    return "cachefs:/home_rows_" + prof + "_" + mode + "_" + homeSourcesSignature() + ".json"
+end function
+
 sub load_x()
     updateAccount()
     if m.catalogRows = invalid
@@ -58,7 +96,11 @@ sub load_x()
     if m.global.hasField("syncState") and m.global.syncState = "running"
         return
     end if
-    m.task = startAddonTask({ kind: "home" }, "onHomeLoaded")
+    if m.loadGen = invalid then m.loadGen = 0
+    m.loadGen = m.loadGen + 1
+    m.activeLoadGen = m.loadGen
+    m.loadCacheKey = homeRowsCachePath()
+    m.task = startAddonTask({ kind: "home", gen: m.activeLoadGen }, "onHomeLoaded")
     loadExtras()
 end sub
 sub load()
@@ -83,7 +125,16 @@ sub updateAccount()
         m.top.findNode("avatarLetter").text = UCase(Left(pn, 1))
     end if
     account = "Perfil: " + pn
-    if stremioLinked() then account = account + "   ·   Stremio ligado"
+    if isKidProfile() then account = account + " (Infantil)"
+    iptvCount = cfgJsonArray("iptvLists").Count()
+    addonCount = getAddons().Count()
+    if iptvCount > 0 and addonCount = 0
+        account = account + "   ·   " + iptvCount.ToStr() + " IPTV"
+    else if stremioLinked()
+        account = account + "   ·   Stremio ligado"
+    else if addonCount > 0
+        account = account + "   ·   " + addonCount.ToStr() + " fonte(s)"
+    end if
     m.account.text = account + "   ·   v" + appVersion()
 end sub
 
@@ -171,11 +222,15 @@ sub onTrakt(event as object)
 end sub
 
 sub onHomeLoaded_x(event as object)
+    if m.task = invalid or not event.getRoSGNode().isSameNode(m.task) then return
+    if m.task.request <> invalid and m.task.request.gen <> invalid and m.loadGen <> invalid and m.task.request.gen <> m.loadGen then return
+    if m.activeLoadGen <> invalid and m.loadGen <> invalid and m.activeLoadGen <> m.loadGen then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
     res = event.getData()
     storeManifests(res)
     if res.rows <> invalid and res.rows.Count() > 0
         m.catalogRows = res.rows
-        WriteAsciiFile("cachefs:/home_rows.json", FormatJson(res.rows))
+        WriteAsciiFile(homeRowsCachePath(), FormatJson(res.rows))
     else if m.catalogRows = invalid
         m.catalogRows = []
         logEvent("Início: nenhum catálogo carregou")
@@ -223,7 +278,15 @@ sub render_x()
         m.heroTimer.control = "start"
     else
         m.status.visible = true
-        m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou os add-ons em Definições."
+        hasIptv = (cfgJsonArray("iptvLists").Count() > 0)
+        hasAddons = (getAddons().Count() > 0)
+        if not hasAddons and not hasIptv and not isKidProfile()
+            m.status.text = "Nenhuma fonte configurada. Abre Definições para adicionar uma lista ou add-on autorizado."
+        else if not hasAddons and hasIptv
+            m.status.text = "Tens listas IPTV configuradas. Abre TV ao vivo no menu para navegar nos teus canais e conteúdos."
+        else
+            m.status.text = "Não foi possível carregar catálogos. Verifica a ligação ou as tuas fontes em Definições."
+        end if
         m.rows.content = invalid
         m.focusTarget = m.menu
         if m.top.isInFocusChain() then m.menu.setFocus(true)
