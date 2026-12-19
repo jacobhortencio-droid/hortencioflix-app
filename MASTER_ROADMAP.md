@@ -443,3 +443,32 @@ Em cada PR, indicar IDs HF, SHA, ficheiros, comportamento anterior/novo, teste e
 
 - **HF-16-03/09/13** (P0 por prioridade do lote). O publicador e o transporte Stable associam agora a retoma a uma etiqueta específica do candidato. A validação pública depende do primeiro manifesto autenticado em `apk`; o ramo existente continua na versão 135. Ver [validação](docs/VALIDATION.md).
 - **HF-11-04/12/13, HF-12-01/02/06**. Cabeçalho do leitor Android, foco do destaque na TV e miniguia Roku revistos. Validar toque e D-pad, escalas de letra, diferentes resoluções e Roku físico antes de fechar os gates de plataforma. Ver [handover](docs/HANDOVER.md).
+
+- **Auditoria Lotes 1–3 (branch local `audit/hf-source-to-playback-evolution`, commits `66a4577`, `824f54f`, e Lote 3)** · `IMPLEMENTADO-NÃO-VALIDADO` (sem Android SDK/Gradle, `bsc`, Roku física ou push GitHub neste ambiente). Cobertura: HF-01-16 (`isSecretKey` para `iptvLists` e `iptvVod:*` em `init`/`str`/`put`/`exportAll`/`importAll`), HF-04-02/03 (`Xtream.kt` sem `.take(1500)`, `accountKey` por conta, `FetchResult` erro vs vazio, `XtreamActivity.kt` com paginação progressiva de 120 itens e `requestSeq`), HF-06-06 (guardas de legendas desligadas em `PlayerActivity.kt` e `PlayerScreen.brs`), HF-08-02/03 (guarda de perfil infantil e cache Roku isolada por perfil/modo/fontes com descarte de respostas atrasadas), HF-12-03 (restauro por título de fila em `HomeFragment.kt`) e teste unitário `XtreamIsolationTest.kt` (não executado neste VM). Pendente: push para CI (`platform-ci.yml`), testes em emulador/aparelho real, pesquisa/filtros internos na `XtreamActivity`, e integração completa do catálogo Xtream VOD na Home Roku.
+
+- **Auditoria Lote 4 (Frente A + Frente B, branch local `audit/hf-source-to-playback-evolution`)** · `IMPLEMENTADO-NÃO-VALIDADO`. Frente A: assinatura opaca SHA-256 (`roEVPDigest`) das fontes efetivas na cache Roku (`HomeScreen.brs`, `AmbientView.brs`) + geração monotónica `m.loadGen`/`m.activeLoadGen` para corridas A→B→A; `stableRowId` determinístico em `HomeFragment.kt` com fallback para título/índice. Frente B: barra de pesquisa em tempo real sobre toda a categoria em `XtreamActivity.kt` (para além da janela de 120 itens), contador `filtrados/total`, skip de `SubFinder` quando `subLang == off` e redução de espera máxima (7s → 3.5s) em `XtreamActivity.kt` e `IptvVod.kt`, alinhamento de tokens `bg` (`#0F1014`) e `gold` (`#FFC55A`) em `colors.xml` com `brand_palette.xml`, e resumo de fontes ativas em `HomeScreen.brs`. Pendente: push para CI (`platform-ci.yml`), testes em emulador/aparelho real, indexação/importação incremental fora da RAM para listas >50k, migração automática de histórico legado Xtream ambíguo, e integração completa de VOD Xtream na Home Roku.
+
+### Lote 6 — Contrato `MediaId`, `watchedV2`, Migração Xtream e Keystore (`IMPLEMENTADO-NÃO-VALIDADO`)
+
+Branch isolada: `feat/lote6-mediaid-watchedv2-keystore` (sobre `1c7486c` / `2596376`).
+
+- **Contrato `MediaId` tipado** (`MediaId.kt` e embutido em `roku/components/utils/Config.brs`): classifica `stremio_movie`, `stremio_episode`, `xtream_movie` (legado/scoped), `xtream_series`, `xtream_episode` e `m3u`, eliminando o parsing posicional por `:` em `RokuSync.kt`, `SyncMerge.kt`, `HomeData.kt`, `RokuRemote.kt`, `WatchNext.kt`, `Trakt.kt` e `Config.brs`.
+- **Sincronização `watchedV2` retrocompatível** (`SyncMerge.kt`, `RokuSync.kt`, `ServerTask.brs`, `Config.brs`): preserva `watched` legado apenas para episódios Stremio/IMDb; adiciona `syncCaps: ["watchedV2"]` e `watchedV2`; clientes Roku antigos sem `watchedV2` não limpam o histórico v2 local.
+- **Filmes Xtream concluídos** (`RokuSync.kt`): substitui `!id.contains(':')` por `SyncMerge.isFinishedId(id)`.
+- **Migração idempotente e sem ambiguidade** (`MediaId.migrateLegacyXtream`): migra apenas quando existe exatamente 1 conta Xtream ativa e rejeita como `Ambiguous` quando há 0 ou 2+ contas.
+- **Recuperação segura do Keystore** (`Secrets.kt`, `Prefs.kt`): adiciona estados explícitos (`Ok`, `Unavailable`, `CryptoError`), `putSecretSafe`, `secretHealth()` e `applyEncryptPolicy`, preservando o texto cifrado existente e impedindo gravações silenciosas em texto simples.
+- **Smoke test Android** (`scripts/android-catalog-smoke.py`): tolera `CalledProcessError` transitório ao consultar `shared_prefs/hortencioflix.xml` dentro do ciclo de 45 s (troca atómica de `apply()`), mantendo falha estrita no timeout.
+- **Testes adicionados**: `MediaIdTest.kt`, `SyncMergeV2Test.kt`, `SecretsPolicyTest.kt`, `scripts/fixtures/media_id_cases.json` e `scripts/tests/test_media_id_contract.py`.
+- **Validação pendente**: Gradle/lint/testes JVM novos, `bsc` no CI, emuladores Android Mobile/TV e Roku física.
+
+### Lote 6.1 — Consolidação P0/P1 sobre `0b7aa17` (`IMPLEMENTADO-NÃO-VALIDADO`)
+
+Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
+
+- **Negociação de protocolo RokuSync corrigida** (`RokuSync.parseSnapshot()`): aceita `v: 1` e `v: 2` (rejeita `0`, `3+`, `app` errado e arrays ausentes).
+- **M3U opaco e suporte a `iptv:<hex>`** (`MediaId.kt`, `Config.brs`): URLs M3U/IPTV nunca são exportadas em claro no `watchedV2` — são convertidas em digest SHA-256 opaco de 16 hex (`h`), evitando fuga de credenciais.
+- **Fusão aditiva de `watchedV2` na Roku** (`Config.brs`): `setWatchedV2()` funde entradas recebidas com o histórico local da Roku (limite 500, sem apagar registos exclusivos da TV).
+- **Migração conservadora com prova de proveniência** (`MediaId.migrateLegacyXtream`, `Prefs.auditWatchedHistory`): nunca assume que uma única conta ativa é proprietária de histórico legado; preserva registos sem prova como `UnprovenOrigin`.
+- **Interface de recuperação do Keystore** (`SettingsActivity.kt`): linha «Recuperar cofre de credenciais» em *Segurança e dados* quando `!Prefs.secretHealth().ok`, com diálogo para restaurar backup cifrado (`BackupCrypto`).
+- **Smoke test ADB** (`scripts/android-catalog-smoke.py`): preserva `stderr` e distingue ficheiro ausente transitório de erro permanente de ADB.
+- **Critérios objetivos pendentes para encerrar o Lote 6**: Gradle/lint + todos os testes JVM verdes no PR #9 (`MediaIdTest`, `SyncMergeV2Test`, `SecretsPolicyTest`, `XtreamIsolationTest`), `bsc` no CI, emuladores Android Mobile/TV e Roku física.

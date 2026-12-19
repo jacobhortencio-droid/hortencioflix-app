@@ -24,15 +24,22 @@ object Prefs {
         app = ctx
         sp = ctx.getSharedPreferences("hortencioflix", Context.MODE_PRIVATE)
         psp = profileSp(profileId)
-        // Cifra chaves e tokens que ainda estejam em texto simples (migração única).
+        // Cifra chaves e tokens (incluindo URLs iptvVod:*) que ainda estejam em texto simples (migração única).
         for (k in SECRET) {
             val raw = sp.getString(k, "") ?: ""
             if (raw.isNotEmpty() && !Secrets.isEncrypted(raw)) put(k, raw)
+        }
+        for ((k, v) in sp.all) {
+            if ((k == "iptvLists" || k.startsWith("iptvVod:")) && v is String && v.isNotEmpty() && !Secrets.isEncrypted(v)) {
+                put(k, v)
+            }
         }
     }
 
     /** Chaves e tokens: guardados cifrados (ver Secrets). */
     private val SECRET = setOf("stremioKey", "torboxKey", "debridKey", "ghToken", "traktToken", "traktSecret", "traktRefresh", "pin", "rokuPass")
+
+    internal fun isSecretKey(key: String) = key in SECRET || key == "iptvLists" || key.startsWith("iptvVod:")
 
     private fun profileSp(id: String): SharedPreferences =
         if (id == "main") sp else app.getSharedPreferences("hortencioflix_p_$id", Context.MODE_PRIVATE)
@@ -140,6 +147,33 @@ object Prefs {
 
     private var watchedCache: HashSet<String>? = null
 
+    /**
+     * Verifica o histórico `watched` sem eliminar nem reatribuir entradas legadas
+     * cuja proveniência de conta não está comprovada.
+     */
+    fun auditWatchedHistory(verifiedOwnerByLegacyId: Map<String, String> = emptyMap()): Int {
+        val a = array("watched")
+        var migrated = 0
+        val out = JSONArray()
+        val seen = LinkedHashSet<String>()
+        for (i in 0 until a.length()) {
+            val raw = a.optString(i)
+            if (raw.isEmpty()) continue
+            val owner = verifiedOwnerByLegacyId[raw]
+            val finalId = when (val r = MediaId.migrateLegacyXtream(raw, owner)) {
+                is MediaId.MigrationResult.Migrated -> { migrated++; r.newId.canonical() }
+                is MediaId.MigrationResult.Unchanged -> r.id.canonical()
+                is MediaId.MigrationResult.UnprovenOrigin -> raw
+            }
+            if (seen.add(finalId)) out.put(finalId)
+        }
+        if (migrated > 0) {
+            watchedCache = null
+            putArray("watched", out)
+        }
+        return migrated
+    }
+
     private fun watchedSet(): HashSet<String> {
         watchedCache?.let { return it }
         val a = array("watched")
@@ -241,10 +275,10 @@ object Prefs {
             val out = JSONObject()
             for ((key, value) in source.all) {
                 if (value !is String || key in BACKUP_EXCLUDED || (personalOnly && !isPersonal(key))) continue
-                if (!withSecrets && (key in SECRET || key in BACKUP_CONNECTIONS || key.startsWith("iptvUa:"))) continue
+                if (!withSecrets && (isSecretKey(key) || key in BACKUP_CONNECTIONS || key.startsWith("iptvUa:"))) continue
                 // Avoid turning an unreadable encrypted credential into a destructive empty value.
-                val plain = if (key in SECRET) Secrets.decrypt(value) else value
-                if (key !in SECRET || value.isEmpty() || plain.isNotEmpty()) out.put(key, plain)
+                val plain = if (isSecretKey(key)) Secrets.decrypt(value) else value
+                if (!isSecretKey(key) || value.isEmpty() || plain.isNotEmpty()) out.put(key, plain)
             }
             return out
         }
@@ -273,7 +307,14 @@ object Prefs {
         var count = 0
         for ((key, value) in snapshot.prefs) {
             if (key in BACKUP_EXCLUDED || key == "profiles" || key == "profile") continue
-            global.putString(key, if (key in SECRET) Secrets.encrypt(value) else value)
+            if (isSecretKey(key)) {
+                when (val r = Secrets.encryptResult(value)) {
+                    is Secrets.EncryptResult.Ok -> { secretErrors.remove(key); global.putString(key, r.value) }
+                    is Secrets.EncryptResult.Failed -> { secretErrors[key] = r.state; continue }
+                }
+            } else {
+                global.putString(key, value)
+            }
             count++
         }
         for ((id, values) in snapshot.profiles) {
@@ -344,11 +385,54 @@ object Prefs {
         get() = str("audioLang")
         set(v) = put("audioLang", v)
 
+    data class SecretHealth(val state: Secrets.CryptoState, val affectedKeys: Set<String>) {
+        val ok: Boolean get() = state is Secrets.CryptoState.Ok && affectedKeys.isEmpty()
+    }
+
+    private val secretErrors = java.util.concurrent.ConcurrentHashMap<String, Secrets.CryptoState>()
+
+    fun secretHealth(): SecretHealth {
+        val worst = secretErrors.values.firstOrNull { it !is Secrets.CryptoState.Ok } ?: Secrets.lastState
+        return SecretHealth(worst, secretErrors.keys.toSet())
+    }
+
     fun str(key: String, def: String = ""): String {
         val raw = spFor(key).getString(key, null) ?: return def
-        return if (key in SECRET) Secrets.decrypt(raw) else raw
+        if (!isSecretKey(key)) return raw
+        return when (val r = Secrets.decryptResult(raw)) {
+            is Secrets.DecryptResult.Ok -> {
+                secretErrors.remove(key)
+                r.value
+            }
+            is Secrets.DecryptResult.MissingKey -> {
+                secretErrors[key] = Secrets.CryptoState.Unavailable
+                def
+            }
+            is Secrets.DecryptResult.Corrupted -> {
+                secretErrors[key] = Secrets.CryptoState.CryptoError(r.reason)
+                def
+            }
+        }
     }
-    fun put(key: String, value: String) { spFor(key).edit().putString(key, if (key in SECRET) Secrets.encrypt(value) else value).apply() }
+
+    fun putSecretSafe(key: String, value: String): Secrets.EncryptResult {
+        val prefs = spFor(key)
+        val existing = prefs.getString(key, null) ?: ""
+        val (toStore, res) = Secrets.applyEncryptPolicy(value, existing) { Secrets.encryptResult(it) }
+        if (res is Secrets.EncryptResult.Ok) {
+            secretErrors.remove(key)
+            prefs.edit().putString(key, toStore).apply()
+        } else if (res is Secrets.EncryptResult.Failed) {
+            // Preserva o valor cifrado anterior e impede gravação silenciosa em texto simples.
+            secretErrors[key] = res.state
+        }
+        return res
+    }
+
+    fun put(key: String, value: String) {
+        if (isSecretKey(key)) putSecretSafe(key, value)
+        else spFor(key).edit().putString(key, value).apply()
+    }
     fun remove(key: String) { spFor(key).edit().remove(key).apply() }
 
     fun array(key: String): JSONArray = try { JSONArray(str(key, "[]")) } catch (e: Exception) { JSONArray() }
