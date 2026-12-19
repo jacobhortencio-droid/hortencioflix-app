@@ -80,7 +80,8 @@ class TestMediaIdContract(unittest.TestCase):
         self.assertIn('syncCaps: ["watchedV2"]', srv)
         cfg = CONFIG_BRS.read_text(encoding="utf-8")
         self.assertIn("mediaIdOpaqueDigest", cfg)
-        self.assertIn("[arr, getWatchedV2()]", cfg)
+        self.assertIn("watchedV2FirstN(existing, 250)", cfg)
+        self.assertIn("watchedV2FirstN(arr, 250)", cfg)
 
 
 if __name__ == "__main__":

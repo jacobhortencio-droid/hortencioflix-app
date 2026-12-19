@@ -476,7 +476,7 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 ### Lote 6.2 — Frente A (`PARCIAL`)
 
 - A correção de compilação em `SyncMerge.kt` já está no commit `13d0c3e`. O CI do PR #9 (50455977661, 50455977660, 50455977658) aprovou todos os jobs incluindo os emuladores Mobile/TV.
-- O patch cumulativo da Frente A não foi recebido. Não declarar integrados `Prefs.putChecked`, a chamada de migração no arranque, resolução Xtream estrita ou retenção equilibrada do histórico Roku. Mantém-se a implementação anterior de `setWatchedV2` e o teste que a acompanha.
+- Frente A reconciliada do patch cumulativo SHA-256 `6466b5ec8d48936f2135eb48d9235c63042b92fb641978b0c262175785673958` sobre `b544382`: `Prefs.putChecked`, auditoria de watched no arranque, resolução Xtream estrita opt-in e retenção Roku equilibrada 250+250/500. Helper de recorte local a Config.brs; teste de contrato ajustado. CI do novo candidato pendente. Não confundir auditoria sem prova de proveniência com migração efetiva, nem helpers com proteção já integrada nas interfaces. Falta ligar chamadores reais e validar persistência/compatibilidade.
 
 ### Lote 7 — Motor Xtream VOD Roku e contrato Cinema Glass (`PARCIAL`)
 
@@ -485,6 +485,6 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 - **Contrato visual multiplataforma**: criado `docs/CINEMA_GLASS_CONTRACT.md` (paleta oficial, proporções 2:3 e 16:9, anel de foco TV/Roku, tempos de transição, estados de carregamento/vazio/erro e modo infantil).
 - **Validação pendente**: Gradle/lint/JVM no PR, `bsc` no CI, emuladores Android Mobile/TV e Roku física.
 
-- Integração independente do patch `hortencioflix-lote7-only.patch` sobre `13d0c3e`; `Config.brs` reaplicado pelo contexto, sem a dependência de retenção do Lote 6.2. Não inclui ainda a ligação da Home, fichas, leitor ou seleção exclusiva efetiva no UI.
+- Integração independente do patch `hortencioflix-lote7-only.patch` sobre `13d0c3e`; `Config.brs` reaplicado pelo contexto; retenção do Lote 6.2 reconciliada posteriormente, preservando os helpers Xtream revistos. Não inclui ainda a ligação da Home, fichas, leitor ou seleção exclusiva efetiva no UI.
 
 - **Revisão de integração do motor Roku (HF-04/HF-08, sobre 13d0c3e)**: corrige argumento de cfgRead e usa urlEscape disponível na Task; IDs numéricos aceites e validados; chave de conta segue o contrato Android sem alterar IDs existentes; URLs de reprodução resolvidas apenas por xtstream com validação de conta; janela de resultados calculada numa única passagem. URLs de catálogo ainda monolíticas, sem cache/indexação incremental. Normalização limitada a HTTP(S) DNS/IPv4 e caminhos suportados; outras autoridades exigem revisão, não associação por aproximação. Testes de contrato estáticos e vetores JVM adicionados; paridade em runtime Roku e ligação UI ainda pendentes.

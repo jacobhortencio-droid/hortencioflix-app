@@ -93,15 +93,17 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
 
     fun series(categoryId: String?): List<MetaItem> = seriesResult(categoryId).items
 
-    /** Extrai o series_id real de «xts:<accountKey>:<id>» ou legado «xts:<id>». */
-    fun rawSeriesId(metaId: String): String? {
+    /** Extrai o series_id real de «xts:<accountKey>:<id>» (ou legado quando allowLegacy=true). */
+    fun rawSeriesId(metaId: String, allowLegacy: Boolean = true): String? {
         val parts = metaId.split(":")
         return when {
             parts.size == 3 && parts[0] == "xts" && parts[1] == accountKey && parts[2].isNotEmpty() -> parts[2]
-            parts.size == 2 && parts[0] == "xts" && parts[1].isNotEmpty() -> parts[1]
+            allowLegacy && parts.size == 2 && parts[0] == "xts" && parts[1].isNotEmpty() -> parts[1]
             else -> null
         }
     }
+
+    fun strictRawSeriesId(metaId: String): String? = rawSeriesId(metaId, allowLegacy = false)
 
     /** Episódios de uma série (ids «xte:<accountKey>:<id>:<ext>»). */
     fun episodes(seriesId: String): List<Episode> {
@@ -121,7 +123,7 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
         return out.sortedWith(compareBy({ it.season }, { it.episode }))
     }
 
-    fun streamFor(id: String): StreamItem? {
+    fun streamFor(id: String, allowLegacy: Boolean = true): StreamItem? {
         val parts = id.split(":")
         val kind: String
         val rawId: String
@@ -132,7 +134,7 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
                 rawId = parts[2]
                 ext = parts[3]
             }
-            parts.size == 3 && parts[1].isNotEmpty() && parts[2].isNotEmpty() -> {
+            allowLegacy && parts.size == 3 && parts[1].isNotEmpty() && parts[2].isNotEmpty() -> {
                 kind = when (parts[0]) { "xtv" -> "movie"; "xte" -> "series"; else -> return null }
                 rawId = parts[1]
                 ext = parts[2]
@@ -142,6 +144,8 @@ class Xtream private constructor(private val server: HttpUrl, private val user: 
         val url = streamUrl(kind, rawId, ext)
         return StreamItem("Xtream", "", "", url, "", emptyMap(), 0, true, false)
     }
+
+    fun strictStreamFor(id: String): StreamItem? = streamFor(id, allowLegacy = false)
 
     internal fun liveUrl(id: String, extension: String): String = streamUrl("live", id, extension)
 

@@ -1201,18 +1201,47 @@ function getWatchedV2() as object
     return cfgJsonArray(pkey("watchedV2"))
 end function
 
-' Funde watchedV2 recebido com o historico local (nunca apaga registos exclusivos da Roku).
+' Local helper: Config.brs is imported by components that do not import Ui.brs.
+function watchedV2FirstN(arr as object, count as integer) as object
+    out = []
+    for each x in arr
+        if out.Count() >= count then exit for
+        out.Push(x)
+    end for
+    return out
+end function
+
+' Funde watchedV2 de forma equilibrada: preserva ate 250 registos locais da Roku e 250 do Android,
+' preenchendo o restante ate ao limite de 500 para nenhum lado expulsar o historico do outro.
 sub setWatchedV2(arr as object)
     if arr = invalid or type(arr) <> "roArray" then return
+    existing = getWatchedV2()
     out = []
     seen = {}
-    for each src in [arr, getWatchedV2()]
+    for each x in watchedV2FirstN(existing, 250)
+        raw = mediaIdFromV2(x)
+        if raw <> "" and not seen.DoesExist(raw)
+            seen[raw] = true
+            v2 = mediaIdToV2(raw)
+            if v2 <> invalid then out.Push(v2)
+        end if
+    end for
+    for each x in watchedV2FirstN(arr, 250)
+        raw = mediaIdFromV2(x)
+        if raw <> "" and not seen.DoesExist(raw)
+            seen[raw] = true
+            v2 = mediaIdToV2(raw)
+            if v2 <> invalid and out.Count() < 500 then out.Push(v2)
+        end if
+    end for
+    for each src in [existing, arr]
         for each x in src
+            if out.Count() >= 500 then exit for
             raw = mediaIdFromV2(x)
             if raw <> "" and not seen.DoesExist(raw)
                 seen[raw] = true
                 v2 = mediaIdToV2(raw)
-                if v2 <> invalid and out.Count() < 500 then out.Push(v2)
+                if v2 <> invalid then out.Push(v2)
             end if
         end for
     end for

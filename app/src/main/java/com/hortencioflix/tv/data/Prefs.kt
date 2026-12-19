@@ -34,6 +34,7 @@ object Prefs {
                 put(k, v)
             }
         }
+        auditWatchedHistory()
     }
 
     /** Chaves e tokens: guardados cifrados (ver Secrets). */
@@ -429,9 +430,17 @@ object Prefs {
         return res
     }
 
+    /** Gravação com confirmação explícita para UIs de credenciais (devolve false se Keystore falhar). */
+    fun putChecked(key: String, value: String): Boolean {
+        return if (isSecretKey(key)) putSecretSafe(key, value) is Secrets.EncryptResult.Ok
+        else {
+            spFor(key).edit().putString(key, value).apply()
+            true
+        }
+    }
+
     fun put(key: String, value: String) {
-        if (isSecretKey(key)) putSecretSafe(key, value)
-        else spFor(key).edit().putString(key, value).apply()
+        putChecked(key, value)
     }
     fun remove(key: String) { spFor(key).edit().remove(key).apply() }
 
