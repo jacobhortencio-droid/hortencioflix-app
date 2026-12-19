@@ -977,12 +977,20 @@ class SettingsActivity : BaseActivity() {
             lifecycleScope.launch {
                 val me = withContext(Dispatchers.IO) { Http.getJsonAuth("https://api.torbox.app/v1/api/user/me", mapOf("Authorization" to "Bearer $key")) }
                 if (me != null && me.optBoolean("success")) {
-                    Prefs.torboxKey = key
-                    withContext(Dispatchers.IO) { com.hortencioflix.tv.data.TorboxApi.account(fresh = true) }
-                    toast("TorBox ligado: ${me.optJSONObject("data")?.optString("email") ?: "conta válida"}")
+                    val saved = Prefs.putChecked("torboxKey", key.trim())
+                    if (!saved) {
+                        toast("Erro no cofre de credenciais (Keystore): a chave não foi gravada em texto simples.")
+                    } else {
+                        withContext(Dispatchers.IO) { com.hortencioflix.tv.data.TorboxApi.account(fresh = true) }
+                        toast("TorBox ligado: ${me.optJSONObject("data")?.optString("email") ?: "conta válida"}")
+                    }
                 } else {
-                    Prefs.torboxKey = key
-                    toast("Chave guardada, mas não foi possível confirmá-la agora.")
+                    val saved = Prefs.putChecked("torboxKey", key.trim())
+                    if (!saved) {
+                        toast("Erro no cofre de credenciais (Keystore): a chave não foi gravada em texto simples.")
+                    } else {
+                        toast("Chave guardada, mas não foi possível confirmá-la agora.")
+                    }
                 }
                 refresh()
             }

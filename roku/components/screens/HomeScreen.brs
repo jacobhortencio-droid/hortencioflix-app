@@ -32,6 +32,9 @@ sub init_x()
     m.heroKey = ""
     m.loadGen = 0
     m.activeLoadGen = 0
+    m.xtRows = []
+    m.xtPending = 0
+    applyCinemaGlassHome()
     ' arranque rápido: mostra os catálogos guardados da última vez enquanto atualiza
     cached = ReadAsciiFile(homeRowsCachePath())
     if cached <> ""
@@ -51,10 +54,37 @@ sub init()
     end try
 end sub
 
+sub applyCinemaGlassHome()
+    bg = m.top.findNode("bg")
+    if bg <> invalid then bg.color = "0x0F1014FF"
+    if m.heroInfo <> invalid then m.heroInfo.color = "0xFFC55AFF"
+    if m.heroDesc <> invalid then m.heroDesc.color = "0x9CA3B8FF"
+    if m.account <> invalid then m.account.color = "0x9CA3B8FF"
+end sub
+
+function findActiveXtreamAccount() as dynamic
+    if isKidProfile() then return invalid
+    src = getActiveSourceKey()
+    if Left(src, 3) <> "xt:" then return invalid
+    targetKey = Mid(src, 4)
+    for each acct in getXtreamAccounts()
+        if strOr(acct.key) = targetKey then return acct
+    end for
+    return invalid
+end function
+
+function activeSourceLabel() as string
+    src = getActiveSourceKey()
+    if src = "addons" then return "Add-ons"
+    acct = findActiveXtreamAccount()
+    if acct <> invalid then return strOr(acct.name)
+    return "Todas"
+end function
+
 function homeSourcesSignature() as string
     addons = getAddons()
     iptv = cfgJsonArray("iptvLists")
-    parts = []
+    parts = ["src:" + getActiveSourceKey()]
     for each a in addons
         parts.Push("a:" + strOr(a))
     end for
@@ -100,8 +130,86 @@ sub load_x()
     m.loadGen = m.loadGen + 1
     m.activeLoadGen = m.loadGen
     m.loadCacheKey = homeRowsCachePath()
+    activeXt = findActiveXtreamAccount()
+    if activeXt <> invalid
+        ' Modo fonte exclusiva Xtream: nunca mistura filas de outras contas nem de add-ons Stremio.
+        m.xtRows = []
+        m.xtPending = 2
+        m.xtVodTask = startAddonTask({ kind: "xtvod", account: activeXt, categoryId: "", query: "", offset: 0, limit: 60, gen: m.activeLoadGen }, "onXtHomeLoaded")
+        m.xtSeriesTask = startAddonTask({ kind: "xtseries", account: activeXt, categoryId: "", query: "", offset: 0, limit: 60, gen: m.activeLoadGen }, "onXtHomeLoaded")
+        return
+    end if
     m.task = startAddonTask({ kind: "home", gen: m.activeLoadGen }, "onHomeLoaded")
     loadExtras()
+end sub
+
+sub onXtHomeLoaded_x(event as object)
+    node = event.getRoSGNode()
+    if node = invalid or node.request = invalid then return
+    if node.request.gen <> invalid and m.loadGen <> invalid and node.request.gen <> m.loadGen then return
+    if m.loadCacheKey <> invalid and m.loadCacheKey <> homeRowsCachePath() then return
+    res = event.getData()
+    if res <> invalid and res.ok = true and res.items <> invalid and res.items.Count() > 0
+        title = "Xtream · Filmes"
+        if strOr(res.kind) = "xtseries" then title = "Xtream · Séries"
+        m.xtRows.Push({ title: title, items: res.items })
+    end if
+    m.xtPending = m.xtPending - 1
+    if m.xtPending <= 0
+        m.catalogRows = m.xtRows
+        if m.catalogRows.Count() > 0
+            WriteAsciiFile(homeRowsCachePath(), FormatJson(m.catalogRows))
+        else
+            logEvent("Início Xtream: nenhum título devolvido ou falha de rede")
+        end if
+        render()
+    end if
+end sub
+sub onXtHomeLoaded(event as object)
+    try
+        onXtHomeLoaded_x(event)
+    catch e
+        reportCrash("HomeScreen.onXtHomeLoaded", e)
+    end try
+end sub
+
+sub openSourceSwitcher()
+    labels = ["Todas as fontes", "Apenas Add-ons Stremio"]
+    keys = ["", "addons"]
+    if not isKidProfile()
+        for each acct in getXtreamAccounts()
+            labels.Push("Xtream · " + strOr(acct.name))
+            keys.Push("xt:" + strOr(acct.key))
+        end for
+    end if
+    cur = getActiveSourceKey()
+    dlg = CreateObject("roSGNode", "Dialog")
+    dlg.title = "Fonte ativa · atual: " + activeSourceLabel()
+    dlg.buttons = labels
+    m.sourceKeys = keys
+    m.sourceDlg = dlg
+    dlg.observeField("buttonSelected", "onSourcePicked")
+    m.top.getScene().dialog = dlg
+end sub
+
+sub onSourcePicked()
+    if m.sourceDlg = invalid or m.sourceKeys = invalid then return
+    idx = m.sourceDlg.buttonSelected
+    m.sourceDlg.close = true
+    if idx >= 0 and idx < m.sourceKeys.Count()
+        setActiveSourceKey(m.sourceKeys[idx])
+        m.catalogRows = invalid
+        m.xtRows = []
+        cached = ReadAsciiFile(homeRowsCachePath())
+        if cached <> ""
+            rows = ParseJson(cached)
+            if rows <> invalid and type(rows) = "roArray" and rows.Count() > 0
+                m.catalogRows = rows
+                render()
+            end if
+        end if
+        load()
+    end if
 end sub
 sub load()
     try
@@ -126,6 +234,7 @@ sub updateAccount()
     end if
     account = "Perfil: " + pn
     if isKidProfile() then account = account + " (Infantil)"
+    account = account + " · Fonte: " + activeSourceLabel()
     iptvCount = cfgJsonArray("iptvLists").Count()
     addonCount = getAddons().Count()
     if iptvCount > 0 and addonCount = 0
@@ -457,6 +566,10 @@ function onKeyEvent_x(key as string, press as boolean) as boolean
     if not press then return false
     if key = "options"
         m.top.menuSelected = "settings"
+        return true
+    end if
+    if key = "rewind"
+        openSourceSwitcher()
         return true
     end if
     if key = "play" and m.rows.hasFocus()

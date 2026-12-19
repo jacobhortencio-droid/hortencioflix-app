@@ -488,3 +488,8 @@ Branch isolada: `feat/lote6-mediaid-watchedv2-keystore`.
 - Integração independente do patch `hortencioflix-lote7-only.patch` sobre `13d0c3e`; `Config.brs` reaplicado pelo contexto; retenção do Lote 6.2 reconciliada posteriormente, preservando os helpers Xtream revistos. Não inclui ainda a ligação da Home, fichas, leitor ou seleção exclusiva efetiva no UI.
 
 - **Revisão de integração do motor Roku (HF-04/HF-08, sobre 13d0c3e)**: corrige argumento de cfgRead e usa urlEscape disponível na Task; IDs numéricos aceites e validados; chave de conta segue o contrato Android sem alterar IDs existentes; URLs de reprodução resolvidas apenas por xtstream com validação de conta; janela de resultados calculada numa única passagem. URLs de catálogo ainda monolíticas, sem cache/indexação incremental. Normalização limitada a HTTP(S) DNS/IPv4 e caminhos suportados; outras autoridades exigem revisão, não associação por aproximação. Testes de contrato estáticos e vetores JVM adicionados; paridade em runtime Roku e ligação UI ainda pendentes.
+
+### Lote 7.1 — Home Roku e chamadores Android (PARCIAL)
+
+- Reconciliado o patch SHA-256 18ead095f8eed8292b722b2f3413b8ae874d223f211c6d6269a03eb11cf3854c sobre 3c8958d. Helpers e testes de retenção anteriores preservados; não duplicados.
+- Android: resolução Xtream estrita em XtreamActivity e confirmação de gravação TorBox em SettingsActivity. Roku: seletor de fonte, filas iniciais Xtream e tokens da Home. Revisão de isolamento, integração de fichas, categorias, pesquisa, reprodução, retoma e CI pendentes.

@@ -51,5 +51,16 @@ class TestLote7RokuXtreamAndCinemaGlass(unittest.TestCase):
             self.assertIn(plat, md)
 
 
+
+    def test_homescreen_wires_exclusive_source_switcher_and_cinema_glass(self):
+        hs = (ROOT / "roku" / "components" / "screens" / "HomeScreen.brs").read_text(encoding="utf-8")
+        self.assertIn("applyCinemaGlassHome()", hs)
+        self.assertIn("openSourceSwitcher()", hs)
+        self.assertIn("onXtHomeLoaded", hs)
+        self.assertIn("findActiveXtreamAccount()", hs)
+        self.assertIn("0x0F1014FF", hs)
+        self.assertIn("0xFFC55AFF", hs)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -202,7 +202,7 @@ class XtreamActivity : BaseActivity() {
 
     private fun onItem(m: MetaItem) {
         if (m.id.startsWith("xtv:")) {
-            val s = xt.streamFor(m.id) ?: return
+            val s = xt.strictStreamFor(m.id) ?: return
             progress.visibility = View.VISIBLE
             lifecycleScope.launch {
                 val found = if (Prefs.subLang == "off") null else withContext(Dispatchers.IO) {
@@ -217,7 +217,7 @@ class XtreamActivity : BaseActivity() {
         }
         progress.visibility = View.VISIBLE
         lifecycleScope.launch {
-            val seriesId = xt.rawSeriesId(m.id) ?: run { progress.visibility = View.GONE; toast("Esta série pertence a outra conta Xtream."); return@launch }
+            val seriesId = xt.strictRawSeriesId(m.id) ?: run { progress.visibility = View.GONE; toast("Esta série pertence a outra conta Xtream."); return@launch }
             val eps = withContext(Dispatchers.IO) { xt.episodes(seriesId) }
             progress.visibility = View.GONE
             if (eps.isEmpty()) { toast("Esta série não tem episódios."); return@launch }
@@ -231,7 +231,7 @@ class XtreamActivity : BaseActivity() {
         val list = all.filter { it.season == season }
         choiceDialog("${m.name} · T$season", list.map { e -> (if (Prefs.isWatched(e.id)) "✓ " else "") + "E${e.episode}  ${e.name}" }) { i ->
             val ep = list[i]
-            val s = xt.streamFor(ep.id) ?: return@choiceDialog
+            val s = xt.strictStreamFor(ep.id) ?: return@choiceDialog
             progress.visibility = View.VISIBLE
             lifecycleScope.launch {
                 val found = if (Prefs.subLang == "off") null else withContext(Dispatchers.IO) {
@@ -239,7 +239,7 @@ class XtreamActivity : BaseActivity() {
                 }
                 progress.visibility = View.GONE
                 Session.vod(m, ep.id, listOf(s), 0, found?.subs ?: emptyList(), all, Prefs.resumeFor(ep.id, ""))
-                Session.directStream = { id -> xt.streamFor(id) }
+                Session.directStream = { id -> xt.strictStreamFor(id) }
                 PlayerActivity.start(this@XtreamActivity)
             }
         }
