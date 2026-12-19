@@ -436,7 +436,11 @@ class MobileEmulator:
         self.tap(self.await_node(None, "-1,00 s", prefix=True))
         deadline = time.monotonic() + 45
         while time.monotonic() < deadline:
-            prefs = self.run_as_app(f"cat {PREFS_FILE}")
+            try:
+                prefs = self.run_as_app(f"cat {PREFS_FILE}")
+            except subprocess.CalledProcessError:
+                time.sleep(0.5)
+                continue
             if b'name="subDelay:hf-test-playable">-1000<' in prefs:
                 break
             time.sleep(0.5)

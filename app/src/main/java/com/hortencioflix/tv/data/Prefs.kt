@@ -280,7 +280,14 @@ object Prefs {
         var count = 0
         for ((key, value) in snapshot.prefs) {
             if (key in BACKUP_EXCLUDED || key == "profiles" || key == "profile") continue
-            global.putString(key, if (isSecretKey(key)) Secrets.encrypt(value) else value)
+            if (isSecretKey(key)) {
+                when (val r = Secrets.encryptResult(value)) {
+                    is Secrets.EncryptResult.Ok -> { secretErrors.remove(key); global.putString(key, r.value) }
+                    is Secrets.EncryptResult.Failed -> { secretErrors[key] = r.state; continue }
+                }
+            } else {
+                global.putString(key, value)
+            }
             count++
         }
         for ((id, values) in snapshot.profiles) {
@@ -351,11 +358,54 @@ object Prefs {
         get() = str("audioLang")
         set(v) = put("audioLang", v)
 
+    data class SecretHealth(val state: Secrets.CryptoState, val affectedKeys: Set<String>) {
+        val ok: Boolean get() = state is Secrets.CryptoState.Ok && affectedKeys.isEmpty()
+    }
+
+    private val secretErrors = java.util.concurrent.ConcurrentHashMap<String, Secrets.CryptoState>()
+
+    fun secretHealth(): SecretHealth {
+        val worst = secretErrors.values.firstOrNull { it !is Secrets.CryptoState.Ok } ?: Secrets.lastState
+        return SecretHealth(worst, secretErrors.keys.toSet())
+    }
+
     fun str(key: String, def: String = ""): String {
         val raw = spFor(key).getString(key, null) ?: return def
-        return if (isSecretKey(key)) Secrets.decrypt(raw) else raw
+        if (!isSecretKey(key)) return raw
+        return when (val r = Secrets.decryptResult(raw)) {
+            is Secrets.DecryptResult.Ok -> {
+                secretErrors.remove(key)
+                r.value
+            }
+            is Secrets.DecryptResult.MissingKey -> {
+                secretErrors[key] = Secrets.CryptoState.Unavailable
+                def
+            }
+            is Secrets.DecryptResult.Corrupted -> {
+                secretErrors[key] = Secrets.CryptoState.CryptoError(r.reason)
+                def
+            }
+        }
     }
-    fun put(key: String, value: String) { spFor(key).edit().putString(key, if (isSecretKey(key)) Secrets.encrypt(value) else value).apply() }
+
+    fun putSecretSafe(key: String, value: String): Secrets.EncryptResult {
+        val prefs = spFor(key)
+        val existing = prefs.getString(key, null) ?: ""
+        val (toStore, res) = Secrets.applyEncryptPolicy(value, existing) { Secrets.encryptResult(it) }
+        if (res is Secrets.EncryptResult.Ok) {
+            secretErrors.remove(key)
+            prefs.edit().putString(key, toStore).apply()
+        } else if (res is Secrets.EncryptResult.Failed) {
+            // Preserva o valor cifrado anterior e impede gravação silenciosa em texto simples.
+            secretErrors[key] = res.state
+        }
+        return res
+    }
+
+    fun put(key: String, value: String) {
+        if (isSecretKey(key)) putSecretSafe(key, value)
+        else spFor(key).edit().putString(key, value).apply()
+    }
     fun remove(key: String) { spFor(key).edit().remove(key).apply() }
 
     fun array(key: String): JSONArray = try { JSONArray(str(key, "[]")) } catch (e: Exception) { JSONArray() }

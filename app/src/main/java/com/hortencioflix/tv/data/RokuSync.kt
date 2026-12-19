@@ -50,16 +50,26 @@ object RokuSync {
                 return Result(false, "Não foi possível ligar à Roku. A Hortêncioflix tem de estar aberta na Roku, na mesma rede.")
             }
 
-            // Vistos: junta os dois lados
+            // Vistos: junta os dois lados com negociação de capacidades (watched legado + watchedV2 tipado)
             val localWatched = Prefs.array("watched")
-            val ids = LinkedHashSet<String>()
-            for (i in 0 until localWatched.length()) ids.add(localWatched.optString(i))
-            ids.addAll(SyncMerge.rokuToIds(remote.optJSONArray("watched") ?: JSONArray()))
-            // Títulos acabados de ver num dos lados não voltam ao «Continuar a ver»
+            val localIds = LinkedHashSet<String>()
+            for (i in 0 until localWatched.length()) {
+                val raw = localWatched.optString(i)
+                if (raw.isNotEmpty()) localIds.add(raw)
+            }
+            val remoteSupportsV2 = SyncMerge.supportsWatchedV2(remote)
+            val mergedWatched = SyncMerge.mergeWatched(
+                localIds = localIds,
+                remoteLegacy = remote.optJSONArray("watched") ?: JSONArray(),
+                remoteV2 = remote.optJSONArray("watchedV2"),
+                remoteSupportsV2 = remoteSupportsV2
+            )
+            val ids = mergedWatched.allIds
+            // Títulos acabados de ver num dos lados não voltam ao «Continuar a ver» (inclui filmes Xtream)
             val finished = HashSet<String>()
             val done = remote.optJSONArray("done") ?: JSONArray()
             for (i in 0 until done.length()) finished.add(done.optString(i))
-            for (id in ids) if (!id.contains(':')) finished.add(id)
+            for (id in ids) if (SyncMerge.isFinishedId(id)) finished.add(id)
             val hidden = Prefs.array("hiddenContinue")
             for (i in 0 until hidden.length()) finished.add(hidden.optString(i))
 
@@ -90,7 +100,8 @@ object RokuSync {
             }
             val body = JSONObject()
                 .put("progress", rokuProgress)
-                .put("watched", SyncMerge.idsToRoku(ids.filter { it.count { c -> c == ':' } == 2 }.takeLast(2000)))
+                .put("watched", mergedWatched.legacyToSend)
+                .apply { mergedWatched.v2ToSend?.let { put("watchedV2", it) } }
                 .put("iptvLists", lists)
                 .put("iptvFav", rokuFavs)
                 .put("addons", JSONArray(addons.toList()))

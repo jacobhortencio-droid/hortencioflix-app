@@ -1016,10 +1016,204 @@ sub setWatched(metaId as string, season as integer, episode as integer, value as
     cfgWrite(pkey("watched"), FormatJson(out))
 end sub
 
-' Marca como visto a partir de um id de episódio "tt123:2:5"
+' Contrato tipado de identidade de media espelhado com app/.../data/MediaId.kt
+' Evita parsing posicional cego por ":" em sincronizacao, historico e etiquetas.
+
+function mediaIdIsDigits(s as string) as boolean
+    if s = "" then return false
+    for i = 1 to Len(s)
+        ch = Asc(Mid(s, i, 1))
+        if ch < 48 or ch > 57 then return false
+    end for
+    return true
+end function
+
+function mediaIdIsHex(s as string) as boolean
+    if Len(s) < 6 then return false
+    low = LCase(s)
+    for i = 1 to Len(low)
+        ch = Asc(Mid(low, i, 1))
+        if not ((ch >= 48 and ch <= 57) or (ch >= 97 and ch <= 102)) then return false
+    end for
+    return true
+end function
+
+function mediaIdIsExt(s as string) as boolean
+    if s = "" or Len(s) > 8 then return false
+    low = LCase(s)
+    for i = 1 to Len(low)
+        ch = Asc(Mid(low, i, 1))
+        if not ((ch >= 48 and ch <= 57) or (ch >= 97 and ch <= 122)) then return false
+    end for
+    return true
+end function
+
+function mediaIdParse(rawInput as string) as object
+    raw = rawInput.Trim()
+    if raw = "" then return { k: "unknown", raw: "" }
+
+    low = LCase(raw)
+    if Left(low, 7) = "http://" or Left(low, 8) = "https://" or Left(low, 4) = "m3u:"
+        u = raw
+        if Left(low, 4) = "m3u:" then u = Mid(raw, 5).Trim()
+        if u = "" then return { k: "unknown", raw: raw }
+        return { k: "m3u", u: u, raw: raw }
+    end if
+
+    if Left(raw, 4) = "xtv:"
+        p = raw.Split(":")
+        if p.Count() = 3 and mediaIdIsDigits(p[1]) and mediaIdIsExt(p[2])
+            return { k: "xtream_movie", a: "", id: p[1], ext: p[2], raw: raw }
+        else if p.Count() = 4 and mediaIdIsHex(p[1]) and mediaIdIsDigits(p[2]) and mediaIdIsExt(p[3])
+            return { k: "xtream_movie", a: LCase(p[1]), id: p[2], ext: p[3], raw: raw }
+        end if
+        return { k: "unknown", raw: raw }
+    end if
+
+    if Left(raw, 4) = "xts:"
+        p = raw.Split(":")
+        if p.Count() = 2 and mediaIdIsDigits(p[1])
+            return { k: "xtream_series", a: "", id: p[1], raw: raw }
+        else if p.Count() = 3 and mediaIdIsHex(p[1]) and mediaIdIsDigits(p[2])
+            return { k: "xtream_series", a: LCase(p[1]), id: p[2], raw: raw }
+        end if
+        return { k: "unknown", raw: raw }
+    end if
+
+    if Left(raw, 4) = "xte:"
+        p = raw.Split(":")
+        if p.Count() = 3 and mediaIdIsDigits(p[1]) and mediaIdIsExt(p[2])
+            return { k: "xtream_episode", a: "", id: p[1], ext: p[2], raw: raw }
+        else if p.Count() = 4 and mediaIdIsHex(p[1]) and mediaIdIsDigits(p[2]) and mediaIdIsExt(p[3])
+            return { k: "xtream_episode", a: LCase(p[1]), id: p[2], ext: p[3], raw: raw }
+        end if
+        return { k: "unknown", raw: raw }
+    end if
+
+    p = raw.Split(":")
+    if p.Count() = 3 and p[0] <> "" and mediaIdIsDigits(p[1]) and mediaIdIsDigits(p[2])
+        return { k: "stremio_episode", id: p[0], s: Int(Val(p[1])), e: Int(Val(p[2])), raw: raw }
+    end if
+
+    if Instr(1, raw, ":") = 0
+        return { k: "stremio_movie", id: raw, raw: raw }
+    end if
+
+    return { k: "unknown", raw: raw }
+end function
+
+function mediaIdIsStremioEpisode(raw as string) as boolean
+    return mediaIdParse(raw).k = "stremio_episode"
+end function
+
+function mediaIdIsFinishedMovie(raw as string) as boolean
+    k = mediaIdParse(raw).k
+    return k = "stremio_movie" or k = "xtream_movie"
+end function
+
+function mediaIdToV2(raw as string) as object
+    m = mediaIdParse(raw)
+    if m.k = "stremio_movie" then return { k: "stremio_movie", id: m.id }
+    if m.k = "stremio_episode" then return { k: "stremio_episode", id: m.id, s: m.s, e: m.e }
+    if m.k = "xtream_movie"
+        o = { k: "xtream_movie", id: m.id, ext: m.ext }
+        if m.a <> "" then o.a = m.a
+        return o
+    end if
+    if m.k = "xtream_series"
+        o = { k: "xtream_series", id: m.id }
+        if m.a <> "" then o.a = m.a
+        return o
+    end if
+    if m.k = "xtream_episode"
+        o = { k: "xtream_episode", id: m.id, ext: m.ext }
+        if m.a <> "" then o.a = m.a
+        return o
+    end if
+    if m.k = "m3u" then return { k: "m3u", u: m.u }
+    return invalid
+end function
+
+function mediaIdFromV2(o as object) as string
+    if o = invalid or type(o) <> "roAssociativeArray" then return ""
+    k = strOr(o.k)
+    if k = "stremio_movie"
+        id = strOr(o.id)
+        if id <> "" and Instr(1, id, ":") = 0 then return id
+    else if k = "stremio_episode"
+        id = strOr(o.id)
+        if id <> "" and Instr(1, id, ":") = 0 and o.s <> invalid and o.e <> invalid
+            return id + ":" + Int(o.s).ToStr() + ":" + Int(o.e).ToStr()
+        end if
+    else if k = "xtream_movie"
+        id = strOr(o.id)
+        ext = strOr(o.ext)
+        acct = LCase(strOr(o.a))
+        if mediaIdIsDigits(id) and mediaIdIsExt(ext) and (acct = "" or mediaIdIsHex(acct))
+            if acct <> "" then return "xtv:" + acct + ":" + id + ":" + ext
+            return "xtv:" + id + ":" + ext
+        end if
+    else if k = "xtream_series"
+        id = strOr(o.id)
+        acct = LCase(strOr(o.a))
+        if mediaIdIsDigits(id) and (acct = "" or mediaIdIsHex(acct))
+            if acct <> "" then return "xts:" + acct + ":" + id
+            return "xts:" + id
+        end if
+    else if k = "xtream_episode"
+        id = strOr(o.id)
+        ext = strOr(o.ext)
+        acct = LCase(strOr(o.a))
+        if mediaIdIsDigits(id) and mediaIdIsExt(ext) and (acct = "" or mediaIdIsHex(acct))
+            if acct <> "" then return "xte:" + acct + ":" + id + ":" + ext
+            return "xte:" + id + ":" + ext
+        end if
+    else if k = "m3u"
+        u = strOr(o.u).Trim()
+        if u <> "" then return "m3u:" + u
+    end if
+    return ""
+end function
+
+
+function getWatchedV2() as object
+    return cfgJsonArray(pkey("watchedV2"))
+end function
+
+sub setWatchedV2(arr as object)
+    if arr = invalid or type(arr) <> "roArray" then return
+    out = []
+    seen = {}
+    for each x in arr
+        raw = mediaIdFromV2(x)
+        if raw <> "" and not seen.DoesExist(raw)
+            seen[raw] = true
+            v2 = mediaIdToV2(raw)
+            if v2 <> invalid and out.Count() < 500 then out.Push(v2)
+        end if
+    end for
+    cfgWrite(pkey("watchedV2"), FormatJson(out))
+end sub
+
+sub addWatchedV2(rawId as string)
+    v2 = mediaIdToV2(rawId)
+    if v2 = invalid then return
+    canon = mediaIdFromV2(v2)
+    out = [v2]
+    for each x in getWatchedV2()
+        if mediaIdFromV2(x) <> canon and out.Count() < 500 then out.Push(x)
+    end for
+    cfgWrite(pkey("watchedV2"), FormatJson(out))
+end sub
+
+' Marca como visto usando o contrato tipado MediaId (nunca parte IDs Xtream como temporada/episodio).
 sub markEpisodeWatched(videoId as string)
-    parts = videoId.Split(":")
-    if parts.Count() >= 3 then setWatched(parts[0], Int(Val(parts[1])), Int(Val(parts[2])), true)
+    m = mediaIdParse(videoId)
+    if m.k = "stremio_episode"
+        setWatched(m.id, m.s, m.e, true)
+    else if m.k = "xtream_movie" or m.k = "xtream_episode" or m.k = "stremio_movie"
+        addWatchedV2(videoId)
+    end if
 end sub
 
 ' ---------- Histórico de pesquisa ----------

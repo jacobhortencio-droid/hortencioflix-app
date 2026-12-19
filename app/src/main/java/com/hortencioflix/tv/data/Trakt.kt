@@ -53,10 +53,10 @@ object Trakt {
         val imdb = meta.id.substringBefore(':')
         if (!imdb.startsWith("tt")) return null
         val o = JSONObject().put("progress", (progress * 100).coerceIn(0f, 100f).toDouble())
-        val p = videoId.split(":")
-        if (meta.type == "series" && p.size >= 3) {
+        val parsed = MediaId.parse(videoId)
+        if (meta.type == "series" && parsed is MediaId.StremioEpisode) {
             o.put("show", JSONObject().put("ids", JSONObject().put("imdb", imdb)))
-            o.put("episode", JSONObject().put("season", p[1].toIntOrNull() ?: 0).put("number", p[2].toIntOrNull() ?: 0))
+            o.put("episode", JSONObject().put("season", parsed.season).put("number", parsed.episode))
         } else {
             o.put("movie", JSONObject().put("ids", JSONObject().put("imdb", imdb)))
         }

@@ -28,7 +28,7 @@ object RokuRemote {
 
     /** Abre e reproduz na Roku. `videoId` = id do episódio (tt…:T:E) ou do filme. */
     suspend fun sendTitle(metaId: String, type: String, videoId: String): Boolean = withContext(Dispatchers.IO) {
-        val ep = videoId.count { it == ':' } >= 2
+        val ep = MediaId.parse(videoId).isEpisode
         val cid = if (ep) videoId else metaId
         val mt = if (ep) "episode" else if (type == "series") "series" else "movie"
         post("launch/dev?contentId=${enc(cid)}&mediaType=$mt")
