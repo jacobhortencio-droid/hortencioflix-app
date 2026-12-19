@@ -32,6 +32,13 @@ class XtreamActivity : BaseActivity() {
     private var type = "movie"
     private var cats: List<Xtream.Category> = emptyList()
     private var cat: Xtream.Category? = null
+    private val pageSize = 120
+    private var requestSeq = 0L
+    private var allItems: List<MetaItem> = emptyList()
+    private var filteredItems: List<MetaItem> = emptyList()
+    private var searchQuery = ""
+    private var visibleCount = pageSize
+    private var loadingMore = false
     private var job: Job? = null
     private lateinit var adapter: MetaGridAdapter
     private lateinit var typesAdapter: RowAdapter
@@ -42,6 +49,7 @@ class XtreamActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Prefs.isKids) { toast("Catálogo Xtream indisponível no perfil infantil."); finish(); return }
         setContentView(R.layout.activity_catalog)
         val x = Xtream.fromListUrl(intent.getStringExtra("url") ?: "")
         if (x == null) { toast("Esta lista não é uma conta Xtream."); finish(); return }
@@ -60,6 +68,38 @@ class XtreamActivity : BaseActivity() {
         lm.spanSizeLookup = adapter.spanLookup(span)
         grid.layoutManager = lm
         grid.adapter = adapter
+        grid.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                val active = if (searchQuery.isEmpty()) allItems else filteredItems
+                if (dy <= 0 || loadingMore || visibleCount >= active.size) return
+                val last = lm.findLastVisibleItemPosition()
+                if (last >= visibleCount - 24) {
+                    loadingMore = true
+                    visibleCount = minOf(visibleCount + pageSize, active.size)
+                    adapter.entries = ArrayList<Any>(active.take(visibleCount))
+                    loadingMore = false
+                }
+            }
+        })
+        val searchBox = android.widget.EditText(this).apply {
+            hint = "Pesquisar nesta categoria…"
+            setSingleLine(true)
+            setTextColor(themeColor(R.attr.hfText))
+            setHintTextColor(themeColor(R.attr.hfMuted))
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            setBackgroundResource(R.drawable.search_bg)
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: android.text.Editable?) = applySearch(s?.toString().orEmpty())
+            })
+        }
+        (findViewById<View>(R.id.types).parent as? android.widget.LinearLayout)?.let { root ->
+            val lp = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(16), dp(8), dp(16), 0)
+            }
+            root.addView(searchBox, 1, lp)
+        }
 
         typesAdapter = RowAdapter(emptyList(), chip = true, onClick = { _, row ->
             val selected = row.tag as String
@@ -98,17 +138,55 @@ class XtreamActivity : BaseActivity() {
         empty.visibility = View.GONE
         adapter.entries = emptyList()
         val movies = type == "movie"
+        val seq = ++requestSeq
+        allItems = emptyList()
+        visibleCount = pageSize
         job = lifecycleScope.launch {
+            var failed = false
             if (refreshCategories) {
-                cats = withContext(Dispatchers.IO) { if (movies) xt.vodCategories() else xt.seriesCategories() }
+                val catResult = withContext(Dispatchers.IO) {
+                    if (movies) xt.vodCategoriesResult() else xt.seriesCategoriesResult()
+                }
+                if (seq != requestSeq) return@launch
+                failed = catResult.failed
+                cats = catResult.items
                 cat = cats.firstOrNull()
                 chips()
             }
             val category = cat?.id
-            val items = withContext(Dispatchers.IO) { if (movies) xt.vod(category) else xt.series(category) }
+            val result = withContext(Dispatchers.IO) {
+                if (movies) xt.vodResult(category) else xt.seriesResult(category)
+            }
+            if (seq != requestSeq) return@launch
             progress.visibility = View.GONE
-            adapter.entries = ArrayList<Any>(items)
-            if (items.isEmpty()) { empty.text = "Sem conteúdo nesta categoria (ou a conta não inclui filmes/séries)."; empty.visibility = View.VISIBLE }
+            allItems = result.items
+            applySearch(searchQuery)
+            if (result.items.isEmpty()) {
+                empty.text = if (failed || result.failed) {
+                    "Não foi possível contactar a conta Xtream. Verifica a ligação e as credenciais."
+                } else {
+                    "Sem conteúdo nesta categoria (ou a conta não inclui filmes/séries)."
+                }
+                empty.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun applySearch(raw: String) {
+        searchQuery = raw.trim()
+        filteredItems = if (searchQuery.isEmpty()) {
+            allItems
+        } else {
+            val q = searchQuery.lowercase()
+            allItems.filter { it.name.lowercase().contains(q) }
+        }
+        visibleCount = minOf(pageSize, filteredItems.size)
+        adapter.entries = ArrayList<Any>(filteredItems.take(visibleCount))
+        val baseName = intent.getStringExtra("name") ?: "Xtream"
+        findViewById<TextView>(R.id.cat_title).text = when {
+            allItems.isEmpty() -> baseName
+            searchQuery.isNotEmpty() -> "$baseName · ${filteredItems.size}/${allItems.size}"
+            else -> "$baseName · ${allItems.size}"
         }
     }
 
@@ -117,7 +195,9 @@ class XtreamActivity : BaseActivity() {
             val s = xt.streamFor(m.id) ?: return
             progress.visibility = View.VISIBLE
             lifecycleScope.launch {
-                val found = withContext(Dispatchers.IO) { try { kotlinx.coroutines.withTimeoutOrNull(7000) { SubFinder.find(m.name, "movie") } } catch (e: Exception) { null } }
+                val found = if (Prefs.subLang == "off") null else withContext(Dispatchers.IO) {
+                    try { kotlinx.coroutines.withTimeoutOrNull(3500) { SubFinder.find(m.name, "movie") } } catch (e: Exception) { null }
+                }
                 progress.visibility = View.GONE
                 Session.vod(m, m.id, listOf(s), 0, found?.subs ?: emptyList(), emptyList(), Prefs.resumeFor(m.id, m.id))
                 if (found != null && found.subs.isEmpty()) toast("Não encontrei legendas para «${found.title}».")
@@ -127,7 +207,8 @@ class XtreamActivity : BaseActivity() {
         }
         progress.visibility = View.VISIBLE
         lifecycleScope.launch {
-            val eps = withContext(Dispatchers.IO) { xt.episodes(m.id.removePrefix("xts:")) }
+            val seriesId = xt.rawSeriesId(m.id) ?: run { progress.visibility = View.GONE; toast("Esta série pertence a outra conta Xtream."); return@launch }
+            val eps = withContext(Dispatchers.IO) { xt.episodes(seriesId) }
             progress.visibility = View.GONE
             if (eps.isEmpty()) { toast("Esta série não tem episódios."); return@launch }
             val seasons = eps.map { it.season }.distinct()

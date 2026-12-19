@@ -62,6 +62,7 @@ class HomeFragment : BrowseSupportFragment() {
         val actions = ArrayObjectAdapter(ActionPresenter())
         actions.add(ActionItem("search", getString(R.string.tv_home_search)))
         actions.add(ActionItem("live", getString(R.string.tv_home_live)))
+        if (!Prefs.isKids && xtreamLists().isNotEmpty()) actions.add(ActionItem("xtream_vod", "Filmes & Séries"))
         if (isTv) actions.add(ActionItem("library", getString(R.string.library_title)))
         actions.add(ActionItem("explore", getString(R.string.tv_home_explore)))
         if (Prefs.torboxKey.isNotEmpty()) actions.add(ActionItem("torbox", getString(R.string.tv_home_torbox)))
@@ -81,6 +82,7 @@ class HomeFragment : BrowseSupportFragment() {
         when (key) {
             "search" -> startActivity(Intent(ctx, SearchActivity::class.java))
             "live" -> startActivity(Intent(ctx, IptvActivity::class.java))
+            "xtream_vod" -> openXtreamCatalog(ctx)
             "library" -> startActivity(Intent(ctx, TvLibraryActivity::class.java))
             "settings" -> startActivity(Intent(ctx, SettingsActivity::class.java))
             "reload" -> load(true)
@@ -106,7 +108,43 @@ class HomeFragment : BrowseSupportFragment() {
         }
     }
 
+    private fun xtreamLists(): List<Pair<String, String>> {
+        val arr = Prefs.iptvLists()
+        val out = ArrayList<Pair<String, String>>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val url = o.optString("url")
+            if (com.hortencioflix.tv.data.Xtream.fromListUrl(url) != null) {
+                out.add(o.optString("name").ifEmpty { "Xtream" } to url)
+            }
+        }
+        return out
+    }
+
+    private fun openXtreamCatalog(ctx: android.content.Context) {
+        if (Prefs.isKids) { ctx.toast("Catálogo indisponível no perfil infantil."); return }
+        val lists = xtreamLists()
+        when {
+            lists.isEmpty() -> ctx.toast("Nenhuma conta Xtream configurada.")
+            lists.size == 1 -> XtreamActivity.open(ctx, lists[0].second, lists[0].first)
+            else -> ctx.dialog().setTitle("Escolher conta Xtream")
+                .setItems(lists.map { it.first }.toTypedArray()) { _, i ->
+                    XtreamActivity.open(ctx, lists[i].second, lists[i].first)
+                }.show()
+        }
+    }
+
+    private fun stableRowId(title: String): Long {
+        val ref = Addons.catalogRefs[title]
+        val key = if (ref != null) "${ref.base}|${ref.type}|${ref.id}" else "section:$title"
+        return 100L + (key.hashCode().toLong() and 0x7FFF_FFFFL)
+    }
+
     private fun showRows(rows: List<Pair<String, List<MetaItem>>>, lib: List<MetaItem>) {
+        val prevRow = selectedPosition
+        val prevItem = rowsAdapter.get(prevRow) as? ListRow
+        val prevRowId = prevItem?.headerItem?.id
+        val prevHeader = prevItem?.headerItem?.name
         while (rowsAdapter.size() > 1) rowsAdapter.removeItems(1, rowsAdapter.size() - 1)
         val spotlight = rows.asSequence().flatMap { it.second.asSequence() }
             .firstOrNull { it.background.isNotBlank() && (it.type == "movie" || it.type == "series") }
@@ -131,9 +169,17 @@ class HomeFragment : BrowseSupportFragment() {
             val a = ArrayObjectAdapter(sel)
             a.addAll(0, items)
             if (Addons.catalogRefs[t] != null) a.add(ActionItem("more:$t", "Ver tudo ›"))
-            rowsAdapter.add(ListRow(HeaderItem(id++, t), a))
+            rowsAdapter.add(ListRow(HeaderItem(stableRowId(t), t), a))
         }
         refreshContinue()
+        val targetRow = when {
+            prevRowId != null -> (0 until rowsAdapter.size()).firstOrNull { (rowsAdapter.get(it) as? ListRow)?.headerItem?.id == prevRowId }
+            else -> null
+        } ?: when {
+            prevHeader != null -> (0 until rowsAdapter.size()).firstOrNull { (rowsAdapter.get(it) as? ListRow)?.headerItem?.name == prevHeader }
+            else -> null
+        } ?: prevRow
+        if (targetRow in 0 until rowsAdapter.size()) setSelectedPosition(targetRow, false)
     }
 
     private fun load(forceSync: Boolean) {
@@ -153,7 +199,17 @@ class HomeFragment : BrowseSupportFragment() {
                 val lib = withContext(Dispatchers.IO) { Stremio.libraryItems() }
                 showRows(rows, lib)
                 if (rows.isEmpty()) {
-                    requireContext().toast("Sem catálogos. Verifica a ligação à Internet ou os add-ons nas Definições.")
+                    val hasAddons = Addons.list().isNotEmpty()
+                    val hasIptv = Prefs.iptvLists().length() > 0
+                    val msg = when {
+                        !hasAddons && !hasIptv && !Prefs.isKids ->
+                            "Nenhuma fonte configurada. Abre Definições para adicionar uma lista ou add-on autorizado."
+                        !hasAddons && hasIptv ->
+                            "Sem add-ons de catálogo. Abre TV ao vivo para aceder às tuas listas IPTV/Xtream."
+                        else ->
+                            "Sem catálogos disponíveis de momento. Verifica a ligação à Internet ou as tuas fontes em Definições."
+                    }
+                    requireContext().toast(msg)
                 }
                 loaded = true
                 refreshContinue()

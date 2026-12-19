@@ -458,7 +458,7 @@ class MobileHomeFragment : Fragment() {
         }
     }
 
-    private fun hasSources() = Prefs.isKids || Addons.list().isNotEmpty()
+    private fun hasSources() = Prefs.isKids || Addons.list().isNotEmpty() || Prefs.iptvLists().length() > 0
 
     // Destaque, atalhos, estado do catálogo e filas.
     private inner class HomeAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -504,11 +504,28 @@ class MobileHomeFragment : Fragment() {
                 rv.setPadding(parent.context.dp(16), parent.context.dp(12), 0, 0)
                 rv.chipStyle()
                 rv.layoutManager = LinearLayoutManager(parent.context, LinearLayoutManager.HORIZONTAL, false)
+                val xtreamLists = if (Prefs.isKids) emptyList() else {
+                    val arr = Prefs.iptvLists()
+                    (0 until arr.length()).asSequence()
+                        .mapNotNull { arr.optJSONObject(it) }
+                        .filter { com.hortencioflix.tv.data.Xtream.fromListUrl(it.optString("url")) != null }
+                        .toList()
+                }
                 val chips = arrayListOf(Row("Explorar", tag = "movie", icon = R.drawable.ic_explore), Row("Filmes", tag = "movie", icon = R.drawable.ic_movie), Row("Séries", tag = "series", icon = R.drawable.ic_tv))
+                if (xtreamLists.isNotEmpty()) chips.add(Row("Xtream VOD", tag = "xtream", icon = R.drawable.ic_live))
                 if (com.hortencioflix.tv.data.Prefs.torboxKey.isNotEmpty()) chips.add(Row("TorBox", tag = "torbox", icon = R.drawable.ic_download))
                 rv.adapter = RowAdapter(chips, chip = true, onClick = { _, r ->
-                    if (r.tag == "torbox") parent.context.startActivity(Intent(parent.context, TorboxActivity::class.java))
-                    else CatalogActivity.explore(parent.context, r.tag as String)
+                    when (r.tag) {
+                        "torbox" -> parent.context.startActivity(Intent(parent.context, TorboxActivity::class.java))
+                        "xtream" -> when (xtreamLists.size) {
+                            1 -> XtreamActivity.open(parent.context, xtreamLists[0].optString("url"), xtreamLists[0].optString("name").ifEmpty { "Xtream" })
+                            else -> parent.context.dialog().setTitle("Escolher conta Xtream")
+                                .setItems(xtreamLists.map { it.optString("name").ifEmpty { "Xtream" } }.toTypedArray()) { _, i ->
+                                    XtreamActivity.open(parent.context, xtreamLists[i].optString("url"), xtreamLists[i].optString("name").ifEmpty { "Xtream" })
+                                }.show()
+                        }
+                        else -> CatalogActivity.explore(parent.context, r.tag as String)
+                    }
                 })
                 return object : RecyclerView.ViewHolder(rv) {}
             }
@@ -594,7 +611,7 @@ class MobileHomeFragment : Fragment() {
                     continueItems = continueItems.filter { it.id != m.id }
                     adapter.rebuild()
                 }
-            }) { openMeta(it, play = resumeOnTap()) } else if (t == NEW_EPS) PosterAdapter(items) { openMeta(it) } else PosterAdapter(items) { openMeta(it) }
+            }) { openMeta(it, play = resumeOnTap()) } else PosterAdapter(items) { openMeta(it) }
             list.scrollToPosition(0)
         }
     }

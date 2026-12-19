@@ -33,7 +33,28 @@ function collect() as object
     src = []
     src.Append(continueRowItems())
     src.Append(libraryRowItems())
-    raw = ReadAsciiFile("cachefs:/home_rows.json")
+    prof = strOr(currentProfile().id)
+    if prof = "" then prof = "main"
+    mode = "std"
+    if isKidProfile() then mode = "kids"
+    parts = []
+    for each a in getAddons()
+        parts.Push("a:" + strOr(a))
+    end for
+    for each l in cfgJsonArray("iptvLists")
+        if type(l) = "roAssociativeArray"
+            parts.Push("i:" + strOr(l.name) + "|" + strOr(l.url))
+        else
+            parts.Push("i:" + strOr(l))
+        end if
+    end for
+    d = CreateObject("roEVPDigest")
+    d.Setup("sha256")
+    ba = CreateObject("roByteArray")
+    ba.FromAsciiString(parts.Join(Chr(10)))
+    sig = Left(LCase(d.Process(ba)), 12)
+    if sig = "" then sig = "0"
+    raw = ReadAsciiFile("cachefs:/home_rows_" + prof + "_" + mode + "_" + sig + ".json")
     if raw <> ""
         rows = ParseJson(raw)
         if rows <> invalid and type(rows) = "roArray"

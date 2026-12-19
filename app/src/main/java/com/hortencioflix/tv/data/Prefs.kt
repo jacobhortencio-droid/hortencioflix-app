@@ -24,15 +24,22 @@ object Prefs {
         app = ctx
         sp = ctx.getSharedPreferences("hortencioflix", Context.MODE_PRIVATE)
         psp = profileSp(profileId)
-        // Cifra chaves e tokens que ainda estejam em texto simples (migração única).
+        // Cifra chaves e tokens (incluindo URLs iptvVod:*) que ainda estejam em texto simples (migração única).
         for (k in SECRET) {
             val raw = sp.getString(k, "") ?: ""
             if (raw.isNotEmpty() && !Secrets.isEncrypted(raw)) put(k, raw)
+        }
+        for ((k, v) in sp.all) {
+            if ((k == "iptvLists" || k.startsWith("iptvVod:")) && v is String && v.isNotEmpty() && !Secrets.isEncrypted(v)) {
+                put(k, v)
+            }
         }
     }
 
     /** Chaves e tokens: guardados cifrados (ver Secrets). */
     private val SECRET = setOf("stremioKey", "torboxKey", "debridKey", "ghToken", "traktToken", "traktSecret", "traktRefresh", "pin", "rokuPass")
+
+    internal fun isSecretKey(key: String) = key in SECRET || key == "iptvLists" || key.startsWith("iptvVod:")
 
     private fun profileSp(id: String): SharedPreferences =
         if (id == "main") sp else app.getSharedPreferences("hortencioflix_p_$id", Context.MODE_PRIVATE)
@@ -241,10 +248,10 @@ object Prefs {
             val out = JSONObject()
             for ((key, value) in source.all) {
                 if (value !is String || key in BACKUP_EXCLUDED || (personalOnly && !isPersonal(key))) continue
-                if (!withSecrets && (key in SECRET || key in BACKUP_CONNECTIONS || key.startsWith("iptvUa:"))) continue
+                if (!withSecrets && (isSecretKey(key) || key in BACKUP_CONNECTIONS || key.startsWith("iptvUa:"))) continue
                 // Avoid turning an unreadable encrypted credential into a destructive empty value.
-                val plain = if (key in SECRET) Secrets.decrypt(value) else value
-                if (key !in SECRET || value.isEmpty() || plain.isNotEmpty()) out.put(key, plain)
+                val plain = if (isSecretKey(key)) Secrets.decrypt(value) else value
+                if (!isSecretKey(key) || value.isEmpty() || plain.isNotEmpty()) out.put(key, plain)
             }
             return out
         }
@@ -273,7 +280,7 @@ object Prefs {
         var count = 0
         for ((key, value) in snapshot.prefs) {
             if (key in BACKUP_EXCLUDED || key == "profiles" || key == "profile") continue
-            global.putString(key, if (key in SECRET) Secrets.encrypt(value) else value)
+            global.putString(key, if (isSecretKey(key)) Secrets.encrypt(value) else value)
             count++
         }
         for ((id, values) in snapshot.profiles) {
@@ -346,9 +353,9 @@ object Prefs {
 
     fun str(key: String, def: String = ""): String {
         val raw = spFor(key).getString(key, null) ?: return def
-        return if (key in SECRET) Secrets.decrypt(raw) else raw
+        return if (isSecretKey(key)) Secrets.decrypt(raw) else raw
     }
-    fun put(key: String, value: String) { spFor(key).edit().putString(key, if (key in SECRET) Secrets.encrypt(value) else value).apply() }
+    fun put(key: String, value: String) { spFor(key).edit().putString(key, if (isSecretKey(key)) Secrets.encrypt(value) else value).apply() }
     fun remove(key: String) { spFor(key).edit().remove(key).apply() }
 
     fun array(key: String): JSONArray = try { JSONArray(str(key, "[]")) } catch (e: Exception) { JSONArray() }
